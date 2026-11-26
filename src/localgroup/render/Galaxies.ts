@@ -103,6 +103,12 @@ export class Galaxies {
     ).then(() => undefined);
   }
 
+  /** Shows or hides the member photos and dwarfs (the Milky Way disc stays as the reference). */
+  setPhotosVisible(on: boolean): void {
+    for (const m of this.billboards) m.visible = on;
+    this.dwarfs.visible = on;
+  }
+
   /** Turns the photos to the camera (call each frame). */
   face(q: Quaternion): void {
     for (const m of this.billboards) m.quaternion.copy(q);

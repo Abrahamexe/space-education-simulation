@@ -17,6 +17,8 @@ export interface Stop {
   /** The equation(s) (HTML). */
   eq: string;
   sources: Source[];
+  /** Title of the last calculation section (default: visible vs required mass). */
+  barTitle?: string;
   /** Fills the "calculate" and "mass" sections; returns a cleanup. */
   mount(ctx: { calc: HTMLElement; bar: HTMLElement; scene: LocalGroupScene }): () => void;
 }

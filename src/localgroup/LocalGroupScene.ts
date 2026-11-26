@@ -10,6 +10,8 @@ import { Streams } from './render/Streams';
 import { LgCompute } from './compute';
 import { Panel } from './stops/Panel';
 import { STOPS } from './stops/index';
+import { TimeMode } from './TimeMode';
+import { SMALL_SCALE } from './stops/smallScale';
 
 export type StopId = 'timing' | 'dwarfs' | 'leo1' | 'sgr' | 'lmcwake' | 'm31future';
 export type LayerLabel = 'gözlem' | 'simülasyon';
@@ -38,6 +40,7 @@ export class LocalGroupScene {
   /** Live calculations (worker); created with the scene, terminated when it closes. */
   compute!: LgCompute;
   panelCtl: Panel | null = null;
+  time: TimeMode | null = null;
   lens: XRayLens | null = null;
   /** Extra keys (KeyboardEvent.code → action) registered by scene parts. */
   readonly keys = new Map<string, () => void>();
@@ -89,6 +92,7 @@ export class LocalGroupScene {
     this.halos = null;
     this.streams = null;
     this.panelCtl = null;
+    this.time = null;
     this.lens = null;
     this.galaxies?.dispose();
     this.galaxies = null;
@@ -145,6 +149,7 @@ export class LocalGroupScene {
       const el = document.createElement('span');
       el.className = 'lg-label';
       el.textContent = t.name;
+      if (t.id === 'mw') el.dataset.keep = 'true';
       this.overlay!.appendChild(el);
       this.labelEls.push({ el, pos: t.pos });
     }
@@ -166,7 +171,7 @@ export class LocalGroupScene {
     const menu = document.createElement('div');
     menu.className = 'lg-menu';
     menu.innerHTML = `<button type="button" class="pill" aria-haspopup="true" aria-expanded="false" title="Kanıt durakları">Kanıtlar</button>
-      <div class="lg-menu-pop" role="group" aria-label="Kanıt durakları" hidden>${STOPS.map((st, i) => `<button type="button" class="ul-row" data-stop="${st.id}"><span class="ev-n">${i + 1}</span>${st.title}</button>`).join('')}</div>`;
+      <div class="lg-menu-pop" role="group" aria-label="Kanıt durakları" hidden>${STOPS.map((st, i) => `<button type="button" class="ul-row" data-stop="${st.id}"><span class="ev-n">${i + 1}</span>${st.title}</button>`).join('')}<button type="button" class="ul-row" data-card="small"><span class="ev-n">?</span>${SMALL_SCALE.title}</button></div>`;
     const menuBtn = menu.querySelector('button')!;
     const pop = menu.querySelector<HTMLElement>('.lg-menu-pop')!;
     const setMenu = (o: boolean) => {
@@ -179,7 +184,12 @@ export class LocalGroupScene {
         setMenu(false);
         panel.show(b.dataset.stop as StopId);
       });
+    pop.querySelector('[data-card]')!.addEventListener('click', () => {
+      setMenu(false);
+      panel.showCard(SMALL_SCALE.title, SMALL_SCALE.html);
+    });
     this.root!.querySelector('.lg-tools')!.prepend(menu);
+    this.time = this.own(new TimeMode(this));
 
     stage.onUpdate(() => {
       this.frameBesidePanel();
@@ -190,6 +200,15 @@ export class LocalGroupScene {
     const [g, st] = await Promise.allSettled([galaxies.load(), streams.load()]);
     if (g.status === 'rejected') this.status('Galaksi fotoğrafları yüklenemedi.');
     else if (st.status === 'rejected') this.status('Akıntı verisi yüklenemedi.');
+  }
+
+  /** Observation layer on/off (the simulation layer replaces it). */
+  setObservationVisible(on: boolean): void {
+    if (this.halos) this.halos.group.visible = on;
+    if (this.streams) this.streams.group.visible = on;
+    this.galaxies?.setPhotosVisible(on);
+    for (const l of this.labelEls) l.el.hidden = !on && !l.el.dataset.keep;
+    this.lens?.toggle(false);
   }
 
   /** Adds a toggle/action button to the top bar. */

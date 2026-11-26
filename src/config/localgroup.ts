@@ -116,3 +116,10 @@ export const LEO1_SPEED: Sourced<{ vKms: number; errKms: number }> = {
   ref: 'Sohn ve ark. 2013 (HST öz hareketi: radyal 167,9, teğet ~101 km/s)',
   arxiv: '1210.6039',
 };
+
+/** LMC visible mass: stars + H I. */
+export const LMC_VISIBLE: Sourced<number> = {
+  value: 3.2e9,
+  ref: 'Yıldızlar 2,7×10⁹ M☉ (van der Marel ve ark. 2002) + H I 0,46×10⁹ M☉ (Staveley-Smith ve ark. 2003)',
+  arxiv: 'astro-ph/0205161',
+};

@@ -81,3 +81,18 @@
 .lg-mass-req { background: #3d7bff; }
 .lg-mass p { margin-top: 6px; font-size: 13px; }
 @media (max-width: 760px) { .lg-mass-row { grid-template-columns: 1fr; } .lg-mass-row em { grid-column: 1; } }
+
+/* Simulation time bar */
+.lg-timebar {
+  position: absolute; left: 16px; bottom: 14px; width: min(640px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; background: rgba(4, 6, 16, 0.85); border-top: 1px solid rgba(255, 196, 107, 0.6);
+}
+.lg-timebar input { flex: 1 1 auto; accent-color: #ffc46b; }
+.lg-timebar output { font: 12px var(--font-mono, monospace); min-width: 78px; text-align: right; }
+.lg-tm-note { font: 11px var(--font-mono, monospace); letter-spacing: 0.06em; text-transform: uppercase; color: #ffd59a; }
+.lg-mass-merge { background: #ffb35e; }
+.lg-mass-apart { background: #8fa8d8; }
+@media (max-width: 760px) {
+  .lg-timebar { left: 0; right: 0; width: auto; bottom: calc(52vh + 4px); }
+  .lg-tm-note { display: none; }
+}

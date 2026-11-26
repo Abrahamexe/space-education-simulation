@@ -1,4 +1,5 @@
 import lab from '../../data/generated/lab.json';
+import { LG_EXERCISES } from '../../localgroup/exercises';
 import { angularDiameter, comoving, einsteinMass, enclosedMass, growth, LY_PER_MPC, num, sci, virialMass } from './physics';
 
 /** What a "show me" button does in the map. */
@@ -366,6 +367,7 @@ export const EXERCISES: Exercise[] = [
     hint: '1 Mpc = 3,086 × 10¹⁹ km; 1 yıl = 3,156 × 10⁷ s',
     solution: '1/H<sub>0</sub> = 3,086 × 10¹⁹ / 70 s = 4,41 × 10¹⁷ s ≈ 13,97 milyar yıl. Evrenin gerçek yaşı (13,8) buna yakın; bu bir tesadüf değil, madde ve karanlık enerjinin etkilerinin yaklaşık dengelenmesi.',
   },
+  ...LG_EXERCISES,
 ];
 
 /**

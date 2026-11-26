@@ -3,6 +3,7 @@ import data from '../data/generated/universe.json';
 import lgPhotos from '../data/generated/localgroup.json';
 import { BASIN_TEXT, COMPOSITION, EVIDENCE, M33_ROTATION, type Evidence, DARK_MATTER_TEXT, FLOW_TEXT, GALAXIES_TEXT, GAS_TEXT, LY_PER_MPC, SCALES, type Landmark } from '../config/universe';
 import type { LocalGroupScene, StopId } from '../localgroup/LocalGroupScene';
+import { LG_STOP_TITLES } from '../localgroup/stopTitles';
 import type { Engine } from '../core/Engine';
 import { radecUnit, EQ_TO_SCENE } from '../universe/UniverseModel';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
@@ -147,6 +148,8 @@ export class UniverseHud {
         <button type="button" class="pill" data-evidence-btn aria-haspopup="true" aria-expanded="false" title="Karanlık maddeyi nereden biliyoruz?">Kanıtlar</button>
         <div class="universe-layers-pop" role="group" aria-label="Karanlık madde kanıtları" data-open="false" data-evidence-pop>
           ${EVIDENCE.map((e, i) => `<button type="button" class="ul-row" data-evidence="${e.id}"><span class="ev-n">${i + 1}</span>${esc(e.name)}<kbd>${esc(e.year.split(',').pop()!.trim().slice(0, 9))}</kbd></button>`).join('')}
+          <p class="ux-head ul-sub">Yerel Grup: hareketten ölç</p>
+          ${LG_STOP_TITLES.map((s, i) => `<button type="button" class="ul-row" data-lg-stop="${s.id}"><span class="ev-n">${i + 1}</span>${esc(s.title)}</button>`).join('')}
         </div>
       </div>
       <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="Etiketler" title="Etiketler (E)">${icon('labels')}</button>
@@ -319,6 +322,7 @@ export class UniverseHud {
     this.q('[data-lab]').addEventListener('click', () => this.lab.toggle());
     this.q('[data-film]').addEventListener('click', () => void this.lab.openFilm());
     this.q('[data-lg]').addEventListener('click', () => void this.openLocalGroup());
+    for (const b of this.bar.querySelectorAll<HTMLButtonElement>('[data-lg-stop]')) b.addEventListener('click', () => void this.openLocalGroup(b.dataset.lgStop as StopId));
     // Mission layout: readout and map toggles on the top line; the scales and the learning
     // doors in the left column; the scale path and the look in the bottom band.
     const top = document.createElement('div');

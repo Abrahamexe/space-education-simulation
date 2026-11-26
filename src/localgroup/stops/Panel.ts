@@ -37,7 +37,7 @@ export class Panel {
       <section><h4>Gözlem</h4>${stop.obs}</section>
       <section><h4>Denklem</h4>${stop.eq}</section>
       <section class="lg-calc"><h4>Hesapla</h4></section>
-      <section class="lg-bar"><h4>Görünen / gereken kütle</h4></section>
+      <section class="lg-bar"><h4>${esc(stop.barTitle ?? 'Görünen / gereken kütle')}</h4></section>
       <section><h4>Kaynak</h4><ul class="lg-src">${stop.sources.map((s) => `<li>${esc(s.ref)}${s.arxiv ? ` · <a href="https://arxiv.org/abs/${s.arxiv}" target="_blank" rel="noopener">arXiv:${s.arxiv}</a>` : ''}</li>`).join('')}</ul></section>
       <nav class="lg-pnav">
         <button type="button" class="pill" data-step="-1" ${n === 0 ? 'disabled' : ''}>Önceki kanıt</button>
@@ -49,6 +49,15 @@ export class Panel {
     this.cleanup = stop.mount({ calc: this.el.querySelector('.lg-calc')!, bar: this.el.querySelector('.lg-bar')!, scene: this.scene });
     this.el.scrollTop = 0;
     this.fly(stop);
+  }
+
+  /** A plain card (no stop): title and ready markup. */
+  showCard(title: string, html: string): void {
+    this.close();
+    this.el.dataset.open = 'true';
+    this.el.innerHTML = `<header class="lg-ph"><p class="lg-kicker">Yerel Grup · <span class="lg-tag" data-kind="obs">Gözlem</span></p><h3>${esc(title)}</h3><button type="button" class="btn-icon lg-pclose" aria-label="Paneli kapat">×</button></header>${html}`;
+    this.el.querySelector('.lg-pclose')!.addEventListener('click', () => this.close());
+    this.el.scrollTop = 0;
   }
 
   close(): void {
