@@ -1,0 +1,42 @@
+import type { MilkyWay, Nfw } from '../localgroup/physics/potential.ts';
+
+/**
+ * Local Group parameters. Every number carries its source (shown in the evidence panel).
+ * Coordinates: Galactocentric, kpc; the Sun sits at x = -8.18 kpc (GRAVITY 2019).
+ */
+
+export interface Sourced<T> {
+  value: T;
+  err?: T;
+  ref: string;
+  arxiv: string;
+}
+
+export const SUN_X_KPC = -8.18;
+
+export const MW: Sourced<MilkyWay> = {
+  value: { halo: { m200: 1.0e12, c: 11 }, discM: 6.8e10, discA: 3.0, discB: 0.28, bulgeM: 5e9, bulgeA: 1.0 },
+  ref: 'Hale: Cautun ve ark. 2020 (M200 ≈ 1,0×10¹² M☉); disk ve şişkinlik: Bovy 2015 (MWPotential2014)',
+  arxiv: '1911.04557',
+};
+
+export type HaloId = 'mw' | 'm31' | 'm33' | 'lmc';
+
+export const HALOS: Record<HaloId, { name: string; nfw: Sourced<Nfw>; posKpc: [number, number, number] }> = {
+  mw: { name: 'Samanyolu', nfw: { value: MW.value.halo, ref: MW.ref, arxiv: MW.arxiv }, posKpc: [0, 0, 0] },
+  m31: {
+    name: 'Andromeda (M31)',
+    nfw: { value: { m200: 1.5e12, c: 9 }, ref: 'Patel, Besla ve Sohn 2017 (M_vir ≈ 1,5×10¹² M☉)', arxiv: '1609.04823' },
+    posKpc: [-378.9, 612.7, -283.1],
+  },
+  m33: {
+    name: 'Üçgen (M33)',
+    nfw: { value: { m200: 2.5e11, c: 10 }, ref: 'Patel, Besla ve Sohn 2017 (M_vir ≈ 2,5×10¹¹ M☉)', arxiv: '1609.04823' },
+    posKpc: [-476.1, 491.1, -412.9],
+  },
+  lmc: {
+    name: 'Büyük Macellan Bulutu',
+    nfw: { value: { m200: 1.38e11, c: 9 }, ref: 'Erkal ve ark. 2019 (Orphan akıntısından 1,38×10¹¹ M☉)', arxiv: '1812.08192' },
+    posKpc: [-1.1, -41.1, -27.9],
+  },
+};
