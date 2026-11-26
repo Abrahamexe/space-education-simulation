@@ -20,5 +20,6 @@ test('default ensemble merges in 20-80% of samples within 10 Gyr (Sawala+2025 ~5
   const ms = performance.now() - t0;
   assert.ok(r.mergedFrac > 0.2 && r.mergedFrac < 0.8, `frac ${r.mergedFrac}`);
   assert.ok(r.tracks.every(Number.isFinite));
-  assert.ok(ms < 1000, `took ${ms} ms`);
+  // Loose: npm test runs files in parallel; this catches an order-of-magnitude slowdown, not jitter.
+  assert.ok(ms < 3000, `took ${ms} ms`);
 });
