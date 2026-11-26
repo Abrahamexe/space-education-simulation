@@ -40,3 +40,21 @@ export const HALOS: Record<HaloId, { name: string; nfw: Sourced<Nfw>; posKpc: [n
     posKpc: [-1.1, -41.1, -27.9],
   },
 };
+
+const KPG = 1.02271; // km/s -> kpc/Gyr
+const phase = (pos: [number, number, number], velKms: [number, number, number]) =>
+  Float64Array.from([...pos, ...velKms.map((v) => v * KPG)]);
+
+/** Sagittarius dwarf today: Galactocentric position, velocity and bound mass. */
+export const SGR: Sourced<{ state: Float64Array; massSun: number }> = {
+  value: { state: phase([17.5, 2.5, -6.5], [237.9, -24.3, 209.0]), massSun: 4e8 },
+  ref: 'Vasiliev ve Belokurov 2021 (Sgr çekirdeğinin konumu, hızı ve bağlı kütlesi)',
+  arxiv: '2006.02929',
+};
+
+/** LMC today (Kallivayalil et al. 2013 proper motions). */
+export const LMC_NOW: Sourced<{ state: Float64Array }> = {
+  value: { state: phase([-1.1, -41.1, -27.9], [-57, -226, 221]) },
+  ref: 'Kallivayalil ve ark. 2013 (HST öz hareketleri)',
+  arxiv: '1301.0832',
+};
