@@ -58,3 +58,40 @@ export const LMC_NOW: Sourced<{ state: Float64Array }> = {
   ref: 'Kallivayalil ve ark. 2013 (HST öz hareketleri)',
   arxiv: '1301.0832',
 };
+
+export interface BodyObs {
+  pos: [number, number, number];
+  vel: [number, number, number];
+  m200: number;
+  /** 1-sigma errors: mass in dex, distance as a fraction, each velocity component in km/s. */
+  dexErr: number;
+  distErr: number;
+  velErr: number;
+}
+
+const unit = (v: number[]) => {
+  const n = Math.hypot(...v);
+  return v.map((x) => x / n) as [number, number, number];
+};
+/** Tangential direction of M31's motion: van der Marel 2012 velocity minus its radial part. */
+const m31TanDir = (() => {
+  const r = unit(HALOS.m31.posKpc);
+  const v = [66.1, -76.3, 45.1];
+  const vr = v[0] * r[0] + v[1] * r[1] + v[2] * r[2];
+  return unit(v.map((x, i) => x - vr * r[i]));
+})();
+
+/** Present-day Local Group used by the M31 future ensemble (Galactocentric, kpc, km/s). */
+export const M31_OBS: Sourced<Record<HaloId, BodyObs> & { m31: BodyObs & { vRad: number; vRadErr: number; vTan: number; vTanErr: number; tanDir: [number, number, number] } }> = {
+  value: {
+    mw: { pos: [0, 0, 0], vel: [0, 0, 0], m200: HALOS.mw.nfw.value.m200, dexErr: 0.1, distErr: 0, velErr: 0 },
+    m31: {
+      pos: HALOS.m31.posKpc, vel: [0, 0, 0], m200: HALOS.m31.nfw.value.m200, dexErr: 0.1, distErr: 0.05, velErr: 0,
+      vRad: -109.3, vRadErr: 4.4, vTan: 57, vTanErr: 33, tanDir: m31TanDir,
+    },
+    m33: { pos: HALOS.m33.posKpc, vel: [43.1, 101.3, 138.8], m200: HALOS.m33.nfw.value.m200, dexErr: 0.15, distErr: 0.05, velErr: 20 },
+    lmc: { pos: HALOS.lmc.posKpc, vel: [-57, -226, 221], m200: HALOS.lmc.nfw.value.m200, dexErr: 0.15, distErr: 0.02, velErr: 10 },
+  },
+  ref: 'M31 hızı: van der Marel ve ark. 2019 (v_r −109,3 ± 4,4; v_t 57 ± 33 km/s); yöntem: Sawala ve ark. 2025',
+  arxiv: '2408.00064',
+};
