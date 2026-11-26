@@ -174,3 +174,17 @@ Gökyüzü arka planı çıkarılarak ve kırpılarak değiştirildi.
 | Mermi Kümesi (Webb + Chandra, 2025) | NASA, ESA, CSA, STScI, CXC; J. Jee, S. Cha, K. Finner | Kamu malı |
 | Abell 1689 | NASA, ESA, E. Jullo, P. Natarajan, J.-P. Kneib | Kamu malı |
 | Saç Kümesi | CTIO/NOIRLab/DOE/NSF/AURA | CC BY 4.0 |
+
+## Yerel Grup kanıtları (scripts/build-lg-evidence.mjs, src/config/localgroup.ts)
+
+| Veri | Kaynak |
+|---|---|
+| Cüce galaksilerin hız dağılımı, yarı-ışık yarıçapı, parlaklık, uzaklık | McConnachie 2012, AJ 144, 4 (VizieR J/AJ/144/4) |
+| Sagittarius akıntısı üyeleri (Gaia, uzaklıklı ~55 000 yıldız) | Vasiliev & Belokurov 2021, MNRAS 501, 2279 (VizieR J/MNRAS/501/2279) |
+| Magellan Akıntısı izi ve H I yoğunluğu (uzaklık varsayım) | Nidever ve ark. 2008, 2010 |
+| Samanyolu halesi; disk ve şişkinlik | Cautun ve ark. 2020; Bovy 2015 |
+| M31, M33 haleleri | Patel, Besla & Sohn 2017 |
+| LMC kütlesi ve hızı | Erkal ve ark. 2019; Kallivayalil ve ark. 2013 |
+| M31 hızı; gelecek topluluğu yöntemi | van der Marel ve ark. 2019; Sawala ve ark. 2025 |
+| Kütle tahmincisi | Wolf ve ark. 2010 |
+| Zamanlama argümanı | Kahn & Woltjer 1959; Li & White 2008 |

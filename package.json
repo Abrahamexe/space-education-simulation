@@ -18,7 +18,8 @@
     "extragalactic": "node scripts/fetch-extragalactic.mjs",
     "universe": "node scripts/build-universe.mjs",
     "test": "node --test \"tests/**/*.test.ts\"",
-    "bake:dm": "node scripts/bake-darkmatter.ts"
+    "bake:dm": "node scripts/bake-darkmatter.ts",
+    "lg:data": "node scripts/build-lg-evidence.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "^5.3.0",
