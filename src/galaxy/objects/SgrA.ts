@@ -7,6 +7,7 @@ import { makePoints } from '../GalaxyModel';
 import { makeGlow } from './StarGlow';
 import { GAL } from '../GalaxyModel';
 import { DEG, rotationOf, skyFrame, yearNow, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
+import { tx } from '../../i18n/core.ts';
 
 /**
  * Sgr A*, the black hole at the centre of the Milky Way: ray-traced with an
@@ -87,8 +88,8 @@ export class SgrA implements DeepObject {
         name: s.id,
         fact:
           s.id === 'S2'
-            ? "Kara deliğe en çok yaklaşan yıldızlardan: 16 yılda bir tur, en yakın geçişte saatte 25 milyon km. Yörüngesi Einstein'ın genel göreliliğini doğruladı (Nobel 2020)."
-            : 'Sgr A* çevresinde dolanan S yıldızlarından biri. Yörüngeleri kara deliğin kütlesini verir: 4,3 milyon Güneş.',
+            ? tx("Kara deliğe en çok yaklaşan yıldızlardan: 16 yılda bir tur, en yakın geçişte saatte 25 milyon km. Yörüngesi Einstein'ın genel göreliliğini doğruladı (Nobel 2020).")
+            : tx('Sgr A* çevresinde dolanan S yıldızlarından biri. Yörüngeleri kara deliğin kütlesini verir: 4,3 milyon Güneş.'),
         kind: 'star',
         position: new Vector3(),
         range: [0, 0.12],
@@ -109,7 +110,7 @@ export class SgrA implements DeepObject {
     this.targets.push(
       {
         id: 'sgr-a',
-        name: 'Sgr A* kara deliği',
+        name: tx('Sgr A* kara deliği'),
         fact: SGR_A_FACTS.text,
         facts: SGR_A_FACTS,
         kind: 'blackhole',
@@ -126,8 +127,8 @@ export class SgrA implements DeepObject {
       },
       {
         id: 'sstars',
-        name: 'S yıldızları',
-        fact: "Sgr A*'nın çevresinde birkaç on yılda bir dolanan yıldızlar. Yörüngeleri kara deliğin kütlesini ölçtü ve genel göreliliği doğruladı (Nobel 2020). Kara delik bu ölçekte bir nokta kadar küçük.",
+        name: tx('S yıldızları'),
+        fact: tx("Sgr A*'nın çevresinde birkaç on yılda bir dolanan yıldızlar. Yörüngeleri kara deliğin kütlesini ölçtü ve genel göreliliği doğruladı (Nobel 2020). Kara delik bu ölçekte bir nokta kadar küçük."),
         kind: 'blackhole',
         position: this.position,
         range: [0.004, 0.2],

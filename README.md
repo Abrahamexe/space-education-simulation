@@ -101,6 +101,12 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 
 Ham kaynak dosyaları (`assets-src/`) depoya dahil değildir. Uygulamanın çalışması için gereken her şey `public/` altındadır. Kaynakları yeniden üretmek için `scripts/` altındaki indirme betiklerini kullanın.
 
+## Dil
+
+Arayüz ve bütün içerik Türkçe ve İngilizcedir. Dil tarayıcıya göre seçilir (Türkçe tarayıcıda TR, diğerlerinde EN); üst çizgideki **TR · EN** anahtarıyla değiştirilir ve seçim hatırlanır. `?lang=en` ya da `?lang=tr` ile de zorlanabilir.
+
+Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `src/i18n/en.json` sözlüğündedir. Yeni metin ekleyince: `npm run i18n:todo` çevrilmemiş metinleri `scripts/i18n/out/work/` altına döker, çeviriler `scripts/i18n/out/en/*.tsv` dosyalarına yazılır, ardından `npm run i18n:merge` ve `npm run i18n:wrap`.
+
 ## Kısayollar
 
 | Tuş | İşlev |

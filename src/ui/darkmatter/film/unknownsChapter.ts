@@ -3,6 +3,7 @@ import { ParticleLayer } from '../render/ParticleLayer';
 import { DM } from '../render/palette';
 import type { Stage } from '../render/Stage';
 import type { ChapterRuntime } from './chapters';
+import { tx } from '../../../i18n/core.ts';
 
 /** Closing card over a slowly turning, schematic dark-matter halo (cuspy, roughly NFW-like falloff). */
 export async function buildUnknowns(stage: Stage, overlay: HTMLElement): Promise<ChapterRuntime> {
@@ -22,7 +23,7 @@ export async function buildUnknowns(stage: Stage, overlay: HTMLElement): Promise
   halo.setFrames(pos, pos, 0);
   stage.scene.add(halo.points);
   stage.camera.position.set(0, 1.2, 8);
-  overlay.innerHTML = `<div class="dm-card"><h2>Bildiklerimiz, bilmediklerimiz</h2>${DM_UNKNOWNS}</div>`;
+  overlay.innerHTML = tx`<div class="dm-card"><h2>Bildiklerimiz, bilmediklerimiz</h2>${DM_UNKNOWNS}</div>`;
   return {
     update(_t, dt) {
       halo.points.rotation.y += dt * 0.05;

@@ -1563,7 +1563,7 @@
 .mode-galaxy .labels:not(.galaxy-labels),
 .mode-galaxy .panel,
 .mode-galaxy .hint,
-.mode-galaxy .top-right > :not(.settings):not(.help) {
+.mode-galaxy .top-right > :not(.settings):not(.help):not(.lang) {
   opacity: 0 !important;
   visibility: hidden;
   pointer-events: none !important;

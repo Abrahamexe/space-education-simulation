@@ -1,21 +1,22 @@
 import evidence from '../../data/generated/lgevidence.json';
+import { tx } from '../../i18n/core.ts';
 
 const row = (label: string, n: number, max: number, cls: string, note: string) =>
   `<div class="lg-mass-row"><span>${label}</span><i class="${cls}" style="width: ${Math.min(100, (100 * Math.log10(1 + n)) / Math.log10(1 + max)).toFixed(1)}%"></i><em>${note}</em></div>`;
 
 /** "Open questions on small scales" card: honest about what ΛCDM predicts and what is still argued. */
 export const SMALL_SCALE = {
-  title: 'Açık sorular: küçük ölçekler',
-  html: `
+  title: tx('Açık sorular: küçük ölçekler'),
+  html: tx`
   <section><h4>Gözlem ve öngörü</h4>
   <p>Soğuk karanlık madde (ΛCDM) Samanyolu büyüklüğünde bir halenin içinde <b>yüzlerce</b> küçük alt-hale öngörür. Görülen uydu
   sayısı ise bundan azdır. Bu fark zamanla büyük ölçüde kapandı, ama bütün ayrıntılar oturmuş değil.</p>
   <div class="lg-mass">
     ${row('1999: klasik uydular', 11, 600, 'lg-mass-vis', '~11')}
-    ${row('McConnachie 2012 kataloğu', evidence.mwSatellites, 600, 'lg-mass-vis', String(evidence.mwSatellites))}
-    ${row('Bugün bilinen (DES, Gaia…)', 60, 600, 'lg-mass-vis', '~60')}
-    ${row('Tamlık düzeltmesiyle beklenen', 220, 600, 'lg-mass-req', '~220')}
-    ${row('ΛCDM alt-haleleri (ışıksız dahil)', 500, 600, 'lg-mass-req', 'yüzlerce')}
+    ${row(tx('McConnachie 2012 kataloğu'), evidence.mwSatellites, 600, 'lg-mass-vis', String(evidence.mwSatellites))}
+    ${row(tx('Bugün bilinen (DES, Gaia…)'), 60, 600, 'lg-mass-vis', '~60')}
+    ${row(tx('Tamlık düzeltmesiyle beklenen'), 220, 600, 'lg-mass-req', '~220')}
+    ${row(tx('ΛCDM alt-haleleri (ışıksız dahil)'), 500, 600, 'lg-mass-req', tx('yüzlerce'))}
   </div>
   <p class="lg-note">Logaritmik çubuklar. Beklenen sayı, gökyüzü taramalarının sönük cüceleri ne kadar kaçırdığı hesaba katılarak bulunur.</p></section>
   <section><h4>Eksik uydular</h4>

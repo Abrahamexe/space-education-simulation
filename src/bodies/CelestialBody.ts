@@ -1,3 +1,4 @@
+import { tx } from '../i18n/core.ts';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -186,7 +187,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     protected readonly loader: Loader,
   ) {
     this.id = desc.id;
-    this.name = desc.name;
+    this.name = tx(desc.name);
     this.flattening = desc.radiusKm.polar / desc.radiusKm.equatorial;
 
     this.root.name = desc.id;

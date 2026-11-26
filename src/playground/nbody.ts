@@ -35,6 +35,7 @@
  */
 
 import { keplerStep, periapsis } from './kepler';
+import { tx, locale } from '../i18n/core.ts';
 
 export const GM_SUN = 2.959122082855911e-4;
 /** Speed of light, AU/day. */
@@ -504,7 +505,7 @@ export class NBody {
     this.events.push({
       jd: this.jd,
       type: swallowed ? 'swallowed' : 'collision',
-      text: swallowed ? `${label(small)}, ${label(big)} tarafından yutuldu.` : `${label(small)} ile ${label(big)} çarpışıp birleşti.`,
+      text: swallowed ? tx`${label(small)}, ${label(big)} tarafından yutuldu.` : tx`${label(small)} ile ${label(big)} çarpışıp birleşti.`,
       ids: [small.id, big.id],
       impact,
     });
@@ -564,7 +565,7 @@ export class NBody {
       }
       this.bodies.push({
         id: `${small.id}-d${k}`,
-        name: `${small.name} parçası`,
+        name: tx`${small.name} parçası`,
         kind: 'debris',
         // The mass lives on in the pieces (a torn star still pulls its planets).
         mu: small.mu / DEBRIS_COUNT,
@@ -591,10 +592,10 @@ export class NBody {
       text:
         text ??
         (small.kind === 'star'
-          ? `${label(small)}, ${label(big!)} tarafından gelgit kuvvetiyle parçalandı; artıkları bir disk oluşturuyor.`
+          ? tx`${label(small)}, ${label(big!)} tarafından gelgit kuvvetiyle parçalandı; artıkları bir disk oluşturuyor.`
           : big!.kind === 'bh'
-            ? `${label(small)}, ${label(big!)} tarafından spagetti gibi uzatılıp parçalandı; parçaları kara deliğin çevresinde dönüyor.`
-            : `${label(small)}, ${label(big!)} yakınında gelgit kuvvetiyle parçalandı.`),
+            ? tx`${label(small)}, ${label(big!)} tarafından spagetti gibi uzatılıp parçalandı; parçaları kara deliğin çevresinde dönüyor.`
+            : tx`${label(small)}, ${label(big!)} yakınında gelgit kuvvetiyle parçalandı.`),
       ids: big ? [small.id, big.id] : [small.id],
     });
     this.computeAcc();
@@ -689,8 +690,8 @@ export class NBody {
         if (!b.ejected) {
           b.ejected = true;
           const text = heavy.length
-            ? `${b.name} hiçbir yıldıza bağlı kalmadı: Güneş Sistemi'nden fırlatıldı.`
-            : `${b.name} artık hiçbir yıldıza bağlı değil: son hızıyla düz bir çizgide uzaklaşıyor.`;
+            ? tx`${b.name} hiçbir yıldıza bağlı kalmadı: Güneş Sistemi'nden fırlatıldı.`
+            : tx`${b.name} artık hiçbir yıldıza bağlı değil: son hızıyla düz bir çizgide uzaklaşıyor.`;
           this.events.push({ jd: this.jd, type: 'ejected', text, ids: [b.id] });
         }
         continue;
@@ -703,12 +704,12 @@ export class NBody {
         type: 'captured',
         text:
           was === undefined
-            ? `${b.name}, ${host.name} çevresinde yörüngeye girdi.`
+            ? tx`${b.name}, ${host.name} çevresinde yörüngeye girdi.`
             : now === 'sun'
-              ? `${b.name} yeniden Güneş'in çevresinde dolanıyor.`
+              ? tx`${b.name} yeniden Güneş'in çevresinde dolanıyor.`
               : was === 'sun' && host.mu > (heavy.find((h) => h.id === 'sun')?.mu ?? Infinity)
-                ? `${b.name}, ${host.name} gelgit kuvvetiyle Güneş'ten koparıldı: artık onun çevresinde dolanıyor.`
-                : `${b.name}, ${host.name} tarafından kapıldı: artık onun çevresinde dolanıyor.`,
+                ? tx`${b.name}, ${host.name} gelgit kuvvetiyle Güneş'ten koparıldı: artık onun çevresinde dolanıyor.`
+                : tx`${b.name}, ${host.name} tarafından kapıldı: artık onun çevresinde dolanıyor.`,
         ids: [b.id, now],
       });
     }
@@ -722,7 +723,7 @@ export class NBody {
         const E = v2 / 2 - (sun.mu + b.mu) / r;
         if (E < 0 && !b.bound) {
           b.bound = true;
-          this.events.push({ jd: this.jd, type: 'captured', text: `${b.name} ile Güneş birbirinin çekimine kapıldı: artık bir çift sistem gibi dolanıyorlar.`, ids: [b.id] });
+          this.events.push({ jd: this.jd, type: 'captured', text: tx`${b.name} ile Güneş birbirinin çekimine kapıldı: artık bir çift sistem gibi dolanıyorlar.`, ids: [b.id] });
         } else if (E > 0 && b.bound) b.bound = false;
       }
     }
@@ -742,7 +743,7 @@ export class NBody {
         // The true light-travel time (checks run every few steps, so not "now − added").
         const p = b.addPos;
         const days = Math.hypot(earth.pos[0] - p[0], earth.pos[1] - p[1], earth.pos[2] - p[2]) / C_AU_DAY;
-        if (days > 3) this.events.push({ jd: (b.addJd ?? this.jd) + days, type: 'arrival', text: `${b.name}: kütle çekimi ışık hızıyla ${Math.round(days).toLocaleString('tr-TR')} günde Dünya'ya ulaştı.`, ids: [b.id, 'earth'] });
+        if (days > 3) this.events.push({ jd: (b.addJd ?? this.jd) + days, type: 'arrival', text: tx`${b.name}: kütle çekimi ışık hızıyla ${Math.round(days).toLocaleString(locale)} günde Dünya'ya ulaştı.`, ids: [b.id, 'earth'] });
       }
       if (this.bodies.every((o) => !o.alive || o === b || this.reached(b, o))) b.fieldFull = true;
     }

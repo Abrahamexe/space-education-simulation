@@ -15,6 +15,7 @@ import { GridHelper } from 'three';
 import { Stage } from '../../darkmatter/render/Stage';
 import { ParticleLayer } from '../../darkmatter/render/ParticleLayer';
 import { DM, STAR } from '../../darkmatter/render/palette';
+import { tx, locale, pct, workerOptions } from '../../../i18n/core.ts';
 
 // ---------------------------------------------------------------- constants
 
@@ -24,9 +25,9 @@ const FBAR = 0.15;
 const CONC = 10;
 
 const RESOLUTIONS: Record<string, { nDm: number; nGas: number; label: string }> = {
-  fast: { nDm: 3500, nGas: 2500, label: 'Hızlı' },
+  fast: { nDm: 3500, nGas: 2500, label: tx('Hızlı') },
   normal: { nDm: 5000, nGas: 4000, label: 'Normal' },
-  high: { nDm: 8000, nGas: 6000, label: 'Yüksek' },
+  high: { nDm: 8000, nGas: 6000, label: tx('Yüksek') },
 };
 const DEFAULT_RES = 'fast';
 
@@ -37,9 +38,9 @@ const fmtMass = (m: number): string => {
   if (m <= 0) return '0';
   const e = Math.floor(Math.log10(m));
   const mant = m / 10 ** e;
-  return `${mant.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×10${String(e).replace(/\d/g, (d) => SUP[+d])} M☉`;
+  return `${mant.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×10${String(e).replace(/\d/g, (d) => SUP[+d])} M☉`;
 };
-const fmtTime = (gyr: number): string => (gyr < 1 ? `${num(gyr * 1000, 0)} milyon yıl` : `${num(gyr, 2)} milyar yıl`);
+const fmtTime = (gyr: number): string => (gyr < 1 ? tx`${num(gyr * 1000, 0)} milyon yıl` : tx`${num(gyr, 2)} milyar yıl`);
 
 const mNFW = (x: number): number => Math.log(1 + x) - x / (1 + x);
 
@@ -54,7 +55,7 @@ const STAR_OPACITY = 1.4;
 export function mountGalaxyFormation(container: HTMLElement): void {
   const root = document.createElement('div');
   root.className = 'gal';
-  root.innerHTML = `
+  root.innerHTML = tx`
     <p class="note gal-intro">Dönen, sıcak gaz dolu bir karanlık madde halesi ile başla. Gaz ışınım yapıp enerji kaybeder, basıncı düşer ve çöker; açısal momentumunu koruduğu için bir diske oturur ve yıldız doğurur. Karanlık madde ışınım yapamaz: geniş, yaklaşık küresel bir hale olarak kalır. Aşağıdaki her şey çekim, gaz dinamiği ve soğuma denklemleriyle gerçekten hesaplanıyor (düşük çözünürlükte).</p>
     <div class="gal-stage3d" role="img" aria-label="Halede oluşan galaksi, üç boyutlu: karanlık madde, sıcaklığa göre renkli gaz ve yıldızlar. Sürükleyerek döndür, tekerlekle yaklaş.">
       <div class="dm-overlay"><span data-clock></span><span class="dm-scale">Izgara karesi 20 kpc · sürükle: döndür</span></div>
@@ -72,7 +73,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
       <button type="button" class="pill" data-reset>Baştan</button>
       <label class="gal-res">Çözünürlük
         <select data-res aria-label="Çözünürlük">${Object.entries(RESOLUTIONS)
-          .map(([k, r]) => `<option value="${k}"${k === DEFAULT_RES ? ' selected' : ''}>${r.label} (N = ${(r.nDm + r.nGas).toLocaleString('tr-TR')})</option>`)
+          .map(([k, r]) => `<option value="${k}"${k === DEFAULT_RES ? ' selected' : ''}>${r.label} (N = ${(r.nDm + r.nGas).toLocaleString(locale)})</option>`)
           .join('')}</select>
       </label>
     </div>
@@ -195,14 +196,14 @@ export function mountGalaxyFormation(container: HTMLElement): void {
 
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((e) => (intersecting = e[e.length - 1].isIntersecting)) : null;
   io?.observe(stageHost);
-  stage.onFullscreen = (on) => (fullBtn.textContent = on ? 'Küçült' : 'Büyüt');
+  stage.onFullscreen = (on) => (fullBtn.textContent = on ? tx('Küçült') : tx('Büyüt'));
   fullBtn.addEventListener('click', () => stage.setFullscreen(!stage.fullscreen));
 
   // ---- plots
 
-  const rotX: Axis = { min: 0, max: 60, label: 'yarıçap r (kpc)', ticks: [0, 10, 20, 30, 40, 50, 60] };
-  const rotY: Axis = { min: 0, max: 300, label: 'hız (km/s)', ticks: [0, 50, 100, 150, 200, 250, 300] };
-  const rhoX: Axis = { min: 1, max: 100, log: true, label: 'yarıçap r (kpc)' };
+  const rotX: Axis = { min: 0, max: 60, label: tx('yarıçap r (kpc)'), ticks: [0, 10, 20, 30, 40, 50, 60] };
+  const rotY: Axis = { min: 0, max: 300, label: tx('hız (km/s)'), ticks: [0, 50, 100, 150, 200, 250, 300] };
+  const rhoX: Axis = { min: 1, max: 100, log: true, label: tx('yarıçap r (kpc)') };
   const rhoY: Axis = { min: 1e4, max: 1e9, log: true, label: 'ρ (M☉/kpc³)' };
   const ρs = M200 / (4 * Math.PI * RS_KPC ** 3 * mNFW(CONC));
   const nfwX = Array.from({ length: 40 }, (_, k) => 10 ** ((2 * k) / 39));
@@ -216,7 +217,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
       { kind: 'line', x: st.rr, y: st.vTot, cls: 'g-total' },
     ];
     if (st.rotR.length) series.push({ kind: 'scatter', x: st.rotR, y: st.rotV, cls: 'g-pts', r: 3.2 });
-    rotEl.innerHTML = plot(rotX, rotY, series, 'Dönme eğrisi: toplam, karanlık madde, gaz ve yıldızlar için dairesel hız ve ölçülen ortalama dönme hızı');
+    rotEl.innerHTML = plot(rotX, rotY, series, tx('Dönme eğrisi: toplam, karanlık madde, gaz ve yıldızlar için dairesel hız ve ölçülen ortalama dönme hızı'));
 
     const keep = (a: Float64Array): [number[], number[]] => {
       const xs: number[] = [];
@@ -239,7 +240,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
         { kind: 'line', x: x0, y: y0, cls: 'g-init' },
         { kind: 'line', x: x1, y: y1, cls: 'g-now' },
       ],
-      'Karanlık madde yoğunluğu: yarıçapa göre şimdi, başlangıçta ve analitik NFW',
+      tx('Karanlık madde yoğunluğu: yarıçapa göre şimdi, başlangıçta ve analitik NFW'),
     );
   }
 
@@ -249,11 +250,11 @@ export function mountGalaxyFormation(container: HTMLElement): void {
     const gas0 = FBAR * M200;
     const coldFrac = (st.mCold + st.mStar) / gas0;
     let s: string;
-    if (st.t < 0.02 && coldFrac < 0.05) s = 'Sıcak gaz halede asılı; ışınım yaparak enerji kaybediyor, basıncı azalıyor.';
-    else if (st.mStar < 3e9 && st.t < 1) s = 'Soğuyan gaz merkeze çöküyor; açısal momentum onu bir diske dönüştürüyor.';
-    else if (st.t < 1.6) s = 'Diskte yıldızlar doğuyor; karanlık madde halesi küresel kalıyor.';
-    else s = 'Dönme eğrisi: dışarıda düz — kütlenin çoğu karanlık madde.';
-    if (fbBox.checked && st.mStar > 2e9 && st.t < 1.6 && st.t >= 0.02) s += ' Süpernovalar çevre gazı ısıtıp bir kısmını dışarı itiyor.';
+    if (st.t < 0.02 && coldFrac < 0.05) s = tx('Sıcak gaz halede asılı; ışınım yaparak enerji kaybediyor, basıncı azalıyor.');
+    else if (st.mStar < 3e9 && st.t < 1) s = tx('Soğuyan gaz merkeze çöküyor; açısal momentum onu bir diske dönüştürüyor.');
+    else if (st.t < 1.6) s = tx('Diskte yıldızlar doğuyor; karanlık madde halesi küresel kalıyor.');
+    else s = tx('Dönme eğrisi: dışarıda düz — kütlenin çoğu karanlık madde.');
+    if (fbBox.checked && st.mStar > 2e9 && st.t < 1.6 && st.t >= 0.02) s += tx(' Süpernovalar çevre gazı ısıtıp bir kısmını dışarı itiyor.');
     return s;
   }
 
@@ -264,24 +265,24 @@ export function mountGalaxyFormation(container: HTMLElement): void {
     const at = (a: Float64Array, r: number): number => a[Math.round(r * 2) - 1];
     stageEl.textContent = stageText(st);
     statsEl.innerHTML =
-      kv('Zaman', `t = ${fmtTime(st.t)}`) +
-      kv('Hız', m.running ? `${num(m.speed, m.speed < 10 ? 1 : 0)} Myr/s` : 'durdu') +
-      kv('Sıcak gaz (T &gt; 3×10⁵ K)', fmtMass(st.mHot)) +
-      kv('Ilık gaz', fmtMass(st.mWarm)) +
-      kv('Soğuk gaz (T &lt; 3×10⁴ K)', fmtMass(st.mCold)) +
-      kv('Oluşan yıldız kütlesi', fmtMass(st.mStar)) +
-      kv('Yıldız oluşum hızı', `${num(st.sfr, st.sfr < 10 ? 1 : 0)} M☉/yıl`) +
-      kv('Disk ölçek uzunluğu', Number.isFinite(st.rd) ? `${num(st.rd, 1)} kpc` : 'ölçülemiyor') +
-      kv('Dönme parametresi λ′', `${num(st.spinGas0, 3)} (başlangıç, gaz) → ${num(st.spinBar, 3)} (gaz + yıldız)`) +
-      kv('j(soğuk gaz + yıldız) / j(ilk gaz)', num(st.jRatio, 2)) +
+      kv(tx('Zaman'), `t = ${fmtTime(st.t)}`) +
+      kv(tx('Hız'), m.running ? `${num(m.speed, m.speed < 10 ? 1 : 0)} Myr/s` : 'durdu') +
+      kv(tx('Sıcak gaz (T &gt; 3×10⁵ K)'), fmtMass(st.mHot)) +
+      kv(tx('Ilık gaz'), fmtMass(st.mWarm)) +
+      kv(tx('Soğuk gaz (T &lt; 3×10⁴ K)'), fmtMass(st.mCold)) +
+      kv(tx('Oluşan yıldız kütlesi'), fmtMass(st.mStar)) +
+      kv(tx('Yıldız oluşum hızı'), tx`${num(st.sfr, st.sfr < 10 ? 1 : 0)} M☉/yıl`) +
+      kv(tx('Disk ölçek uzunluğu'), Number.isFinite(st.rd) ? `${num(st.rd, 1)} kpc` : tx('ölçülemiyor')) +
+      kv(tx('Dönme parametresi λ′'), tx`${num(st.spinGas0, 3)} (başlangıç, gaz) → ${num(st.spinBar, 3)} (gaz + yıldız)`) +
+      kv(tx('j(soğuk gaz + yıldız) / j(ilk gaz)'), num(st.jRatio, 2)) +
       kv('v<sub>c</sub> 10 / 30 / 60 kpc', `${num(at(st.vTot, 10), 0)} / ${num(at(st.vTot, 30), 0)} / ${num(at(st.vTot, 60), 0)} km/s`) +
-      kv('Karanlık madde payı v<sub>c</sub>² (30 kpc)', `%${num((100 * at(st.vDm, 30) ** 2) / at(st.vTot, 30) ** 2, 0)}`);
+      kv(tx('Karanlık madde payı v<sub>c</sub>² (30 kpc)'), pct(num((100 * at(st.vDm, 30) ** 2) / at(st.vTot, 30) ** 2, 0)));
     const hot = st.mHot > st.mCold && st.t > 0.3;
-    rotNote.innerHTML = `Çizgiler, küresel kütle içinden √(G M(&lt;r)/r). Gaz ve yıldız eğrilerini karanlık madde eğrisiyle karşılaştır: kütle merkezde toplandıkça gaz + yıldız eğrisi Kepler gibi düşmeye yönelir, toplamın dışarıda düz kalmasını geniş karanlık madde halesi sağlar. Noktalar diskteki soğuk gaz ve yıldızların gerçek ortalama dönme hızı (|z| &lt; 4 kpc); asimetrik sürüklenme ve kalın disk yüzünden dairesel hızın altında kalır.${hot ? ' Gazın büyük kısmı hâlâ sıcak: dönme henüz yerleşmedi.' : ''}`;
+    rotNote.innerHTML = tx`Çizgiler, küresel kütle içinden √(G M(&lt;r)/r). Gaz ve yıldız eğrilerini karanlık madde eğrisiyle karşılaştır: kütle merkezde toplandıkça gaz + yıldız eğrisi Kepler gibi düşmeye yönelir, toplamın dışarıda düz kalmasını geniş karanlık madde halesi sağlar. Noktalar diskteki soğuk gaz ve yıldızların gerçek ortalama dönme hızı (|z| &lt; 4 kpc); asimetrik sürüklenme ve kalın disk yüzünden dairesel hızın altında kalır.${hot ? tx(' Gazın büyük kısmı hâlâ sıcak: dönme henüz yerleşmedi.') : ''}`;
     const c = coreRatio(st);
     coreEl.innerHTML = c
-      ? `Merkez (1–5 kpc) karanlık madde kütlesi: başlangıca göre <b>×${num(c.ratio, 2)}</b> (parçacık gürültüsü ≈ ±${num(c.err, 2)}). ${coreWords(c)}`
-      : 'Merkez karanlık madde kütlesi henüz ölçülemiyor.';
+      ? tx`Merkez (1–5 kpc) karanlık madde kütlesi: başlangıca göre <b>×${num(c.ratio, 2)}</b> (parçacık gürültüsü ≈ ±${num(c.err, 2)}). ${coreWords(c)}`
+      : tx('Merkez karanlık madde kütlesi henüz ölçülemiyor.');
   }
 
   /** Mass of dark matter in the shells 1-5 kpc now vs. at the start. */
@@ -303,18 +304,18 @@ export function mountGalaxyFormation(container: HTMLElement): void {
   }
 
   function coreWords(c: { ratio: number; err: number }): string {
-    const ctl = 'Kontrol: soğuma ve süpernova kapalıyken (yalnızca çekim + basınç) bu oran 2 milyar yılda 0,55–0,8 arasında oynadı; yumuşatma ve parçacık gürültüsü merkezi zaten biraz eritiyor.';
-    if (c.ratio > 1 + 2 * c.err) return `Gazın çökmesi çekim potansiyelini derinleştirdi: karanlık madde merkeze doğru sıkıştı (adyabatik büzülme). ${ctl}`;
-    if (c.ratio < 0.4) return `Oran kontrolün alt sınırının da altında: merkezdeki karanlık madde azalmış. Süpernova kaynaklı gaz dalgalanmaları böyle bir etki yapabilir (çekirdek–tepe tartışması); ama geri besleme kapalıyken de benzer bir düşüş görüyorsan neden gazın çöküşü ve ağır parçacıklarla saçılma gibi sayısal/dinamik etkilerdir. Karşılaştırmak için anahtarı değiştir. ${ctl}`;
-    return `Değişim kontrol aralığının içinde: bu çözünürlükte baryon etkisi sayısal gürültüden ayırt edilemiyor. ${ctl}`;
+    const ctl = tx('Kontrol: soğuma ve süpernova kapalıyken (yalnızca çekim + basınç) bu oran 2 milyar yılda 0,55–0,8 arasında oynadı; yumuşatma ve parçacık gürültüsü merkezi zaten biraz eritiyor.');
+    if (c.ratio > 1 + 2 * c.err) return tx`Gazın çökmesi çekim potansiyelini derinleştirdi: karanlık madde merkeze doğru sıkıştı (adyabatik büzülme). ${ctl}`;
+    if (c.ratio < 0.4) return tx`Oran kontrolün alt sınırının da altında: merkezdeki karanlık madde azalmış. Süpernova kaynaklı gaz dalgalanmaları böyle bir etki yapabilir (çekirdek–tepe tartışması); ama geri besleme kapalıyken de benzer bir düşüş görüyorsan neden gazın çöküşü ve ağır parçacıklarla saçılma gibi sayısal/dinamik etkilerdir. Karşılaştırmak için anahtarı değiştir. ${ctl}`;
+    return tx`Değişim kontrol aralığının içinde: bu çözünürlükte baryon etkisi sayısal gürültüden ayırt edilemiyor. ${ctl}`;
   }
 
   function methodText(m: FromWorker): string {
     const i = m.info;
-    return `
+    return tx`
       <ul>
         <li><b>Başlangıç.</b> NFW halesi (<a href="https://arxiv.org/abs/astro-ph/9611107" target="_blank" rel="noopener">Navarro, Frenk &amp; White 1997</a>): M₂₀₀ = 10¹² M☉, c = ${CONC}, H₀ = 70 km/s/Mpc ⇒ r₂₀₀ = ${num(i.r200, 1)} kpc, V₂₀₀ = ${num(i.v200, 0)} km/s (G = 4,498×10⁻⁶ kpc³ M☉⁻¹ Gyr⁻²; 1 km/s = 1,0227 kpc/Gyr). Kütlenin %15’i gaz, %85’i karanlık madde; ikisi de aynı NFW şeklinde. Hız dağılımı ve gaz sıcaklığı küresel Jeans / hidrostatik denklemden sayısal integralle bulundu, bu yüzden soğuma kapalıyken hale dengede kalır (kontrol koşusunda 1 milyar yılda gaz ve karanlık madde yarı-kütle yarıçapları %1 içinde kalır; kesik sınıra yakın en dış %10 yavaşça genişler). Gaz, Bullock λ′ = ${num(i.spin, 3)} ile dönüyor (v<sub>φ</sub> ∝ R/(1+R/r<sub>s</sub>)); karanlık maddede net dönme yok. Kurulum: <a href="https://arxiv.org/abs/astro-ph/0601115" target="_blank" rel="noopener">Kaufmann ve ark. 2007</a> türü “dönen sıcak halenin soğuması”.</li>
-        <li><b>Parçacıklar.</b> N<sub>km</sub> = ${i.nDm.toLocaleString('tr-TR')} (her biri ${sci(i.mDm, 2)} M☉), N<sub>gaz</sub> = ${i.nGas.toLocaleString('tr-TR')} (her biri ${sci(i.mGas, 2)} M☉; oluşan yıldız parçacığı gaz parçacığının kütlesini korur). Toplam N sabit.</li>
+        <li><b>Parçacıklar.</b> N<sub>km</sub> = ${i.nDm.toLocaleString(locale)} (her biri ${sci(i.mDm, 2)} M☉), N<sub>gaz</sub> = ${i.nGas.toLocaleString(locale)} (her biri ${sci(i.mGas, 2)} M☉; oluşan yıldız parçacığı gaz parçacığının kütlesini korur). Toplam N sabit.</li>
         <li><b>Çekim.</b> Barnes–Hut oktree (θ = 0,7, grup yürüyüşü, tek kutuplu), Plummer yumuşatma ε<sub>km</sub> = 1,5 kpc, ε<sub>gaz,yıldız</sub> = 0,7 kpc. Karanlık maddenin kuvveti (yörünge süreleri bu aralıktan çok uzun) en geç her 1,5 Myr’de (40 kpc içinde) ya da 4 Myr’de (dışında) yenilenir; gaz ve yıldızlarınki her adımda.</li>
         <li><b>Gaz.</b> SPH (<a href="https://arxiv.org/abs/1109.2219" target="_blank" rel="noopener">Springel 2010</a>): kübik spline çekirdek, ≈ 32 komşu (uyarlanır h), simetrik basınç kuvveti, Monaghan yapay viskozitesi (α = 1, β = 2, Balsara anahtarı), γ = 5/3, μ = 0,59, enerji denklemi. Komşu listeleri birkaç adımda bir yenilenir.</li>
         <li><b>Soğuma.</b> yaklaşık soğuma eğrisi Λ(T): ≈ 0,3 Z☉, çarpışmalı iyonlaşma dengesi, log T’ye göre doğrusal enterpolasyonlu 11 noktalı tablo; du/dt = −n<sub>H</sub>² Λ/ρ, alt adımlarla; sıcaklık tabanı 10⁴ K. UV artalan ve kimya yok.</li>
@@ -333,11 +334,11 @@ export function mountGalaxyFormation(container: HTMLElement): void {
 
   function startWorker(): void {
     worker?.terminate();
-    worker = new Worker(new URL('./galaxy.worker.ts', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./galaxy.worker.ts', import.meta.url), /* @vite-ignore */ workerOptions());
     worker.onmessage = (e: MessageEvent<FromWorker>) => receive(e.data);
     worker.onerror = () => {
       failed = true;
-      stageEl.textContent = 'Hesaplama çalışanı başlatılamadı.';
+      stageEl.textContent = tx('Hesaplama çalışanı başlatılamadı.');
     };
     sentRun = false;
     const r = RESOLUTIONS[resSel.value];
@@ -388,7 +389,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
       sentRun = go;
       send({ t: 'run', run: go });
     }
-    playBtn.textContent = wantRun ? '❚❚ Durdur' : '▶ Oynat';
+    playBtn.textContent = wantRun ? tx('❚❚ Durdur') : tx('▶ Oynat');
     playBtn.setAttribute('aria-pressed', String(wantRun));
   }
 
@@ -424,7 +425,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
   });
   const restart = (): void => {
     last = null;
-    stageEl.textContent = 'Başlangıç koşulları kuruluyor…';
+    stageEl.textContent = tx('Başlangıç koşulları kuruluyor…');
     if (visible() || worker) startWorker();
     syncRun();
   };
@@ -433,7 +434,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
   resSel.addEventListener('change', restart);
   layerBoxes.forEach((b) => b.addEventListener('change', redraw));
 
-  stageEl.textContent = 'Başlangıç koşulları kuruluyor…';
+  stageEl.textContent = tx('Başlangıç koşulları kuruluyor…');
   timer = window.setInterval(tick, 400);
   tick();
 }

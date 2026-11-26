@@ -22,6 +22,7 @@ import type { SpacecraftLayer } from '../spacecraft/SpacecraftLayer';
 import type { SkyGrids } from '../bodies/SkyGrids';
 import type { QualityManager } from '../core/QualityManager';
 import type { QualityLevel } from '../config/quality';
+import { tx, locale } from '../i18n/core.ts';
 
 const STORE_KEY = 'space.devtools';
 
@@ -56,13 +57,13 @@ function folderPath(f: GUI): string {
 
 /** Human labels for the time-rate presets. */
 const RATE_LABELS: Record<string, string> = {
-  realtime: 'Gerçek zaman',
-  minutePerSecond: '1 dakika / sn',
-  hourPerSecond: '1 saat / sn',
-  dayPerSecond: '1 gün / sn',
-  tenDaysPerSecond: '10 gün / sn',
-  monthPerSecond: '1 ay / sn',
-  yearPerSecond: '1 yıl / sn',
+  realtime: tx('Gerçek zaman'),
+  minutePerSecond: tx('1 dakika / sn'),
+  hourPerSecond: tx('1 saat / sn'),
+  dayPerSecond: tx('1 gün / sn'),
+  tenDaysPerSecond: tx('10 gün / sn'),
+  monthPerSecond: tx('1 ay / sn'),
+  yearPerSecond: tx('1 yıl / sn'),
 };
 
 /**
@@ -73,17 +74,17 @@ function createShell(engine: Engine) {
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'dev-toggle';
-  toggle.title = 'Geliştirici paneli (F2)';
+  toggle.title = tx('Geliştirici paneli (F2)');
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'dev-panel');
-  toggle.innerHTML = `${icon('dev')}<span>Geliştirici</span><span class="dev-fps">–</span>`;
+  toggle.innerHTML = tx`${icon('dev')}<span>Geliştirici</span><span class="dev-fps">–</span>`;
 
   const panel = document.createElement('section');
   panel.className = 'dev-panel';
   panel.id = 'dev-panel';
-  panel.setAttribute('aria-label', 'Geliştirici paneli');
+  panel.setAttribute('aria-label', tx('Geliştirici paneli'));
   panel.dataset.open = 'false';
-  panel.innerHTML = `
+  panel.innerHTML = tx`
     <div class="dev-head">
       <div class="dev-title-row">
         <h2 class="dev-title">Geliştirici</h2>
@@ -204,14 +205,14 @@ export function setupDevTools(
   const { sun, starfield, system, nav, galactic, views, selection, spacecraft, grids, quality } = bodies;
 
   const shell = createShell(engine);
-  const gui = new GUI({ container: shell.body, title: 'Geliştirici' });
+  const gui = new GUI({ container: shell.body, title: tx('Geliştirici') });
 
   const uni = (u: IUniform, folder: GUI, name: string, min: number, max: number, step?: number) =>
     folder.add(u, 'value', min, max, step).name(name);
 
   // ---- Time -----------------------------------------------------------------
   const time = engine.time;
-  const tf = gui.addFolder('Zaman');
+  const tf = gui.addFolder(tx('Zaman'));
   const rateOptions = Object.fromEntries(TIME_RATE_PRESETS.map((p) => [RATE_LABELS[p.id] ?? p.id, p.daysPerSecond]));
   const timeState = {
     get date() {
@@ -220,16 +221,16 @@ export function setupDevTools(
     rate: time.rate,
   };
   tf.add(time, 'paused').name('durdur').listen();
-  tf.add(timeState, 'rate', rateOptions).name('hız').listen().onChange((v: number) => time.setRate(v));
+  tf.add(timeState, 'rate', rateOptions).name(tx('hız')).listen().onChange((v: number) => time.setRate(v));
   // The HUD time controls change the rate too: keep the dropdown in step.
   engine.onFrame(() => (timeState.rate = time.rate));
-  tf.add(timeState, 'date').name('tarih (UTC)').listen().disable();
-  tf.add({ now: () => time.setNow() }, 'now').name('bugün');
+  tf.add(timeState, 'date').name(tx('tarih (UTC)')).listen().disable();
+  tf.add({ now: () => time.setNow() }, 'now').name(tx('bugün'));
   tf.add({ j2000: () => time.setJ2000() }, 'j2000').name('J2000');
   // Any moment: type a date (UTC), and a free rate on a log scale.
   const jump = { to: time.date.toISOString().slice(0, 16).replace('T', ' ') };
   tf.add(jump, 'to')
-    .name('tarihe git (YYYY-AA-GG SS:DD)')
+    .name(tx('tarihe git (YYYY-AA-GG SS:DD)'))
     .onFinishChange((v: string) => {
       const ms = Date.parse(`${v.trim().replace(' ', 'T')}${v.length <= 10 ? 'T00:00' : ''}Z`);
       if (Number.isFinite(ms)) time.setJd(ms / 86400000 + 2440587.5);
@@ -242,11 +243,11 @@ export function setupDevTools(
       time.setRate(10 ** v);
     },
   };
-  tf.add(freeRate, 'log', -4.94, 3, 0.01).name('serbest hız (10 üzeri x gün/sn)').listen();
+  tf.add(freeRate, 'log', -4.94, 3, 0.01).name(tx('serbest hız (10 üzeri x gün/sn)')).listen();
 
   // ---- Render / post ----------------------------------------------------------
   const post = engine.postfx;
-  const rf = gui.addFolder('Görüntü');
+  const rf = gui.addFolder(tx('Görüntü'));
   rf.add(post.grade, 'exposure', 0.1, 4, 0.01).name('pozlama');
   rf.add(post.grade, 'vignette', 0, 2, 0.01).name('vinyet');
   rf.add(post.toneMapping, 'mode', {
@@ -254,87 +255,87 @@ export function setupDevTools(
     AgX: ToneMappingMode.AGX,
     Neutral: ToneMappingMode.NEUTRAL,
     Reinhard: ToneMappingMode.REINHARD,
-  }).name('ton eşleme');
-  rf.add(post.bloom, 'intensity', 0, 4, 0.01).name('bloom yoğunluk');
-  rf.add(post.bloom.luminanceMaterial, 'threshold', 0, 4, 0.01).name('bloom eşik');
-  rf.add(post.bloom.luminanceMaterial, 'smoothing', 0, 1, 0.01).name('bloom yumuşaklık');
-  rf.add(post.bloom.mipmapBlurPass, 'radius', 0, 1, 0.01).name('bloom yarıçap');
+  }).name(tx('ton eşleme'));
+  rf.add(post.bloom, 'intensity', 0, 4, 0.01).name(tx('bloom yoğunluk'));
+  rf.add(post.bloom.luminanceMaterial, 'threshold', 0, 4, 0.01).name(tx('bloom eşik'));
+  rf.add(post.bloom.luminanceMaterial, 'smoothing', 0, 1, 0.01).name(tx('bloom yumuşaklık'));
+  rf.add(post.bloom.mipmapBlurPass, 'radius', 0, 1, 0.01).name(tx('bloom yarıçap'));
 
-  const ff = rf.addFolder('Lens parlaması');
-  uni(post.flare.u('uIntensity'), ff, 'yoğunluk', 0, 3, 0.01);
+  const ff = rf.addFolder(tx('Lens parlaması'));
+  uni(post.flare.u('uIntensity'), ff, tx('yoğunluk'), 0, 3, 0.01);
   uni(post.flare.u('uGhost'), ff, 'hayaletler', 0, 3, 0.01);
   uni(post.flare.u('uHalo'), ff, 'hale', 0, 3, 0.01);
-  uni(post.flare.u('uStreak'), ff, 'yatay çizgi', 0, 3, 0.01);
-  uni(post.flare.u('uStarburst'), ff, 'ışınlar', 0, 3, 0.01);
+  uni(post.flare.u('uStreak'), ff, tx('yatay çizgi'), 0, 3, 0.01);
+  uni(post.flare.u('uStarburst'), ff, tx('ışınlar'), 0, 3, 0.01);
   ff.close();
 
   // ---- Sun ----------------------------------------------------------------------
-  const sf = gui.addFolder('Güneş');
+  const sf = gui.addFolder(tx('Güneş'));
   const su = sun.surface.material.uniforms;
-  uni(su.uBrightness, sf, 'parlaklık', 0.2, 10, 0.01);
+  uni(su.uBrightness, sf, tx('parlaklık'), 0.2, 10, 0.01);
   sf.addColor(su.uColorCore, 'value').name('renk (orta)');
-  sf.addColor(su.uColorHot, 'value').name('renk (sıcak)');
+  sf.addColor(su.uColorHot, 'value').name(tx('renk (sıcak)'));
   sf.addColor(su.uColorCool, 'value').name('renk (kenar)');
   const limb = su.uLimbExp.value as Vector3;
-  sf.add(limb, 'x', 0, 2, 0.01).name('kenar karartma R');
-  sf.add(limb, 'y', 0, 2, 0.01).name('kenar karartma G');
-  sf.add(limb, 'z', 0, 2, 0.01).name('kenar karartma B');
+  sf.add(limb, 'x', 0, 2, 0.01).name(tx('kenar karartma R'));
+  sf.add(limb, 'y', 0, 2, 0.01).name(tx('kenar karartma G'));
+  sf.add(limb, 'z', 0, 2, 0.01).name(tx('kenar karartma B'));
 
-  const gf = sf.addFolder('Granülasyon');
-  uni(su.uGranScale, gf, 'ölçek', 5, 200, 0.5);
-  uni(su.uGranSpeed, gf, 'hız', 0, 1, 0.001);
+  const gf = sf.addFolder(tx('Granülasyon'));
+  uni(su.uGranScale, gf, tx('ölçek'), 5, 200, 0.5);
+  uni(su.uGranSpeed, gf, tx('hız'), 0, 1, 0.001);
   uni(su.uGranContrast, gf, 'kontrast', 0, 1.5, 0.01);
   uni(su.uGranFine, gf, 'ince katman', 0, 1, 0.01);
-  uni(su.uGranWarp, gf, 'bükülme', 0, 1, 0.01);
-  uni(su.uSuperScale, gf, 'süpergranül ölçek', 0.5, 30, 0.1);
-  uni(su.uSuperStrength, gf, 'süpergranül güç', 0, 0.6, 0.01);
+  uni(su.uGranWarp, gf, tx('bükülme'), 0, 1, 0.01);
+  uni(su.uSuperScale, gf, tx('süpergranül ölçek'), 0.5, 30, 0.1);
+  uni(su.uSuperStrength, gf, tx('süpergranül güç'), 0, 0.6, 0.01);
   gf.close();
 
-  const pf = sf.addFolder('Lekeler ve faküla');
-  uni(su.uSpotScale, pf, 'ölçek', 0.5, 10, 0.01);
-  uni(su.uSpotThreshold, pf, 'eşik', 0, 1, 0.005);
+  const pf = sf.addFolder(tx('Lekeler ve faküla'));
+  uni(su.uSpotScale, pf, tx('ölçek'), 0.5, 10, 0.01);
+  uni(su.uSpotThreshold, pf, tx('eşik'), 0, 1, 0.005);
   uni(su.uSpotPenumbra, pf, 'penumbra', 0.01, 0.4, 0.005);
   uni(su.uUmbraDark, pf, 'umbra koyuluk', 0, 1, 0.01);
   uni(su.uPenumbraDark, pf, 'penumbra koyuluk', 0, 1, 0.01);
-  uni(su.uFaculae, pf, 'faküla', 0, 2, 0.01);
+  uni(su.uFaculae, pf, tx('faküla'), 0, 2, 0.01);
   pf.close();
 
-  const cf = sf.addFolder('Korona');
+  const cf = sf.addFolder(tx('Korona'));
   const cu = sun.corona.material.uniforms;
-  uni(cu.uIntensity, cf, 'yoğunluk', 0, 4, 0.01);
-  uni(cu.uFalloff, cf, 'düşüş', 0.5, 6, 0.01);
+  uni(cu.uIntensity, cf, tx('yoğunluk'), 0, 4, 0.01);
+  uni(cu.uFalloff, cf, tx('düşüş'), 0.5, 6, 0.01);
   uni(cu.uStreamerStrength, cf, 'flamalar', 0, 3, 0.01);
   uni(cu.uStreamerSharpness, cf, 'keskinlik', 0.5, 8, 0.01);
-  uni(cu.uFlowSpeed, cf, 'akış hızı', 0, 0.3, 0.001);
+  uni(cu.uFlowSpeed, cf, tx('akış hızı'), 0, 0.3, 0.001);
   uni(cu.uExtent, cf, 'boyut', 2, 12, 0.1);
   uni(cu.uChromoIntensity, cf, 'kromosfer', 0, 6, 0.01);
   cf.addColor(cu.uColor, 'value').name('renk');
-  cf.addColor(cu.uInnerColor, 'value').name('iç renk');
+  cf.addColor(cu.uInnerColor, 'value').name(tx('iç renk'));
   cf.close();
 
-  const prf = sf.addFolder('Fışkırmalar');
-  prf.add(sun.prominences, 'intensity', 0, 10, 0.01).name('yoğunluk');
-  prf.add(sun.prominences, 'flowSpeed', 0, 1, 0.001).name('akış hızı');
-  prf.add(sun.prominences.group, 'visible').name('görünür');
+  const prf = sf.addFolder(tx('Fışkırmalar'));
+  prf.add(sun.prominences, 'intensity', 0, 10, 0.01).name(tx('yoğunluk'));
+  prf.add(sun.prominences, 'flowSpeed', 0, 1, 0.001).name(tx('akış hızı'));
+  prf.add(sun.prominences.group, 'visible').name(tx('görünür'));
   prf.close();
 
-  sf.add(sun.light, 'intensity', 0, 20, 0.01).name('ışık şiddeti');
+  sf.add(sun.light, 'intensity', 0, 20, 0.01).name(tx('ışık şiddeti'));
 
   // ---- Starfield ---------------------------------------------------------------
-  const stf = gui.addFolder('Yıldızlar');
+  const stf = gui.addFolder(tx('Yıldızlar'));
   const mu = starfield.sky.material.uniforms;
-  uni(mu.uBrightness, stf, 'Samanyolu parlaklık', 0, 4, 0.01);
-  uni(mu.uContrast, stf, 'Samanyolu kontrast', 0.5, 2, 0.01);
-  uni(mu.uSaturation, stf, 'Samanyolu doygunluk', 0, 2, 0.01);
-  uni(mu.uGlow, stf, 'Samanyolu ışıma', 0, 30, 0.1);
-  uni(mu.uGlowLod, stf, 'ışıma bulanıklık', 0, 8, 0.1);
-  uni(mu.uGlowFloor, stf, 'ışıma tabanı', 0, 0.1, 0.001);
+  uni(mu.uBrightness, stf, tx('Samanyolu parlaklık'), 0, 4, 0.01);
+  uni(mu.uContrast, stf, tx('Samanyolu kontrast'), 0.5, 2, 0.01);
+  uni(mu.uSaturation, stf, tx('Samanyolu doygunluk'), 0, 2, 0.01);
+  uni(mu.uGlow, stf, tx('Samanyolu ışıma'), 0, 30, 0.1);
+  uni(mu.uGlowLod, stf, tx('ışıma bulanıklık'), 0, 8, 0.1);
+  uni(mu.uGlowFloor, stf, tx('ışıma tabanı'), 0, 0.1, 0.001);
   uni(mu.uNebula, stf, 'nebula', 0, 0.3, 0.001);
   const st = starfield.stars.material.uniforms;
-  uni(st.uBrightness, stf, 'yıldız parlaklık', 0, 4, 0.01);
-  uni(st.uSizeScale, stf, 'yıldız boyut', 0.2, 3, 0.01);
-  uni(st.uTwinkle, stf, 'parıltı', 0, 0.8, 0.01);
-  uni(st.uTwinkleSpeed, stf, 'parıltı hızı', 0, 5, 0.01);
+  uni(st.uBrightness, stf, tx('yıldız parlaklık'), 0, 4, 0.01);
+  uni(st.uSizeScale, stf, tx('yıldız boyut'), 0.2, 3, 0.01);
+  uni(st.uTwinkle, stf, tx('parıltı'), 0, 0.8, 0.01);
+  uni(st.uTwinkleSpeed, stf, tx('parıltı hızı'), 0, 5, 0.01);
   stf.close();
 
   // ---- Planets ---------------------------------------------------------------------
@@ -356,41 +357,41 @@ export function setupDevTools(
     pose.elevation = MathUtils.degToRad(elevationDeg);
     rig.setPose(pose);
   };
-  const pf2 = gui.addFolder('Gezegenler');
+  const pf2 = gui.addFolder(tx('Gezegenler'));
   const focusState = { odak: 'sun' };
   pf2
     .add(focusState, 'odak', Object.fromEntries(system.focusables.map((f) => [f.name, f.id])))
     .name('odak')
     .onChange((id: string) => focus(id));
-  pf2.add(system, 'showOrbits').name('yörüngeler');
-  pf2.add(system, 'showBelts').name('kuşaklar');
-  pf2.add(sunUniforms.uSunIntensity, 'value', 0, 6, 0.01).name('güneş ışığı');
+  pf2.add(system, 'showOrbits').name(tx('yörüngeler'));
+  pf2.add(system, 'showBelts').name(tx('kuşaklar'));
+  pf2.add(sunUniforms.uSunIntensity, 'value', 0, 6, 0.01).name(tx('güneş ışığı'));
   pf2.add(sunUniforms.uAmbient, 'value', 0, 0.05, 0.0005).name('ortam');
   const earth = system.get('earth');
   if (earth) {
-    const ef = pf2.addFolder('Dünya');
+    const ef = pf2.addFolder(tx('Dünya'));
     const eu = earth.surfaceMaterial.uniforms;
-    uni(eu.uNightIntensity, ef, 'şehir ışıkları', 0, 6, 0.01);
-    uni(eu.uSpecIntensity, ef, 'okyanus parlaması', 0, 4, 0.01);
-    uni(eu.uSpecPower, ef, 'parlama keskinliği', 10, 600, 1);
+    uni(eu.uNightIntensity, ef, tx('şehir ışıkları'), 0, 6, 0.01);
+    uni(eu.uSpecIntensity, ef, tx('okyanus parlaması'), 0, 4, 0.01);
+    uni(eu.uSpecPower, ef, tx('parlama keskinliği'), 10, 600, 1);
     uni(eu.uNormalStrength, ef, 'kabartma', 0, 4, 0.01);
-    uni(eu.uCloudShadow, ef, 'bulut gölgesi', 0, 1, 0.01);
+    uni(eu.uCloudShadow, ef, tx('bulut gölgesi'), 0, 1, 0.01);
     ef.close();
   }
-  const af = pf2.addFolder('Atmosferler');
+  const af = pf2.addFolder(tx('Atmosferler'));
   for (const p of system.planets) {
     if (p.atmosphere) af.add(p.atmosphere, 'intensity', 0, 60, 0.1).name(p.name);
   }
   af.close();
 
   // ---- Galactic motion ------------------------------------------------------------
-  const galf = gui.addFolder('Galaktik hareket');
-  galf.add(galactic, 'enabled').name('açık').listen();
-  galf.add(galactic, 'trailOpacity', 0, 2, 0.01).name('iz parlaklığı');
-  galf.add(galactic, 'dustIntensity', 0, 2, 0.01).name('toz parlaklığı');
+  const galf = gui.addFolder(tx('Galaktik hareket'));
+  galf.add(galactic, 'enabled').name(tx('açık')).listen();
+  galf.add(galactic, 'trailOpacity', 0, 2, 0.01).name(tx('iz parlaklığı'));
+  galf.add(galactic, 'dustIntensity', 0, 2, 0.01).name(tx('toz parlaklığı'));
 
   // ---- Camera / floating origin ------------------------------------------------
-  const camf = gui.addFolder('Kamera');
+  const camf = gui.addFolder(tx('Kamera'));
   const camState = {
     get distance() {
       return engine.camera.position.distanceTo(engine.rig.controls.target).toFixed(3);
@@ -411,10 +412,10 @@ export function setupDevTools(
       engine.rig.setFov(v);
     },
   };
-  camf.add(fovUi, 'fov', 10, 110, 1).name('görüş açısı (°)');
+  camf.add(fovUi, 'fov', 10, 110, 1).name(tx('görüş açısı (°)'));
   camf.add(camState, 'distance').name('odak mesafesi').listen().disable();
   camf.add(camState, 'near').name('near').listen().disable();
-  camf.add(camState, 'origin').name('köken').listen().disable();
+  camf.add(camState, 'origin').name(tx('köken')).listen().disable();
   camf.close();
 
   // Preset camera views for visual regression checks (radii from the Sun).
@@ -445,7 +446,7 @@ export function setupDevTools(
 
 
   // ---- Scale: the cinematic curve, presets, true scale ------------------------------
-  const scf = gui.addFolder('Ölçek');
+  const scf = gui.addFolder(tx('Ölçek'));
   const curve = { ...SCALE_CONFIG.cinematic };
   const PRESETS: Record<string, { blend: number; curve: Partial<CinematicScale> }> = {
     cinematic: { blend: 0, curve: { ...SCALE_DEFAULTS } },
@@ -477,28 +478,28 @@ export function setupDevTools(
   };
   scf
     .add(scaleUi, 'preset', {
-      'Sinematik (varsayılan)': 'cinematic',
-      'Gerçek boyut oranları': 'trueSizes',
-      'Büyük gezegenler': 'big',
-      'Tamamen gerçek (boyut + mesafe)': 'real',
+      [tx('Sinematik (varsayılan)')]: 'cinematic',
+      [tx('Gerçek boyut oranları')]: 'trueSizes',
+      [tx('Büyük gezegenler')]: 'big',
+      [tx('Tamamen gerçek (boyut + mesafe)')]: 'real',
     })
-    .name('hazır ayar')
+    .name(tx('hazır ayar'))
     .onChange(applyPreset)
     .listen();
-  scf.add(scaleUi, 'blend', 0, 1, 0.001).name('gerçeklik (0 sinematik, 1 gerçek)').listen();
-  const cf2 = scf.addFolder('Sinematik eğri');
+  scf.add(scaleUi, 'blend', 0, 1, 0.001).name(tx('gerçeklik (0 sinematik, 1 gerçek)')).listen();
+  const cf2 = scf.addFolder(tx('Sinematik eğri'));
   curveCtrls.push(
-    cf2.add(curve, 'radiusExponent', 0.2, 1, 0.01).name('boyut üssü (1 = gerçek oran)').onChange(applyCurve),
-    cf2.add(curve, 'refRadiusUnits', 0.01, 5, 0.01).name('Dünya yarıçapı (birim)').onChange(applyCurve),
-    cf2.add(curve, 'distanceExponent', 0.3, 1, 0.01).name('mesafe üssü (1 = gerçek oran)').onChange(applyCurve),
-    cf2.add(curve, 'unitsPerAu', 40, 800, 1).name('1 AU (birim)').onChange(applyCurve),
-    cf2.add(curve, 'satelliteLinearRadii', 1, 60, 0.5).name('uydular: gerçek oranlı bölge (yarıçap)').onChange(applyCurve),
-    cf2.add(curve, 'satelliteExponent', 0.3, 1, 0.01).name('uydular: mesafe üssü').onChange(applyCurve),
+    cf2.add(curve, 'radiusExponent', 0.2, 1, 0.01).name(tx('boyut üssü (1 = gerçek oran)')).onChange(applyCurve),
+    cf2.add(curve, 'refRadiusUnits', 0.01, 5, 0.01).name(tx('Dünya yarıçapı (birim)')).onChange(applyCurve),
+    cf2.add(curve, 'distanceExponent', 0.3, 1, 0.01).name(tx('mesafe üssü (1 = gerçek oran)')).onChange(applyCurve),
+    cf2.add(curve, 'unitsPerAu', 40, 800, 1).name(tx('1 AU (birim)')).onChange(applyCurve),
+    cf2.add(curve, 'satelliteLinearRadii', 1, 60, 0.5).name(tx('uydular: gerçek oranlı bölge (yarıçap)')).onChange(applyCurve),
+    cf2.add(curve, 'satelliteExponent', 0.3, 1, 0.01).name(tx('uydular: mesafe üssü')).onChange(applyCurve),
   );
-  scf.add(scaleUi, 'defaults').name('varsayılan ölçek');
+  scf.add(scaleUi, 'defaults').name(tx('varsayılan ölçek'));
 
   // ---- Position of the selected (or focused) body --------------------------------------
-  const posf = gui.addFolder('Konum (seçili cisim)');
+  const posf = gui.addFolder(tx('Konum (seçili cisim)'));
   const KM_AU = 149597870.7;
   const C_KMS = 299792.458;
   const hp = new Vector3();
@@ -553,13 +554,13 @@ export function setupDevTools(
       const g = geo();
       if (!g) return '—';
       const d = g.length();
-      return d < KM_AU * 0.02 ? `${Math.round(d).toLocaleString('tr-TR')} km` : `${(d / KM_AU).toFixed(5)} AU`;
+      return d < KM_AU * 0.02 ? `${Math.round(d).toLocaleString(locale)} km` : `${(d / KM_AU).toFixed(5)} AU`;
     },
     get isik() {
       const g = geo();
       if (!g) return '—';
       const t = g.length() / C_KMS;
-      return t < 60 ? `${t.toFixed(3)} sn` : t < 3600 ? `${(t / 60).toFixed(2)} dk` : `${(t / 3600).toFixed(2)} sa`;
+      return t < 60 ? tx`${t.toFixed(3)} sn` : t < 3600 ? tx`${(t / 60).toFixed(2)} dk` : `${(t / 3600).toFixed(2)} sa`;
     },
     get ra() {
       const g = geo();
@@ -591,32 +592,32 @@ export function setupDevTools(
     },
   };
   const POS_LABELS: [keyof typeof posInfo, string][] = [
-    ['hedef', 'cisim'],
-    ['gunes', 'Güneşe uzaklık'],
-    ['ekliptik', 'ekliptik boylam / enlem'],
-    ['dunya', 'Dünyaya uzaklık'],
-    ['isik', 'Dünyadan ışık süresi'],
-    ['ra', 'sağ açıklık (Dünyadan)'],
-    ['dec', 'dik açıklık (Dünyadan)'],
-    ['cap', 'görünür çap (Dünyadan)'],
-    ['elong', 'Güneşten açısal uzaklık'],
+    ['hedef', tx('cisim')],
+    ['gunes', tx('Güneşe uzaklık')],
+    ['ekliptik', tx('ekliptik boylam / enlem')],
+    ['dunya', tx('Dünyaya uzaklık')],
+    ['isik', tx('Dünyadan ışık süresi')],
+    ['ra', tx('sağ açıklık (Dünyadan)')],
+    ['dec', tx('dik açıklık (Dünyadan)')],
+    ['cap', tx('görünür çap (Dünyadan)')],
+    ['elong', tx('Güneşten açısal uzaklık')],
   ];
   for (const [k, label] of POS_LABELS) posf.add(posInfo, k).name(label).listen().disable();
   posf.close();
 
   // ---- Sky reference circles -------------------------------------------------------
   if (grids) {
-    const gf2 = gui.addFolder('Gökyüzü ızgaraları');
-    gf2.add(grids.equatorial, 'visible').name('ekvator ızgarası (RA / Dec)');
+    const gf2 = gui.addFolder(tx('Gökyüzü ızgaraları'));
+    gf2.add(grids.equatorial, 'visible').name(tx('ekvator ızgarası (RA / Dec)'));
     gf2.add(grids.ecliptic, 'visible').name('ekliptik');
     gf2.add(grids.galactic, 'visible').name('galaktik ekvator');
-    gf2.add(grids, 'opacity', 0, 3, 0.01).name('parlaklık');
+    gf2.add(grids, 'opacity', 0, 3, 0.01).name(tx('parlaklık'));
     gf2.close();
   }
 
   // ---- Spacecraft ----------------------------------------------------------------------
   if (spacecraft) {
-    const crf = gui.addFolder('Uzay araçları');
+    const crf = gui.addFolder(tx('Uzay araçları'));
     const crUi = {
       get on() {
         return spacecraft.visible;
@@ -629,16 +630,16 @@ export function setupDevTools(
       markerScale: 1,
       showAllOrbits: false,
     };
-    crf.add(crUi, 'on').name('görünür (U)').listen();
-    crf.add(crUi, 'exag', 0, 4, 0.1).name('boyut abartma (10 üzeri x kat)').onChange((v: number) => (spacecraft.exaggeration = 10 ** v));
-    crf.add(crUi, 'pathGain', 0, 4, 0.01).name('iz parlaklığı').onChange((v: number) => spacecraft.tune({ pathGain: v }));
-    crf.add(crUi, 'markerScale', 0.2, 4, 0.01).name('işaret boyu').onChange((v: number) => spacecraft.tune({ markerScale: v }));
-    crf.add(crUi, 'showAllOrbits').name('bütün yörüngeler').onChange((v: boolean) => spacecraft.tune({ showAllOrbits: v }));
+    crf.add(crUi, 'on').name(tx('görünür (U)')).listen();
+    crf.add(crUi, 'exag', 0, 4, 0.1).name(tx('boyut abartma (10 üzeri x kat)')).onChange((v: number) => (spacecraft.exaggeration = 10 ** v));
+    crf.add(crUi, 'pathGain', 0, 4, 0.01).name(tx('iz parlaklığı')).onChange((v: number) => spacecraft.tune({ pathGain: v }));
+    crf.add(crUi, 'markerScale', 0.2, 4, 0.01).name(tx('işaret boyu')).onChange((v: number) => spacecraft.tune({ markerScale: v }));
+    crf.add(crUi, 'showAllOrbits').name(tx('bütün yörüngeler')).onChange((v: boolean) => spacecraft.tune({ showAllOrbits: v }));
     crf.close();
   }
 
   // ---- System info and quality ------------------------------------------------------------
-  const sysf = gui.addFolder('Sistem');
+  const sysf = gui.addFolder(tx('Sistem'));
   const gl = engine.renderer.getContext();
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
@@ -648,13 +649,13 @@ export function setupDevTools(
     maxTex: String(gl.getParameter(gl.MAX_TEXTURE_SIZE)),
     get res() {
       const c = engine.renderer.domElement;
-      return `${c.width} × ${c.height} (piksel oranı ${engine.renderer.getPixelRatio().toFixed(2)})`;
+      return tx`${c.width} × ${c.height} (piksel oranı ${engine.renderer.getPixelRatio().toFixed(2)})`;
     },
     get tris() {
-      return info.render.triangles.toLocaleString('tr-TR');
+      return info.render.triangles.toLocaleString(locale);
     },
     get mem() {
-      return `${info.memory.geometries} geometri · ${info.memory.textures} doku · ${info.programs?.length ?? 0} shader`;
+      return tx`${info.memory.geometries} geometri · ${info.memory.textures} doku · ${info.programs?.length ?? 0} shader`;
     },
     get level(): QualityLevel {
       return quality?.level ?? 'high';
@@ -663,12 +664,12 @@ export function setupDevTools(
       quality?.set(v);
     },
   };
-  sysf.add(sysInfo, 'gpu').name('ekran kartı').disable();
-  sysf.add(sysInfo, 'maxTex').name('en büyük doku').disable();
-  sysf.add(sysInfo, 'res').name('çözünürlük').listen().disable();
-  sysf.add(sysInfo, 'tris').name('üçgen / kare').listen().disable();
-  sysf.add(sysInfo, 'mem').name('GPU belleğinde').listen().disable();
-  if (quality) sysf.add(sysInfo, 'level', { Düşük: 'low', Orta: 'medium', Yüksek: 'high', Ultra: 'ultra' }).name('kalite').listen();
+  sysf.add(sysInfo, 'gpu').name(tx('ekran kartı')).disable();
+  sysf.add(sysInfo, 'maxTex').name(tx('en büyük doku')).disable();
+  sysf.add(sysInfo, 'res').name(tx('çözünürlük')).listen().disable();
+  sysf.add(sysInfo, 'tris').name(tx('üçgen / kare')).listen().disable();
+  sysf.add(sysInfo, 'mem').name(tx('GPU belleğinde')).listen().disable();
+  if (quality) sysf.add(sysInfo, 'level', { [tx('Düşük')]: 'low', [tx('Orta')]: 'medium', [tx('Yüksek')]: 'high', Ultra: 'ultra' }).name(tx('kalite')).listen();
   sysf.close();
 
   // ---- Shell wiring: open state, folders, filter, reset ------------------------------
@@ -720,14 +721,14 @@ export function setupDevTools(
   // Filter: matching controllers, or whole folders whose title matches.
   const empty = document.createElement('p');
   empty.className = 'dev-empty';
-  empty.textContent = 'Eşleşen ayar yok';
+  empty.textContent = tx('Eşleşen ayar yok');
   empty.hidden = true;
   shell.body.appendChild(empty);
   let openBeforeFilter: Set<GUI> | null = null;
   shell.search.addEventListener('input', () => {
-    const q = shell.search.value.trim().toLocaleLowerCase('tr');
+    const q = shell.search.value.trim().toLocaleLowerCase(locale);
     if (q && !openBeforeFilter) openBeforeFilter = new Set(folders.filter((f) => !f._closed));
-    const matches = (s: string) => s.toLocaleLowerCase('tr').includes(q);
+    const matches = (s: string) => s.toLocaleLowerCase(locale).includes(q);
     filtering = true;
     const visit = (f: GUI, parentHit: boolean): boolean => {
       const hit = parentHit || (f !== gui && matches(f._title));

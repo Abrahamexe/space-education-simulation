@@ -1,3 +1,4 @@
+import { tx, locale } from '../../i18n/core.ts';
 /**
  * "Visible vs required mass" bars on a log scale (10^6 … 10^14 Msun), with the ratio in words.
  * Pure string builder: no DOM, so it is unit-tested.
@@ -10,7 +11,7 @@ function sciTr(x: number): string {
   const e = Math.floor(Math.log10(x));
   const m = x / 10 ** e;
   const sup = String(e).replace(/[-0-9]/g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]);
-  return `${m.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} × 10${sup} M☉`;
+  return `${m.toLocaleString(locale, { maximumFractionDigits: 1 })} × 10${sup} M☉`;
 }
 
 const width = (m: number) => {
@@ -21,13 +22,13 @@ const width = (m: number) => {
 export function massBar(visible: number, required: number | null): string {
   const ok = required !== null && Number.isFinite(required) && required > 0;
   let words: string;
-  if (!ok) words = 'Bu değerlerle çözüm yok: kaydırıcıyı değiştir.';
-  else if (required <= visible) words = 'Görünen madde yetiyor: fazladan kütleye gerek yok.';
+  if (!ok) words = tx('Bu değerlerle çözüm yok: kaydırıcıyı değiştir.');
+  else if (required <= visible) words = tx('Görünen madde yetiyor: fazladan kütleye gerek yok.');
   else {
     const r = required / visible;
-    words = `Gereken kütle görünenin <b>${r >= 10 ? Math.round(r).toLocaleString('tr-TR') : r.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} katı</b>. Aradaki fark görünmeyen kütle: karanlık madde.`;
+    words = tx`Gereken kütle görünenin <b>${r >= 10 ? Math.round(r).toLocaleString(locale) : r.toLocaleString(locale, { maximumFractionDigits: 1 })} katı</b>. Aradaki fark görünmeyen kütle: karanlık madde.`;
   }
-  return `<div class="lg-mass">
+  return tx`<div class="lg-mass">
   <div class="lg-mass-row"><span>Görünen (yıldız + gaz)</span><i class="lg-mass-vis" style="width: ${width(visible)}%"></i><em>${sciTr(visible)}</em></div>
   <div class="lg-mass-row"><span>Gereken (hareketten)</span>${ok ? `<i class="lg-mass-req" style="width: ${width(required)}%"></i><em>${sciTr(required)}</em>` : '<em>—</em>'}</div>
   <p>${words}</p>

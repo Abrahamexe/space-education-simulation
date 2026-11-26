@@ -35,6 +35,7 @@ import { Guides } from './Guides';
 import { Outflow } from './Outflow';
 import { DebrisView } from './DebrisView';
 import { CAMERA } from '../config/visual';
+import { tx, locale, pct, workerOptions } from '../i18n/core.ts';
 
 const AU_DAY_TO_KM_S = KM_PER_AU / 86_400;
 /** Slow motion after a body is torn apart: ~30 simulated minutes per second, for 5 s. */
@@ -93,10 +94,10 @@ export interface LogEntry {
  * with the Sun's X-ray + extreme-UV at the Earth (~4.6 mW/m²).
  */
 const RADIATION_LEVELS = [
-  'Güvenli: Güneş’in kendi X/UV ışınımından az.',
-  'Ozon tabakası incelir: yüzeyde UV artar.',
-  'Ozon tabakası yok olur: yüzeydeki canlılar için ölümcül UV.',
-  'Yüzey sterilize olur, atmosfer aşınır.',
+  tx('Güvenli: Güneş’in kendi X/UV ışınımından az.'),
+  tx('Ozon tabakası incelir: yüzeyde UV artar.'),
+  tx('Ozon tabakası yok olur: yüzeydeki canlılar için ölümcül UV.'),
+  tx('Yüzey sterilize olur, atmosfer aşınır.'),
 ];
 
 export interface EarthStatus {
@@ -307,7 +308,7 @@ export class Playground {
     this.initBodies = this.realBodies(t.jd);
     this.startWorker(t.jd);
     document.body.classList.add('mode-playground');
-    this.pushLog({ jd: t.jd, text: "Oyun alanı açıldı. Gezegenler artık birbirini ve eklediğin cisimleri gerçekten çekiyor.", type: 'info' });
+    this.pushLog({ jd: t.jd, text: tx("Oyun alanı açıldı. Gezegenler artık birbirini ve eklediğin cisimleri gerçekten çekiyor."), type: 'info' });
     this.emit();
   }
 
@@ -381,13 +382,13 @@ export class Playground {
     this.climate.reset();
     const at = jd ?? this.startJd;
     this.startWorker(at);
-    this.pushLog({ jd: at, text: jd !== undefined ? 'Bugüne dönüldü: Güneş Sistemi bugünkü haliyle yeniden kuruldu.' : 'Başlangıca dönüldü.', type: 'info' });
+    this.pushLog({ jd: at, text: jd !== undefined ? tx('Bugüne dönüldü: Güneş Sistemi bugünkü haliyle yeniden kuruldu.') : tx('Başlangıca dönüldü.'), type: 'info' });
     this.emit();
   }
 
   private startWorker(jd: number): void {
     this.worker?.terminate();
-    this.worker = new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' });
+    this.worker = new Worker(new URL('./physics.worker.ts', import.meta.url), /* @vite-ignore */ workerOptions());
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.receive(e.data);
     this.simJd = this.targetJd = this.startJd = jd;
     this.busy = true;
@@ -452,7 +453,7 @@ export class Playground {
     }
     out.unshift({
       id: 'sun',
-      name: 'Güneş',
+      name: tx('Güneş'),
       kind: 'star',
       mu: sunMu,
       radius: 695_700 / KM_PER_AU,
@@ -523,10 +524,10 @@ export class Playground {
     view.feeding = p.kind === 'quasar';
     this.views.set(id, view);
     this.placeView(view, spec.posAu);
-    const massText = p.unit === 'sun' ? `${fmt(spec.massSun)} Güneş kütlesi` : p.unit === 'jup' ? `${fmt(spec.massSun / 9.5458e-4)} Jüpiter kütlesi` : `${fmt(spec.massSun / 3.003e-6)} Dünya kütlesi`;
-    this.pushLog({ jd: this.simJd, text: `${name} eklendi (${massText}, Güneş'e ${fmt(spec.posAu.length())} AU, Güneş'e göre ${fmt(spec.velKmS.length())} km/s).`, type: 'added' });
+    const massText = p.unit === 'sun' ? tx`${fmt(spec.massSun)} Güneş kütlesi` : p.unit === 'jup' ? tx`${fmt(spec.massSun / 9.5458e-4)} Jüpiter kütlesi` : tx`${fmt(spec.massSun / 3.003e-6)} Dünya kütlesi`;
+    this.pushLog({ jd: this.simJd, text: tx`${name} eklendi (${massText}, Güneş'e ${fmt(spec.posAu.length())} AU, Güneş'e göre ${fmt(spec.velKmS.length())} km/s).`, type: 'added' });
     if (p.kind === 'bh')
-      this.pushLog({ jd: this.simJd, text: `${name} beslenmeyen, sakin bir kara delik: ışık ve ışınım yaymaz, yalnızca kütle çekimiyle etkiler (yaklaşan bir yıldızı parçalarsa parlar). Işınımıyla yakan bir kara delik için "Kuasar" kartını seç.`, type: 'info' });
+      this.pushLog({ jd: this.simJd, text: tx`${name} beslenmeyen, sakin bir kara delik: ışık ve ışınım yaymaz, yalnızca kütle çekimiyle etkiler (yaklaşan bir yıldızı parçalarsa parlar). Işınımıyla yakan bir kara delik için "Kuasar" kartını seç.`, type: 'info' });
     // Once the worker has it: what to expect, in numbers.
     this.afterAdd.push(id);
     this.emit();
@@ -584,12 +585,12 @@ export class Playground {
     const name = this.meta[this.index(id)]?.name ?? '';
     if (!f) return '';
     const parts: string[] = [];
-    if (f.pullInDays > 0.01) parts.push(`çekimi Dünya'ya ${fmtDays(f.pullInDays)} sonra ulaşacak`);
-    if (f.tide >= 0.01) parts.push(`Dünya'nın yörüngesini güçlü biçimde bozacak (gelgit: Güneş çekiminin %${fmt(f.tide * 100)}'i)`);
-    else if (f.sunAu < f.stripNeptuneAu) parts.push(`dış gezegenleri Güneş'ten koparabilir; Dünya'yı etkilemesi için Güneş'e ~${fmt(f.stripEarthAu)} AU'dan yakın olmalı`);
+    if (f.pullInDays > 0.01) parts.push(tx`çekimi Dünya'ya ${fmtDays(f.pullInDays)} sonra ulaşacak`);
+    if (f.tide >= 0.01) parts.push(tx`Dünya'nın yörüngesini güçlü biçimde bozacak (gelgit: Güneş çekiminin %${fmt(f.tide * 100)}'i)`);
+    else if (f.sunAu < f.stripNeptuneAu) parts.push(tx`dış gezegenleri Güneş'ten koparabilir; Dünya'yı etkilemesi için Güneş'e ~${fmt(f.stripEarthAu)} AU'dan yakın olmalı`);
     else
       parts.push(
-        `bu uzaklıkta Güneş'i ve gezegenleri neredeyse aynı kuvvetle çeker, hepsi birlikte hareket eder: yörüngeleri bozan fark Güneş çekiminin ${sci(f.tide)}'i kadar, fark edilmez. Dünya'yı etkilemesi için Güneş'e ~${fmt(f.stripEarthAu)} AU'dan, Neptün'ü koparması için ~${fmt(f.stripNeptuneAu)} AU'dan yakın olmalı (şimdi ${fmt(f.sunAu)} AU)`,
+        tx`bu uzaklıkta Güneş'i ve gezegenleri neredeyse aynı kuvvetle çeker, hepsi birlikte hareket eder: yörüngeleri bozan fark Güneş çekiminin ${sci(f.tide)}'i kadar, fark edilmez. Dünya'yı etkilemesi için Güneş'e ~${fmt(f.stripEarthAu)} AU'dan, Neptün'ü koparması için ~${fmt(f.stripNeptuneAu)} AU'dan yakın olmalı (şimdi ${fmt(f.sunAu)} AU)`,
       );
     // Heavy and far: what the Sun and it do as a pair, from their relative
     // orbit (angular momentum included): fall together, circle, or pass by.
@@ -606,14 +607,14 @@ export class Playground {
       if (q < f.stripEarthAu) {
         const fallYears = years((Math.PI / (2 * Math.SQRT2)) * Math.sqrt(f.sunAu ** 3 / mu));
         if (fallYears < 1e4)
-          parts.push(`ama Güneş Sistemi'ni bütün olarak kendine çeker: çekimi geldikten sonra hepsi birlikte ~${fmt(fallYears)} yılda ona düşer; gezegenler yaklaştıkça Güneş'ten koparılır (panelin üstündeki "düşüş" satırına bak)`);
+          parts.push(tx`ama Güneş Sistemi'ni bütün olarak kendine çeker: çekimi geldikten sonra hepsi birlikte ~${fmt(fallYears)} yılda ona düşer; gezegenler yaklaştıkça Güneş'ten koparılır (panelin üstündeki "düşüş" satırına bak)`);
       } else if (inv > 0) {
         const period = years(2 * Math.PI * Math.sqrt((1 / inv) ** 3 / mu));
-        parts.push(`Güneş'e göre ${fmt(kms)} km/s hızla verdiğin için ona düşmez: Güneş Sistemi ile birbirinin çevresinde ~${fmt(period)} yılda bir dolanırlar, en çok ${fmt(q)} AU'ya yaklaşırlar. Düşmesini görmek için "Durgun" hız seç`);
-      } else parts.push(`Güneş'e göre ${fmt(kms)} km/s hızla geçip gider, en çok ${fmt(q)} AU'ya yaklaşır`);
+        parts.push(tx`Güneş'e göre ${fmt(kms)} km/s hızla verdiğin için ona düşmez: Güneş Sistemi ile birbirinin çevresinde ~${fmt(period)} yılda bir dolanırlar, en çok ${fmt(q)} AU'ya yaklaşırlar. Düşmesini görmek için "Durgun" hız seç`);
+      } else parts.push(tx`Güneş'e göre ${fmt(kms)} km/s hızla geçip gider, en çok ${fmt(q)} AU'ya yaklaşır`);
     }
-    if (f.light > 1e-4) parts.push(`ışığı Dünya'ya Güneş'inkinin ${fmt(f.light)} katı ışık getirecek`);
-    else if (this.views.get(id)?.preset.look === 'hole' && f.light === 0) parts.push('ışık ve ışınım yaymaz');
+    if (f.light > 1e-4) parts.push(tx`ışığı Dünya'ya Güneş'inkinin ${fmt(f.light)} katı ışık getirecek`);
+    else if (this.views.get(id)?.preset.look === 'hole' && f.light === 0) parts.push(tx('ışık ve ışınım yaymaz'));
     return `${name}: ${parts.join('; ')}.`;
   }
 
@@ -628,7 +629,7 @@ export class Playground {
       this.views.delete(id);
     }
     this.trails.remove(id);
-    this.pushLog({ jd: this.simJd, text: `${name} kaldırıldı.`, type: 'removed' });
+    this.pushLog({ jd: this.simJd, text: tx`${name} kaldırıldı.`, type: 'removed' });
     this.emit();
   }
 
@@ -673,7 +674,7 @@ export class Playground {
 
   scenario(s: Scenario): void {
     if (!this.activeFlag) this.enter();
-    this.pushLog({ jd: this.simJd, text: `Senaryo: ${s.name}. ${s.text}`, type: 'info' });
+    this.pushLog({ jd: this.simJd, text: tx`Senaryo: ${s.name}. ${s.text}`, type: 'info' });
     // The worker must be initialised before relative placements can read states.
     const run = () => {
       for (const id of s.remove ?? []) this.remove(id);
@@ -716,7 +717,7 @@ export class Playground {
     // (A body the worker has not reported yet waits for the next state.)
     for (const id of this.afterAdd.splice(0)) {
       const text = this.influenceText(id);
-      if (text) this.pushLog({ jd: this.simJd, text: `Beklenen etki — ${text}`, type: 'info' });
+      if (text) this.pushLog({ jd: this.simJd, text: tx`Beklenen etki — ${text}`, type: 'info' });
       else if (this.views.has(id)) this.afterAdd.push(id);
     }
     for (const e of m.events) this.handleEvent(e);
@@ -1158,7 +1159,7 @@ export class Playground {
     const r = this.earthStatus().radiation;
     const level = r ? r.level : 0;
     if (level > this.radiationLevel && r) {
-      this.pushLog({ jd: this.simJd, text: `Dünya'daki yüksek enerjili ışınım Güneş'inkinin ${fmt(r.ratio)} katı. ${r.text}`, type: 'radiation' });
+      this.pushLog({ jd: this.simJd, text: tx`Dünya'daki yüksek enerjili ışınım Güneş'inkinin ${fmt(r.ratio)} katı. ${r.text}`, type: 'radiation' });
     }
     this.radiationLevel = level;
   }
@@ -1347,7 +1348,7 @@ export class Playground {
 }
 
 function fmt(x: number): string {
-  return x.toLocaleString('tr-TR', { maximumFractionDigits: x < 10 ? 2 : x < 100 ? 1 : 0 });
+  return x.toLocaleString(locale, { maximumFractionDigits: x < 10 ? 2 : x < 100 ? 1 : 0 });
 }
 
 export { fmt as formatNumber, fmtDays };
@@ -1355,8 +1356,8 @@ export { fmt as formatNumber, fmtDays };
 /** 1,2·10⁻⁸ style. */
 function sci(x: number): string {
   if (x === 0) return '0';
-  if (x >= 1e-3) return `%${fmt(x * 100)}`;
+  if (x >= 1e-3) return pct(fmt(x * 100));
   const e = Math.floor(Math.log10(x));
   const sup = String(e).replace(/-/g, '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]);
-  return `${(x / 10 ** e).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}·10${sup}`;
+  return `${(x / 10 ** e).toLocaleString(locale, { maximumFractionDigits: 1 })}·10${sup}`;
 }

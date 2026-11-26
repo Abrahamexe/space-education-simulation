@@ -1,4 +1,5 @@
 import { crumbs, type Level } from './scalePath';
+import { tx } from '../i18n/core.ts';
 
 /**
  * The bottom band's scale path: "Evren / … / Samanyolu / Güneş Sistemi / Mars". Each level is a
@@ -12,7 +13,7 @@ export class ScalePathBar {
   constructor(private readonly onGo: (level: Level) => void) {
     const el = document.createElement('nav');
     el.className = 'scale-path';
-    el.setAttribute('aria-label', 'Ölçek yolu');
+    el.setAttribute('aria-label', tx('Ölçek yolu'));
     el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-level]');
       if (b && b.getAttribute('aria-current') !== 'location') this.onGo(b.dataset.level as Level);

@@ -4,10 +4,11 @@ import { holdMainRender } from './gate';
 import { Stage } from './render/Stage';
 import { CHAPTERS, type Chapter, type ChapterRuntime } from './film/chapters';
 import { captionAt, poseAt } from './film/timeline';
+import { tx } from '../../i18n/core.ts';
 
 /** Pause at the end of a chapter before the next one starts by itself. */
 const AUTO_NEXT_MS = 5000;
-const LOAD_ERROR = 'Film verisi yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.';
+const LOAD_ERROR = tx('Film verisi yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.');
 
 /**
  * Full-screen "film" about dark matter and ordinary matter: chapters play on a dark-matter Stage
@@ -69,8 +70,8 @@ export class Film {
     const root = document.createElement('section');
     root.className = 'dm-film';
     root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-label', 'Film: karanlık madde ile normal madde');
-    root.innerHTML = `
+    root.setAttribute('aria-label', tx('Film: karanlık madde ile normal madde'));
+    root.innerHTML = tx`
       <div class="dm-film-stage"></div>
       <div class="dm-film-overlay"></div>
       <p class="dm-film-caption" aria-live="polite"></p>
@@ -172,7 +173,7 @@ export class Film {
     this.els.tryBtn.hidden = !chapter.lab;
     this.els.tryBtn.classList.remove('dm-film-glow');
     this.els.progress.parentElement!.hidden = !Number.isFinite(chapter.duration);
-    this.status('Yükleniyor…');
+    this.status(tx('Yükleniyor…'));
     try {
       const runtime = await chapter.build(stage, this.els.overlay);
       if (id !== this.loadId) {
@@ -198,7 +199,7 @@ export class Film {
     if (on && this.t >= this.chapter.duration) this.t = 0;
     this.playing = on;
     this.els.play.innerHTML = icon(on ? 'pause' : 'play');
-    this.els.play.setAttribute('aria-label', on ? 'Duraklat' : 'Oynat');
+    this.els.play.setAttribute('aria-label', on ? tx('Duraklat') : tx('Oynat'));
   }
 
   private setUserCam(on: boolean): void {
@@ -237,7 +238,7 @@ export class Film {
     if (this.autoNextAt) {
       const left = Math.ceil((this.autoNextAt - performance.now()) / 1000);
       const next = CHAPTERS[CHAPTERS.indexOf(c) + 1];
-      this.els.next.textContent = `Sıradaki: ${next.title} · ${Math.max(0, left)} s (durdurmak için herhangi bir düğme)`;
+      this.els.next.textContent = tx`Sıradaki: ${next.title} · ${Math.max(0, left)} s (durdurmak için herhangi bir düğme)`;
       if (left <= 0) this.step(1);
     }
     if (Number.isFinite(c.duration)) this.els.progress.style.width = `${(100 * this.t) / c.duration}%`;

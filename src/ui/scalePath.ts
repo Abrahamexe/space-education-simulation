@@ -1,3 +1,4 @@
+import { tx } from '../i18n/core.ts';
 /**
  * The scale path along the bottom band: "Evren / Kozmik ağ / Laniakea / Yerel Grup / Samanyolu /
  * Güneş Sistemi". Every level is a place to go; going there may take several view changes
@@ -10,12 +11,12 @@ export type Level = UniverseScale | 'milkyWay' | 'solar';
 export const LEVEL_ORDER: readonly Level[] = ['observable', 'web', 'laniakea', 'local', 'milkyWay', 'solar'];
 
 const NAMES: Record<Level, string> = {
-  observable: 'Evren',
-  web: 'Kozmik ağ',
+  observable: tx('Evren'),
+  web: tx('Kozmik ağ'),
   laniakea: 'Laniakea',
-  local: 'Yerel Grup',
-  milkyWay: 'Samanyolu',
-  solar: 'Güneş Sistemi',
+  local: tx('Yerel Grup'),
+  milkyWay: tx('Samanyolu'),
+  solar: tx('Güneş Sistemi'),
 };
 
 export function crumbs(here: Level): { level: Level; name: string; current: boolean }[] {

@@ -6,6 +6,7 @@ import { Random } from '../../utils/random';
 import { makePoints } from '../GalaxyModel';
 import { rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { makeGlow } from './StarGlow';
+import { tx } from '../../i18n/core.ts';
 
 /**
  * A star cluster in 3-D. Globular: a Plummer sphere of old stars (yellow,
@@ -131,8 +132,8 @@ export class Cluster implements DeepObject {
       this.blackHoles.push({ id: `${def.id}-hole`, position: this.position.clone(), rsPc, rot: rotationOf(frame), disc: null });
       this.targets.push({
         id: `${def.id}-hole`,
-        name: 'Merkezdeki kara delik',
-        fact: "Omega Centauri'nin çekirdeğindeki hızlı yıldızlardan bulunan, en az 8.200 Güneş kütleli ara kütleli kara delik (Häberle ve ark. 2024).",
+        name: tx('Merkezdeki kara delik'),
+        fact: tx("Omega Centauri'nin çekirdeğindeki hızlı yıldızlardan bulunan, en az 8.200 Güneş kütleli ara kütleli kara delik (Häberle ve ark. 2024)."),
         kind: 'blackhole',
         position: this.position.clone(),
         range: [0, 3],

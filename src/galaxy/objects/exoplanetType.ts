@@ -1,3 +1,4 @@
+import { tx } from '../../i18n/core.ts';
 /**
  * What an exoplanet is likely to look like, from what is measured: its radius and how much light it
  * gets. No exoplanet surface has ever been imaged, so the look is representative; the class follows
@@ -30,12 +31,12 @@ export function planetType(p: { aAu: number; radiusEarth: number }, star: { temp
 
 /** Turkish names for the card. */
 export const PLANET_TYPE_NAME: Record<PlanetType, string> = {
-  lava: 'Lav dünyası',
-  barren: 'Sıcak, kayalık çöl',
-  temperate: 'Ilıman kayalık dünya',
-  eyeball: 'Gelgit kilitli "göz küresi" dünya',
-  icy: 'Donmuş dünya',
-  subNeptune: 'Alt-Neptün (kalın, puslu atmosfer)',
-  giant: 'Gaz devi',
-  hotJupiter: 'Sıcak Jüpiter',
+  lava: tx('Lav dünyası'),
+  barren: tx('Sıcak, kayalık çöl'),
+  temperate: tx('Ilıman kayalık dünya'),
+  eyeball: tx('Gelgit kilitli "göz küresi" dünya'),
+  icy: tx('Donmuş dünya'),
+  subNeptune: tx('Alt-Neptün (kalın, puslu atmosfer)'),
+  giant: tx('Gaz devi'),
+  hotJupiter: tx('Sıcak Jüpiter'),
 };

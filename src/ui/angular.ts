@@ -1,3 +1,4 @@
+import { tx, locale } from '../i18n/core.ts';
 /** Angular size and the target frame's caption. Pure: no DOM, no Three.js. */
 
 /** Apparent diameter (degrees) of a sphere `diameterKm` across whose centre is `distanceKm` away. */
@@ -11,5 +12,5 @@ export function angularDiameterDeg(diameterKm: number, distanceKm: number): numb
 export function frameLabel(name: string, deg: number): string {
   const size =
     deg < 1 ? `${Math.round(deg * 60)}′` : deg < 10 ? `${deg.toFixed(1).replace('.', ',')}°` : `${Math.round(deg)}°`;
-  return `HEDEF · ${name.toLocaleUpperCase('tr-TR')} · ${size} GÖRÜŞ`;
+  return tx`HEDEF · ${name.toLocaleUpperCase(locale)} · ${size} GÖRÜŞ`;
 }

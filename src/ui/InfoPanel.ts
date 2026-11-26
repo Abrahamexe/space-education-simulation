@@ -11,6 +11,7 @@ import { au, km, lightTime } from './format';
 import { icon } from './icons';
 import { uiScale } from './UiScale';
 import type { UiContext } from './context';
+import { tx, locale } from '../i18n/core.ts';
 
 /** Bars span ±3 decades (0.001× … 1000× Earth) on a log scale. */
 const LOG_SPAN = 3;
@@ -313,8 +314,8 @@ export class InfoPanel {
     const d = o.data;
     const now = Date.now();
     const status = now < +d.start ? 'next' : now > +d.end ? 'last' : 'now';
-    const hm = (t: Date) => t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    const day = d.start.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    const hm = (t: Date) => t.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    const day = d.start.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
     const kind = d.targetCategory ? (L.categories[d.targetCategory] ?? d.targetCategory) : null;
     const row = (k: string, v: string, attr = '') => `<div><dt>${esc(k)}</dt><dd${attr}>${v}</dd></div>`;
     el.innerHTML = `
@@ -363,7 +364,7 @@ export class InfoPanel {
     }
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
-    el.textContent = h > 0 ? `${h} sa ${m} dk` : `${m} dk ${String(s % 60).padStart(2, '0')} sn`;
+    el.textContent = h > 0 ? tx`${h} sa ${m} dk` : tx`${m} dk ${String(s % 60).padStart(2, '0')} sn`;
   }
 
   /** Real heliocentric distance and light time, refreshed a few times a second. */

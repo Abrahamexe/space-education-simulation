@@ -5,14 +5,15 @@ import { icon } from '../icons';
 import { CONCEPTS, DM_UNKNOWNS, EXERCISES, METHODS, type LabAction, type LabTab } from './content';
 import { COSMO, G, MPC, MSUN, nfwSpeed, num, sci } from './physics';
 import { plot, project } from './plot';
+import { tx } from '../../i18n/core.ts';
 
 const TABS: [LabTab, string][] = [
-  ['concepts', 'Kavramlar'],
-  ['experiments', 'Deneyler'],
-  ['interaction', 'Etkileşim'],
-  ['plots', 'Grafikler'],
-  ['data', 'Veri ve yöntem'],
-  ['exercises', 'Alıştırmalar'],
+  ['concepts', tx('Kavramlar')],
+  ['experiments', tx('Deneyler')],
+  ['interaction', tx('Etkileşim')],
+  ['plots', tx('Grafikler')],
+  ['data', tx('Veri ve yöntem')],
+  ['exercises', tx('Alıştırmalar')],
 ];
 
 const BASE = import.meta.env.BASE_URL;
@@ -76,8 +77,8 @@ export class Lab {
     const el = document.createElement('aside');
     el.className = 'lab';
     el.dataset.open = 'false';
-    el.setAttribute('aria-label', 'Laboratuvar');
-    el.innerHTML = `
+    el.setAttribute('aria-label', tx('Laboratuvar'));
+    el.innerHTML = tx`
       <header class="lab-head">
         <div><p class="galaxy-card-type">Öğrenme alanı</p><h2>Laboratuvar</h2></div>
         <button type="button" class="btn-icon" data-lab-close aria-label="Kapat">${icon('close')}</button>
@@ -156,7 +157,7 @@ export class Lab {
   private async render(tab: LabTab): Promise<void> {
     const p = this.panes.get(tab)!;
     if (tab === 'concepts') {
-      p.innerHTML = `<p class="lab-intro">Haritada gördüğün her şeyin arkasındaki fizik. Her başlıkta denklem, bu uygulamanın kendi verisiyle yapılmış bir hesap ve haritada göstermek için düğmeler var.</p>
+      p.innerHTML = tx`<p class="lab-intro">Haritada gördüğün her şeyin arkasındaki fizik. Her başlıkta denklem, bu uygulamanın kendi verisiyle yapılmış bir hesap ve haritada göstermek için düğmeler var.</p>
         ${CONCEPTS.map((c) => `<details class="lab-card" data-anchor="${c.id}"><summary><span>${c.title}</span><em>${c.question}</em></summary>${c.body()}<div class="lab-acts">${c.actions.map((x) => this.btn(x.label, x.action)).join('')}</div></details>`).join('')}`;
       (p.querySelector('details') as HTMLDetailsElement | null)?.setAttribute('open', '');
     } else if (tab === 'experiments') this.renderExperiments(p);
@@ -185,7 +186,7 @@ export class Lab {
 
   /** Four scenes; the heavy ones (simulations in workers) load only when this tab opens. */
   private async renderInteraction(p: HTMLElement): Promise<void> {
-    p.innerHTML = `
+    p.innerHTML = tx`
       <section class="lab-card lab-film-card" data-anchor="film"><h3>Film · Karanlık madde ile normal madde</h3><p>Evrenin ilk ses dalgasından karanlık maddenin ağına, ağın düğümünde doğan bir galaksiye, fazla hızlı dönen yıldızlara; son olarak iki galaksi kümesi çarpışıyor: gaz yavaşlıyor, karanlık madde geçip gidiyor ve onu yalnızca ışığın bükülmesinden buluyoruz. Simülasyonlardan ve modellerden sinematik anlatım; her bölümün yöntemi ekranda yazıyor.</p><div class="lab-acts"><button type="button" class="pill pill-accent" data-film-open>Filmi izle</button></div></section>
       <p class="lab-intro">Karanlık madde ile normal madde yalnızca kütleçekimiyle etkileşir; bütün farkı normal maddenin çarpışabilmesi, ışınım yapıp soğuyabilmesi ve basınç oluşturabilmesi yaratır. Dört sahnede bunun sonuçlarını izle.</p>
       <section class="lab-card" data-anchor="bao"><h3>Sahne 1 · Erken evren: ses dalgası ve çukur</h3><div data-scene="bao"></div></section>
@@ -210,7 +211,7 @@ export class Lab {
   // ---- Experiments -------------------------------------------------------------------------
 
   private renderExperiments(p: HTMLElement): void {
-    p.innerHTML = `
+    p.innerHTML = tx`
       <section class="lab-card" data-anchor="rotation">
         <h3>1 · M33’e karanlık madde halesi uydur</h3>
         <p>Beyaz noktalar ölçülen dönme hızı, turuncu kesikli çizgi yalnızca yıldız ve gazın vereceği hız. Bir NFW halesi ekle: V<sub>200</sub> halenin büyüklüğü, c ne kadar merkezde toplandığı. Toplam hız v = √(v<sub>görünen</sub>² + v<sub>hale</sub>²).</p>
@@ -218,7 +219,7 @@ export class Lab {
         <label class="lab-slider">V<sub>200</sub> <input type="range" min="0" max="160" step="1" value="0" data-rot-v><output data-rot-vo></output></label>
         <label class="lab-slider">c <input type="range" min="2" max="25" step="0.5" value="8" data-rot-c><output data-rot-co></output></label>
         <p class="lab-readout" data-rot-out></p>
-        <div class="lab-acts"><button type="button" class="pill" data-rot-best>En iyi uyumu bul</button>${this.btn('M33’e git', { kind: 'target', id: 'lg-Üçgen (M33)' })}</div>
+        <div class="lab-acts"><button type="button" class="pill" data-rot-best>En iyi uyumu bul</button>${this.btn(tx('M33’e git'), { kind: 'target', id: 'lg-Üçgen (M33)' })}</div>
       </section>
       <section class="lab-card" data-anchor="beta">
         <h3>2 · β’yı kendin bul</h3>
@@ -253,7 +254,7 @@ export class Lab {
     const draw = () => {
       const v200 = Number(vIn.value);
       const c = Number(cIn.value);
-      (p.querySelector('[data-rot-vo]') as HTMLElement).textContent = v200 ? `${v200} km/s` : 'hale yok';
+      (p.querySelector('[data-rot-vo]') as HTMLElement).textContent = v200 ? `${v200} km/s` : tx('hale yok');
       (p.querySelector('[data-rot-co]') as HTMLElement).textContent = num(c);
       const rs = Array.from({ length: 80 }, (_, i) => 0.3 + (i / 79) * 17);
       const visInterp = (r: number) => {
@@ -261,25 +262,25 @@ export class Lab {
         return vis[vis.length - 1][1] * Math.sqrt(vis[vis.length - 1][0] / r);
       };
       const series: Parameters<typeof plot>[2] = [
-        { kind: 'line', x: rs, y: rs.map(visInterp), cls: 's-vis', label: 'yıldız + gaz' },
-        { kind: 'scatter', x: obs.map((o) => o[0]), y: obs.map((o) => o[1]), err: obs.map(() => ROT_ERR), cls: 's-obs', r: 2.4, label: 'ölçülen' },
+        { kind: 'line', x: rs, y: rs.map(visInterp), cls: 's-vis', label: tx('yıldız + gaz') },
+        { kind: 'scatter', x: obs.map((o) => o[0]), y: obs.map((o) => o[1]), err: obs.map(() => ROT_ERR), cls: 's-obs', r: 2.4, label: tx('ölçülen') },
       ];
       if (v200 > 0) {
-        series.push({ kind: 'line', x: rs, y: rs.map((r) => nfwSpeed(r, v200, c)), cls: 's-halo', label: 'karanlık madde halesi' });
+        series.push({ kind: 'line', x: rs, y: rs.map((r) => nfwSpeed(r, v200, c)), cls: 's-halo', label: tx('karanlık madde halesi') });
         series.push({ kind: 'line', x: rs, y: rs.map((r) => model(r, visInterp(r), v200, c)), cls: 's-total', label: 'toplam' });
       }
       (p.querySelector('[data-rot-plot]') as HTMLElement).innerHTML = plot(
-        { min: 0, max: 17, label: 'merkezden uzaklık r (kpc)' },
-        { min: 0, max: 150, label: 'dönme hızı v (km/s)' },
+        { min: 0, max: 17, label: tx('merkezden uzaklık r (kpc)') },
+        { min: 0, max: 150, label: tx('dönme hızı v (km/s)') },
         series,
-        'M33 dönme eğrisi ve hale uydurması',
+        tx('M33 dönme eğrisi ve hale uydurması'),
       );
       const x2 = chi2(v200, c);
       const H0 = (COSMO.H0 * 1e3) / MPC;
       const m200 = v200 > 0 ? (v200 * 1e3) ** 3 / (10 * G * H0) / MSUN : 0;
       (p.querySelector('[data-rot-out]') as HTMLElement).innerHTML =
-        `χ² / N = <b>${num(x2 / obs.length, 1)}</b> ${x2 / obs.length < 2 ? '· iyi uyum' : x2 / obs.length < 10 ? '· yaklaşıyor' : '· uymuyor'}` +
-        (v200 > 0 ? ` · hale kütlesi M<sub>200</sub> = ${sci(m200)} M☉ (görünen maddenin ~${num(m200 / 1e10, 0)} katı)` : ' · hale olmadan dış noktalar açıklanamıyor');
+        `χ² / N = <b>${num(x2 / obs.length, 1)}</b> ${x2 / obs.length < 2 ? tx('· iyi uyum') : x2 / obs.length < 10 ? tx('· yaklaşıyor') : tx('· uymuyor')}` +
+        (v200 > 0 ? tx` · hale kütlesi M<sub>200</sub> = ${sci(m200)} M☉ (görünen maddenin ~${num(m200 / 1e10, 0)} katı)` : tx(' · hale olmadan dış noktalar açıklanamıyor'));
     };
     vIn.addEventListener('input', draw);
     cIn.addEventListener('input', draw);
@@ -343,21 +344,21 @@ export class Lab {
         es.push(Math.sqrt(Math.max(sum2[k] / cnt[k] - m * m, 0) / cnt[k]));
       }
       (p.querySelector('[data-beta-plot]') as HTMLElement).innerHTML = plot(
-        { min: -800, max: 800, label: 'öngörülen özgün hız (km/s)' },
-        { min: -800, max: 800, label: 'ölçülen özgün hız (km/s)' },
+        { min: -800, max: 800, label: tx('öngörülen özgün hız (km/s)') },
+        { min: -800, max: 800, label: tx('ölçülen özgün hız (km/s)') },
         [
           { kind: 'line', x: [-800, 800], y: [-800, 800], cls: 's-ref', label: 'y = x (kusursuz uyum)' },
-          { kind: 'scatter', x: xs, y: ys, err: es, cls: 's-obs', r: 2.6, label: 'kutu ortalaması' },
+          { kind: 'scatter', x: xs, y: ys, err: es, cls: 's-obs', r: 2.6, label: tx('kutu ortalaması') },
         ],
-        'Ölçülen ve öngörülen özgün hızlar',
+        tx('Ölçülen ve öngörülen özgün hızlar'),
       );
       const c = betas.map((x) => chi2(x, e));
       let bi = 0;
       for (let i = 1; i < c.length; i++) if (c[i] < c[bi]) bi = i;
       const cur = chi2(b, e);
       (p.querySelector('[data-beta-out]') as HTMLElement).innerHTML =
-        `χ² / N = <b>${num(cur, 3)}</b> · en iyi β = <b>${num(betas[bi], 2)}</b> (χ² / N = ${num(c[bi], 3)}). ` +
-        `Literatür: β = 0,43 (Wiener süzgeçli alan). Fark, gürültülü öngörücünün eğimi seyreltmesinden: uzak grupları katınca β’nın nasıl düştüğüne bak.`;
+        tx`χ² / N = <b>${num(cur, 3)}</b> · en iyi β = <b>${num(betas[bi], 2)}</b> (χ² / N = ${num(c[bi], 3)}). ` +
+        tx`Literatür: β = 0,43 (Wiener süzgeçli alan). Fark, gürültülü öngörücünün eğimi seyreltmesinden: uzak grupları katınca β’nın nasıl düştüğüne bak.`;
     };
     bIn.addEventListener('input', draw);
     ext.addEventListener('change', draw);
@@ -375,8 +376,8 @@ export class Lab {
       (p.querySelector('[data-omo]') as HTMLElement).textContent = num(Number(om.value), 2);
       s8.disabled = om.disabled = nodm.checked;
       out.innerHTML = nodm.checked
-        ? 'Yalnızca normal madde: dalgalanmalar CMB’deki 10⁻⁵’ten başlayıp bugüne ancak ~10⁻² olur. Benzetimde genlik buna göre ~%1’e iner: ağ ve galaksi oluşmaz.'
-        : `Genlik σ<sub>8</sub>/0,81 = ${num(Number(s8.value) / 0.81, 2)}; daha küçük σ<sub>8</sub> daha az ve daha geç yapı, daha küçük Ω<sub>m</sub> daha düz bir güç spektrumu ve daha erken duran büyüme demek.`;
+        ? tx('Yalnızca normal madde: dalgalanmalar CMB’deki 10⁻⁵’ten başlayıp bugüne ancak ~10⁻² olur. Benzetimde genlik buna göre ~%1’e iner: ağ ve galaksi oluşmaz.')
+        : tx`Genlik σ<sub>8</sub>/0,81 = ${num(Number(s8.value) / 0.81, 2)}; daha küçük σ<sub>8</sub> daha az ve daha geç yapı, daha küçük Ω<sub>m</sub> daha düz bir güç spektrumu ve daha erken duran büyüme demek.`;
     };
     s8.addEventListener('input', sync);
     om.addEventListener('input', sync);
@@ -397,7 +398,7 @@ export class Lab {
   // ---- Plots ---------------------------------------------------------------------------
 
   private async renderPlots(p: HTMLElement): Promise<void> {
-    p.innerHTML = `
+    p.innerHTML = tx`
       <section class="lab-card" data-anchor="hubble">
         <h3>Hubble diyagramı</h3>
         <p>Cosmicflows-4’teki ${num(lab.cf4.hubble, 0)} grubun bağımsız ölçülen uzaklığı (Cepheid, TRGB, Tully–Fisher, süpernova…) ile kırmızıya kayma hızı. Eğim H<sub>0</sub>; noktaların saçılması özgün hızlar ve uzaklık hataları.</p>
@@ -443,16 +444,16 @@ export class Lab {
       const H = Number(h0.value);
       (p.querySelector('[data-h0o]') as HTMLElement).textContent = `${num(H, 1)} km/s/Mpc`;
       (p.querySelector('[data-hub-plot]') as HTMLElement).innerHTML = plot(
-        { min: 0, max: 300, label: 'uzaklık d (Mpc)' },
-        { min: 0, max: 22000, label: 'hız cz (km/s)' },
+        { min: 0, max: 300, label: tx('uzaklık d (Mpc)') },
+        { min: 0, max: 22000, label: tx('hız cz (km/s)') },
         [
-          { kind: 'scatter', x: dx, y: vy, cls: 's-dim', r: 0.9, label: 'galaksi grupları' },
+          { kind: 'scatter', x: dx, y: vy, cls: 's-dim', r: 0.9, label: tx('galaksi grupları') },
           { kind: 'line', x: [0, 300], y: [0, 300 * H], cls: 's-total', label: `v = ${num(H, 1)} · d` },
         ],
-        'Hubble diyagramı',
+        tx('Hubble diyagramı'),
       );
       (p.querySelector('[data-hub-out]') as HTMLElement).innerHTML =
-        `En iyi eğim (d &lt; 250 Mpc, ağırlıklı): <b>H<sub>0</sub> = ${num(best, 1)} km/s/Mpc</b>. Cosmicflows-4’ün uzaklık ölçeği ~75 verir; Planck’ın CMB’den bulduğu 67,4 ile bu fark “Hubble gerilimi” olarak bilinen açık bir sorundur.`;
+        tx`En iyi eğim (d &lt; 250 Mpc, ağırlıklı): <b>H<sub>0</sub> = ${num(best, 1)} km/s/Mpc</b>. Cosmicflows-4’ün uzaklık ölçeği ~75 verir; Planck’ın CMB’den bulduğu 67,4 ile bu fark “Hubble gerilimi” olarak bilinen açık bir sorundur.`;
     };
     h0.addEventListener('input', drawH);
     drawH();
@@ -461,13 +462,13 @@ export class Lab {
     const lin = linearPk();
     const ks = Array.from({ length: 60 }, (_, i) => 0.015 * (1 / 0.015) ** (i / 59));
     (p.querySelector('[data-pk-plot]') as HTMLElement).innerHTML = plot(
-      { min: 0.015, max: 1, log: true, label: 'dalga sayısı k (1/Mpc)', ticks: [0.02, 0.05, 0.1, 0.2, 0.5, 1] },
+      { min: 0.015, max: 1, log: true, label: tx('dalga sayısı k (1/Mpc)'), ticks: [0.02, 0.05, 0.1, 0.2, 0.5, 1] },
       { min: 300, max: 6e5, log: true, label: 'P(k) (Mpc³)' },
       [
-        { kind: 'line', x: ks, y: ks.map((k) => lin(k) * 1.2 ** 2), cls: 's-halo', label: 'ΛCDM doğrusal × b² (b = 1,2)' },
-        { kind: 'scatter', x: pk.map((x) => x[0]), y: pk.map((x) => x[1]), cls: 's-obs', r: 2.6, label: '2MRS (bu harita)' },
+        { kind: 'line', x: ks, y: ks.map((k) => lin(k) * 1.2 ** 2), cls: 's-halo', label: tx('ΛCDM doğrusal × b² (b = 1,2)') },
+        { kind: 'scatter', x: pk.map((x) => x[0]), y: pk.map((x) => x[1]), cls: 's-obs', r: 2.6, label: tx('2MRS (bu harita)') },
       ],
-      'Güç spektrumu',
+      tx('Güç spektrumu'),
     );
     // Histogram.
     const hist = lab.hist;
@@ -480,15 +481,15 @@ export class Lab {
       { min: -1.5, max: 1.5, label: 'log₁₀(1 + δ)' },
       { min: 0, max: Math.max(...ys) * 1.15, label: 'hacim kesri' },
       [{ kind: 'step', x: xs, y: ys, cls: 's-halo' }],
-      'Yoğunluk dağılımı',
-      `<line class="s-ref line" x1="${mx}" x2="${mx}" y1="14" y2="222"/><text x="${mx + 4}" y="28" class="leg">ortalama (δ = 0)</text>`,
+      tx('Yoğunluk dağılımı'),
+      tx`<line class="s-ref line" x1="${mx}" x2="${mx}" y1="14" y2="222"/><text x="${mx + 4}" y="28" class="leg">ortalama (δ = 0)</text>`,
     );
   }
 
   // ---- Data and methods ----------------------------------------------------------------------
 
   private renderData(p: HTMLElement): void {
-    p.innerHTML = `
+    p.innerHTML = tx`
       <section class="lab-card">
         <h3>Haritada incele</h3>
         <label class="lab-check"><input type="checkbox" data-real> Gerçek uzay: 2MRS galaksilerini öngörülen özgün hızları kadar görüş yönünde kaydır (cz/H<sub>0</sub> → gerçek uzaklık)</label>
@@ -498,7 +499,7 @@ export class Lab {
         <div class="lab-insp" data-insp-out><p class="note">Henüz galaksi seçilmedi.</p></div>
       </section>
       <section class="lab-card"><h3>Veriler, yöntemler ve sınırlar</h3>
-        ${METHODS.map((m) => `<details class="lab-method"><summary>${m.title}</summary>
+        ${METHODS.map((m) => tx`<details class="lab-method"><summary>${m.title}</summary>
           <dl><dt>Veri</dt><dd>${m.data}</dd><dt>Yöntem</dt><dd>${m.method}</dd><dt>Sınırlar</dt><dd>${m.limits}</dd>
           <dt>Kaynaklar</dt><dd><ul>${m.refs.map((r) => `<li><a href="${r.url}" target="_blank" rel="noopener">${esc(r.text)}</a></li>`).join('')}</ul></dd></dl></details>`).join('')}
       </section>`;
@@ -528,7 +529,7 @@ export class Lab {
     const i = v.model.pickGalaxy(x, y, (p) => v.project(p, window.innerWidth, window.innerHeight));
     const out = this.panes.get('data')!.querySelector('[data-insp-out]') as HTMLElement;
     if (i < 0) {
-      out.innerHTML = '<p class="note">Tıklanan yerde 2MRS galaksisi yok (yakınlaşıp tekrar dene).</p>';
+      out.innerHTML = tx('<p class="note">Tıklanan yerde 2MRS galaksisi yok (yakınlaşıp tekrar dene).</p>');
       return;
     }
     const [meta, vpec] = await Promise.all([v.model.galaxyMeta(), v.model.galaxyPecVel(i)]);
@@ -536,14 +537,14 @@ export class Lab {
     const d = cz / COSMO.H0;
     const dReal = (cz - vpec) / COSMO.H0;
     const M = meta.k[i] - (5 * Math.log10(d) + 25);
-    const html = `<dl class="lab-kv">
+    const html = tx`<dl class="lab-kv">
       <dt>Ad (2MASX)</dt><dd>J${esc(meta.id[i])}</dd>
       <dt>RA, Dec</dt><dd>${num(meta.ra[i], 3)}°, ${num(meta.dec[i], 3)}°</dd>
       <dt>Kırmızıya kayma</dt><dd>cz = ${num(cz, 0)} km/s (z = ${num(cz / 299792.458, 4)})</dd>
       <dt>Uzaklık (cz/H₀)</dt><dd>${num(d, 1)} Mpc</dd>
       <dt>Öngörülen özgün hız</dt><dd>${num(vpec, 0)} km/s → gerçek uzaklık ≈ ${num(dReal, 1)} Mpc</dd>
       <dt>K<sub>s</sub> kadiri</dt><dd>${num(meta.k[i], 2)} (mutlak M<sub>K</sub> ≈ ${num(M, 1)})</dd>
-      <dt>Hubble tipi kodu</dt><dd>${esc(meta.type[i] || '—')}${/^9[89]/.test(meta.type[i]) ? ' (sınıflandırılmamış)' : ' (2MRS kodu: ilk rakam T tipi; ≤ 0 erken tip, > 0 sarmal)'}</dd></dl>
+      <dt>Hubble tipi kodu</dt><dd>${esc(meta.type[i] || '—')}${/^9[89]/.test(meta.type[i]) ? tx(' (sınıflandırılmamış)') : ' (2MRS kodu: ilk rakam T tipi; ≤ 0 erken tip, > 0 sarmal)'}</dd></dl>
       <p class="note"><a href="https://ned.ipac.caltech.edu/byname?objname=2MASX%20J${encodeURIComponent(meta.id[i])}" target="_blank" rel="noopener">NED’de aç</a></p>`;
     out.innerHTML = html;
     this.showGalaxy(html);
@@ -552,11 +553,11 @@ export class Lab {
   // ---- Exercises ------------------------------------------------------------------------
 
   private renderExercises(p: HTMLElement): void {
-    p.innerHTML = `<p class="lab-intro">Sayısal cevapları virgül ya da nokta ile, büyük sayıları 7.4e14 gibi yazabilirsin. Önce kendin dene; takılırsan ipucu, sonra çözüm.</p>
-      ${EXERCISES.map((x, n) => `<section class="lab-card lab-ex" data-ex="${x.id}">
+    p.innerHTML = tx`<p class="lab-intro">Sayısal cevapları virgül ya da nokta ile, büyük sayıları 7.4e14 gibi yazabilirsin. Önce kendin dene; takılırsan ipucu, sonra çözüm.</p>
+      ${EXERCISES.map((x, n) => tx`<section class="lab-card lab-ex" data-ex="${x.id}">
         <h3>${n + 1}. soru</h3><p>${x.q}</p>
         ${x.answer
-          ? `<div class="lab-ans"><input type="text" inputmode="decimal" aria-label="Cevap" placeholder="cevap"><span>${x.answer.unit}</span><button type="button" class="pill" data-check>Kontrol et</button></div>`
+          ? tx`<div class="lab-ans"><input type="text" inputmode="decimal" aria-label="Cevap" placeholder="cevap"><span>${x.answer.unit}</span><button type="button" class="pill" data-check>Kontrol et</button></div>`
           : `<div class="lab-choices">${x.choices!.map((c, i) => `<button type="button" class="ul-row" data-choice="${i}">${c.text}</button>`).join('')}</div>`}
         <p class="lab-fb" aria-live="polite"></p>
         <details><summary>İpucu</summary><p>${x.hint}</p></details>
@@ -569,19 +570,19 @@ export class Lab {
         const raw = (sec.querySelector('input') as HTMLInputElement).value.trim().replace(/\s/g, '').replace(',', '.').replace(/[×x]10\^?/i, 'e');
         const v = Number(raw);
         const a = ex.answer!;
-        if (!Number.isFinite(v)) fb.textContent = 'Bir sayı yaz.';
+        if (!Number.isFinite(v)) fb.textContent = tx('Bir sayı yaz.');
         else if (Math.abs(v - a.value) <= Math.abs(a.value) * a.tol) {
-          fb.textContent = 'Doğru!';
+          fb.textContent = tx('Doğru!');
           fb.dataset.ok = 'true';
         } else {
-          fb.textContent = v > a.value ? 'Biraz büyük çıktı, tekrar dene.' : 'Biraz küçük çıktı, tekrar dene.';
+          fb.textContent = v > a.value ? tx('Biraz büyük çıktı, tekrar dene.') : tx('Biraz küçük çıktı, tekrar dene.');
           fb.dataset.ok = 'false';
         }
       });
       sec.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) =>
         b.addEventListener('click', () => {
           const ok = !!ex.choices![Number(b.dataset.choice)].correct;
-          fb.textContent = ok ? 'Doğru!' : 'Değil; çözüme bakabilirsin.';
+          fb.textContent = ok ? tx('Doğru!') : tx('Değil; çözüme bakabilirsin.');
           fb.dataset.ok = String(ok);
         }),
       );

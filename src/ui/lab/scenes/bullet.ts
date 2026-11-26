@@ -7,6 +7,7 @@ import { deflectionField, projectSigma } from '../../darkmatter/lensing';
 import { DM, GAS, STAR } from '../../darkmatter/render/palette';
 import { cicDensity, sampleDensity } from '../../darkmatter/bake/density';
 import { COUNTS, type BulletDiag, type BulletFrame, type BulletReady, type FromWorker, type ToWorker } from './bullet.worker';
+import { tx, locale, workerOptions } from '../../../i18n/core.ts';
 
 /**
  * Lab scene: a Bullet Cluster (1E 0657-56) style collision of two galaxy clusters. The physics runs
@@ -39,10 +40,10 @@ const LENS_SHIFT = 0.12;
 /** Contour levels of the total (lensing) mass map, as fractions of the initial main-cluster peak. */
 const CONTOUR_LEVELS = [0.06, 0.12, 0.25, 0.5];
 
-const num = (v: number, d = 0): string => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (v: number, d = 0): string => v.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
 
 function sigmaText(s: number): string {
-  return s === 0 ? '0 (çarpışmasız)' : `${num(s, s < 1 ? 1 : 0)} cm²/g`;
+  return s === 0 ? tx('0 (çarpışmasız)') : `${num(s, s < 1 ? 1 : 0)} cm²/g`;
 }
 
 /** Cloud-in-cell splat of (x, y) pairs onto the map grid, weight w per particle. */
@@ -99,7 +100,7 @@ const GAL_OPACITY = 2.2;
 
 export function mountBullet(container: HTMLElement): void {
   container.classList.add('bullet');
-  container.innerHTML = `
+  container.innerHTML = tx`
     <p class="bullet-intro">İki galaksi kümesi çarpışıyor (Mermi Kümesi, 1E 0657-56, benzeri). Sıcak gaz çarpışmada birbirine sürtünüp yavaşlar; galaksiler ve (çarpışmasızsa) karanlık madde ise birbirinin içinden geçer. Kütlenin gazla birlikte olmaması, karanlık maddenin kanıtlarından biridir.</p>
     <div class="bullet-stage" role="img" aria-label="İki galaksi kümesinin çarpışması, üç boyutlu: karanlık madde, sıcak gaz, galaksiler. Sürükleyerek döndür, tekerlekle yaklaş.">
       <div class="dm-overlay"><span data-clock></span><span class="dm-scale">Izgara karesi 1 Mpc · sürükle: döndür</span></div>
@@ -185,7 +186,7 @@ export function mountBullet(container: HTMLElement): void {
   let disposed = false;
   let lastReadout = '';
 
-  const worker = new Worker(new URL('./bullet.worker.ts', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./bullet.worker.ts', import.meta.url), /* @vite-ignore */ workerOptions());
   const send = (m: ToWorker): void => worker.postMessage(m);
 
   const sigma = (): number => SIGMAS[Number(slider.value)];
@@ -350,7 +351,7 @@ export function mountBullet(container: HTMLElement): void {
     cur = next;
     lastT = f.t;
     arrived = performance.now();
-    clock.textContent = `t = ${num(f.t, 2)} milyar yıl`;
+    clock.textContent = tx`t = ${num(f.t, 2)} milyar yıl`;
 
     buildMaps(f, info);
     if (!ref) ref = { total: peak(total) };
@@ -388,20 +389,20 @@ export function mountBullet(container: HTMLElement): void {
     const round10 = (v: number): string => num(Math.round(Math.abs(v) / 10) * 10);
     const x = round10(mean((d) => d.gasOff));
     const y = round10(mean((d) => d.galOff));
-    const when = !frame ? '' : contact ? ` (en yakın geçiş t ≈ ${num(tContact, 2)} milyar yıl)` : ' (kümeler henüz çarpışmadı)';
-    const line = `Mermi (küçük küme): gaz–kütle ayrımı ≈ ${x} kpc · galaksi–karanlık madde ayrımı ≈ ${y} kpc${when}`;
+    const when = !frame ? '' : contact ? tx` (en yakın geçiş t ≈ ${num(tContact, 2)} milyar yıl)` : tx(' (kümeler henüz çarpışmadı)');
+    const line = tx`Mermi (küçük küme): gaz–kütle ayrımı ≈ ${x} kpc · galaksi–karanlık madde ayrımı ≈ ${y} kpc${when}`;
     const yv = Math.abs(mean((d) => d.galOff));
     // Judge the lag only some time after the encounter, when the tracers have separated.
     const settled = contact && frame !== null && frame.t > tContact + 0.1;
     let text: string;
     if (s === 0) {
-      text = 'σ/m = 0: karanlık madde çarpışmasızdır, galaksiler gibi çarpışmadan geçer. Karanlık madde galaksilerle birlikte kalır (galaksi–karanlık madde ayrımı ≈ 0), gaz ise sürtünmeyle geride kalır (gaz–kütle ayrımı büyük). Gözlenen durum budur: Clowe ve ark. (2006) gaz ile kütle tepelerinin belirgin biçimde ayrık olduğunu gösterdi.';
+      text = tx('σ/m = 0: karanlık madde çarpışmasızdır, galaksiler gibi çarpışmadan geçer. Karanlık madde galaksilerle birlikte kalır (galaksi–karanlık madde ayrımı ≈ 0), gaz ise sürtünmeyle geride kalır (gaz–kütle ayrımı büyük). Gözlenen durum budur: Clowe ve ark. (2006) gaz ile kütle tepelerinin belirgin biçimde ayrık olduğunu gösterdi.');
     } else {
       const sm = `σ/m = ${num(s, s < 1 ? 1 : 0)} cm²/g`;
       let measured = '';
-      if (settled) measured = yv > 100 ? ` Bu çalıştırmada küçük kümenin karanlık maddesi ana kümenin içinde yavaşlayıp ona karışıyor; galaksiler ondan ayrılıyor (≈ ${round10(yv)} kpc).` : ' Bu çalıştırmada karanlık madde galaksilerle birlikte kalıyor.';
-      const limit = s >= 1 ? ' Gözlemlerde galaksilerle kütle arasında böyle bir kayma görülmez; bu yüzden σ/m ≲ 1 cm²/g sınırı konur (Randall ve ark. 2008: σ/m < 1,25 cm²/g).' : ' Mermi Kümesi’nde galaksi–kütle kayması görülmediğinden bu değer gözlemle uyumludur (Randall ve ark. 2008: σ/m < 1,25 cm²/g).';
-      text = `${sm}: karanlık madde parçacıkları birbirinin içinden geçerken ara sıra saçılır; çok saçılırsa küçük kümenin karanlık maddesi yavaşlar ve galaksilerinin gerisinde kalır.${measured}${limit} Bu basit modelde geçiş eşiği ~1 cm²/g dolayındadır ve çözünürlüğe duyarlıdır.`;
+      if (settled) measured = yv > 100 ? tx` Bu çalıştırmada küçük kümenin karanlık maddesi ana kümenin içinde yavaşlayıp ona karışıyor; galaksiler ondan ayrılıyor (≈ ${round10(yv)} kpc).` : tx(' Bu çalıştırmada karanlık madde galaksilerle birlikte kalıyor.');
+      const limit = s >= 1 ? tx(' Gözlemlerde galaksilerle kütle arasında böyle bir kayma görülmez; bu yüzden σ/m ≲ 1 cm²/g sınırı konur (Randall ve ark. 2008: σ/m < 1,25 cm²/g).') : tx(' Mermi Kümesi’nde galaksi–kütle kayması görülmediğinden bu değer gözlemle uyumludur (Randall ve ark. 2008: σ/m < 1,25 cm²/g).');
+      text = tx`${sm}: karanlık madde parçacıkları birbirinin içinden geçerken ara sıra saçılır; çok saçılırsa küçük kümenin karanlık maddesi yavaşlar ve galaksilerinin gerisinde kalır.${measured}${limit} Bu basit modelde geçiş eşiği ~1 cm²/g dolayındadır ve çözünürlüğe duyarlıdır.`;
     }
     const sig = `${line}\n${text}`;
     if (sig !== lastReadout) {
@@ -412,7 +413,7 @@ export function mountBullet(container: HTMLElement): void {
   }
 
   function updateButtons(): void {
-    playBtn.textContent = wantPlay ? 'Durdur' : 'Oynat';
+    playBtn.textContent = wantPlay ? tx('Durdur') : tx('Oynat');
     playBtn.setAttribute('aria-pressed', String(wantPlay));
   }
 
@@ -439,7 +440,7 @@ export function mountBullet(container: HTMLElement): void {
     });
   }
 
-  stage.onFullscreen = (on) => (fullBtn.textContent = on ? 'Küçült' : 'Büyüt');
+  stage.onFullscreen = (on) => (fullBtn.textContent = on ? tx('Küçült') : tx('Büyüt'));
   fullBtn.addEventListener('click', () => stage.setFullscreen(!stage.fullscreen));
 
   updateButtons();

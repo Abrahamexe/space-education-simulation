@@ -22,6 +22,7 @@ import { orbitFocusUniforms } from './OrbitLine';
 import { Planet, type HeliocentricBodyData } from './Planet';
 import type { PlanetData } from './planetTypes';
 import type { Sun } from './Sun';
+import { tx } from '../i18n/core.ts';
 
 export type BodyKind = 'star' | 'planet' | 'dwarf' | 'moon' | 'comet' | 'craft';
 
@@ -66,7 +67,7 @@ export class SolarSystem {
     loader: Loader,
     private readonly sun: Sun,
   ) {
-    this.entries.push({ id: 'sun', name: 'Güneş', kind: 'star', body: sun });
+    this.entries.push({ id: 'sun', name: tx('Güneş'), kind: 'star', body: sun });
 
     // ---- Planets (JPL approximate elements) -----------------------------------
     for (const data of planetsData.planets as unknown as PlanetData[]) {

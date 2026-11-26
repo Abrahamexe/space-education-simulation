@@ -1,3 +1,4 @@
+import { locale } from '../../i18n/core.ts';
 /**
  * Small SVG plotting for the lab: linear or log axes with ticks and labels,
  * scatter (optionally with error bars), lines and step histograms. Returns
@@ -55,7 +56,7 @@ function defaultTicks(a: Axis): number[] {
 }
 
 const fmtDefault = (v: number) =>
-  Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(0).replace('e+', 'e') : v.toLocaleString('tr-TR', { maximumFractionDigits: 3 });
+  Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(0).replace('e+', 'e') : v.toLocaleString(locale, { maximumFractionDigits: 3 });
 
 /** The whole figure as SVG markup. */
 export function plot(xa: Axis, ya: Axis, series: Series[], aria: string, extra = ''): string {

@@ -20,6 +20,7 @@ import { formatNumber as fmt, fmtDays } from '../playground/Playground';
 import { icon } from './icons';
 import { uiScale } from './UiScale';
 import { isTypingOrChord } from './Toolbar';
+import { tx, locale, pct } from '../i18n/core.ts';
 
 const AU_DAY_TO_KM_S = KM_PER_AU / 86_400;
 /** Drag to velocity: km/s per CSS pixel. */
@@ -28,8 +29,8 @@ const AU_PER_LY = 63_241.1;
 
 function massLabel(m: number, unit: MassUnit): string {
   const u = unit === 'sun' ? 'M☉' : unit === 'jup' ? 'M♃' : 'M⊕';
-  const v = m >= 1e6 ? `${(m / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} milyon` : m >= 1e9 ? '' : fmt(m);
-  return m >= 1e9 ? `${(m / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} milyar ${u}` : `${v} ${u}`;
+  const v = m >= 1e6 ? `${(m / 1e6).toLocaleString(locale, { maximumFractionDigits: 2 })} milyon` : m >= 1e9 ? '' : fmt(m);
+  return m >= 1e9 ? `${(m / 1e9).toLocaleString(locale, { maximumFractionDigits: 2 })} milyar ${u}` : `${v} ${u}`;
 }
 
 function esc(s: string): string {
@@ -39,7 +40,7 @@ function esc(s: string): string {
 function duration(days: number): string {
   const y = Math.floor(days / 365.25);
   const d = Math.floor(days - y * 365.25);
-  return y > 0 ? `${y.toLocaleString('tr-TR')} yıl ${d} gün` : `${d} gün`;
+  return y > 0 ? tx`${y.toLocaleString(locale)} yıl ${d} gün` : tx`${d} gün`;
 }
 
 /**
@@ -101,7 +102,7 @@ class Placement {
     this.doneFn = done;
     this.engine.canvas.style.cursor = 'crosshair';
     this.tip.hidden = false;
-    this.tip.textContent = `${preset.name} (${this.massText}): ekliptik düzleminde bir yere tıkla, sürükleyerek hız ver. Halkalar uzaklığı gösterir.`;
+    this.tip.textContent = tx`${preset.name} (${this.massText}): ekliptik düzleminde bir yere tıkla, sürükleyerek hız ver. Halkalar uzaklığı gösterir.`;
   }
 
   cancel(): void {
@@ -156,11 +157,11 @@ class Placement {
     const px = Math.hypot(e.clientX - this.start.x, e.clientY - this.start.y);
     const r = this.start.au.length();
     const vc = Math.sqrt(GM_SUN / Math.max(r, 1e-6)) * AU_DAY_TO_KM_S;
-    const where = r > 6000 ? `${fmt(r / AU_PER_LY)} ışık yılı` : `${fmt(r)} AU`;
+    const where = r > 6000 ? tx`${fmt(r / AU_PER_LY)} ışık yılı` : `${fmt(r)} AU`;
     this.tip.textContent = `${this.massText} · ` + (
       px < 6
-        ? `Bırak: dairesel yörünge (${fmt(vc)} km/s) · Güneş'e ${where}`
-        : `${fmt(px * KMS_PER_PX)} km/s · Güneş'e ${where} (dairesel: ${fmt(vc)} km/s)`);
+        ? tx`Bırak: dairesel yörünge (${fmt(vc)} km/s) · Güneş'e ${where}`
+        : tx`${fmt(px * KMS_PER_PX)} km/s · Güneş'e ${where} (dairesel: ${fmt(vc)} km/s)`);
   };
 
   private readonly onUp = (e: PointerEvent) => {
@@ -230,8 +231,8 @@ export class PlaygroundPanel {
     this.placement = new Placement(engine, pg);
     const el = document.createElement('aside');
     el.className = 'pg-panel';
-    el.setAttribute('aria-label', 'Oyun alanı');
-    el.innerHTML = `
+    el.setAttribute('aria-label', tx('Oyun alanı'));
+    el.innerHTML = tx`
       <header class="pg-head">
         <div><p class="pg-kicker">Oyun alanı</p><h2 data-date></h2><p class="pg-sub" data-elapsed></p></div>
         <div class="pg-head-btns">
@@ -293,8 +294,8 @@ export class PlaygroundPanel {
     this.tab = document.createElement('button');
     this.tab.type = 'button';
     this.tab.className = 'pg-reopen';
-    this.tab.setAttribute('aria-label', 'Oyun alanı panelini aç');
-    this.tab.innerHTML = `${icon('atom')}<span>Oyun alanı</span><b class="pg-badge" hidden></b><span class="pg-last"></span>`;
+    this.tab.setAttribute('aria-label', tx('Oyun alanı panelini aç'));
+    this.tab.innerHTML = tx`${icon('atom')}<span>Oyun alanı</span><b class="pg-badge" hidden></b><span class="pg-last"></span>`;
     this.tab.addEventListener('click', () => this.setCollapsed(false));
     document.body.appendChild(this.tab);
     try {
@@ -407,7 +408,7 @@ export class PlaygroundPanel {
     this.q<HTMLSelectElement>('[data-funit]').value = this.unit;
     this.setMass(this.preset.mass);
     this.q('[data-masses]').innerHTML = (this.preset.masses ?? [])
-      .map(([m, l]) => `<button type="button" class="chip" data-m="${m}"${this.preset.kind === 'bh' && l === 'TON 618' ? ' data-as="quasar" title="Gerçek TON 618 bir kuasardır: Kuasar kartına geçer"' : ''}>${esc(l)}</button>`)
+      .map(([m, l]) => `<button type="button" class="chip" data-m="${m}"${this.preset.kind === 'bh' && l === 'TON 618' ? tx(' data-as="quasar" title="Gerçek TON 618 bir kuasardır: Kuasar kartına geçer"') : ''}>${esc(l)}</button>`)
       .join('');
   }
 
@@ -435,30 +436,30 @@ export class PlaygroundPanel {
       speedKmS: mode === 'circular' ? 'circular' : mode === 'rest' ? 0 : num('[data-speed]'),
       dirDeg: num('[data-dir]'),
     });
-    this.q('[data-formnote]').textContent = id ? '' : 'Bu cisim artık yok; başka bir referans seç.';
+    this.q('[data-formnote]').textContent = id ? '' : tx('Bu cisim artık yok; başka bir referans seç.');
   }
 
   private sync(): void {
     const pg = this.pg;
     const t = this.engine.time;
     if (!pg.active) return;
-    this.q('[data-date]').textContent = julianToDate(pg.jd).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
-    this.q('[data-elapsed]').textContent = `Başlangıçtan beri ${duration(Math.max(pg.elapsedDays, 0))}`;
+    this.q('[data-date]').textContent = julianToDate(pg.jd).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+    this.q('[data-elapsed]').textContent = tx`Başlangıçtan beri ${duration(Math.max(pg.elapsedDays, 0))}`;
     const pause = this.q<HTMLButtonElement>('[data-pause]');
     pause.innerHTML = icon(t.paused ? 'play' : 'pause');
-    pause.setAttribute('aria-label', t.paused ? 'Başlat' : 'Durdur');
+    pause.setAttribute('aria-label', t.paused ? tx('Başlat') : tx('Durdur'));
     this.el.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach((b) =>
       b.setAttribute('aria-pressed', String(Math.abs(PLAYGROUND_RATES[Number(b.dataset.rate)].days - t.rate) < 1e-6)),
     );
     const ar = this.q('[data-arrive]');
     const st = pg.earthStatus();
-    const lines = st.arrivals.map((a) => `${a.name}: ışığı ve çekimi ${fmtDays(a.days)} sonra Dünya'ya ulaşacak`);
+    const lines = st.arrivals.map((a) => tx`${a.name}: ışığı ve çekimi ${fmtDays(a.days)} sonra Dünya'ya ulaşacak`);
     if (st.fall) lines.push(fallText(st.fall));
     ar.hidden = !lines.length;
     if (lines.length) ar.textContent = lines.join(' · ');
     const busy = this.q('[data-busy]');
     busy.hidden = !pg.jumping;
-    if (pg.jumping) busy.textContent = `İleri sarılıyor… ${duration(pg.backlogDays)} kaldı`;
+    if (pg.jumping) busy.textContent = tx`İleri sarılıyor… ${duration(pg.backlogDays)} kaldı`;
     // References and removable real bodies.
     const refs = pg.references();
     const refSel = this.q<HTMLSelectElement>('[data-ref]');
@@ -478,22 +479,22 @@ export class PlaygroundPanel {
       list.innerHTML = added.length
         ? added
             .map(
-              (a) => `<li><span class="pg-sw" style="--sw: rgb(${a.preset.color.map((c) => Math.round(c * 255)).join(',')})"></span><span>${esc(a.name)}${a.feeding ? ' · yıldız yutuyor' : ''}<small class="pg-inf" data-inf="${a.id}"></small></span>
+              (a) => `<li><span class="pg-sw" style="--sw: rgb(${a.preset.color.map((c) => Math.round(c * 255)).join(',')})"></span><span>${esc(a.name)}${a.feeding ? tx(' · yıldız yutuyor') : ''}<small class="pg-inf" data-inf="${a.id}"></small></span>
               <button type="button" class="btn-icon" data-id="${a.id}" data-act="go" aria-label="${esc(a.name)}: yaklaş" title="Yaklaş">${icon('target')}</button>
               <button type="button" class="btn-icon" data-id="${a.id}" data-act="rm" aria-label="${esc(a.name)}: kaldır" title="Kaldır">${icon('close')}</button></li>`,
             )
             .join('')
-        : '<li class="pg-empty">Henüz bir şey eklemedin.</li>';
+        : tx('<li class="pg-empty">Henüz bir şey eklemedin.</li>');
       list.dataset.sig = asig;
     }
     // What each added body does to the Earth right now.
     list.querySelectorAll<HTMLElement>('[data-inf]').forEach((el) => {
       const f = pg.influence(el.dataset.inf!);
       if (!f) return;
-      const bits = [`Güneş'e ${fmt(f.sunAu)} AU`];
-      if (f.pullInDays > 0.01) bits.push(`çekimi ${fmtDays(f.pullInDays)} sonra gelir`);
-      else bits.push(f.tide >= 0.01 ? `yörüngeleri bozuyor (%${fmt(f.tide * 100)})` : f.sunAu < f.stripNeptuneAu ? 'dış gezegenleri sarsıyor' : `etkisi yok denecek kadar az (Dünya için < ${fmt(f.stripEarthAu)} AU gerek)`);
-      if (f.light > 1e-4) bits.push(`ışığı Güneş'in ${fmt(f.light)} katı`);
+      const bits = [tx`Güneş'e ${fmt(f.sunAu)} AU`];
+      if (f.pullInDays > 0.01) bits.push(tx`çekimi ${fmtDays(f.pullInDays)} sonra gelir`);
+      else bits.push(f.tide >= 0.01 ? tx`yörüngeleri bozuyor (%${fmt(f.tide * 100)})` : f.sunAu < f.stripNeptuneAu ? tx('dış gezegenleri sarsıyor') : tx`etkisi yok denecek kadar az (Dünya için < ${fmt(f.stripEarthAu)} AU gerek)`);
+      if (f.light > 1e-4) bits.push(tx`ışığı Güneş'in ${fmt(f.light)} katı`);
       const text = bits.join(' · ');
       if (el.textContent !== text) el.textContent = text;
     });
@@ -504,35 +505,35 @@ export class PlaygroundPanel {
     const s = this.pg.earthStatus();
     const dl = this.q('[data-earth]');
     if (!s.alive) {
-      dl.innerHTML = '<div><dt>Durum</dt><dd>Dünya artık yok.</dd></div>';
+      dl.innerHTML = tx('<div><dt>Durum</dt><dd>Dünya artık yok.</dd></div>');
       return;
     }
-    const zone = { hz: 'Yaşanabilir bölgede', hot: 'Fazla sıcak: okyanuslar buharlaşır', cold: 'Fazla soğuk: okyanuslar donar', none: '—' }[s.zone];
-    const pct = (x: number | null) => (x === null ? '—' : `%${Math.round(x * 100)}`);
+    const zone = { hz: tx('Yaşanabilir bölgede'), hot: tx('Fazla sıcak: okyanuslar buharlaşır'), cold: tx('Fazla soğuk: okyanuslar donar'), none: '—' }[s.zone];
+    const pctOf = (x: number | null) => (x === null ? '—' : pct(Math.round(x * 100)));
     const rows: [string, string][] = [
-      ['Durum', zone],
-      ['Bütünlük', pct(s.integrity)],
-      ['Atmosfer', pct(s.atm)],
-      ['Gelgit gerilmesi', s.tide < 1e-4 ? 'yok' : s.tide < 0.03 ? `${s.tide.toExponential(1)} (zararsız)` : `${fmt(s.tide)} (Roche sınırı = 1)`],
-      ["Güneş'e uzaklık", `${fmt(s.distanceAu)} AU`],
-      ['Aldığı ışık', `${fmt(s.flux * 100)}% (bugün %100)`],
-      ['Tahmini ortalama sıcaklık', `${fmt(s.tempC)} °C (bugün ~15 °C)`],
-      ['Yörünge', Number.isFinite(s.aAu) ? `a = ${fmt(s.aAu)} AU, e = ${s.e.toFixed(3)}` : "Güneş'e bağlı değil"],
-      ['Yıl uzunluğu', Number.isFinite(s.yearDays) ? `${fmt(s.yearDays)} gün` : '—'],
+      [tx('Durum'), zone],
+      [tx('Bütünlük'), pctOf(s.integrity)],
+      [tx('Atmosfer'), pctOf(s.atm)],
+      [tx('Gelgit gerilmesi'), s.tide < 1e-4 ? tx('yok') : s.tide < 0.03 ? tx`${s.tide.toExponential(1)} (zararsız)` : tx`${fmt(s.tide)} (Roche sınırı = 1)`],
+      [tx("Güneş'e uzaklık"), `${fmt(s.distanceAu)} AU`],
+      [tx('Aldığı ışık'), tx`${fmt(s.flux * 100)}% (bugün %100)`],
+      [tx('Tahmini ortalama sıcaklık'), tx`${fmt(s.tempC)} °C (bugün ~15 °C)`],
+      [tx('Yörünge'), Number.isFinite(s.aAu) ? `a = ${fmt(s.aAu)} AU, e = ${s.e.toFixed(3)}` : tx("Güneş'e bağlı değil")],
+      [tx('Yıl uzunluğu'), Number.isFinite(s.yearDays) ? tx`${fmt(s.yearDays)} gün` : '—'],
     ];
-    if (s.nearest) rows.push(['En yakın eklenen cisim', `${s.nearest.name}: ${fmt(s.nearest.au)} AU`]);
+    if (s.nearest) rows.push([tx('En yakın eklenen cisim'), `${s.nearest.name}: ${fmt(s.nearest.au)} AU`]);
     if (s.radiation)
-      rows.push(['Yüksek enerjili ışınım', `Güneş'in X/UV ışınımının ${fmt(s.radiation.ratio)} katı. ${s.radiation.text}`]);
-    for (const a of s.arrivals) rows.push(['Yolda', `${a.name}: ${fmtDays(a.days)} sonra ulaşacak`]);
-    if (s.fall) rows.push(['Düşüş', fallText(s.fall)]);
+      rows.push([tx('Yüksek enerjili ışınım'), tx`Güneş'in X/UV ışınımının ${fmt(s.radiation.ratio)} katı. ${s.radiation.text}`]);
+    for (const a of s.arrivals) rows.push([tx('Yolda'), tx`${a.name}: ${fmtDays(a.days)} sonra ulaşacak`]);
+    if (s.fall) rows.push([tx('Düşüş'), fallText(s.fall)]);
     dl.innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
     // Every planet's state.
     const rowsP = [...this.pg.climate.planets.values()]
       .map(
-        (p) => `<tr data-gone="${p.flags.has('gone')}"><td>${esc(p.name)}</td><td>${Math.round(p.T - 273.15).toLocaleString('tr-TR')} °C</td><td>${p.atm === null ? '—' : `%${Math.round(p.atm * 100)}`}</td><td><span class="pg-bar"><i style="width:${Math.round(p.integrity * 100)}%"></i></span></td></tr>`,
+        (p) => `<tr data-gone="${p.flags.has('gone')}"><td>${esc(p.name)}</td><td>${Math.round(p.T - 273.15).toLocaleString(locale)} °C</td><td>${p.atm === null ? '—' : pct(Math.round(p.atm * 100))}</td><td><span class="pg-bar"><i style="width:${Math.round(p.integrity * 100)}%"></i></span></td></tr>`,
       )
       .join('');
-    this.q('[data-planets]').innerHTML = `<thead><tr><th>Gezegen</th><th>Sıcaklık</th><th>Atmosfer</th><th>Bütünlük</th></tr></thead><tbody>${rowsP}</tbody>`;
+    this.q('[data-planets]').innerHTML = tx`<thead><tr><th>Gezegen</th><th>Sıcaklık</th><th>Atmosfer</th><th>Bütünlük</th></tr></thead><tbody>${rowsP}</tbody>`;
   }
 
   private appendLog(e: LogEntry): void {
@@ -574,14 +575,14 @@ export class PlaygroundPanel {
 /** The Solar System's fall towards a heavy body, in one sentence. */
 function fallText(f: FallStatus): string {
   const head = Number.isFinite(f.arriveDays)
-    ? `Güneş Sistemi bütün olarak ${f.name} yönüne düşüyor`
+    ? tx`Güneş Sistemi bütün olarak ${f.name} yönüne düşüyor`
     : f.bound
-      ? `Güneş ile ${f.name} birbirinin çevresinde dolanıyor`
-      : `${f.name} Güneş'in yanından geçiyor`;
-  const parts = [`${head}: ${fmt(f.distanceAu)} AU uzakta, ${fmt(Math.abs(f.kmS))} km/s ${f.kmS >= 0 ? 'yaklaşıyor' : 'uzaklaşıyor'}`];
-  if (f.stripped.length) parts.push(`${f.stripped.slice(0, 4).join(', ')} şu an Güneş'in çekim alanının dışında kalıyor (koparılıyor)`);
-  for (const s of f.strips.slice(0, 3)) parts.push(`${s.name} ~${fmtDays(s.days)} sonra Güneş'ten koparılır`);
-  if (Number.isFinite(f.arriveDays)) parts.push(`Güneş ~${fmtDays(f.arriveDays)} sonra ${f.name} ile buluşur`);
-  else if (f.kmS > 0 && f.closestDays > 0) parts.push(`en yakın geçiş ~${fmtDays(f.closestDays)} sonra, ${fmt(f.closestAu)} AU`);
+      ? tx`Güneş ile ${f.name} birbirinin çevresinde dolanıyor`
+      : tx`${f.name} Güneş'in yanından geçiyor`;
+  const parts = [tx`${head}: ${fmt(f.distanceAu)} AU uzakta, ${fmt(Math.abs(f.kmS))} km/s ${f.kmS >= 0 ? tx('yaklaşıyor') : tx('uzaklaşıyor')}`];
+  if (f.stripped.length) parts.push(tx`${f.stripped.slice(0, 4).join(', ')} şu an Güneş'in çekim alanının dışında kalıyor (koparılıyor)`);
+  for (const s of f.strips.slice(0, 3)) parts.push(tx`${s.name} ~${fmtDays(s.days)} sonra Güneş'ten koparılır`);
+  if (Number.isFinite(f.arriveDays)) parts.push(tx`Güneş ~${fmtDays(f.arriveDays)} sonra ${f.name} ile buluşur`);
+  else if (f.kmS > 0 && f.closestDays > 0) parts.push(tx`en yakın geçiş ~${fmtDays(f.closestDays)} sonra, ${fmt(f.closestAu)} AU`);
   return parts.join('; ') + '.';
 }

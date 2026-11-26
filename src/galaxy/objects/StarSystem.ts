@@ -51,6 +51,7 @@ import { PulsarBeams } from './PulsarBeams';
 import { PLANET_TYPE_NAME, type PlanetType } from './exoplanetType';
 import { planetLook, type PlanetLook } from './planetLook';
 import { AnimatedStar, starKind } from './AnimatedStar';
+import { tx, locale } from '../../i18n/core.ts';
 
 const SPHERE = new SphereGeometry(1, 96, 64);
 const PV1 = new Vector3();
@@ -104,7 +105,7 @@ const KM_PER_SUN_RADIUS = 695_700;
 
 function num(v: number, digits = 2): string {
   const d = Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? Math.min(digits, 1) : digits;
-  return v.toLocaleString('tr-TR', { maximumFractionDigits: d });
+  return v.toLocaleString(locale, { maximumFractionDigits: d });
 }
 
 function spectralClass(K: number): string {
@@ -112,9 +113,9 @@ function spectralClass(K: number): string {
 }
 
 function period(days: number): string {
-  if (days < 2) return `${num(days * 24, 1)} saat`;
-  if (days < 800) return `${num(days, 1)} gün`;
-  return `${num(days / 365.25, 1)} yıl`;
+  if (days < 2) return tx`${num(days * 24, 1)} saat`;
+  if (days < 800) return tx`${num(days, 1)} gün`;
+  return tx`${num(days / 365.25, 1)} yıl`;
 }
 
 function hex(c: Color): string {
@@ -248,7 +249,7 @@ export class StarSystem implements DeepObject {
       this.targets.push({
         id: `${this.def.id}-hole`,
         name: `${this.def.short}: olay ufku`,
-        fact: 'Işığın bile kaçamadığı sınır. Kara gölgenin çevresinde, arkadaki her şeyin ışığı bükülerek halkalara dönüşür.',
+        fact: tx('Işığın bile kaçamadığı sınır. Kara gölgenin çevresinde, arkadaki her şeyin ışığı bükülerek halkalara dönüşür.'),
         kind: 'blackhole',
         position: new Vector3(),
         range: [0, this.extent * 3 / AU_PER_PC],
@@ -400,7 +401,7 @@ export class StarSystem implements DeepObject {
       }
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(arr, 3));
-      const hab = p.note?.includes('yaşanabilir');
+      const hab = p.note?.includes(tx('yaşanabilir'));
       const line = new LineLoop(
         g,
         new LineBasicMaterial({ color: hab ? 0x7fd6a0 : 0x8fa6d6, transparent: true, opacity: 0.4, depthWrite: false, blending: AdditiveBlending }),
@@ -411,7 +412,7 @@ export class StarSystem implements DeepObject {
       this.targets.push({
         id: `${this.def.id}-planet-${p.name}`,
         name: this.def.id === 'trappist1' ? `TRAPPIST-1${p.name}` : p.name,
-        fact: `${p.radiusEarth.toLocaleString('tr-TR')} Dünya yarıçapı · yörünge ${p.periodDays.toLocaleString('tr-TR')} gün${p.note ? ' · ' + p.note : ''}.`,
+        fact: tx`${p.radiusEarth.toLocaleString(locale)} Dünya yarıçapı · yörünge ${p.periodDays.toLocaleString(locale)} gün${p.note ? ' · ' + p.note : ''}.`,
         kind: 'planet',
         position: new Vector3(),
         range: [0, (this.extent * 3) / AU_PER_PC],
@@ -490,12 +491,12 @@ export class StarSystem implements DeepObject {
           name: s.name,
           swatch: '#9aa4b8',
           facts: {
-            type: 'Yıldız kütleli kara delik',
+            type: tx('Yıldız kütleli kara delik'),
             stats: [
-              ['Kütle', `${num(s.massSun, 1)} Güneş`],
-              ['Olay ufku yarıçapı', `${num(rsKm, 0)} km`],
+              [tx('Kütle'), tx`${num(s.massSun, 1)} Güneş`],
+              [tx('Olay ufku yarıçapı'), `${num(rsKm, 0)} km`],
             ],
-            text: 'Işığın bile kaçamadığı sınır. Kara gölgenin çevresinde, arkadaki her şeyin ışığı bükülerek halkalara dönüşür.',
+            text: tx('Işığın bile kaçamadığı sınır. Kara gölgenin çevresinde, arkadaki her şeyin ışığı bükülerek halkalara dönüşür.'),
           },
         });
         return;
@@ -506,11 +507,11 @@ export class StarSystem implements DeepObject {
           name: s.name,
           swatch: '#9fc4ff',
           facts: {
-            type: 'Nötron yıldızı · pulsar',
+            type: tx('Nötron yıldızı · pulsar'),
             stats: [
-              ['Kütle', `${num(s.massSun)} Güneş`],
-              ['Çap', '≈ 20 km'],
-              ['Dönme süresi', `${num(s.pulsar.periodS * 1000, 2)} ms`],
+              [tx('Kütle'), tx`${num(s.massSun)} Güneş`],
+              [tx('Çap'), '≈ 20 km'],
+              [tx('Dönme süresi'), `${num(s.pulsar.periodS * 1000, 2)} ms`],
             ],
             text: def.facts.text,
           },
@@ -519,22 +520,22 @@ export class StarSystem implements DeepObject {
       }
       const L = luminosity(s.radiusSun, s.tempK);
       const stats: [string, string][] = [
-        ['Tür', `${spectralClass(s.tempK)} türü yıldız`],
-        ['Yarıçap', `${num(s.radiusSun)}× Güneş · ${num(s.radiusSun * KM_PER_SUN_RADIUS, 0)} km`],
-        ['Kütle', `${num(s.massSun)} Güneş`],
-        ['Yüzey sıcaklığı', `${num(s.tempK, 0)} K`],
-        ['Parlaklık', `${num(L, L < 0.01 ? 5 : 2)} Güneş`],
+        [tx('Tür'), tx`${spectralClass(s.tempK)} türü yıldız`],
+        [tx('Yarıçap'), tx`${num(s.radiusSun)}× Güneş · ${num(s.radiusSun * KM_PER_SUN_RADIUS, 0)} km`],
+        [tx('Kütle'), tx`${num(s.massSun)} Güneş`],
+        [tx('Yüzey sıcaklığı'), `${num(s.tempK, 0)} K`],
+        [tx('Parlaklık'), tx`${num(L, L < 0.01 ? 5 : 2)} Güneş`],
       ];
       if (s.tempK >= 1500) {
         const hz = habitableZone(s.tempK, L);
-        stats.push(['Yaşanabilir bölge', `${num(hz.conservativeInner, 3)} – ${num(hz.conservativeOuter, 3)} AU`]);
+        stats.push([tx('Yaşanabilir bölge'), `${num(hz.conservativeInner, 3)} – ${num(hz.conservativeOuter, 3)} AU`]);
       }
       this.members.push({
         targetId: `${def.id}-star-${i}`,
         name: s.name,
         swatch: hex(temperatureColor(s.tempK)),
         facts: {
-          type: def.stars.length > 1 ? `Çoklu sistemin ${i === 0 ? 'baş' : 'eş'} yıldızı` : 'Yıldız',
+          type: def.stars.length > 1 ? tx`Çoklu sistemin ${i === 0 ? tx('baş') : tx('eş')} yıldızı` : tx('Yıldız'),
           stats,
           text: def.facts.text,
         },
@@ -551,51 +552,51 @@ export class StarSystem implements DeepObject {
       const zone = !hz
         ? null
         : p.aAu < hz.optimisticInner
-          ? 'iç sınırın içinde (çok sıcak)'
+          ? tx('iç sınırın içinde (çok sıcak)')
           : p.aAu < hz.conservativeInner
-            ? 'iyimser bölgede (sıcak kenar)'
+            ? tx('iyimser bölgede (sıcak kenar)')
             : p.aAu <= hz.conservativeOuter
-              ? 'bölgenin içinde'
+              ? tx('bölgenin içinde')
               : p.aAu <= hz.optimisticOuter
-                ? 'iyimser bölgede (soğuk kenar)'
-                : 'dış sınırın ötesinde (çok soğuk)';
+                ? tx('iyimser bölgede (soğuk kenar)')
+                : tx('dış sınırın ötesinde (çok soğuk)');
       const stats: [string, string][] = [
-        ['Yarıçap', `${num(p.radiusEarth)}× Dünya · ${num(p.radiusEarth * KM_PER_EARTH_RADIUS, 0)} km`],
-        ['Yıldızına uzaklık', `${num(p.aAu, 4)} AU`],
-        ['Yörünge süresi', period(p.periodDays)],
-        ['Aldığı ışık', `${num(flux)}× Dünya`],
-        ['Denge sıcaklığı', `≈ ${num(teq - 273.15, 0)} °C`],
-        ['Yıldız ışığının varışı', lightMin < 1 ? `${num(lightMin * 60, 0)} s` : `${num(lightMin, 1)} dk`],
+        [tx('Yarıçap'), tx`${num(p.radiusEarth)}× Dünya · ${num(p.radiusEarth * KM_PER_EARTH_RADIUS, 0)} km`],
+        [tx('Yıldızına uzaklık'), `${num(p.aAu, 4)} AU`],
+        [tx('Yörünge süresi'), period(p.periodDays)],
+        [tx('Aldığı ışık'), tx`${num(flux)}× Dünya`],
+        [tx('Denge sıcaklığı'), `≈ ${num(teq - 273.15, 0)} °C`],
+        [tx('Yıldız ışığının varışı'), lightMin < 1 ? `${num(lightMin * 60, 0)} s` : tx`${num(lightMin, 1)} dk`],
       ];
-      if (zone) stats.push(['Yaşanabilir bölge', zone]);
+      if (zone) stats.push([tx('Yaşanabilir bölge'), zone]);
       const look = this.planetLooks.get(p.name);
-      if (p.massEarth) stats.push(['Kütle', `${num(p.massEarth, p.massEarth < 10 ? 2 : 0)}× Dünya${p.measured?.startsWith('En az') ? ' (en az)' : ''}`]);
-      if (look?.density !== undefined) stats.push(['Yoğunluk', `${num(look.density, 2)}× Dünya`]);
-      const known = p.measured ? ` Bilinen: ${p.measured}.` : '';
+      if (p.massEarth) stats.push([tx('Kütle'), tx`${num(p.massEarth, p.massEarth < 10 ? 2 : 0)}× Dünya${p.measured?.startsWith('En az') ? ' (en az)' : ''}`]);
+      if (look?.density !== undefined) stats.push([tx('Yoğunluk'), tx`${num(look.density, 2)}× Dünya`]);
+      const known = p.measured ? tx` Bilinen: ${p.measured}.` : '';
       const guess = !look
         ? ''
         : look.atm === 0
-          ? 'atmosferi yok; çıplak, güneşte kavrulan kaya.'
+          ? tx('atmosferi yok; çıplak, güneşte kavrulan kaya.')
           : look.type === 'temperate' || look.type === 'eyeball'
-            ? `${look.waterRich ? 'düşük yoğunluğu su ya da buz zengini olabileceğini gösteriyor; ' : ''}yüzeyin yaklaşık %${Math.round(look.ocean * 100)}'i su, buz payı %${Math.round(look.ice * 100)} varsayıldı${look.type === 'eyeball' ? '; yıldızına kilitli, karanlık yüzü donmuş' : ''}.`
+            ? tx`${look.waterRich ? tx('düşük yoğunluğu su ya da buz zengini olabileceğini gösteriyor; ') : ''}yüzeyin yaklaşık %${Math.round(look.ocean * 100)}'i su, buz payı %${Math.round(look.ice * 100)} varsayıldı${look.type === 'eyeball' ? tx('; yıldızına kilitli, karanlık yüzü donmuş') : ''}.`
             : look.type === 'icy'
-              ? 'yıldızından az ışık alıyor; yüzeyi buzla kaplı olmalı.'
+              ? tx('yıldızından az ışık alıyor; yüzeyi buzla kaplı olmalı.')
               : look.type === 'lava'
-                ? 'yüzeyi erimiş kaya olacak kadar sıcak.'
+                ? tx('yüzeyi erimiş kaya olacak kadar sıcak.')
                 : look.type === 'subNeptune'
-                  ? 'kalın hidrojen ya da su buharı atmosferi, puslu görünüm.'
+                  ? tx('kalın hidrojen ya da su buharı atmosferi, puslu görünüm.')
                   : look.type === 'giant' || look.type === 'hotJupiter'
-                    ? 'gaz devi; renk sıcaklığına göre seçildi.'
-                    : 'sıcak, kuru kayalık yüzey.';
-      const note = p.note ? ` ${p.note.charAt(0).toLocaleUpperCase('tr-TR')}${p.note.slice(1)}.` : '';
+                    ? tx('gaz devi; renk sıcaklığına göre seçildi.')
+                    : tx('sıcak, kuru kayalık yüzey.');
+      const note = p.note ? ` ${p.note.charAt(0).toLocaleUpperCase(locale)}${p.note.slice(1)}.` : '';
       this.members.push({
         targetId: `${def.id}-planet-${p.name}`,
         name: def.id === 'trappist1' ? `TRAPPIST-1${p.name}` : p.name,
         swatch: hex(new Color(p.color[0], p.color[1], p.color[2])),
         facts: {
-          type: `${PLANET_TYPE_NAME[look?.type ?? 'barren']} (tahmini tür)`,
+          type: tx`${PLANET_TYPE_NAME[look?.type ?? 'barren']} (tahmini tür)`,
           stats,
-          text: `${host.name} çevresinde dolanıyor.${note}${known} Denge sıcaklığı, ışığın %30'unu yansıtan ve sera etkisi olmayan bir yüzey için hesaplandı. Tahmin: ${guess} Görünüm temsilidir; hiçbir ötegezegenin yüzeyi henüz görüntülenemedi.`,
+          text: tx`${host.name} çevresinde dolanıyor.${note}${known} Denge sıcaklığı, ışığın %30'unu yansıtan ve sera etkisi olmayan bir yüzey için hesaplandı. Tahmin: ${guess} Görünüm temsilidir; hiçbir ötegezegenin yüzeyi henüz görüntülenemedi.`,
         },
       });
     }

@@ -14,21 +14,22 @@ import { AGE_NOW, scaleAt, SIM_BOX } from '../universe/CosmicWebSim';
 
 /** What happens when, for the formation time-lapse (upper bound in Gyr). */
 const SIM_STAGES: readonly [number, string, string][] = [
-  [0.001, 'Evren saydamlaşıyor', 'Madde neredeyse düzgün dağılmış. Renkler yüz binde birlik yoğunluk farkları: kozmik mikrodalga arka planda görülen, bütün yapıların tohumları.'],
-  [0.18, 'Karanlık çağ', 'Henüz yıldız yok. Karanlık madde kendi çekimiyle yoğun yerlere toplanmaya başlıyor. Normal madde ışınımla bağlı olduğu için geride kalmıştı; şimdi karanlık maddenin açtığı çukurlara düşüyor.'],
-  [1.0, 'İlk galaksiler', 'En yoğun düğümlerde gaz soğuyup çöküyor ve ilk galaksiler yanıyor (beyaz noktalar). Karanlık madde ince tabakalar ve ipliklere toplanıyor.'],
-  [4.0, 'Kozmik öğle', 'Yıldız oluşumunun ve kuasarların zirvesi. Galaksiler ipliklerin kesiştiği düğümlerde kümeleşiyor, aradaki boşluklar büyüyor.'],
-  [99, 'Bugüne doğru', 'Kozmik ağ tamamlandı: düğümlerde galaksi kümeleri, ipliklerde galaksi zincirleri, aralarında boşluklar. Karanlık enerji genişlemeyi hızlandırdığı için yapıların büyümesi yavaşlıyor.'],
+  [0.001, tx('Evren saydamlaşıyor'), tx('Madde neredeyse düzgün dağılmış. Renkler yüz binde birlik yoğunluk farkları: kozmik mikrodalga arka planda görülen, bütün yapıların tohumları.')],
+  [0.18, tx('Karanlık çağ'), tx('Henüz yıldız yok. Karanlık madde kendi çekimiyle yoğun yerlere toplanmaya başlıyor. Normal madde ışınımla bağlı olduğu için geride kalmıştı; şimdi karanlık maddenin açtığı çukurlara düşüyor.')],
+  [1.0, tx('İlk galaksiler'), tx('En yoğun düğümlerde gaz soğuyup çöküyor ve ilk galaksiler yanıyor (beyaz noktalar). Karanlık madde ince tabakalar ve ipliklere toplanıyor.')],
+  [4.0, tx('Kozmik öğle'), tx('Yıldız oluşumunun ve kuasarların zirvesi. Galaksiler ipliklerin kesiştiği düğümlerde kümeleşiyor, aradaki boşluklar büyüyor.')],
+  [99, tx('Bugüne doğru'), tx('Kozmik ağ tamamlandı: düğümlerde galaksi kümeleri, ipliklerde galaksi zincirleri, aralarında boşluklar. Karanlık enerji genişlemeyi hızlandırdığı için yapıların büyümesi yavaşlıyor.')],
 ];
 
 function ageText(t: number): string {
-  if (t < 0.001) return `${Math.round(t * 1e6).toLocaleString('tr-TR')} bin yıl`;
-  if (t < 1) return `${Math.round(t * 1000).toLocaleString('tr-TR')} milyon yıl`;
-  return `${t.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyar yıl`;
+  if (t < 0.001) return tx`${Math.round(t * 1e6).toLocaleString(locale)} bin yıl`;
+  if (t < 1) return tx`${Math.round(t * 1000).toLocaleString(locale)} milyon yıl`;
+  return tx`${t.toLocaleString(locale, { maximumFractionDigits: 1 })} milyar yıl`;
 }
 import { isTypingOrChord } from './Toolbar';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level, UniverseScale } from './scalePath';
+import { tx, locale, pct } from '../i18n/core.ts';
 
 const CHAR_PX = 6.4;
 const LABEL_H = 18;
@@ -36,10 +37,10 @@ const LABEL_H = 18;
 /** Distance in light years, Turkish style (Mpc in). */
 function lightYears(mpc: number): string {
   const ly = mpc * LY_PER_MPC;
-  const f = (v: number, d = 1) => v.toLocaleString('tr-TR', { maximumFractionDigits: d });
-  if (ly < 1e6) return `${f(ly / 1000, 0)} bin ışık yılı`;
-  if (ly < 1e9) return `${f(ly / 1e6, ly < 1e7 ? 1 : 0)} milyon ışık yılı`;
-  return `${f(ly / 1e9, 1)} milyar ışık yılı`;
+  const f = (v: number, d = 1) => v.toLocaleString(locale, { maximumFractionDigits: d });
+  if (ly < 1e6) return tx`${f(ly / 1000, 0)} bin ışık yılı`;
+  if (ly < 1e9) return tx`${f(ly / 1e6, ly < 1e7 ? 1 : 0)} milyon ışık yılı`;
+  return tx`${f(ly / 1e9, 1)} milyar ışık yılı`;
 }
 
 function esc(s: string): string {
@@ -86,14 +87,14 @@ export class UniverseHud {
       .map((g) => {
         const def: Landmark = {
           id: `lg-${g.name}`,
-          name: g.name,
+          name: tx(g.name),
           kind: 'galaxy',
           ra: g.ra,
           dec: g.dec,
           distMpc: g.dMpc,
           range: [0, 14],
-          type: `Yerel Grup üyesi · ${g.type.trim() || 'galaksi'}`,
-          text: `Yerel Grup’taki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
+          type: tx`Yerel Grup üyesi · ${g.type.trim() || 'galaksi'}`,
+          text: tx`Yerel Grup’taki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
           // Close enough to fill the view with its photo (or a dwarf's few kpc).
           frameMpc: Math.max(((lgPhotos.galaxies.find((p) => p.name === g.name)?.widthPc ?? 6000) / 1e6) * 1.8, 0.006),
         };
@@ -118,8 +119,8 @@ export class UniverseHud {
     this.bar = document.createElement('div');
     this.bar.className = 'galaxy-bar universe-bar cluster';
     this.bar.setAttribute('role', 'group');
-    this.bar.setAttribute('aria-label', 'Evren haritası');
-    this.bar.innerHTML = `
+    this.bar.setAttribute('aria-label', tx('Evren haritası'));
+    this.bar.innerHTML = tx`
       <button type="button" class="pill" data-back>${icon('galaxy')}<span>Galaksiye dön</span></button>
       <div class="segmented universe-scales" role="radiogroup" aria-label="Ölçek">
         ${SCALES.map((s, i) => `<button type="button" role="radio" data-scale="${s.id}" title="${esc(s.name)} (${i + 1})">${esc(s.name)}</button>`).join('')}
@@ -188,12 +189,12 @@ export class UniverseHud {
     });
     type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn';
     const layerCards: Record<LayerKey, [string, string, string]> = {
-      galaxies: ['Galaksiler', 'Normal madde · yıldızlar', GALAXIES_TEXT],
-      darkMatter: ['Karanlık madde', 'Madde yoğunluğu haritası', DARK_MATTER_TEXT],
-      gas: ['Sıcak gaz', 'Normal madde · X-ışını', GAS_TEXT],
-      flow: ['Galaksi akışı', 'Cosmicflows-4 · doğrusal kuram', FLOW_TEXT],
-      basin: ['Laniakea’nın sınırı', 'Çekim havzası', BASIN_TEXT],
-      voidsOn: ['Boşluklar', 'Kozmik ağın boş kabarcıkları', VOIDS_TEXT],
+      galaxies: [tx('Galaksiler'), tx('Normal madde · yıldızlar'), GALAXIES_TEXT],
+      darkMatter: [tx('Karanlık madde'), tx('Madde yoğunluğu haritası'), DARK_MATTER_TEXT],
+      gas: [tx('Sıcak gaz'), tx('Normal madde · X-ışını'), GAS_TEXT],
+      flow: [tx('Galaksi akışı'), tx('Cosmicflows-4 · doğrusal kuram'), FLOW_TEXT],
+      basin: [tx('Laniakea’nın sınırı'), tx('Çekim havzası'), BASIN_TEXT],
+      voidsOn: [tx('Boşluklar'), tx('Kozmik ağın boş kabarcıkları'), VOIDS_TEXT],
     };
     const toggleLayer = (k: LayerKey) => {
       view[k] = !view[k];
@@ -229,9 +230,9 @@ export class UniverseHud {
     lab.addEventListener('click', () => this.setLabels(!this.labelsOn));
     q('[data-info]').addEventListener('click', () =>
       this.showCard(
-        'Evren haritası',
-        'Gerçek gözlem verisi',
-        'Her nokta gerçek bir galaksi: yakın evren 2MRS (44 bin galaksi, bütün gökyüzü), uzak ağ SDSS (260 bin galaksi, kuzey gökyüzü), Yerel Grup McConnachie 2012 kataloğu. Mor parıltı galaksilerden hesaplanan karanlık madde yoğunluğu, çizgiler galaksi akışı, dış küre WMAP’in kozmik mikrodalga arka plan haritası. Uzaklıklar kırmızıya kaymadan (H0 = 70) hesaplandı.',
+        tx('Evren haritası'),
+        tx('Gerçek gözlem verisi'),
+        tx('Her nokta gerçek bir galaksi: yakın evren 2MRS (44 bin galaksi, bütün gökyüzü), uzak ağ SDSS (260 bin galaksi, kuzey gökyüzü), Yerel Grup McConnachie 2012 kataloğu. Mor parıltı galaksilerden hesaplanan karanlık madde yoğunluğu, çizgiler galaksi akışı, dış küre WMAP’in kozmik mikrodalga arka plan haritası. Uzaklıklar kırmızıya kaymadan (H0 = 70) hesaplandı.'),
       ),
     );
     const sync = () => {
@@ -254,7 +255,7 @@ export class UniverseHud {
     this.simPanel = document.createElement('div');
     this.simPanel.className = 'sim-panel';
     this.simPanel.dataset.open = 'false';
-    this.simPanel.innerHTML = `
+    this.simPanel.innerHTML = tx`
       <div class="sim-head">
         <div><p class="galaxy-card-type" data-sim-age></p><h3 data-sim-stage></h3></div>
         <button type="button" class="pill" data-sim-exit>Haritaya dön</button>
@@ -296,7 +297,7 @@ export class UniverseHud {
       const t = view.simTime;
       slider.value = String(Math.round(((Math.log10(t) - lt0) / (lt1 - lt0)) * 1000));
       const a = scaleAt(t);
-      sq('[data-sim-age]').textContent = `Evren ${ageText(t)} yaşında · kırmızıya kayma z = ${t < 0.001 ? '≈ 1100' : (1 / a - 1).toLocaleString('tr-TR', { maximumFractionDigits: a < 0.01 ? 0 : 1 })}`;
+      sq('[data-sim-age]').textContent = tx`Evren ${ageText(t)} yaşında · kırmızıya kayma z = ${t < 0.001 ? '≈ 1100' : (1 / a - 1).toLocaleString(locale, { maximumFractionDigits: a < 0.01 ? 0 : 1 })}`;
       const stage = SIM_STAGES.find((s) => t <= s[0])!;
       sq('[data-sim-stage]').textContent = stage[1];
       const text = sq('[data-sim-text]');
@@ -315,12 +316,12 @@ export class UniverseHud {
 
     const credit = document.createElement('p');
     credit.className = 'galaxy-credit';
-    credit.textContent = 'Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · CMB: NASA/WMAP Bilim Ekibi';
+    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · CMB: NASA/WMAP Bilim Ekibi');
 
     this.root = document.createElement('div');
     this.root.className = 'galaxy-hud universe-hud';
     // The student lab: its own drawer, apart from the map's controls.
-    this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml('Seçilen galaksi', '2MRS kataloğu', html));
+    this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml(tx('Seçilen galaksi'), tx('2MRS kataloğu'), html));
     this.q('[data-lab]').addEventListener('click', () => this.lab.toggle());
     this.q('[data-film]').addEventListener('click', () => void this.lab.openFilm());
     this.q('[data-lg]').addEventListener('click', () => void this.openLocalGroup());
@@ -354,12 +355,12 @@ export class UniverseHud {
     left.append(
       this.q('[data-back]'),
       this.q('.universe-scales'),
-      head('Görünüm'),
+      head(tx('Görünüm')),
       this.q('[data-look]').parentElement as HTMLElement,
       this.q('[data-layers]').parentElement as HTMLElement,
-      worded(this.q('[data-labels]'), 'Etiketler'),
-      head('Öğren'),
-      worded(this.q('[data-info]'), 'Bu harita nedir?'),
+      worded(this.q('[data-labels]'), tx('Etiketler')),
+      head(tx('Öğren')),
+      worded(this.q('[data-info]'), tx('Bu harita nedir?')),
       this.q('[data-composition]'),
       this.q('[data-evidence-btn]').parentElement as HTMLElement,
       this.q('[data-sim]'),
@@ -463,7 +464,7 @@ export class UniverseHud {
 
   private showScaleCard(id: string): void {
     const s = SCALES.find((x) => x.id === id);
-    if (s) this.showCard(s.name, 'Ölçek', s.text);
+    if (s) this.showCard(s.name, tx('Ölçek'), s.text);
   }
 
   private showCard(name: string, type: string, text: string): void {
@@ -492,7 +493,7 @@ export class UniverseHud {
       : ev.image
         ? `<figure class="ev-fig"><img src="${import.meta.env.BASE_URL}textures/evidence/${ev.image.file}" alt="${esc(ev.type)}" loading="lazy"><figcaption>${esc(ev.image.credit)}</figcaption></figure>`
         : '';
-    this.card.innerHTML = `
+    this.card.innerHTML = tx`
       <div class="galaxy-card-head">
         <div><p class="galaxy-card-type">Kanıt ${n + 1}/${EVIDENCE.length} · ${esc(ev.year)}</p><h3>${esc(ev.name)}</h3></div>
         <button type="button" class="btn-icon" aria-label="Kapat">${icon('close')}</button>
@@ -524,7 +525,7 @@ export class UniverseHud {
     const path = (pts: readonly (readonly [number, number])[]) => pts.map(([r, v], i) => `${i ? 'L' : 'M'}${x(r).toFixed(1)},${y(v).toFixed(1)}`).join('');
     const ticksX = [0, 4, 8, 12, 16].map((r) => `<text x="${x(r)}" y="${H - 8}" text-anchor="middle">${r}</text>`).join('');
     const ticksY = [0, 50, 100].map((v) => `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
-    return `<figure class="ev-fig ev-chart">
+    return tx`<figure class="ev-fig ev-chart">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="M33 dönme eğrisi: ölçülen hız kenarda düşmüyor, görünen maddeden beklenen hız düşüyor">
         ${ticksY}${ticksX}
         <path d="${path(M33_ROTATION.visible)}" class="visible"/>
@@ -541,9 +542,9 @@ export class UniverseHud {
   private showComposition(): void {
     const bar = (rows: readonly { label: string; pct: number; color: string }[]) =>
       `<div class="comp-bar">${rows.map((r) => `<span style="flex:${r.pct};background:${r.color}" title="${esc(r.label)} %${r.pct}"></span>`).join('')}</div>
-       <ul class="comp-legend">${rows.map((r) => `<li><i style="background:${r.color}"></i>${esc(r.label)}<b>%${r.pct.toLocaleString('tr-TR')}</b></li>`).join('')}</ul>`;
+       <ul class="comp-legend">${rows.map((r) => `<li><i style="background:${r.color}"></i>${esc(r.label)}<b>${pct(r.pct.toLocaleString(locale))}</b></li>`).join('')}</ul>`;
     this.card.dataset.wide = 'false';
-    this.card.innerHTML = `
+    this.card.innerHTML = tx`
       <div class="galaxy-card-head">
         <div><p class="galaxy-card-type">Planck 2018 · WMAP · Shull+ 2012</p><h3>Evren neyden yapılmış?</h3></div>
         <button type="button" class="btn-icon" aria-label="Kapat">${icon('close')}</button>
@@ -620,7 +621,7 @@ export class UniverseHud {
     const now = performance.now();
     if (now - this.lastReadout > 200) {
       this.lastReadout = now;
-      this.readout.textContent = `Samanyolu’na ${lightYears(Math.max(d, 0.001))}`;
+      this.readout.textContent = tx`Samanyolu’na ${lightYears(Math.max(d, 0.001))}`;
       this.syncScale();
       this.path.set(this.view.currentScale().id as UniverseScale);
     }

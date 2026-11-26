@@ -1,6 +1,7 @@
 import type { Stage } from '../../ui/darkmatter/render/Stage';
 import type { Galaxies } from './Galaxies';
 import type { HaloVolume } from './HaloVolume';
+import { tx } from '../../i18n/core.ts';
 
 /**
  * "X-ray" lens: a circle that follows the mouse (or is dragged with a finger); inside it the
@@ -26,7 +27,7 @@ export class XRayLens {
     this.ring = document.createElement('div');
     this.ring.className = 'lg-lens';
     this.ring.hidden = true;
-    this.ring.innerHTML = '<span>yalnız karanlık madde</span>';
+    this.ring.innerHTML = tx('<span>yalnız karanlık madde</span>');
     overlay.appendChild(this.ring);
     this.host.addEventListener('pointermove', this.onMove);
     this.ring.addEventListener('pointerdown', this.onDown);

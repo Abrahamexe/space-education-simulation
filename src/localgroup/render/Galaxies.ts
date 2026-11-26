@@ -6,6 +6,7 @@ import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../../config/galaxy';
 import { galactocentric, skyBasis } from '../coords';
 import photoVert from '../../shaders/universe/photo.vert?raw';
 import photoFrag from '../../shaders/localgroup/photo.frag?raw';
+import { tx } from '../../i18n/core.ts';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -62,7 +63,7 @@ export class Galaxies {
       this.meshes.push(mesh);
       this.billboards.push(mesh);
       this.pending.push([mesh, `${BASE}textures/localgroup/${p.file}`]);
-      if (['m31', 'm33', 'lmc', 'smc'].includes(p.id)) this.labels.push({ id: p.id, name: p.name, pos: pos.clone() });
+      if (['m31', 'm33', 'lmc', 'smc'].includes(p.id)) this.labels.push({ id: p.id, name: tx(p.name), pos: pos.clone() });
     }
 
     // Milky Way: image right = −y (l = 270°), image up = +x (towards the centre), seen from the north pole.
@@ -74,7 +75,7 @@ export class Galaxies {
     this.group.add(disc);
     this.meshes.push(disc);
     this.pending.push([disc, `${BASE}${DISC_IMAGE.high}`]);
-    this.labels.push({ id: 'mw', name: 'Samanyolu', pos: new Vector3() });
+    this.labels.push({ id: 'mw', name: tx('Samanyolu'), pos: new Vector3() });
 
     const pts = new Float32Array(3 * evidence.dwarfs.length);
     evidence.dwarfs.forEach((d, i) => {

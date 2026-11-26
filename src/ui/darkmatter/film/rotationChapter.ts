@@ -5,6 +5,7 @@ import { DM, STAR } from '../render/palette';
 import type { Stage } from '../render/Stage';
 import { advance, vAt, vHalo } from '../rotation';
 import type { ChapterRuntime } from './chapters';
+import { tx, locale } from '../../../i18n/core.ts';
 
 /** 1 scene unit = 2.5 kpc; 1 film second = 10 Myr. */
 const SCALE = 1 / 2.5;
@@ -49,7 +50,7 @@ function chartSvg(): string {
   };
   const ticksX = [0, 4, 8, 12, 16].map((r) => `<text x="${x(r)}" y="${H - 10}" text-anchor="middle">${r}</text>`).join('');
   const ticksY = [0, 50, 100].map((v) => `<text x="28" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
-  return `<svg class="dm-rot-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="M33 dönme eğrisi: beklenen, ölçülen ve hale">
+  return tx`<svg class="dm-rot-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="M33 dönme eğrisi: beklenen, ölçülen ve hale">
     <line x1="34" y1="${H - 26}" x2="${W - 10}" y2="${H - 26}" class="ax"/><line x1="34" y1="${H - 26}" x2="34" y2="12" class="ax"/>
     ${ticksX}${ticksY}<text x="${W - 10}" y="${H - 10}" text-anchor="end" class="lbl">kpc</text><text x="36" y="12" class="lbl">km/s</text>
     <path data-c="vis" d="${path((r) => vAt(vis, r))}" pathLength="1" stroke="${EXPECTED}"/>
@@ -116,7 +117,7 @@ export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise
   let lastT = 0;
 
   stage.scene.add(halo.points, stars.points, tracerObs.points, tracerVis.points, ...arcs);
-  overlay.innerHTML = `
+  overlay.innerHTML = tx`
     <ul class="dm-legend">
       <li><i style="background:${STAR}"></i>Yıldızlar (ölçülen hızla dönüyor)</li>
       <li><i style="background:#fff"></i>İz yıldızı: ölçülen hız</li>
@@ -150,7 +151,7 @@ export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise
       lastT = t;
       const dMyr = dt * MYR_PER_S;
       myr += dMyr;
-      clock.textContent = `t = ${Math.round(myr).toLocaleString('tr-TR')} milyon yıl`;
+      clock.textContent = tx`t = ${Math.round(myr).toLocaleString(locale)} milyon yıl`;
       if (dMyr > 0 || myr === 0) {
         flip ^= 1;
         const sb = starBuf[flip];

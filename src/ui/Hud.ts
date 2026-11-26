@@ -1,4 +1,5 @@
 import { strings } from '../i18n';
+import { LangSwitch } from './LangSwitch';
 import { science } from '../core/Science';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { KM_PER_AU } from '../config/astro';
@@ -105,7 +106,7 @@ export class Hud {
       layers.sync();
       if (on) this.showNotice(t.tools.galaxyNotice);
     });
-    right.append(new Search(ctx).el, layers.el, new Help().el, new Settings(ctx).el);
+    right.append(new Search(ctx).el, layers.el, new LangSwitch().el, new Help().el, new Settings(ctx).el);
     const id = document.createElement('div');
     id.className = 'hud-id';
     id.append(brand, this.readout);

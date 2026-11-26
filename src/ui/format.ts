@@ -1,6 +1,7 @@
+import { tx, locale } from '../i18n/core.ts';
 /** Turkish number/date formatting for the UI (tr-TR conventions). */
 
-const LOCALE = 'tr-TR';
+const LOCALE = locale;
 const nf = (digits: number) =>
   new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
@@ -42,28 +43,28 @@ export function au(v: number): string {
 /** Durations in days → the most readable unit. */
 export function period(days: number): string {
   const a = Math.abs(days);
-  if (a >= 730) return `${sig(a / 365.25, 3)} yıl`;
-  if (a >= 2) return `${sig(a, 3)} gün`;
-  return `${sig(a * 24, 3)} saat`;
+  if (a >= 730) return tx`${sig(a / 365.25, 3)} yıl`;
+  if (a >= 2) return tx`${sig(a, 3)} gün`;
+  return tx`${sig(a * 24, 3)} saat`;
 }
 
 export function hours(h: number): string {
   const a = Math.abs(h);
-  if (a >= 72) return `${sig(a / 24, 3)} gün`;
-  return `${sig(a, 3)} saat`;
+  if (a >= 72) return tx`${sig(a / 24, 3)} gün`;
+  return tx`${sig(a, 3)} saat`;
 }
 
 /** Light travel time for a distance in km: "8 dk 19 sn", "4 sa 10 dk". */
 export function lightTime(distanceKm: number): string {
   const exact = distanceKm / 299_792.458;
-  if (exact < 59.95) return `${num(exact, 1)} sn`;
+  if (exact < 59.95) return tx`${num(exact, 1)} sn`;
   // Round once, then split, so 299.7 s reads "5 dk 0 sn", never "4 dk 60 sn".
   const total = Math.round(exact);
   const m = Math.floor(total / 60);
-  if (m < 60) return `${m} dk ${total - m * 60} sn`;
+  if (m < 60) return tx`${m} dk ${total - m * 60} sn`;
   const totalMin = Math.round(exact / 60);
   const h = Math.floor(totalMin / 60);
-  return `${h} sa ${totalMin - h * 60} dk`;
+  return tx`${h} sa ${totalMin - h * 60} dk`;
 }
 
 const dateFmt = new Intl.DateTimeFormat(LOCALE, {

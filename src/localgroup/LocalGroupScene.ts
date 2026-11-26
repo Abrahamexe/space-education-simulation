@@ -12,6 +12,7 @@ import { Panel } from './stops/Panel';
 import { STOPS } from './stops/index';
 import { TimeMode } from './TimeMode';
 import { SMALL_SCALE } from './stops/smallScale';
+import { tx } from '../i18n/core.ts';
 
 export type StopId = 'timing' | 'dwarfs' | 'leo1' | 'sgr' | 'lmcwake' | 'm31future';
 export type LayerLabel = 'gözlem' | 'simülasyon';
@@ -79,7 +80,7 @@ export class LocalGroupScene {
   setLayerLabel(l: LayerLabel): void {
     const el = this.root?.querySelector<HTMLElement>('[data-lg-layer]');
     if (!el) return;
-    el.textContent = l === 'gözlem' ? 'Gözlem' : 'Simülasyon';
+    el.textContent = l === 'gözlem' ? tx('Gözlem') : tx('Simülasyon');
     el.dataset.kind = l === 'gözlem' ? 'obs' : 'sim';
   }
 
@@ -111,8 +112,8 @@ export class LocalGroupScene {
     const root = document.createElement('section');
     root.className = 'lg-scene';
     root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-label', 'Yerel Grup: karanlık maddenin dinamik kanıtları');
-    root.innerHTML = `
+    root.setAttribute('aria-label', tx('Yerel Grup: karanlık maddenin dinamik kanıtları'));
+    root.innerHTML = tx`
       <div class="lg-stage"></div>
       <div class="lg-overlay" aria-hidden="true"></div>
       <header class="lg-top">
@@ -158,7 +159,7 @@ export class LocalGroupScene {
     this.halos = halos;
     const lens = this.own(new XRayLens(stage, this.overlay!, halos, galaxies));
     this.lens = lens;
-    const lensBtn = this.tool('Röntgen', 'Röntgen merceği: yalnız karanlık madde (X)', () => lens.toggle());
+    const lensBtn = this.tool(tx('Röntgen'), tx('Röntgen merceği: yalnız karanlık madde (X)'), () => lens.toggle());
     lens.onToggle = (on) => lensBtn.setAttribute('aria-pressed', String(on));
     this.keys.set('KeyX', () => lens.toggle());
 
@@ -170,7 +171,7 @@ export class LocalGroupScene {
     this.panelCtl = panel;
     const menu = document.createElement('div');
     menu.className = 'lg-menu';
-    menu.innerHTML = `<button type="button" class="pill" aria-haspopup="true" aria-expanded="false" title="Kanıt durakları">Kanıtlar</button>
+    menu.innerHTML = tx`<button type="button" class="pill" aria-haspopup="true" aria-expanded="false" title="Kanıt durakları">Kanıtlar</button>
       <div class="lg-menu-pop" role="group" aria-label="Kanıt durakları" hidden>${STOPS.map((st, i) => `<button type="button" class="ul-row" data-stop="${st.id}"><span class="ev-n">${i + 1}</span>${st.title}</button>`).join('')}<button type="button" class="ul-row" data-card="small"><span class="ev-n">?</span>${SMALL_SCALE.title}</button></div>`;
     const menuBtn = menu.querySelector('button')!;
     const pop = menu.querySelector<HTMLElement>('.lg-menu-pop')!;
@@ -198,8 +199,8 @@ export class LocalGroupScene {
     });
     stage.start();
     const [g, st] = await Promise.allSettled([galaxies.load(), streams.load()]);
-    if (g.status === 'rejected') this.status('Galaksi fotoğrafları yüklenemedi.');
-    else if (st.status === 'rejected') this.status('Akıntı verisi yüklenemedi.');
+    if (g.status === 'rejected') this.status(tx('Galaksi fotoğrafları yüklenemedi.'));
+    else if (st.status === 'rejected') this.status(tx('Akıntı verisi yüklenemedi.'));
   }
 
   /** Observation layer on/off (the simulation layer replaces it). */

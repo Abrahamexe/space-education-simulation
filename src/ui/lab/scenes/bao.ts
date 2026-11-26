@@ -14,38 +14,39 @@ import { GridHelper } from 'three';
 import { Stage } from '../../darkmatter/render/Stage';
 import { ShellView, type ShellComponent } from '../../darkmatter/render/ShellView';
 import { EH98_RS, OB, OM, RADII, R_MAX, Z_D, cosmicAge, fieldsAt, h, soundHorizon } from './baoModel';
+import { tx, locale } from '../../../i18n/core.ts';
 
 // ----------------------------------------------------------- text and units
 
 /** "380 bin yıl", "1,2 milyar yıl" style age. */
 function formatAge(years: number): string {
-  const sig = (x: number) => x.toLocaleString('tr-TR', { maximumSignificantDigits: 3 });
-  if (years < 1e3) return `${sig(years)} yıl`;
-  if (years < 1e6) return `${sig(years / 1e3)} bin yıl`;
-  if (years < 1e9) return `${sig(years / 1e6)} milyon yıl`;
-  return `${sig(years / 1e9)} milyar yıl`;
+  const sig = (x: number) => x.toLocaleString(locale, { maximumSignificantDigits: 3 });
+  if (years < 1e3) return tx`${sig(years)} yıl`;
+  if (years < 1e6) return tx`${sig(years / 1e3)} bin yıl`;
+  if (years < 1e9) return tx`${sig(years / 1e6)} milyon yıl`;
+  return tx`${sig(years / 1e9)} milyar yıl`;
 }
 
 function formatZ(z: number): string {
   const digits = z >= 100 ? 0 : z >= 10 ? 1 : 2;
-  return z.toLocaleString('tr-TR', { maximumFractionDigits: digits });
+  return z.toLocaleString(locale, { maximumFractionDigits: digits });
 }
 
 function stageCaption(z: number): string {
-  if (z > 3400) return 'Işınım çağı: fotonlar baskın, karanlık madde çukuru yavaş derinleşiyor; baryon–foton akışkanı ses dalgası olarak dışa yayılıyor.';
-  if (z > Z_D) return 'Madde çağı başladı: karanlık madde çukuru hızla büyüyor; ses dalgası hâlâ yayılıyor (c<sub>s</sub> ≈ c/√3).';
-  if (z > 100) return 'Saydamlaşma: baryonlar fotonlardan koptu; ses dalgası ~150 Mpc’de dondu. Fotonlar ışık hızıyla uzaklaşıyor (bugün CMB olarak görüyoruz).';
-  return 'Baryonlar karanlık maddenin çukuruna düşüyor, karanlık madde de baryon kabuğuna çekiliyor; iki profil birleşiyor: merkezde büyük tepe, 150 Mpc’de küçük bir iz (BAO). Mavi (karanlık madde) ve pembe (baryon) eğriler giderek üst üste biner: bugün ikisi aynı dağılımda. İzi görmek için “Zayıf yapıları büyüt” kutusunu işaretle.';
+  if (z > 3400) return tx('Işınım çağı: fotonlar baskın, karanlık madde çukuru yavaş derinleşiyor; baryon–foton akışkanı ses dalgası olarak dışa yayılıyor.');
+  if (z > Z_D) return tx('Madde çağı başladı: karanlık madde çukuru hızla büyüyor; ses dalgası hâlâ yayılıyor (c<sub>s</sub> ≈ c/√3).');
+  if (z > 100) return tx('Saydamlaşma: baryonlar fotonlardan koptu; ses dalgası ~150 Mpc’de dondu. Fotonlar ışık hızıyla uzaklaşıyor (bugün CMB olarak görüyoruz).');
+  return tx('Baryonlar karanlık maddenin çukuruna düşüyor, karanlık madde de baryon kabuğuna çekiliyor; iki profil birleşiyor: merkezde büyük tepe, 150 Mpc’de küçük bir iz (BAO). Mavi (karanlık madde) ve pembe (baryon) eğriler giderek üst üste biner: bugün ikisi aynı dağılımda. İzi görmek için “Zayıf yapıları büyüt” kutusunu işaretle.');
 }
 
 // ---------------------------------------------------------------------- UI
 
 type Component = 'dm' | 'baryon' | 'photon' | 'neutrino';
 const COMPONENTS: { key: Component; cls: string; label: string }[] = [
-  { key: 'dm', cls: 's-dm', label: 'Karanlık madde' },
-  { key: 'baryon', cls: 's-baryon', label: 'Sıradan madde (baryon)' },
-  { key: 'photon', cls: 's-photon', label: 'Fotonlar' },
-  { key: 'neutrino', cls: 's-neutrino', label: 'Nötrinolar' },
+  { key: 'dm', cls: 's-dm', label: tx('Karanlık madde') },
+  { key: 'baryon', cls: 's-baryon', label: tx('Sıradan madde (baryon)') },
+  { key: 'photon', cls: 's-photon', label: tx('Fotonlar') },
+  { key: 'neutrino', cls: 's-neutrino', label: tx('Nötrinolar') },
 ];
 
 const S_START = 5; // log10(1+z) at the start of time
@@ -57,7 +58,7 @@ export function mountBao(container: HTMLElement): void {
   const rD = soundHorizon(Z_D);
   const root = document.createElement('div');
   root.className = 'bao';
-  root.innerHTML = `
+  root.innerHTML = tx`
     <p class="note">Evrenin ilk anında tek bir noktada küçük bir yoğunluk fazlalığı olsun. Karanlık madde basınçsızdır ve olduğu yerde kalır; baryonlar ise fotonlara bağlı olduğundan baryon–foton akışkanı bir ses dalgası gibi dışa yayılır. Saydamlaşmada dalga durur ve geride yaklaşık ${num(rD, 0)} Mpc yarıçaplı bir kabuk bırakır: BAO ölçeği.</p>
     <p class="lab-readout bao-stage" data-stage></p>
     <div class="bao-stage3d" role="img" aria-label="Ses kabuğu, üç boyutlu: karanlık madde, baryonlar, fotonlar ve nötrinolar. Sürükleyerek döndür.">
@@ -102,7 +103,7 @@ export function mountBao(container: HTMLElement): void {
     shells.set(pending);
     pending = null;
   });
-  stage.onFullscreen = (on) => (fullBtn.textContent = on ? 'Küçült' : 'Büyüt');
+  stage.onFullscreen = (on) => (fullBtn.textContent = on ? tx('Küçült') : tx('Büyüt'));
   fullBtn.addEventListener('click', () => stage.setFullscreen(!stage.fullscreen));
   let intersecting = true;
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((e) => (intersecting = e[e.length - 1].isIntersecting)) : null;
@@ -128,14 +129,14 @@ export function mountBao(container: HTMLElement): void {
   let lastDraw = 0;
   let raf = 0;
 
-  const xa: Axis = { min: 0, max: R_MAX, label: 'yarıçap r (eş hareketli Mpc)', ticks: [0, 50, 100, 150, 200] };
+  const xa: Axis = { min: 0, max: R_MAX, label: tx('yarıçap r (eş hareketli Mpc)'), ticks: [0, 50, 100, 150, 200] };
 
   function render(): void {
     const z = 10 ** (S_START - progress) - 1;
     const f = fieldsAt(z);
     const peak = Math.max(...f.dm) || 1; // scale to the central dark-matter peak
     const zoom = zoomBox.checked ? ZOOM : 1;
-    const ya: Axis = { min: 0, max: 1.45 / zoom, label: 'kütle profili r²·δ (keyfi birim)', ticks: [] };
+    const ya: Axis = { min: 0, max: 1.45 / zoom, label: tx('kütle profili r²·δ (keyfi birim)'), ticks: [] };
     const series: Series[] = COMPONENTS.filter((c) => checks.find((k) => k.dataset.comp === c.key)?.checked).map((c) => ({
       kind: 'line',
       x: RADII,
@@ -145,21 +146,21 @@ export function mountBao(container: HTMLElement): void {
     const [mx, top] = project(xa, ya, rD, ya.max);
     const bottom = project(xa, ya, rD, 0)[1];
     const mark = `<line class="bao-mark" x1="${mx}" x2="${mx}" y1="${top}" y2="${bottom}"/><text class="bao-mark-label" x="${mx - 4}" y="${top + 11}" text-anchor="end">r_d ≈ ${num(rD, 0)} Mpc</text>`;
-    plotEl.innerHTML = plot(xa, ya, series, 'Kütle profili r²·δ ile yarıçap: karanlık madde, baryonlar, fotonlar ve nötrinolar', mark);
+    plotEl.innerHTML = plot(xa, ya, series, tx('Kütle profili r²·δ ile yarıçap: karanlık madde, baryonlar, fotonlar ve nötrinolar'), mark);
     for (const c of checks) shells.setVisible(c.dataset.comp as ShellComponent, c.checked);
     pending = f;
-    ageEl.textContent = `Evren ${formatAge(cosmicAge(z))} yaşında · z = ${formatZ(z)}`;
+    ageEl.textContent = tx`Evren ${formatAge(cosmicAge(z))} yaşında · z = ${formatZ(z)}`;
 
     slider.value = String(progress);
     zOut.textContent = `z = ${formatZ(z)}`;
     stageEl.innerHTML = stageCaption(z);
     const horizon = z > Z_D ? soundHorizon(z) : rD;
-    readout.innerHTML = `Evren ${formatAge(cosmicAge(z))} yaşında · ses ufku r<sub>s</sub> = ${num(horizon, 0)} Mpc${z > Z_D ? '' : ' (donmuş)'} · karanlık madde merkez tepesi başlangıca göre ×${num(f.centralGrowth, f.centralGrowth < 10 ? 1 : 0)}`;
+    readout.innerHTML = tx`Evren ${formatAge(cosmicAge(z))} yaşında · ses ufku r<sub>s</sub> = ${num(horizon, 0)} Mpc${z > Z_D ? '' : tx(' (donmuş)')} · karanlık madde merkez tepesi başlangıca göre ×${num(f.centralGrowth, f.centralGrowth < 10 ? 1 : 0)}`;
   }
 
   function setPlaying(on: boolean): void {
     playing = on;
-    playBtn.textContent = on ? '❚❚ Duraklat' : '▶ Oynat';
+    playBtn.textContent = on ? tx('❚❚ Duraklat') : tx('▶ Oynat');
     cancelAnimationFrame(raf);
     if (on) {
       lastTs = 0;

@@ -3,6 +3,7 @@ import { QUALITY_ORDER, type QualityLevel } from '../config/quality';
 import { icon } from './icons';
 import { UI_SIZE_ORDER, uiScale, type UiSizeId } from './UiScale';
 import type { UiContext } from './context';
+import { tx } from '../i18n/core.ts';
 
 /** View toggles a component can expose (labels live in their own module). */
 export interface ToggleTarget {
@@ -159,8 +160,8 @@ export class Toolbar {
       const pgBtn = document.createElement('button');
       pgBtn.type = 'button';
       pgBtn.className = 'btn-icon pg-launch';
-      pgBtn.setAttribute('aria-label', 'Oyun alanı');
-      pgBtn.title = "Oyun alanı: Güneş Sistemi'ne kara delik, yıldız, gezegen ekle (P)";
+      pgBtn.setAttribute('aria-label', tx('Oyun alanı'));
+      pgBtn.title = tx("Oyun alanı: Güneş Sistemi'ne kara delik, yıldız, gezegen ekle (P)");
       pgBtn.setAttribute('aria-keyshortcuts', 'P');
       pgBtn.innerHTML = icon('atom');
       const syncPg = () => pgBtn.setAttribute('aria-pressed', String(pgCtl.active));

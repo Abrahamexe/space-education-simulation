@@ -25,6 +25,7 @@ import { makePoints } from '../GalaxyModel';
 import { DEG, rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { SlicedNebula } from './SlicedNebula';
 import { makeGlow } from './StarGlow';
+import { tx } from '../../i18n/core.ts';
 
 const DISC_LOOKS: Record<'film' | 'quasar', DiscLook> = {
   film: { inner: 3, outer: 14, gain: 1.7, doppler: 0.22, hot: new Color(1.0, 0.92, 0.78), warm: new Color(1.0, 0.48, 0.14) },
@@ -266,7 +267,7 @@ export class ExtraObject implements DeepObject {
       if (own) {
         this.targets.push({
           id: `${def.id}-wide`,
-          name: `${def.short.split(' (')[0]}: çevresi`,
+          name: tx`${def.short.split(' (')[0]}: çevresi`,
           fact: def.facts.text || h.facts.text,
           kind: 'galaxy',
           position: this.position,

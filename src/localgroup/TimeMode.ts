@@ -3,6 +3,7 @@ import { Color, Vector3 } from 'three';
 import { decodeBake, groupRange, type Baked } from '../ui/darkmatter/bake/format';
 import { ParticleLayer } from '../ui/darkmatter/render/ParticleLayer';
 import type { LocalGroupScene } from './LocalGroupScene';
+import { tx, locale } from '../i18n/core.ts';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -80,13 +81,13 @@ export class TimeMode {
   async enter(run: TimeRun): Promise<boolean> {
     this.exit();
     const id = ++this.loadId;
-    this.scene.status('Simülasyon yükleniyor…');
+    this.scene.status(tx('Simülasyon yükleniyor…'));
     let baked: Baked;
     try {
       baked = await this.fetchRun(run);
     } catch {
       if (id !== this.loadId) return false;
-      this.scene.status('Simülasyon verisi yüklenemedi. Gözlem katmanı ve canlı duraklar çalışmaya devam ediyor.');
+      this.scene.status(tx('Simülasyon verisi yüklenemedi. Gözlem katmanı ve canlı duraklar çalışmaya devam ediyor.'));
       window.setTimeout(() => this.scene.status(''), 6000);
       return false;
     }
@@ -237,7 +238,7 @@ export class TimeMode {
       const times = b.header.times;
       const input = this.bar.querySelector('input')!;
       if (document.activeElement !== input) input.value = String(this.t);
-      this.bar.querySelector('output')!.textContent = `${this.t >= 0 ? '+' : '−'}${Math.abs(this.t).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Gyr`;
+      this.bar.querySelector('output')!.textContent = `${this.t >= 0 ? '+' : '−'}${Math.abs(this.t).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Gyr`;
       input.min = String(times[0]);
       input.max = String(times[times.length - 1]);
     }
@@ -266,7 +267,7 @@ export class TimeMode {
   setPlaying(on: boolean): void {
     this.playing = on;
     const btn = this.bar?.querySelector<HTMLButtonElement>('[data-tm-play]');
-    if (btn) btn.textContent = on ? 'Durdur' : 'Oynat';
+    if (btn) btn.textContent = on ? tx('Durdur') : tx('Oynat');
   }
 
   private mountBar(): void {
@@ -274,11 +275,11 @@ export class TimeMode {
     const times = b.header.times;
     const bar = document.createElement('div');
     bar.className = 'lg-timebar';
-    bar.innerHTML = `
+    bar.innerHTML = tx`
       <button type="button" class="pill" data-tm-play>Durdur</button>
       <input type="range" min="${times[0]}" max="${times[times.length - 1]}" step="0.001" value="${times[0]}" aria-label="Zaman (Gyr)">
       <output></output>
-      <span class="lg-tm-note">Simülasyon · ${this.run === 'lmc' ? 'bugüne 2 Gyr' : 'bugünden 10 Gyr'}</span>`;
+      <span class="lg-tm-note">Simülasyon · ${this.run === 'lmc' ? tx('bugüne 2 Gyr') : tx('bugünden 10 Gyr')}</span>`;
     const input = bar.querySelector('input')!;
     input.addEventListener('input', () => {
       this.t = Number(input.value);

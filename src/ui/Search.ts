@@ -3,6 +3,7 @@ import type { FocusEntry } from '../bodies/SolarSystem';
 import { icon } from './icons';
 import { isTypingOrChord } from './Toolbar';
 import type { UiContext } from './context';
+import { locale } from '../i18n/core.ts';
 
 const GROUP_ORDER: FocusEntry['kind'][] = ['star', 'planet', 'dwarf', 'comet', 'moon', 'craft'];
 
@@ -18,7 +19,7 @@ const FOLD: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: '
 
 /** Turkish-aware folding: case and diacritics ("jupiter" finds Jüpiter, "gunes" Güneş). */
 function fold(s: string): string {
-  return s.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, (c) => FOLD[c]);
+  return s.toLocaleLowerCase(locale).replace(/[çğıöşüâîû]/g, (c) => FOLD[c]);
 }
 
 const esc = (s: string) =>

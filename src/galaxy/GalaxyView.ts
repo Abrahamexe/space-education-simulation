@@ -11,6 +11,7 @@ import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
+import { tx } from '../i18n/core.ts';
 
 /** Longest the view dissolve waits for the galaxy's pictures before entering anyway (ms). */
 const PREPARE_MAX_MS = 6000;
@@ -163,8 +164,8 @@ export class GalaxyView implements Updatable {
   private buildTargets(): void {
     this.targets.push({
       id: 'sun',
-      name: 'Güneş · buradasınız',
-      fact: "Güneş, Orion Kolu'nda, merkezden 26.700 ışık yılı uzakta; galaksinin çevresinde bir turunu yaklaşık 230 milyon yılda atar.",
+      name: tx('Güneş · buradasınız'),
+      fact: tx("Güneş, Orion Kolu'nda, merkezden 26.700 ışık yılı uzakta; galaksinin çevresinde bir turunu yaklaşık 230 milyon yılda atar."),
       kind: 'sun',
       position: new Vector3(),
       range: [0, Infinity],
@@ -173,8 +174,8 @@ export class GalaxyView implements Updatable {
     });
     this.targets.push({
       id: 'centre',
-      name: 'Galaktik Merkez (Sgr A*)',
-      fact: '4 milyon Güneş kütlesinde bir kara delik. Çevresindeki çubuk ve şişkinlik eski, sarımsı yıldızlarla dolu.',
+      name: tx('Galaktik Merkez (Sgr A*)'),
+      fact: tx('4 milyon Güneş kütlesinde bir kara delik. Çevresindeki çubuk ve şişkinlik eski, sarımsı yıldızlarla dolu.'),
       kind: 'centre',
       position: GAL.centre.clone(),
       range: [1500, Infinity],
@@ -187,10 +188,10 @@ export class GalaxyView implements Updatable {
         name: a.name,
         fact:
           a.id === 'local'
-            ? 'Güneş Sistemi bu küçük kolun içinde. Orion Bulutsusu ve Ülker de burada.'
+            ? tx('Güneş Sistemi bu küçük kolun içinde. Orion Bulutsusu ve Ülker de burada.')
             : a.id === 'bar'
-              ? 'Merkezdeki yaklaşık 27.000 ışık yılı uzunluğunda yıldız çubuğu; yaşlı, sarımsı yıldızlardan oluşur.'
-              : "Genç, mavi yıldızların ve yıldız doğum bölgelerinin yoğunlaştığı sarmal kol. Galaksinin öbür yanı tozun ardında kaldığı için henüz haritalanamadı.",
+              ? tx('Merkezdeki yaklaşık 27.000 ışık yılı uzunluğunda yıldız çubuğu; yaşlı, sarımsı yıldızlardan oluşur.')
+              : tx("Genç, mavi yıldızların ve yıldız doğum bölgelerinin yoğunlaştığı sarmal kol. Galaksinin öbür yanı tozun ardında kaldığı için henüz haritalanamadı."),
         kind: 'arm',
         position: imageToScene(a.at[0], a.at[1]),
         range: a.local ? [700, 30_000] : [3000, Infinity],

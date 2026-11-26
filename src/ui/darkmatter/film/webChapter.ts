@@ -6,6 +6,7 @@ import { DM } from '../render/palette';
 import { SHELL_COLORS, ShellView } from '../render/ShellView';
 import type { Stage } from '../render/Stage';
 import type { ChapterRuntime } from './chapters';
+import { tx, locale } from '../../../i18n/core.ts';
 
 /** 1 scene unit = 30 Mpc. */
 const SCALE = 1 / 30;
@@ -35,10 +36,10 @@ const ramp = (t: number, a: number, b: number): number => {
 };
 
 function formatAge(years: number): string {
-  const sig = (x: number) => x.toLocaleString('tr-TR', { maximumSignificantDigits: 3 });
-  if (years < 1e6) return `${sig(years / 1e3)} bin yıl`;
-  if (years < 1e9) return `${sig(years / 1e6)} milyon yıl`;
-  return `${sig(years / 1e9)} milyar yıl`;
+  const sig = (x: number) => x.toLocaleString(locale, { maximumSignificantDigits: 3 });
+  if (years < 1e6) return tx`${sig(years / 1e3)} bin yıl`;
+  if (years < 1e9) return tx`${sig(years / 1e6)} milyon yıl`;
+  return tx`${sig(years / 1e9)} milyar yıl`;
 }
 
 /**
@@ -89,7 +90,7 @@ export async function buildWeb(stage: Stage, overlay: HTMLElement): Promise<Chap
   const gas = new ParticleLayer({ count, color: SHELL_COLORS.baryon, size: 0.08, opacity: 0, kind: 'gas', scale: SCALE, maxPx: 40 });
   stage.scene.add(shells.object, dm.points, gas.points);
 
-  overlay.innerHTML = `
+  overlay.innerHTML = tx`
     <ul class="dm-legend">
       <li><i style="background:${DM}"></i>Karanlık madde (gerçekte görünmez)</li>
       <li><i style="background:${SHELL_COLORS.baryon}"></i>Normal madde (gaz)</li>
@@ -112,7 +113,7 @@ export async function buildWeb(stage: Stage, overlay: HTMLElement): Promise<Chap
           lastS = s;
           shells.set(fieldsAt(10 ** s - 1), shellFade);
         }
-        clock.textContent = `Evren ${formatAge(cosmicAge(10 ** s - 1))} yaşında`;
+        clock.textContent = tx`Evren ${formatAge(cosmicAge(10 ** s - 1))} yaşında`;
       }
       photonRow.style.opacity = String(shellFade);
 
@@ -147,7 +148,7 @@ export async function buildWeb(stage: Stage, overlay: HTMLElement): Promise<Chap
         rhoReady = true;
         dm.setOpacity(0.12 * webIn);
         gas.setOpacity(0.16 * webIn);
-        if (shellFade <= 0) clock.textContent = `Yapılar büyüyor · büyüme çarpanı D = ${D.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        if (shellFade <= 0) clock.textContent = tx`Yapılar büyüyor · büyüme çarpanı D = ${D.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       } else {
         dm.setOpacity(0);
         gas.setOpacity(0);

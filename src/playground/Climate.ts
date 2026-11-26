@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import { L_EDD_PER_SUN } from '../config/playground';
 import { C_AU_DAY, GM_SUN } from './nbody';
 import type { BodyMeta } from './physics.worker';
+import { tx, locale } from '../i18n/core.ts';
 
 /**
  * What the playground's light, radiation and tides do to the planets.
@@ -240,7 +241,7 @@ export class Climate {
           this.arrived.add(src.id);
           // When it really arrived (this frame may have covered a long jump).
           const travel = Math.hypot(pos[i * 3] - src.startPos[0], pos[i * 3 + 1] - src.startPos[1], pos[i * 3 + 2] - src.startPos[2]) / C_AU_DAY;
-          if (travel > 3) events.push({ type: 'arrival', jd: src.startJd + travel, text: `${src.name}: ışığı ${fmtDays(travel)} yol alıp Dünya'ya ulaştı.` });
+          if (travel > 3) events.push({ type: 'arrival', jd: src.startJd + travel, text: tx`${src.name}: ışığı ${fmtDays(travel)} yol alıp Dünya'ya ulaştı.` });
         }
       }
       // Tidal stress from the heavy bodies whose pull has arrived.
@@ -275,7 +276,7 @@ export class Climate {
         if (dT > 300)
           events.push({
             type: 'damage',
-            text: dT > 1500 ? `Çarpışma ${m.name} yüzeyini eritti: gezegen bir magma okyanusuyla kaplandı (yaklaşık +${Math.round(dT).toLocaleString('tr-TR')} °C).` : `Çarpışma ${m.name} yüzeyini ısıttı (yaklaşık +${Math.round(dT).toLocaleString('tr-TR')} °C).`,
+            text: dT > 1500 ? tx`Çarpışma ${m.name} yüzeyini eritti: gezegen bir magma okyanusuyla kaplandı (yaklaşık +${Math.round(dT).toLocaleString(locale)} °C).` : tx`Çarpışma ${m.name} yüzeyini ısıttı (yaklaşık +${Math.round(dT).toLocaleString(locale)} °C).`,
           });
       }
       st.S = S;
@@ -305,20 +306,20 @@ export class Climate {
         st!.flags.add(flag);
         events.push({ type, text });
       };
-      if (m.id === 'earth' && atm > 0.1 && T > 373) once('boil', "Dünya'nın okyanusları kaynıyor; su buharı atmosferi dolduruyor.");
-      if (m.id === 'earth' && T < 240) once('freeze', 'Dünya donuyor: okyanuslar buz tuttu.');
-      if (T > 1400 && m.kind !== 'planet') once('melt', `${m.name} yüzeyi eriyor.`);
-      if (T > 1400 && m.kind === 'planet' && m.mu < GM_SUN * 1e-5) once('melt', `${m.name}: yüzey eriyor, lav okyanusuna dönüşüyor.`);
-      if (st.atm !== null && st.atm < 0.5) once('atm50', `${m.name} atmosferinin yarısını kaybetti.`);
-      if (st.atm !== null && st.atm <= 0.02) once('atm0', `${m.name} atmosferini tamamen kaybetti; yüzey uzaya açık.`);
-      if (tau > 0.05) once('tide', `${m.name}: gelgit kuvvetleri depremleri ve volkanları tetikliyor; gezegen esneyip ısınıyor.`);
-      if (mdot > 1e9) once('wind', `${m.name}: ışınım ${m.id === 'earth' || HAS_AIR.has(m.id) ? 'atmosferini' : 'yüzeyini'} uzaya üflüyor; arkasında bir gaz kuyruğu uzanıyor (saniyede ~${fmtMass(mdot)}).`);
-      if (st.integrity < 0.5) once('half', `${m.name} ağır hasar aldı (bütünlük %${Math.round(st.integrity * 100)}).`);
+      if (m.id === 'earth' && atm > 0.1 && T > 373) once('boil', tx("Dünya'nın okyanusları kaynıyor; su buharı atmosferi dolduruyor."));
+      if (m.id === 'earth' && T < 240) once('freeze', tx('Dünya donuyor: okyanuslar buz tuttu.'));
+      if (T > 1400 && m.kind !== 'planet') once('melt', tx`${m.name} yüzeyi eriyor.`);
+      if (T > 1400 && m.kind === 'planet' && m.mu < GM_SUN * 1e-5) once('melt', tx`${m.name}: yüzey eriyor, lav okyanusuna dönüşüyor.`);
+      if (st.atm !== null && st.atm < 0.5) once('atm50', tx`${m.name} atmosferinin yarısını kaybetti.`);
+      if (st.atm !== null && st.atm <= 0.02) once('atm0', tx`${m.name} atmosferini tamamen kaybetti; yüzey uzaya açık.`);
+      if (tau > 0.05) once('tide', tx`${m.name}: gelgit kuvvetleri depremleri ve volkanları tetikliyor; gezegen esneyip ısınıyor.`);
+      if (mdot > 1e9) once('wind', tx`${m.name}: ışınım ${m.id === 'earth' || HAS_AIR.has(m.id) ? 'atmosferini' : tx('yüzeyini')} uzaya üflüyor; arkasında bir gaz kuyruğu uzanıyor (saniyede ~${fmtMass(mdot)}).`);
+      if (st.integrity < 0.5) once('half', tx`${m.name} ağır hasar aldı (bütünlük %${Math.round(st.integrity * 100)}).`);
       if (st.integrity <= 0 && !st.flags.has('gone')) {
         st.flags.add('gone');
         gone.push({
           id: m.id,
-          text: hitE && hitE > shatterEnergy(m.mu) * 0.5 ? `${m.name} çarpışmayla paramparça oldu.` : T > 2000 ? `${m.name} tamamen buharlaşıp uzaya dağıldı.` : `${m.name} ışınımla aşınıp dağıldı.`,
+          text: hitE && hitE > shatterEnergy(m.mu) * 0.5 ? tx`${m.name} çarpışmayla paramparça oldu.` : T > 2000 ? tx`${m.name} tamamen buharlaşıp uzaya dağıldı.` : tx`${m.name} ışınımla aşınıp dağıldı.`,
         });
       }
 
@@ -332,7 +333,7 @@ export class Climate {
           this.earthInHz = inHz;
           events.push({
             type: inHz ? 'hz-enter' : 'hz-exit',
-            text: inHz ? 'Dünya yeniden yaşanabilir bölgede.' : avg > 1.11 ? 'Dünya yaşanabilir bölgeden çıktı: fazla sıcak.' : 'Dünya yaşanabilir bölgeden çıktı: fazla soğuk.',
+            text: inHz ? tx('Dünya yeniden yaşanabilir bölgede.') : avg > 1.11 ? tx('Dünya yaşanabilir bölgeden çıktı: fazla sıcak.') : tx('Dünya yaşanabilir bölgeden çıktı: fazla soğuk.'),
           });
         }
       }
@@ -344,18 +345,18 @@ export class Climate {
 /** "3 milyon ton" style mass. */
 function fmtMass(kg: number): string {
   const t = kg / 1000;
-  if (t >= 1e9) return `${Math.round(t / 1e9).toLocaleString('tr-TR')} milyar ton`;
-  if (t >= 1e6) return `${Math.round(t / 1e6).toLocaleString('tr-TR')} milyon ton`;
-  if (t >= 1e3) return `${Math.round(t / 1e3).toLocaleString('tr-TR')} bin ton`;
-  return `${Math.round(t).toLocaleString('tr-TR')} ton`;
+  if (t >= 1e9) return `${Math.round(t / 1e9).toLocaleString(locale)} milyar ton`;
+  if (t >= 1e6) return `${Math.round(t / 1e6).toLocaleString(locale)} milyon ton`;
+  if (t >= 1e3) return `${Math.round(t / 1e3).toLocaleString(locale)} bin ton`;
+  return `${Math.round(t).toLocaleString(locale)} ton`;
 }
 
 /** "4 yıl 87 gün" / "12 gün" / "5 saat". */
 export function fmtDays(days: number): string {
-  if (days < 1) return `${Math.max(1, Math.round(days * 24))} saat`;
+  if (days < 1) return tx`${Math.max(1, Math.round(days * 24))} saat`;
   const y = Math.floor(days / 365.25);
   const d = Math.round(days - y * 365.25);
-  return y > 0 ? `${y.toLocaleString('tr-TR')} yıl ${d} gün` : `${d} gün`;
+  return y > 0 ? tx`${y.toLocaleString(locale)} yıl ${d} gün` : tx`${d} gün`;
 }
 
 /** Quasar luminosity for a black-hole mass (L☉). */

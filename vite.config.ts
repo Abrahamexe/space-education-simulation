@@ -20,6 +20,8 @@ export default defineConfig({
     proxy: stlProxy,
   },
   preview: { proxy: stlProxy },
+  // Module workers: they share modules that use top-level await (src/i18n/core.ts).
+  worker: { format: 'es' },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1500,

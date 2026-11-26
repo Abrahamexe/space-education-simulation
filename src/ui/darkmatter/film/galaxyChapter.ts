@@ -4,6 +4,7 @@ import { DM, STAR } from '../render/palette';
 import type { Stage } from '../render/Stage';
 import type { ChapterRuntime } from './chapters';
 import { simTime } from './timeline';
+import { tx, locale } from '../../../i18n/core.ts';
 
 /** Film seconds over which the simulation plays, and the simulated span (Gyr). */
 const FILM: [number, number] = [2, 38];
@@ -58,7 +59,7 @@ export async function buildGalaxy(stage: Stage, overlay: HTMLElement): Promise<C
   const star = new ParticleLayer({ count: nBar, color: STAR, size: 0.05, opacity: 1.4, kind: 'star', scale: SCALE });
   stage.scene.add(dm.points, gas.points, star.points);
 
-  overlay.innerHTML = `
+  overlay.innerHTML = tx`
     <ul class="dm-legend">
       <li><i style="background:${DM}"></i>Karanlık madde (gerçekte görünmez)</li>
       <li><i class="dm-legend-temp"></i>Gaz: soğuk (mavi) → sıcak (pembe)</li>
@@ -79,7 +80,7 @@ export async function buildGalaxy(stage: Stage, overlay: HTMLElement): Promise<C
       gas.setTemperature(a.logT, b.logT);
       star.setFrames(a.bar, b.bar, mix);
       star.setVisibility(a.star, b.star);
-      clock.textContent = ts < 1 ? `t = ${Math.round(ts * 1000)} milyon yıl` : `t = ${ts.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyar yıl`;
+      clock.textContent = ts < 1 ? tx`t = ${Math.round(ts * 1000)} milyon yıl` : tx`t = ${ts.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyar yıl`;
       // 33–36 s: hide the dark matter; 41–44 s: bring part of it back.
       dm.setOpacity(0.004 * (1 - ramp(t, 33, 36) + 0.4 * ramp(t, 41, 44)));
     },

@@ -1,3 +1,4 @@
+import { tx } from '../../../i18n/core.ts';
 /**
  * Pre-baked particle animations for the dark-matter film ("DMB1").
  *
@@ -105,7 +106,7 @@ export function encodeBake(h: BakeHeader, frames: Float32Array[], rho?: Float32A
 
 export function decodeBake(buf: ArrayBuffer): Baked {
   const bytes = new Uint8Array(buf);
-  if (bytes.length < 8 || new TextDecoder().decode(bytes.subarray(0, 4)) !== MAGIC) throw new Error('Geçersiz karanlık madde veri dosyası');
+  if (bytes.length < 8 || new TextDecoder().decode(bytes.subarray(0, 4)) !== MAGIC) throw new Error(tx('Geçersiz karanlık madde veri dosyası'));
   const len = new DataView(buf).getUint32(4, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + len))) as BakeHeader;
   const head = (8 + len + 3) & ~3;

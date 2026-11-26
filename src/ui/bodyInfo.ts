@@ -9,6 +9,8 @@ import type { FocusEntry, SolarSystem } from '../bodies/SolarSystem';
 import type { SatelliteRecord } from '../bodies/Moon';
 import { SPACECRAFT } from '../config/spacecraft';
 import { au, date, fixed, hours, km, num, period, sci, sig } from './format';
+import { lang, locale, tj } from '../i18n/core.ts';
+import { tx } from '../i18n/core.ts';
 
 /**
  * Everything the info panel shows for one body, assembled from sourced data
@@ -60,7 +62,7 @@ type Facts = Record<string, Record<string, number | boolean | null>>;
 const FACTS = (factsData as unknown as { bodies: Facts }).bodies;
 const SATS = satellitesData.satellites as unknown as SatelliteRecord[] & { gm?: number }[];
 const SMALL = Object.fromEntries(smallBodiesData.bodies.map((b) => [b.id, b]));
-const TEXT = content as unknown as {
+const TEXT = tj(content) as unknown as {
   types: Record<string, string>;
   bodies: Record<string, { subtitle?: string; text: string[]; fact?: string }>;
   dwarfMoons: Record<string, number>;
@@ -79,7 +81,7 @@ const S = () => strings().panel.stats;
  */
 function genitive(name: string): string {
   const vowels = 'aıoueiöüâî';
-  const lower = name.toLocaleLowerCase('tr-TR');
+  const lower = name.toLocaleLowerCase(locale);
   const last = [...lower].reverse().find((c) => vowels.includes(c)) ?? 'e';
   const suffix = 'aıâ'.includes(last) ? 'ın' : 'eiî'.includes(last) ? 'in' : 'ou'.includes(last) ? 'un' : 'ün';
   const endsInVowel = vowels.includes(lower[lower.length - 1]);
@@ -164,7 +166,7 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
       { label: st.diameter, value: `${num(f.radiusKm * 2, 0)} km` },
       { label: st.mass, value: kg(f.mass1e24kg) },
       { label: st.surfaceTemp, value: `${num(f.effectiveTempK, 0)} K` },
-      { label: st.coreTemp, value: `${sig(f.centralTempK / 1e6, 3)} milyon K` },
+      { label: st.coreTemp, value: tx`${sig(f.centralTempK / 1e6, 3)} milyon K` },
       { label: st.rotation, value: hours(f.rotationHours) },
       { label: st.gravity, value: gravityText(f.gravity) },
     );
@@ -189,7 +191,7 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
 
   if (e.kind === 'moon' && body) {
     const parent = system.focusables.find((p) => p.id === e.parent);
-    if (parent) info.subtitle = strings().panel.moonOf(genitive(parent.name));
+    if (parent) info.subtitle = strings().panel.moonOf(lang === 'tr' ? genitive(parent.name) : parent.name);
     if (e.id === 'moon' && f) {
       // Earth's Moon is on the NASA fact sheet itself.
       stats.push(

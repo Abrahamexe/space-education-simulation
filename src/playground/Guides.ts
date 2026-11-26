@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineLoop, Ma
 import { KM_PER_AU } from '../config/astro';
 import { scale } from '../core/scale';
 import type { FloatingOrigin } from '../core/FloatingOrigin';
+import { tx } from '../i18n/core.ts';
 
 const KM_PER_LY = 9.4607e12;
 
@@ -13,13 +14,13 @@ const RINGS: { km: number; label: string; ly?: boolean }[] = [
   { km: 100 * KM_PER_AU, label: '100 AU' },
   { km: 1000 * KM_PER_AU, label: '1.000 AU' },
   { km: 10_000 * KM_PER_AU, label: '10.000 AU' },
-  { km: 0.25 * KM_PER_LY, label: '0,25 ışık yılı', ly: true },
-  { km: 0.5 * KM_PER_LY, label: '0,5 ışık yılı', ly: true },
-  { km: 1 * KM_PER_LY, label: '1 ışık yılı', ly: true },
-  { km: 2 * KM_PER_LY, label: '2 ışık yılı', ly: true },
-  { km: 4.24 * KM_PER_LY, label: '4,24 ışık yılı (Proxima Centauri)', ly: true },
-  { km: 10 * KM_PER_LY, label: '10 ışık yılı', ly: true },
-  { km: 20 * KM_PER_LY, label: '20 ışık yılı', ly: true },
+  { km: 0.25 * KM_PER_LY, label: tx('0,25 ışık yılı'), ly: true },
+  { km: 0.5 * KM_PER_LY, label: tx('0,5 ışık yılı'), ly: true },
+  { km: 1 * KM_PER_LY, label: tx('1 ışık yılı'), ly: true },
+  { km: 2 * KM_PER_LY, label: tx('2 ışık yılı'), ly: true },
+  { km: 4.24 * KM_PER_LY, label: tx('4,24 ışık yılı (Proxima Centauri)'), ly: true },
+  { km: 10 * KM_PER_LY, label: tx('10 ışık yılı'), ly: true },
+  { km: 20 * KM_PER_LY, label: tx('20 ışık yılı'), ly: true },
 ];
 
 const CIRCLE = (() => {

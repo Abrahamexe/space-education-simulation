@@ -1,4 +1,5 @@
 import type { LocalGroupScene, StopId } from '../LocalGroupScene';
+import { locale } from '../../i18n/core.ts';
 
 export interface Source {
   ref: string;
@@ -45,7 +46,7 @@ export function slider(o: { label: string; min: number; max: number; value: numb
 export const msun = (m: number): string => {
   const e = Math.floor(Math.log10(m));
   const sup = String(e).replace(/[-0-9]/g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]);
-  return `${(m / 10 ** e).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} × 10${sup} M☉`;
+  return `${(m / 10 ** e).toLocaleString(locale, { maximumFractionDigits: 2 })} × 10${sup} M☉`;
 };
 
-export const num = (x: number, d = 0): string => x.toLocaleString('tr-TR', { maximumFractionDigits: d, minimumFractionDigits: d });
+export const num = (x: number, d = 0): string => x.toLocaleString(locale, { maximumFractionDigits: d, minimumFractionDigits: d });

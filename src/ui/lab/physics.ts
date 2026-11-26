@@ -1,3 +1,4 @@
+import { locale } from '../../i18n/core.ts';
 /**
  * Physical constants and small cosmology helpers for the student lab. SI
  * units inside, astronomer's units at the edges (km/s, Mpc, kpc, M☉).
@@ -77,10 +78,10 @@ export function sci(x: number, digits = 2): string {
   const e = Math.floor(Math.log10(Math.abs(x)));
   const m = x / 10 ** e;
   const sup = String(e).replace(/[-0-9]/g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]);
-  return `${m.toLocaleString('tr-TR', { maximumFractionDigits: digits })} × 10${sup}`;
+  return `${m.toLocaleString(locale, { maximumFractionDigits: digits })} × 10${sup}`;
 }
 
 /** Turkish decimal formatting. */
 export function num(x: number, digits = 1): string {
-  return x.toLocaleString('tr-TR', { maximumFractionDigits: digits });
+  return x.toLocaleString(locale, { maximumFractionDigits: digits });
 }

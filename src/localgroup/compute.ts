@@ -2,6 +2,7 @@ import { createLatest } from './latest.ts';
 import type { SprayOptions } from './physics/stream.ts';
 import type { EnsembleInput, EnsembleResult } from './physics/ensemble.ts';
 import type { LgRequest } from './lg.worker.ts';
+import { workerOptions } from '../i18n/core.ts';
 
 type StreamOut = { stars: Float32Array; prog: Float32Array };
 
@@ -10,7 +11,7 @@ type StreamOut = { stars: Float32Array; prog: Float32Array };
  * request is answered (slider drags never queue up).
  */
 export class LgCompute {
-  private readonly worker = new Worker(new URL('./lg.worker.ts', import.meta.url), { type: 'module' });
+  private readonly worker = new Worker(new URL('./lg.worker.ts', import.meta.url), /* @vite-ignore */ workerOptions());
   private readonly streamQ = createLatest<SprayOptions, StreamOut>((id, input) => this.post({ id, kind: 'stream', input }));
   private readonly ensembleQ = createLatest<EnsembleInput, EnsembleResult>((id, input) => this.post({ id, kind: 'ensemble', input }));
   private readonly kinds = new Map<number, 'stream' | 'ensemble'>();

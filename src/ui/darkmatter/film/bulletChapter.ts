@@ -7,6 +7,7 @@ import { DM, GAS, STAR } from '../render/palette';
 import type { Stage } from '../render/Stage';
 import type { ChapterRuntime } from './chapters';
 import { simTime } from './timeline';
+import { tx, locale } from '../../../i18n/core.ts';
 
 /** Film seconds over which the simulation plays, and the simulated span (Gyr). */
 const FILM: [number, number] = [2, 28];
@@ -67,7 +68,7 @@ export async function buildBullet(stage: Stage, overlay: HTMLElement): Promise<C
   const rhoRef = rho0[Math.floor(rho0.length * 0.99)];
   let lensT = -Infinity;
 
-  overlay.innerHTML = `
+  overlay.innerHTML = tx`
     <ul class="dm-legend">
       <li><i style="background:${DM}"></i>Karanlık madde (gerçekte görünmez)</li>
       <li><i style="background:${GAS}"></i>Sıcak gaz: X-ışını parlaklığı</li>
@@ -119,7 +120,7 @@ export async function buildBullet(stage: Stage, overlay: HTMLElement): Promise<C
       gas.setFrames(va.gas, vb.gas, mix);
       gas.setRho(a.rho, b.rho, rhoRef);
       gal.setFrames(va.gal, vb.gal, mix);
-      clock.textContent = `t = ${ts.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyar yıl`;
+      clock.textContent = tx`t = ${ts.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyar yıl`;
 
       // 26–33 s: dark matter fades (it is invisible), the lensed background takes over.
       dm.setOpacity(0.004 * (1 - 0.85 * ramp(t, 26, 31)));

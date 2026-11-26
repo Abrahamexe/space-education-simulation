@@ -10,6 +10,7 @@ import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
 import { science } from '../core/Science';
 import { StarSystem, type SystemMember } from '../galaxy/objects/StarSystem';
+import { tx, locale } from '../i18n/core.ts';
 
 const CHAR_PX = 6.4;
 const LABEL_H = 18;
@@ -31,11 +32,11 @@ const KIND_PRIORITY: Record<GalaxyTarget['kind'], number> = {
 function lightYears(pc: number): string {
   const g = strings().galaxy;
   const ly = pc / PC_PER_LY;
-  if (ly < 1) return `${Math.round(pc * 206_265).toLocaleString('tr-TR')} AU`;
-  if (ly < 1000) return `${ly.toLocaleString('tr-TR', { maximumFractionDigits: ly < 10 ? 1 : 0 })} ${g.lightYears}`;
-  if (ly >= 1e9) return `${(ly / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyar ${g.lightYears}`;
-  if (ly >= 1e6) return `${(ly / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: ly < 1e7 ? 2 : 0 })} milyon ${g.lightYears}`;
-  return `${(ly / 1000).toLocaleString('tr-TR', { maximumFractionDigits: ly < 10_000 ? 1 : 0 })} ${g.thousandLightYears}`;
+  if (ly < 1) return `${Math.round(pc * 206_265).toLocaleString(locale)} AU`;
+  if (ly < 1000) return `${ly.toLocaleString(locale, { maximumFractionDigits: ly < 10 ? 1 : 0 })} ${g.lightYears}`;
+  if (ly >= 1e9) return `${(ly / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })} milyar ${g.lightYears}`;
+  if (ly >= 1e6) return `${(ly / 1e6).toLocaleString(locale, { maximumFractionDigits: ly < 1e7 ? 2 : 0 })} milyon ${g.lightYears}`;
+  return `${(ly / 1000).toLocaleString(locale, { maximumFractionDigits: ly < 10_000 ? 1 : 0 })} ${g.thousandLightYears}`;
 }
 
 function esc(s: string): string {
@@ -101,7 +102,7 @@ export class GalaxyHud {
     this.bar.className = 'galaxy-bar cluster';
     this.bar.setAttribute('role', 'group');
     this.bar.setAttribute('aria-label', g.title);
-    this.bar.innerHTML = `
+    this.bar.innerHTML = tx`
       <button type="button" class="pill" data-back>${icon('sun')}<span>${g.back}</span></button>
       <button type="button" class="pill pill-accent" data-explore aria-haspopup="dialog" aria-expanded="false">${icon('galaxy')}<span>${g.explore}</span></button>
       <button type="button" class="pill" data-universe title="Evren haritası: Yerel Grup, Laniakea, kozmik ağ">${icon('zoomOut')}<span>Evrene çık</span></button>
@@ -135,7 +136,7 @@ export class GalaxyHud {
     const syncTime = () => {
       pauseBtn.innerHTML = icon(view.deepPaused ? 'play' : 'pause');
       pauseBtn.setAttribute('aria-label', view.deepPaused ? g.play : g.pause);
-      pauseBtn.title = `${view.deepPaused ? g.play : g.pause} (Boşluk)`;
+      pauseBtn.title = tx`${view.deepPaused ? g.play : g.pause} (Boşluk)`;
       pauseBtn.setAttribute('aria-pressed', String(view.deepPaused));
       speedBtn.textContent = `${view.deepSpeed}×`;
     };
@@ -199,7 +200,7 @@ export class GalaxyHud {
       const type = r.type ?? t.facts?.type ?? t.fact ?? '';
       const dist = lightYears(distOf(r));
       const meta = [type, dist].filter(Boolean).join(' · ');
-      const search = `${r.name} ${t.name} ${type}`.toLocaleLowerCase('tr-TR');
+      const search = `${r.name} ${t.name} ${type}`.toLocaleLowerCase(locale);
       return `<button type="button" class="xp-item" data-go="${r.id}" data-search="${esc(search)}" title="${esc(meta)}">
         <span class="xp-name">${esc(r.name)}</span><span class="xp-meta">${esc(meta)}</span></button>`;
     };
@@ -214,27 +215,27 @@ export class GalaxyHud {
     const inGalaxy = (d: { distPc: number }) => d.distPc < 30_000;
     const deep = (cat: Category): Row[] => DEEP_SKY.filter((d) => d.category === cat && inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }));
     const holes = deep('blackhole');
-    holes.unshift({ id: 'sgr-a', name: 'Sgr A*' }, { id: 'sstars', name: 'Sgr A* ve S yıldızları', type: 'Kara deliğin çevresinde dolanan yıldızlar' });
+    holes.unshift({ id: 'sgr-a', name: 'Sgr A*' }, { id: 'sstars', name: tx('Sgr A* ve S yıldızları'), type: tx('Kara deliğin çevresinde dolanan yıldızlar') });
     const inside = [
-      section('in', 'Yıldız sistemleri', 'Yakın yıldızlar ve gezegenleri', deep('system')),
-      section('in', 'Yıldız kümeleri', 'Birlikte doğmuş binlerce yıldız', deep('cluster')),
-      section('in', 'Bulutsular', 'Yıldızların doğduğu ve öldüğü gaz bulutları', deep('nebula')),
-      section('in', 'Pulsarlar ve nötron yıldızları', 'Hızla dönen yıldız ölüleri', deep('pulsar')),
-      section('in', 'Dev yıldızlar', 'Bilinen en büyük yıldızlar', deep('giant')),
-      section('in', 'Kara delikler', 'Işığın bile kaçamadığı çökmüş kütleler', holes),
+      section('in', tx('Yıldız sistemleri'), tx('Yakın yıldızlar ve gezegenleri'), deep('system')),
+      section('in', tx('Yıldız kümeleri'), tx('Birlikte doğmuş binlerce yıldız'), deep('cluster')),
+      section('in', tx('Bulutsular'), tx('Yıldızların doğduğu ve öldüğü gaz bulutları'), deep('nebula')),
+      section('in', tx('Pulsarlar ve nötron yıldızları'), tx('Hızla dönen yıldız ölüleri'), deep('pulsar')),
+      section('in', tx('Dev yıldızlar'), tx('Bilinen en büyük yıldızlar'), deep('giant')),
+      section('in', tx('Kara delikler'), tx('Işığın bile kaçamadığı çökmüş kütleler'), holes),
     ];
     const gal = (m: string) => EXTRAGALACTIC.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
     const smbh = EXTRAGALACTIC.filter((d) => d.hole).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
     const outside = [
-      section('out', 'Macellan Bulutu yıldızları', 'Komşu cüce galaksideki devler', DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
-      section('out', 'Galaksiler', 'Komşular ve ünlü sarmallar', gal('galaxy')),
-      section('out', 'Çarpışan ve tuhaf galaksiler', 'Birleşen, halka ve tekerlek biçimli galaksiler', gal('interacting')),
-      section('out', 'Süper kütleli kara delikler', 'Galaksilerin kalbindeki devler', smbh),
-      section('out', 'Kuasarlar ve derin evren', 'Evrenin en uzak ışıkları', gal('deep')),
+      section('out', tx('Macellan Bulutu yıldızları'), tx('Komşu cüce galaksideki devler'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
+      section('out', tx('Galaksiler'), tx('Komşular ve ünlü sarmallar'), gal('galaxy')),
+      section('out', tx('Çarpışan ve tuhaf galaksiler'), tx('Birleşen, halka ve tekerlek biçimli galaksiler'), gal('interacting')),
+      section('out', tx('Süper kütleli kara delikler'), tx('Galaksilerin kalbindeki devler'), smbh),
+      section('out', tx('Kuasarlar ve derin evren'), tx('Evrenin en uzak ışıkları'), gal('deep')),
     ];
     const count = (html: string[]) => html.join('').split('class="xp-item"').length - 1;
     this.explore.dataset.tab = 'in';
-    this.explore.innerHTML = `<div class="galaxy-explore-head"><h2>${g.explore}<span class="xp-total">${count(inside) + count(outside)} hedef</span></h2><button type="button" class="btn-icon" data-close aria-label="${g.closeCard}">${icon('close')}</button></div>
+    this.explore.innerHTML = tx`<div class="galaxy-explore-head"><h2>${g.explore}<span class="xp-total">${count(inside) + count(outside)} hedef</span></h2><button type="button" class="btn-icon" data-close aria-label="${g.closeCard}">${icon('close')}</button></div>
       <label class="xp-search">${icon('search')}<input type="search" data-xp-search placeholder="Ara: ad ya da tür (ör. bulutsu, kuasar)" aria-label="Keşfet içinde ara" autocomplete="off" spellcheck="false"></label>
       <div class="segmented galaxy-tabs" role="tablist">
         <button type="button" role="tab" data-tab-btn="in" aria-selected="true" aria-checked="true">Samanyolu içinde <span class="xp-count">${count(inside)}</span></button>
@@ -256,7 +257,7 @@ export class GalaxyHud {
     const input = this.explore.querySelector('[data-xp-search]') as HTMLInputElement;
     const empty = this.explore.querySelector('.xp-empty') as HTMLElement;
     const filter = () => {
-      const q = input.value.trim().toLocaleLowerCase('tr-TR');
+      const q = input.value.trim().toLocaleLowerCase(locale);
       this.explore.dataset.searching = String(q.length > 0);
       let any = false;
       for (const sec of this.explore.querySelectorAll<HTMLElement>('section')) {
@@ -444,7 +445,7 @@ export class GalaxyHud {
       this.sysItems.set(id, b);
       this.sysNav.appendChild(b);
     };
-    add(sys.def.id, 'Tüm sistem', null);
+    add(sys.def.id, tx('Tüm sistem'), null);
     // A pulsar's member card shares the system's target; skip the duplicate.
     for (const m of sys.members) if (m.targetId !== sys.def.id) add(m.targetId, m.name, m.swatch);
     this.sysNav.appendChild(this.sysIndicator);

@@ -2,6 +2,7 @@ import { DataUtils, MathUtils } from 'three';
 import type { DepthSpec } from '../../config/deepsky';
 import { Random } from '../../utils/random';
 import { edgeAlpha } from './edgeMask';
+import { workerOptions } from '../../i18n/core.ts';
 
 const DEG = Math.PI / 180;
 
@@ -265,7 +266,7 @@ const waiting = new Map<number, (out: NebulaBuildOutput) => void>();
 export function buildNebula(input: NebulaBuildInput): Promise<NebulaBuildOutput> {
   if (typeof Worker === 'undefined') return Promise.resolve(computeNebula(input));
   if (!worker) {
-    worker = new Worker(new URL('./nebula.worker.ts', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./nebula.worker.ts', import.meta.url), /* @vite-ignore */ workerOptions());
     worker.onmessage = (e: MessageEvent<{ id: number; out: NebulaBuildOutput }>) => {
       waiting.get(e.data.id)?.(e.data.out);
       waiting.delete(e.data.id);

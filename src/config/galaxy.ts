@@ -1,3 +1,4 @@
+import { tx } from '../i18n/core.ts';
 /**
  * The Milky Way at galaxy scale. Units: parsecs. The galaxy view is centred
  * on the Sun and shares the solar view's orientation (scene axes), so the
@@ -42,13 +43,13 @@ export interface ArmLabel {
 }
 
 export const ARM_LABELS: readonly ArmLabel[] = [
-  { id: 'perseus', name: 'Perseus Kolu', at: [0.405, 0.741] },
-  { id: 'scutum', name: 'Kalkan-Erboğa Kolu', at: [0.655, 0.327] },
-  { id: 'sagittarius', name: 'Yay-Karina Kolu', at: [0.414, 0.445] },
-  { id: 'norma', name: 'Norma Kolu', at: [0.627, 0.509] },
-  { id: 'outer', name: 'Dış Kol', at: [0.282, 0.727] },
-  { id: 'local', name: 'Orion Kolu (Yerel Kol)', at: [0.486, 0.705], local: true },
-  { id: 'bar', name: 'Galaktik Çubuk', at: [0.555, 0.423] },
+  { id: 'perseus', name: tx('Perseus Kolu'), at: [0.405, 0.741] },
+  { id: 'scutum', name: tx('Kalkan-Erboğa Kolu'), at: [0.655, 0.327] },
+  { id: 'sagittarius', name: tx('Yay-Karina Kolu'), at: [0.414, 0.445] },
+  { id: 'norma', name: tx('Norma Kolu'), at: [0.627, 0.509] },
+  { id: 'outer', name: tx('Dış Kol'), at: [0.282, 0.727] },
+  { id: 'local', name: tx('Orion Kolu (Yerel Kol)'), at: [0.486, 0.705], local: true },
+  { id: 'bar', name: tx('Galaktik Çubuk'), at: [0.555, 0.423] },
 ];
 
 export interface GalaxyMarker {
@@ -74,18 +75,18 @@ export interface GalaxyMarker {
 /** Nearby stars and landmarks of the solar neighbourhood (Hipparcos / Gaia distances). */
 // Stars that are full deep-sky systems (config/deepsky.ts: Vega, Polaris, Barnard, …) are not repeated here.
 export const NEIGHBOURHOOD: readonly GalaxyMarker[] = [
-  { id: 'wolf359', name: 'Wolf 359', fact: 'Bilinen en yakın yıldızlardan, 7,9 ışık yılı uzakta küçük bir kırmızı cüce.', ra: 164.12, dec: 7.01, distPc: 2.41, star: [1, 0.5, 0.3], range: [0.05, 15], framePc: 3, priority: 2 },
-  { id: 'eps-eri', name: 'Epsilon Eridani', fact: 'Toz diski ve gezegeni olan genç, Güneş benzeri bir yıldız; 10,5 ışık yılı.', ra: 53.23, dec: -9.46, distPc: 3.22, star: [1, 0.78, 0.55], range: [0.05, 20], framePc: 3, priority: 3 },
-  { id: 'procyon', name: 'Procyon', fact: 'Küçük Köpek takımyıldızının en parlak yıldızı, 11,5 ışık yılı.', ra: 114.83, dec: 5.22, distPc: 3.51, star: [1, 0.96, 0.88], range: [0.05, 40], framePc: 3, priority: 5 },
-  { id: 'tau-ceti', name: 'Tau Ceti', fact: "Güneş'e en çok benzeyen yakın yıldızlardan, 11,9 ışık yılı.", ra: 26.02, dec: -15.94, distPc: 3.65, star: [1, 0.86, 0.66], range: [0.05, 20], framePc: 3, priority: 3 },
-  { id: 'altair', name: 'Altair', fact: 'Çok hızlı döndüğü için basık bir yıldız, 16,7 ışık yılı.', ra: 297.7, dec: 8.87, distPc: 5.13, star: [0.92, 0.94, 1], range: [0.3, 60], framePc: 5, priority: 6 },
+  { id: 'wolf359', name: 'Wolf 359', fact: tx('Bilinen en yakın yıldızlardan, 7,9 ışık yılı uzakta küçük bir kırmızı cüce.'), ra: 164.12, dec: 7.01, distPc: 2.41, star: [1, 0.5, 0.3], range: [0.05, 15], framePc: 3, priority: 2 },
+  { id: 'eps-eri', name: 'Epsilon Eridani', fact: tx('Toz diski ve gezegeni olan genç, Güneş benzeri bir yıldız; 10,5 ışık yılı.'), ra: 53.23, dec: -9.46, distPc: 3.22, star: [1, 0.78, 0.55], range: [0.05, 20], framePc: 3, priority: 3 },
+  { id: 'procyon', name: 'Procyon', fact: tx('Küçük Köpek takımyıldızının en parlak yıldızı, 11,5 ışık yılı.'), ra: 114.83, dec: 5.22, distPc: 3.51, star: [1, 0.96, 0.88], range: [0.05, 40], framePc: 3, priority: 5 },
+  { id: 'tau-ceti', name: 'Tau Ceti', fact: tx("Güneş'e en çok benzeyen yakın yıldızlardan, 11,9 ışık yılı."), ra: 26.02, dec: -15.94, distPc: 3.65, star: [1, 0.86, 0.66], range: [0.05, 20], framePc: 3, priority: 3 },
+  { id: 'altair', name: 'Altair', fact: tx('Çok hızlı döndüğü için basık bir yıldız, 16,7 ışık yılı.'), ra: 297.7, dec: 8.87, distPc: 5.13, star: [0.92, 0.94, 1], range: [0.3, 60], framePc: 5, priority: 6 },
 ];
 
 /** Satellite galaxies (distances: Pietrzyński 2019, Graczyk 2020, Vasiliev & Belokurov 2020). */
 export const SATELLITES: readonly (GalaxyMarker & { radiusPc: number; count: number })[] = [
-  { id: 'lmc', name: 'Büyük Macellan Bulutu', fact: "Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı.", l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, count: 9000, range: [8000, Infinity], framePc: 22_000, priority: 7 },
-  { id: 'smc', name: 'Küçük Macellan Bulutu', fact: 'Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.', l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, count: 4500, range: [8000, Infinity], framePc: 15_000, priority: 6 },
-  { id: 'sgr-dwarf', name: 'Yay Cüce Gökadası', fact: "Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada.", l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 1800, count: 1200, range: [8000, Infinity], framePc: 15_000, priority: 4 },
+  { id: 'lmc', name: tx('Büyük Macellan Bulutu'), fact: tx("Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı."), l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, count: 9000, range: [8000, Infinity], framePc: 22_000, priority: 7 },
+  { id: 'smc', name: tx('Küçük Macellan Bulutu'), fact: tx('Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.'), l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, count: 4500, range: [8000, Infinity], framePc: 15_000, priority: 6 },
+  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada."), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 1800, count: 1200, range: [8000, Infinity], framePc: 15_000, priority: 4 },
 ];
 
 export const GALAXY_VIEW = {
