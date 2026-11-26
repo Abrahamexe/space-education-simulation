@@ -77,6 +77,12 @@ export class Panel {
     const p0 = s.camera.position.clone();
     const t1 = new Vector3(...stop.camera.target);
     const p1 = t1.clone().addScaledVector(new Vector3(...stop.camera.dir).normalize(), stop.camera.distKpc);
+    // Simulation stops: the time mode glides in from far out itself while its clouds form.
+    if (stop.label === 'simülasyon') {
+      s.controls.target.copy(t1);
+      s.camera.position.copy(p1);
+      return;
+    }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const k = { e: 0 };
     this.tween = gsap.to(k, {

@@ -1,4 +1,5 @@
-import { Color } from 'three';
+import gsap from 'gsap';
+import { Color, Vector3 } from 'three';
 import { decodeBake, groupRange, type Baked } from '../ui/darkmatter/bake/format';
 import { ParticleLayer } from '../ui/darkmatter/render/ParticleLayer';
 import type { LocalGroupScene } from './LocalGroupScene';
@@ -25,6 +26,11 @@ const LOOKS: Record<string, Look> = {
   m31Stars: { color: '#ffe2b0', size: 0.5, opacity: 0.8, kind: 'star' },
 };
 
+/** Seconds the clouds take to gather (dark matter) and bloom (stars) when a run opens. */
+const FORM_S = 3.2;
+/** The camera starts this many times farther out and glides in while they form. */
+const APPROACH = 2.6;
+
 /** Seconds of playback for the whole run. */
 const PLAY_S: Record<TimeRun, number> = { lmc: 22, m31: 40 };
 
@@ -40,7 +46,12 @@ export class TimeMode {
   playing = true;
   /** Told every frame with the current time (Gyr). */
   onTime: ((t: number) => void) | null = null;
-  private layers: { name: string; layer: ParticleLayer; from: number; to: number }[] = [];
+  private layers: { name: string; layer: ParticleLayer; from: number; to: number; opacity: number; star: boolean; centre: Vector3; buf: [Float32Array, Float32Array] }[] = [];
+  /** Formation progress 0 → 1 (playback waits for it). */
+  private form = 1;
+  private flip = 0;
+  private approach: gsap.core.Tween | null = null;
+  private offStart: () => void = () => {};
   private bar: HTMLElement | null = null;
   private unsub: (() => void) | null = null;
   private frames = new Map<number, Float32Array>();
@@ -90,17 +101,48 @@ export class TimeMode {
     for (const g of baked.header.groups) {
       const look = LOOKS[g.name] ?? LOOKS.mw;
       const [from, to] = groupRange(baked.header, g.name);
-      const layer = new ParticleLayer({ count: g.count, color: new Color(look.color), size: look.size, opacity: look.opacity, kind: look.kind, maxPx: look.kind === 'dm' ? 40 : 6 });
+      const layer = new ParticleLayer({ count: g.count, color: new Color(look.color), size: look.size, opacity: 0, kind: look.kind, maxPx: look.kind === 'dm' ? 40 : 6 });
       this.scene.stage.scene.add(layer.points);
-      this.layers.push({ name: g.name, layer, from, to });
+      // Centroid of the group in the first frame: what it gathers towards / blooms from.
+      const p0 = baked.positions(0);
+      const c = new Vector3();
+      for (let k = from; k < to; k++) c.x += p0[3 * k] / g.count, c.y += p0[3 * k + 1] / g.count, c.z += p0[3 * k + 2] / g.count;
+      const n3 = 3 * g.count;
+      this.layers.push({ name: g.name, layer, from, to, opacity: look.opacity, star: look.kind === 'star', centre: c, buf: [new Float32Array(n3), new Float32Array(n3)] });
     }
     this.mountBar();
+    this.form = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
     this.unsub = this.scene.stage.onUpdate((dt) => this.tick(dt));
     this.apply();
+    if (this.form < 1) this.approachCamera();
     return true;
   }
 
+  /** Start farther out and glide in to the current pose while the clouds form; a drag stops it. */
+  private approachCamera(): void {
+    const st = this.scene.stage;
+    if (!st) return;
+    const target = st.controls.target.clone();
+    const end = st.camera.position.clone();
+    const start = target.clone().add(end.clone().sub(target).multiplyScalar(APPROACH));
+    st.camera.position.copy(start);
+    const k = { e: 0 };
+    this.approach?.kill();
+    this.approach = gsap.to(k, {
+      e: 1,
+      duration: FORM_S + 0.6,
+      ease: 'power2.out',
+      onUpdate: () => st.camera.position.lerpVectors(start, end, k.e),
+    });
+    const stop = () => this.approach?.kill();
+    st.controls.addEventListener('start', stop);
+    this.offStart = () => st.controls.removeEventListener('start', stop);
+  }
+
   exit(): void {
+    this.approach?.kill();
+    this.approach = null;
+    this.offStart();
     this.loadId++;
     this.unsub?.();
     this.unsub = null;
@@ -163,8 +205,31 @@ export class TimeMode {
     const B = this.positions(j);
     const wa = this.run === 'lmc' ? this.wake(i) : null;
     const wb = this.run === 'lmc' ? this.wake(j) : null;
+    const forming = this.form < 1;
+    // Ease: dark matter gathers in from 2.2× its size, stars bloom out from the centre, both with a
+    // swirl that unwinds; brightness comes up with them.
+    const e = 1 - (1 - this.form) ** 3;
+    this.flip ^= 1;
     for (const l of this.layers) {
-      l.layer.setFrames(A.subarray(3 * l.from, 3 * l.to), B.subarray(3 * l.from, 3 * l.to), mix);
+      let a = A.subarray(3 * l.from, 3 * l.to);
+      let bb = B.subarray(3 * l.from, 3 * l.to);
+      if (forming) {
+        const out = l.buf[this.flip];
+        const sc = l.star ? 0.15 + 0.85 * e : 2.2 - 1.2 * e;
+        const th = (1 - e) * (l.star ? 2.2 : 1.2);
+        const cs = Math.cos(th), sn = Math.sin(th);
+        const c = l.centre;
+        for (let k = 0; k < a.length; k += 3) {
+          const x = (a[k] - c.x) * sc, y = (a[k + 1] - c.y) * sc, z = (a[k + 2] - c.z) * sc;
+          out[k] = c.x + cs * x - sn * y;
+          out[k + 1] = c.y + sn * x + cs * y;
+          out[k + 2] = c.z + z;
+        }
+        a = out;
+        bb = out;
+      }
+      l.layer.setFrames(a, bb, forming ? 0 : mix);
+      l.layer.setOpacity(l.opacity * (forming ? Math.min(1, this.form * 1.6) : 1));
       if (l.name === 'mwHalo' && wa && wb) l.layer.setVisibility(wa, wb);
     }
     this.onTime?.(this.t);
@@ -180,7 +245,14 @@ export class TimeMode {
 
   private tick(dt: number): void {
     const b = this.baked;
-    if (!b || !this.playing) return;
+    if (!b) return;
+    if (this.form < 1) {
+      // Playback waits until the clouds have formed.
+      this.form = Math.min(1, this.form + dt / FORM_S);
+      this.apply();
+      return;
+    }
+    if (!this.playing) return;
     const times = b.header.times;
     const span = times[times.length - 1] - times[0];
     this.t += (dt * span) / PLAY_S[this.run!];
