@@ -690,11 +690,13 @@ export class GalaxyView implements Updatable {
     const sky = this.starfield.sky.material.uniforms.uMap.value as Texture | null;
     this.engine.postfx.setBlackHole(this.deep.blackHole(this.camera, window.innerHeight, sky, this.deepClock));
 
-    // Zoomed into an object the disc is only a backdrop: dimmer.
+    // Zoomed into an object the disc is only a backdrop: dimmer. Near the Sun the painted sky is the
+    // backdrop; far from it (skyK → 0) the disc's own stars are all there is, so they stay bright.
+    const backdrop = MathUtils.lerp(0.3, 0.9, 1 - skyK);
     const fieldK =
-      MathUtils.smoothstep(d, GV.fieldFade[0], GV.fieldFade[1]) * MathUtils.lerp(0.3, 1, MathUtils.smoothstep(this.zoom, 60, 4000));
+      MathUtils.smoothstep(d, GV.fieldFade[0], GV.fieldFade[1]) * MathUtils.lerp(backdrop, 1, MathUtils.smoothstep(this.zoom, 60, 4000));
     // Zoomed in (inside the disc), the field is a backdrop: smaller points.
-    const fieldMaxPx = MathUtils.lerp(2.2, GV.maxPointPx, MathUtils.smoothstep(this.zoom, 300, 8000));
+    const fieldMaxPx = MathUtils.lerp(MathUtils.lerp(2.2, 3.4, 1 - skyK), GV.maxPointPx, MathUtils.smoothstep(this.zoom, 300, 8000));
     for (const p of this.model.field) {
       p.material.uniforms.uBrightness.value = (p.userData.baseBrightness as number) * fieldK;
       p.material.uniforms.uMaxPx.value = fieldMaxPx;
