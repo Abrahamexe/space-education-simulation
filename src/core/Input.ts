@@ -4,11 +4,11 @@ import { MAIN_BODIES, type Navigator } from './Navigator';
 import type { Picker } from './Picker';
 import type { Selection } from './Selection';
 
-/** Number keys → bodies (PLAN §6.1: 1–9 go to a planet; 0 is the Sun). */
+/** Number keys → bodies (1–9 go to a planet; 0 is the Sun). */
 const KEY_TARGETS: Record<string, string> = Object.fromEntries(MAIN_BODIES.map((id, i) => [`Digit${i}`, id]));
 
 /**
- * Pointer and keyboard input on the scene (PLAN §6.1):
+ * Pointer and keyboard input on the scene:
  *  - a click on a body flies to it at once (a press that moved is a drag
  *    for the orbit controls, not a click); a click on empty sky deselects;
  *  - in map mode (free camera) a click only selects, so the view never

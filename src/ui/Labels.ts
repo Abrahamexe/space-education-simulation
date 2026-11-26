@@ -33,7 +33,7 @@ interface Item {
 }
 
 /**
- * Names floating next to bodies (PLAN §6.3). HTML labels positioned with
+ * Names floating next to bodies. HTML labels positioned with
  * transforms each frame: hidden behind the camera, behind a nearer disk,
  * when the disk is already large, for moons whose system is out of view,
  * and when they would collide with a more important label. Clicking a

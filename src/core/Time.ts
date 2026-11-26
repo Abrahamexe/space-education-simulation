@@ -6,7 +6,7 @@ import {
 } from '../config/astro';
 
 /**
- * Simulation clock (PLAN §3.4).
+ * Simulation clock.
  *
  * Two clocks run side by side:
  *  - real time: wall-clock seconds, used for purely visual motion that must

@@ -20,7 +20,7 @@ const STALL_MS = 200;
 type Listener = (level: QualityLevel, reason: 'user' | 'auto') => void;
 
 /**
- * Quality levels (PLAN §9): render resolution, bloom depth, belt and star
+ * Quality levels: render resolution, bloom depth, belt and star
  * counts, high-resolution textures. Picks a starting level from a quick
  * device heuristic, and — while "auto" is on — steps down one level when
  * the frame rate stays below MIN_FPS. It never steps up on its own, which

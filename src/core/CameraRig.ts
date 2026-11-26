@@ -107,7 +107,7 @@ function isTyping(e: KeyboardEvent): boolean {
 }
 
 /**
- * Owns the camera (PLAN §6): orbit controls with damping, smooth logarithmic
+ * Owns the camera: orbit controls with damping, smooth logarithmic
  * zoom (wheel and pinch) towards the focus, following a moving focus body,
  * dynamic near plane, and scripted flights. All scripted motion is advanced
  * inside the engine frame (not GSAP's ticker) so it stays in lock-step with
@@ -400,7 +400,7 @@ export class CameraRig {
   }
 
   /**
-   * Cinematic flight to a (moving) body (PLAN §6.2). The camera follows the
+   * Cinematic flight to a (moving) body. The camera follows the
    * van Wijk–Nuij "smooth and efficient" zoom-and-pan path: it pulls back
    * until both ends of the trip fit in view, crosses while far away, then
    * dives in, at a constant perceived speed throughout. (A straight slide at

@@ -2029,13 +2029,3 @@ export const MILKY_WAY_FACTS: Facts = {
   didYouKnow: 'Galaksideki tozun ardında kalan uzak yarısını hiç doğrudan göremiyoruz.',
 };
 
-export const CATEGORY_LABELS: Record<Category, string> = {
-  blackhole: 'Kara delikler',
-  galaxy: 'Galaksiler (Samanyolu dışı)',
-  giant: 'Dev yıldızlar',
-  pulsar: 'Pulsarlar ve nötron yıldızları',
-  nebula: 'Bulutsular',
-  system: 'Yıldız sistemleri',
-  cluster: 'Yıldız kümeleri',
-};
-

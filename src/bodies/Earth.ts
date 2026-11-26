@@ -43,7 +43,7 @@ const UNIFORM_FOR: Record<EarthMap, string> = {
 };
 
 /**
- * Earth (PLAN §5.2): day/night shading with city lights, ocean glint,
+ * Earth: day/night shading with city lights, ocean glint,
  * land-only normal map, a separate drifting cloud shell that casts shadows,
  * and Rayleigh/Mie atmosphere (from the base class). 2K maps load at start;
  * the 4K set streams in the first time the camera comes close.

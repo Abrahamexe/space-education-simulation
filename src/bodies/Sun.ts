@@ -41,7 +41,7 @@ interface Flare {
 }
 
 /**
- * The Sun (PLAN §5.1): procedural photosphere, corona + chromosphere
+ * The Sun: procedural photosphere, corona + chromosphere
  * billboard, prominence loops, and the scene's only light source.
  *
  * Hierarchy (root is scaled by the solar radius; geometry is unit-sized):

@@ -10,7 +10,7 @@ const SUN_SWATCH = '#f2b35e';
 const CRAFT_ID = 'craft';
 
 /**
- * Bottom navigation (PLAN §7.2): one button per major body with a small
+ * Bottom navigation: one button per major body with a small
  * swatch of its orbit colour (identity, not decoration). A single gold
  * indicator slides to the current body; selecting a moon highlights its
  * planet. Buttons fly the camera to the body. The last button opens the

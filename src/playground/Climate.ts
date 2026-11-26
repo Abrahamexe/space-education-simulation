@@ -97,11 +97,6 @@ export interface Source {
   endPos?: [number, number, number];
 }
 
-export interface Arrival {
-  source: string;
-  days: number;
-}
-
 export class Climate {
   readonly planets = new Map<string, PlanetState>();
   private lastJd = -1;

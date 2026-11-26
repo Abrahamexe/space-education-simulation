@@ -1,5 +1,5 @@
 /**
- * Quality presets (PLAN §9). The active preset is chosen at start-up from a
+ * Quality presets. The active preset is chosen at start-up from a
  * quick device heuristic and can be changed at runtime; an FPS governor
  * steps it down when the frame rate stays low (core/QualityManager.ts).
  */

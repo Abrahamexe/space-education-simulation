@@ -5,7 +5,7 @@ import { INTERACTION } from '../config/visual';
 import type { FloatingOrigin } from './FloatingOrigin';
 
 /**
- * Finds the body under the pointer (PLAN §6.1, §6.3).
+ * Finds the body under the pointer.
  *
  * Bodies are spheres, so picking is analytic: a ray–sphere test for disks
  * large enough to see, and a screen-space tolerance for the many bodies that

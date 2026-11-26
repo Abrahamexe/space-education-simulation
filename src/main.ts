@@ -180,7 +180,7 @@ async function boot(): Promise<void> {
   void loading.finish();
   // The galaxy's shaders compile in the background during the opening shot.
   window.setTimeout(() => void galaxy.warmUp(), 3000);
-  // Opening shot (PLAN §8.2): approach the Sun, hold a beat, then settle
+  // Opening shot: approach the Sun, hold a beat, then settle
   // into the system overview, unless the user has already taken control.
   let userTookOver = false;
   const takeOver = () => (userTookOver = true);
@@ -193,7 +193,7 @@ async function boot(): Promise<void> {
       if (!userTookOver && !selection.selected && !engine.rig.isFlying && !views.inGalaxy && !views.inUniverse) void nav.home();
     }, CAMERA.intro.holdS * 1000);
   });
-  // HUD arrives while the camera settles (PLAN §8.2 step 4).
+  // HUD arrives while the camera settles.
   window.setTimeout(() => hud.reveal(), CAMERA.intro.durationS * 1000 * CAMERA.intro.hudRevealAt);
 
   loader

@@ -42,7 +42,7 @@ function compareRow(c: Comparison): string {
 }
 
 /**
- * Right-hand info panel (PLAN §7.2.3). Slides in when something is
+ * Right-hand info panel. Slides in when something is
  * selected; switching bodies cross-fades the content with a short stagger
  * instead of re-sliding. Everything shown comes from bodyInfo (sourced data).
  */

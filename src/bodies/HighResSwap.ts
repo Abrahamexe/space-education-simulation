@@ -14,7 +14,7 @@ export interface SwapSlot {
 }
 
 /**
- * Progressive texture streaming with memory release (PLAN §9): the low-res
+ * Progressive texture streaming with memory release: the low-res
  * maps stay resident; the high-res set loads when the camera comes within
  * `nearRadii` body radii and is disposed again (GPU memory freed) once it
  * moves `UNLOAD_FACTOR` times farther away. The gap between the two

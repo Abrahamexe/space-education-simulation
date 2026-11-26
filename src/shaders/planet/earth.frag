@@ -1,4 +1,4 @@
-// Earth surface (PLAN §5.2 — the reference quality bar).
+// Earth surface (the reference quality bar).
 //
 //  - Day albedo with a soft terminator.
 //  - City lights only on the night side, dimmed under clouds, warm sodium

@@ -180,7 +180,7 @@ function createShell(engine: Engine) {
 }
 
 /**
- * Developer panel (PLAN §2), also for curious users: frame-time meter, live
+ * Developer panel, also for curious users: frame-time meter, live
  * tuning, the scale curve and true scale, the selected body's coordinates,
  * sky grids, spacecraft and system info in a HUD-styled panel. F2 (or the
  * key left of 1) toggles it; open state and open folders are remembered.

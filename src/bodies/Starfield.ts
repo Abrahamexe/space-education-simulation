@@ -92,7 +92,7 @@ function makeStarMaterial(infinite: boolean): ShaderMaterial {
 }
 
 /**
- * Background sky (PLAN §4.6):
+ * Background sky:
  *  - Milky Way panorama mapped in true galactic orientation;
  *  - thousands of point stars at infinity, coloured by temperature, denser
  *    along the galactic plane, twinkling subtly;

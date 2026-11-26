@@ -23,7 +23,7 @@ interface Entry {
 }
 
 /**
- * Renderer, scene graph, the single requestAnimationFrame loop (PLAN §9),
+ * Renderer, scene graph, the single requestAnimationFrame loop,
  * and resize handling.
  *
  * Scene graph:

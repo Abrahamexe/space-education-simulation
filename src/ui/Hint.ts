@@ -4,7 +4,7 @@ const STORAGE_KEY = 'uzay.hintSeen';
 const SHOW_MS = 9000;
 
 /**
- * First-run hint (PLAN §7.2.5): three short instructions, shown once per
+ * First-run hint: three short instructions, shown once per
  * browser, fading away after a few seconds or on the first interaction.
  * Storage may be unavailable (private mode); then the hint simply shows.
  */

@@ -1,5 +1,5 @@
 /*
- * Mission-control layout (spec 2026-11-25-arayuz-yenileme): top line (identity · rule · tools),
+ * Mission-control layout: top line (identity · rule · tools),
  * left column (where you can go), right column (what is selected), bottom band (time · scale
  * path · view tools). No glass: legibility comes from the edge vignette. Desktop only; the
  * narrow layout (vw-760) keeps hud.css's responsive rules.
@@ -731,7 +731,7 @@ body.mode-universe .vignette {
   border: 0;
 }
 
-:root:not(.vw-760) .ux-left :is(.universe-scales button, .ux-learn > button, .ux-learn .universe-layers > button) {
+:root:not(.vw-760) .ux-left .universe-scales button {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -747,8 +747,7 @@ body.mode-universe .vignette {
   text-align: left;
 }
 
-:root:not(.vw-760) .ux-left .universe-scales button[aria-checked='true'],
-:root:not(.vw-760) .ux-left :is(.ux-learn button[aria-pressed='true'], .ux-learn button[aria-expanded='true']) {
+:root:not(.vw-760) .ux-left .universe-scales button[aria-checked='true'] {
   color: var(--c-ink);
 }
 
@@ -757,27 +756,7 @@ body.mode-universe .vignette {
   margin-left: auto;
 }
 
-:root:not(.vw-760) .ux-learn {
-  display: grid;
-}
-
-:root:not(.vw-760) .ux-learn .universe-layers > button::after {
-  content: '\25B8';
-  margin-left: auto;
-}
-
 /* Learning doors' pop-outs open to the right of the column. */
-:root:not(.vw-760) .ux-learn .universe-layers-pop {
-  top: 0;
-  bottom: auto;
-  left: calc(100% + 16px);
-  transform: translateX(-6px);
-}
-
-:root:not(.vw-760) .ux-learn .universe-layers-pop[data-open='true'] {
-  transform: none;
-}
-
 /* Top-line toggles: worded cells; pop-overs open downwards. */
 :root:not(.vw-760) .gx-toggles :is(.pill, .universe-layers > .pill) {
   height: 32px;
@@ -877,10 +856,6 @@ body.mode-universe .vignette {
 
 :root.vw-760 .ux-head {
   display: none;
-}
-
-:root.vw-760 .ux-learn {
-  display: contents;
 }
 
 :root.vw-760 .ux-left :is(.pill, .universe-scales) {
@@ -989,11 +964,6 @@ body.mode-universe .vignette {
 
 /* ---- Explore list: titled, one line per target ---------------------------------------------------- */
 
-.xp-dist,
-.xp-lead {
-  display: none;
-}
-
 .xp-total,
 .xp-n {
   margin-left: 8px;
@@ -1015,14 +985,6 @@ body.mode-universe .vignette {
 :root:not(.vw-760) .galaxy-explore h2 {
   font: 500 12px/1 var(--f-label);
   letter-spacing: 0.26em;
-}
-
-:root:not(.vw-760) .galaxy-explore .xp-lead {
-  display: block;
-  margin: 8px 0 12px;
-  color: var(--c-ink-3);
-  font: var(--t-body-sm);
-  font-size: 12px;
 }
 
 :root:not(.vw-760) .galaxy-explore .galaxy-tabs {
@@ -1073,15 +1035,7 @@ body.mode-universe .vignette {
   display: none;
 }
 
-:root:not(.vw-760) .galaxy-explore .xp-dist {
-  display: block;
-  flex: none;
-  color: var(--c-ink-3);
-  font: 400 10px/1 var(--f-num);
-  letter-spacing: 0.04em;
-}
-
-:root:not(.vw-760) .galaxy-explore .xp-item:hover :is(.xp-name, .xp-dist) {
+:root:not(.vw-760) .galaxy-explore .xp-item:hover .xp-name {
   color: var(--c-ink);
 }
 
@@ -1107,10 +1061,6 @@ body.mode-universe .vignette {
 :root:not(.vw-760) .ux-left > [data-back] .icon {
   width: 14px;
   height: 14px;
-}
-
-.ux-group + .ux-group {
-  margin-top: 22px;
 }
 
 :root:not(.vw-760) .ux-head {
@@ -1140,129 +1090,9 @@ body.mode-universe .vignette {
 }
 
 /* 02 Görünüm: switches. */
-:root:not(.vw-760) .ux-view .segmented {
-  display: flex;
-  margin: 8px 0 4px;
-  padding: 0;
-  gap: 0;
-  border: 1px solid var(--c-hairline-strong);
-}
-
-:root:not(.vw-760) .ux-view .segmented button {
-  flex: 1;
-  height: 30px;
-  border-left: 1px solid var(--c-hairline);
-  font: var(--t-cap-xs);
-}
-
-:root:not(.vw-760) .ux-view .segmented button:first-child {
-  border-left: 0;
-}
-
-:root:not(.vw-760) .ux-view > .btn-icon,
-:root:not(.vw-760) .ux-view > .pill,
-:root:not(.vw-760) .ux-view .universe-layers > .pill {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: auto;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--c-hairline);
-  background: none;
-  color: var(--c-ink-2);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-align: left;
-  text-transform: uppercase;
-}
-
-:root:not(.vw-760) .ux-view > .btn-icon .icon {
-  display: none;
-}
-
-:root:not(.vw-760) .ux-view > [data-labels]::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border: 1px solid currentColor;
-}
-
-:root:not(.vw-760) .ux-view > [data-labels][aria-pressed='true'] {
-  color: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-view > [data-labels][aria-pressed='true']::before {
-  background: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-view .universe-layers > .pill::after,
-:root:not(.vw-760) .ux-view > [data-composition]::after {
-  content: '\25B8';
-  margin-left: auto;
-  color: var(--c-ink-3);
-}
-
-:root:not(.vw-760) .ux-view > [data-info]::after {
-  content: '?';
-  margin-left: auto;
-  color: var(--c-ink-3);
-}
-
-:root:not(.vw-760) .ux-view .universe-layers-pop {
-  top: 0;
-  bottom: auto;
-  left: calc(100% + 16px);
-  transform: translateX(-6px);
-}
-
-:root:not(.vw-760) .ux-view .universe-layers-pop[data-open='true'] {
-  transform: none;
-}
-
 /* 03 Öğren: doors, each with a line on what is behind it. */
-:root:not(.vw-760) .ux-left .ux-learn > button,
-:root:not(.vw-760) .ux-left .ux-learn .universe-layers > button {
-  position: relative;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 9px 22px 9px 0;
-  border-top: 0;
-  border-bottom: 1px solid var(--c-hairline);
-  color: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-learn > button::after,
-:root:not(.vw-760) .ux-learn .universe-layers > button::after {
-  content: '\2192';
-  position: absolute;
-  right: 0;
-  top: 50%;
-  margin: 0;
-  transform: translateY(-50%);
-  color: var(--c-ink-3);
-}
-
-:root:not(.vw-760) .ux-learn .universe-layers > button::after {
-  content: '\25B8';
-}
-
-.ux-desc {
-  color: var(--c-ink-3);
-  font: var(--t-body-sm);
-  font-size: 11px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 /* Phones: the groups flatten into the scrolling strip, words and lines stay out. */
-:root.vw-760 .ux-group {
-  display: contents;
-}
-
-:root.vw-760 :is(.ux-desc, .ux-word) {
+:root.vw-760 .ux-word {
   display: none;
 }
 
@@ -1275,41 +1105,7 @@ body.mode-universe .vignette {
   margin-bottom: 16px;
 }
 
-.ux-group + .ux-group {
-  margin-top: 16px;
-}
-
-:root:not(.vw-760) .ux-view > .btn-icon,
-:root:not(.vw-760) .ux-view > .pill,
-:root:not(.vw-760) .ux-view .universe-layers > .pill {
-  padding: 7px 0;
-}
-
-:root:not(.vw-760) .ux-view .universe-layers {
-  display: block;
-}
-
-:root:not(.vw-760) .ux-left .ux-learn > button,
-:root:not(.vw-760) .ux-left .ux-learn .universe-layers > button {
-  padding: 7px 22px 7px 0;
-}
-
-:root:not(.vw-760) .ux-view .ux-word {
-  font: inherit;
-}
-
 /* Doors: name over its line, left-aligned (beats the shared row rule above). */
-:root:not(.vw-760) .universe-hud .ux-left .ux-learn > button,
-:root:not(.vw-760) .universe-hud .ux-left .ux-learn .universe-layers > button {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 2px;
-  padding: 7px 22px 7px 0;
-  text-align: left;
-  color: var(--c-ink);
-}
-
 /* Group heads on one line: number, title, hint. */
 :root:not(.vw-760) .ux-head {
   display: flex;
@@ -1327,10 +1123,7 @@ body.mode-universe .vignette {
   scrollbar-color: var(--c-hairline-strong) transparent;
 }
 
-:root:not(.vw-760) .ux-left .universe-scales button,
-:root:not(.vw-760) .ux-view > .btn-icon,
-:root:not(.vw-760) .ux-view > .pill,
-:root:not(.vw-760) .ux-view .universe-layers > .pill {
+:root:not(.vw-760) .ux-left .universe-scales button {
   padding: 6px 0;
 }
 

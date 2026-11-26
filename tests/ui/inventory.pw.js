@@ -1,4 +1,4 @@
-// UI inventory (spec: docs/superpowers/specs/2026-11-25-arayuz-yenileme-design.md).
+// UI inventory.
 // Every control, panel and shortcut the interface had before the redesign must still be reachable.
 // Each entry passes when ANY of its selectors is visible: old and new places are both listed, so the
 // check holds before, during and after the move. Run through the Playwright MCP tool:

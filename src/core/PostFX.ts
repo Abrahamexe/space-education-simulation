@@ -42,7 +42,7 @@ export interface FlareOccluder {
 }
 
 /**
- * Post-processing chain (PLAN §5.6), all in a half-float HDR target:
+ * Post-processing chain, all in a half-float HDR target:
  *
  *   RenderPass ─▶ [Sanitize → Bloom → LensFlare → Grade(exposure, vignette) → ToneMapping]
  *              ─▶ [SMAA | FXAA]  (anti-aliasing on the tone-mapped, display-range image)

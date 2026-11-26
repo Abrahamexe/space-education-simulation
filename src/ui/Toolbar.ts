@@ -74,7 +74,7 @@ export class Layers {
 }
 
 /**
- * Bottom-right view controls (PLAN §7.2): cinematic ↔ real scale as a
+ * Bottom-right view controls: cinematic ↔ real scale as a
  * two-option radio group, and a "home" button.
  */
 export class Toolbar {

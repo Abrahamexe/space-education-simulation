@@ -22,7 +22,7 @@ const NOTICE_MS = 5000;
 const MOBILE_MAX_WIDTH = 760;
 
 /**
- * The overlay shell (PLAN §7.2): brand, live distance readout, search, layer
+ * The overlay shell: brand, live distance readout, search, layer
  * toggles, help and settings on top; time controls / navigation / scale
  * along the bottom, the info panel,
  * floating labels and the first-run hint. Elements arrive with a short

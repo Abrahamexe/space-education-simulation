@@ -1,7 +1,7 @@
 import { Group, Vector3 } from 'three';
 
 /**
- * Floating origin (PLAN §3.2).
+ * Floating origin.
  *
  * All celestial bodies live under `world`, positioned in absolute
  * heliocentric scene units (JS doubles). The GPU only ever sees float32, so

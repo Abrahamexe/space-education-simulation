@@ -11,7 +11,7 @@ const HOUR = 1 / 24;
 const MINUTE = HOUR / 60;
 const SECOND = 1 / SECONDS_PER_DAY;
 
-/** Speed ladder (sim days per real second), backwards through forwards (PLAN §3.4). */
+/** Speed ladder (sim days per real second), backwards through forwards. */
 const LADDER = [-Y, -MONTH, -10, -1, -HOUR, -MINUTE, SECOND, MINUTE, HOUR, 1, 10, MONTH, Y];
 const DATE_REFRESH_MS = 100;
 

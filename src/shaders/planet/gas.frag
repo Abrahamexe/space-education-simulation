@@ -1,4 +1,4 @@
-// Gas and ice giants, and Venus' cloud deck (PLAN §5.4).
+// Gas and ice giants, and Venus' cloud deck.
 //
 //  - Zonal flow: each latitude scrolls at its own speed (a smooth wind-proxy
 //    profile, deg/day). Two time samples, offset by half a period and

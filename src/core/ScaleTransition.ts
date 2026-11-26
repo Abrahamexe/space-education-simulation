@@ -6,7 +6,7 @@ const DURATION_S = 3.2;
 const DURATION_REDUCED_S = 0.8;
 
 /**
- * Animated switch between cinematic and true scale (PLAN §3.1). The scale
+ * Animated switch between cinematic and true scale. The scale
  * system blends sizes and distances in log space, so moving its blend
  * factor glides every body, orbit and belt smoothly; the camera rig keeps
  * the focused body framed by following its radius. Advanced from the engine

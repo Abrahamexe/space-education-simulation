@@ -52,7 +52,7 @@
   zoom: var(--ui-zoom);
 }
 
-/* Staggered entrance after the intro (PLAN §8.2). */
+/* Staggered entrance after the intro. */
 .hud [data-reveal] {
   opacity: 0;
   transform: translateY(6px);

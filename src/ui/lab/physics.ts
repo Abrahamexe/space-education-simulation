@@ -42,11 +42,6 @@ export function enclosedMass(vKms: number, rKpc: number): number {
   return ((vKms * 1e3) ** 2 * rKpc * KPC) / G / MSUN;
 }
 
-/** Circular speed (km/s) at r (kpc) for an enclosed mass (M☉). */
-export function circularSpeed(mSun: number, rKpc: number): number {
-  return Math.sqrt((G * mSun * MSUN) / (rKpc * KPC)) / 1e3;
-}
-
 /** NFW halo: speed at r (kpc) for V200 (km/s) and concentration c, r200 = V200 / (10 H0). */
 export function nfwSpeed(rKpc: number, v200: number, c: number, H0 = COSMO.H0): number {
   const r200 = v200 / (10 * H0) * 1000; // kpc (H0 in km/s/Mpc → r200 = V200/(10 H0) Mpc)

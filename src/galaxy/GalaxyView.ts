@@ -64,7 +64,7 @@ const UP_SCENE = new Vector3(0, 1, 0);
 const DIVE_START_PC = 0.8;
 
 /**
- * Galaxy scale (PLAN follow-up): a second scene in parsecs, centred on the
+ * Galaxy scale: a second scene in parsecs, centred on the
  * Sun and oriented like the solar scene, so it continues the same view
  * when the camera leaves the Solar System. Only the important parts are
  * modelled: the measured spiral arms (extended to a whole disc), the bar

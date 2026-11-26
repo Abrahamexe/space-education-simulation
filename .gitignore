@@ -31,3 +31,8 @@ assets-src/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Internal working notes (design specs, plans, issue lists): kept locally, not published
+docs/superpowers/
+docs/SORUNLAR.md
+.superpowers/

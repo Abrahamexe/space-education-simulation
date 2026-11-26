@@ -1,4 +1,4 @@
-// Local Group evidence data (docs/superpowers/specs/2026-11-26-yerel-grup-kanit-design.md).
+// Local Group evidence data.
 //
 //  - Dwarf kinematics: McConnachie 2012 (VizieR J/AJ/144/4, full table): stellar velocity
 //    dispersion σ*, half-light radius R_h (pc), M_V, heliocentric distance, Galactic l/b.

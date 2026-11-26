@@ -200,9 +200,8 @@ export class GalaxyHud {
       const dist = lightYears(distOf(r));
       const meta = [type, dist].filter(Boolean).join(' · ');
       const search = `${r.name} ${t.name} ${type}`.toLocaleLowerCase('tr-TR');
-      const short = dist.replace(/ışık yılı$/, 'IY');
       return `<button type="button" class="xp-item" data-go="${r.id}" data-search="${esc(search)}" title="${esc(meta)}">
-        <span class="xp-name">${esc(r.name)}</span><span class="xp-meta">${esc(meta)}</span><span class="xp-dist">${esc(short)}</span></button>`;
+        <span class="xp-name">${esc(r.name)}</span><span class="xp-meta">${esc(meta)}</span></button>`;
     };
     const section = (tab: 'in' | 'out', title: string, hint: string, rows: Row[]) =>
       rows.length
@@ -236,7 +235,6 @@ export class GalaxyHud {
     const count = (html: string[]) => html.join('').split('class="xp-item"').length - 1;
     this.explore.dataset.tab = 'in';
     this.explore.innerHTML = `<div class="galaxy-explore-head"><h2>${g.explore}<span class="xp-total">${count(inside) + count(outside)} hedef</span></h2><button type="button" class="btn-icon" data-close aria-label="${g.closeCard}">${icon('close')}</button></div>
-      <p class="xp-lead">Bir hedefe tıkla, oraya uç</p>
       <label class="xp-search">${icon('search')}<input type="search" data-xp-search placeholder="Ara: ad ya da tür (ör. bulutsu, kuasar)" aria-label="Keşfet içinde ara" autocomplete="off" spellcheck="false"></label>
       <div class="segmented galaxy-tabs" role="tablist">
         <button type="button" role="tab" data-tab-btn="in" aria-selected="true" aria-checked="true">Samanyolu içinde <span class="xp-count">${count(inside)}</span></button>

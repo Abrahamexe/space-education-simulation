@@ -4,7 +4,7 @@ import { KM_PER_AU } from '../config/astro';
  * The single place where physical sizes and distances (km) become scene
  * units. No other module may convert km → units on its own.
  *
- * Two modes (PLAN §3.1):
+ * Two modes:
  *  - cinematic: sizes and distances are compressed with power laws so the
  *    whole system fits on screen and small bodies remain visible.
  *  - real: one linear factor for everything; true proportions.

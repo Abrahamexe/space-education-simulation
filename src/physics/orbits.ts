@@ -2,7 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import { DAYS_PER_JULIAN_YEAR } from '../config/astro';
 
 /**
- * Keplerian orbits (PLAN §3.4, §13 Faz 2).
+ * Keplerian orbits.
  *
  * Elements follow JPL's "Keplerian Elements for Approximate Positions of the
  * Major Planets" (Standish): each element is [value at J2000, rate per Julian

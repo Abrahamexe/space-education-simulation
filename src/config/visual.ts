@@ -32,7 +32,7 @@ export const POSTFX = {
 } as const;
 
 export const SUN_VISUAL = {
-  /** Sphere tessellation (PLAN §5.7: at least 128×128). */
+  /** Sphere tessellation (at least 128×128). */
   widthSegments: 256,
   heightSegments: 192,
 
@@ -288,7 +288,7 @@ export const PLANETS = {
     ambient: 0.004,
   },
   geometry: {
-    /** Close-up and distant tessellation (PLAN §5.7: never below 128×128). */
+    /** Close-up and distant tessellation (never below 128×128). */
     near: [384, 256] as const,
     far: [128, 128] as const,
     /** Switch to the dense mesh closer than this many radii. */

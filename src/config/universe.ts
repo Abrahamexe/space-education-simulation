@@ -25,8 +25,6 @@ export const LY_PER_MPC = 3.2616e6;
 
 /** Radius of the last-scattering surface (the CMB), comoving Mpc. */
 export const CMB_RADIUS_MPC = comovingMpc(1090);
-/** Edge of the observable universe (particle horizon), comoving Mpc ≈ 46.5 billion ly. */
-export const HORIZON_MPC = 14_260;
 
 export const UNIVERSE_VIEW = {
   /** Camera distance where the hand-over from the galaxy view happens (Mpc). */

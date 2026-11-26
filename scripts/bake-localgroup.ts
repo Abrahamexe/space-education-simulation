@@ -1,4 +1,4 @@
-// Bakes the Local Group time mode (docs/superpowers/specs/2026-11-26-yerel-grup-kanit-design.md):
+// Bakes the Local Group time mode:
 //   lmc  live Milky Way halo + LMC halo, −2 Gyr → today, and a control run without the LMC from the
 //        same initial conditions; the wake is the density ratio of the two runs (Poisson noise
 //        cancels) → public/data/localgroup/lmc.bin

@@ -1,4 +1,4 @@
-// Planetary rings (PLAN §5.3).
+// Planetary rings.
 //
 //  - Radial colour/opacity profile from a 1D texture (u = radius).
 //  - Planet shadow: ray from the ring point towards the Sun tested against

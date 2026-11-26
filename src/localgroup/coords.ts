@@ -34,5 +34,3 @@ export function skyBasis(ra: number, dec: number): { west: V3; north: V3; toSun:
   const u = rot(eqUnit(ra, dec));
   return { west, north, toSun: [-u[0], -u[1], -u[2]] };
 }
-
-export const SUN: V3 = [SUN_X_KPC, 0, 0];

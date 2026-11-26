@@ -18,7 +18,7 @@ export interface TextureOptions {
 type ProgressFn = (ratio: number) => void;
 
 /**
- * Texture loading with progress reporting (PLAN §9).
+ * Texture loading with progress reporting.
  *
  * `load` counts towards the blocking progress bar shown at start-up;
  * `loadDeferred` runs after the critical set and is not counted, used to
