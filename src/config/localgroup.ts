@@ -95,3 +95,24 @@ export const M31_OBS: Sourced<Record<HaloId, BodyObs> & { m31: BodyObs & { vRad:
   ref: 'M31 hızı: van der Marel ve ark. 2019 (v_r −109,3 ± 4,4; v_t 57 ± 33 km/s); yöntem: Sawala ve ark. 2025',
   arxiv: '2408.00064',
 };
+
+/** Visible (baryonic) masses used by the evidence stops' "visible vs required" bars. */
+export const VISIBLE = {
+  /** Milky Way + M31: stars and cold gas. */
+  pair: {
+    value: 1.8e11,
+    ref: 'Samanyolu yıldızları 6,1×10¹⁰ M☉ (Licquia ve Newman 2015) + M31 yıldızları ~1×10¹¹ M☉ (Tamm ve ark. 2012) + soğuk gaz ~2×10¹⁰ M☉',
+    arxiv: '1407.1078',
+  },
+  /** Milky Way: stars and cold gas. */
+  mw: { value: 7e10, ref: 'Bland-Hawthorn ve Gerhard 2016 (yıldızlar ~5×10¹⁰ + gaz ~1×10¹⁰ M☉; yuvarlatılmış)', arxiv: '1602.07702' },
+  /** Stellar mass-to-light ratio for old dwarf populations (V band). */
+  upsilonStar: 2,
+} as const;
+
+/** Leo I: Galactocentric distance from the catalogue; 3D speed with its proper motion (Sohn et al. 2013). */
+export const LEO1_SPEED: Sourced<{ vKms: number; errKms: number }> = {
+  value: { vKms: 196, errKms: 19 },
+  ref: 'Sohn ve ark. 2013 (HST öz hareketi: radyal 167,9, teğet ~101 km/s)',
+  arxiv: '1210.6039',
+};

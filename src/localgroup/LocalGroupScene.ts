@@ -6,6 +6,10 @@ import { Galaxies } from './render/Galaxies';
 import { HaloVolume } from './render/HaloVolume';
 import { XRayLens } from './render/XRayLens';
 import { mainQuality } from '../ui/darkmatter/gate';
+import { Streams } from './render/Streams';
+import { LgCompute } from './compute';
+import { Panel } from './stops/Panel';
+import { STOPS } from './stops/index';
 
 export type StopId = 'timing' | 'dwarfs' | 'leo1' | 'sgr' | 'lmcwake' | 'm31future';
 export type LayerLabel = 'gözlem' | 'simülasyon';
@@ -30,6 +34,10 @@ export class LocalGroupScene {
   private readonly parts = new Set<{ dispose(): void }>();
   private readonly v = new Vector3();
   halos: HaloVolume | null = null;
+  streams: Streams | null = null;
+  /** Live calculations (worker); created with the scene, terminated when it closes. */
+  compute!: LgCompute;
+  panelCtl: Panel | null = null;
   lens: XRayLens | null = null;
   /** Extra keys (KeyboardEvent.code → action) registered by scene parts. */
   readonly keys = new Map<string, () => void>();
@@ -38,8 +46,25 @@ export class LocalGroupScene {
     return this.root !== null;
   }
 
-  async open(_opts: { stop?: StopId; mode?: 'now' | 'time' } = {}): Promise<void> {
+  async open(opts: { stop?: StopId; mode?: 'now' | 'time' } = {}): Promise<void> {
     if (!this.root) await this.mount();
+    if (opts.stop) this.panelCtl?.show(opts.stop);
+  }
+
+  /** A temporary label on a scene point (highlighted or plain); returns its remover. */
+  addLabel(name: string, pos: Vector3, hl = false): () => void {
+    if (!this.overlay) return () => {};
+    const el = document.createElement('span');
+    el.className = 'lg-label';
+    el.textContent = name;
+    if (hl) el.dataset.hl = 'true';
+    this.overlay.appendChild(el);
+    const entry = { el, pos: pos.clone() };
+    this.labelEls.push(entry);
+    return () => {
+      el.remove();
+      this.labelEls = this.labelEls.filter((x) => x !== entry);
+    };
   }
 
   /** Registers something to dispose when the scene closes. */
@@ -57,10 +82,13 @@ export class LocalGroupScene {
 
   close(): void {
     if (!this.root) return;
-    for (const p of this.parts) p.dispose();
+    // Newest first: the panel lets go of the streams before they are freed.
+    for (const p of [...this.parts].reverse()) p.dispose();
     this.parts.clear();
     this.keys.clear();
     this.halos = null;
+    this.streams = null;
+    this.panelCtl = null;
     this.lens = null;
     this.galaxies?.dispose();
     this.galaxies = null;
@@ -129,16 +157,39 @@ export class LocalGroupScene {
     lens.onToggle = (on) => lensBtn.setAttribute('aria-pressed', String(on));
     this.keys.set('KeyX', () => lens.toggle());
 
+    const streams = this.own(new Streams());
+    stage.scene.add(streams.group);
+    this.streams = streams;
+    this.compute = this.own(new LgCompute());
+    const panel = this.own(new Panel(this, this.panel!));
+    this.panelCtl = panel;
+    const menu = document.createElement('div');
+    menu.className = 'lg-menu';
+    menu.innerHTML = `<button type="button" class="pill" aria-haspopup="true" aria-expanded="false" title="Kanıt durakları">Kanıtlar</button>
+      <div class="lg-menu-pop" role="group" aria-label="Kanıt durakları" hidden>${STOPS.map((st, i) => `<button type="button" class="ul-row" data-stop="${st.id}"><span class="ev-n">${i + 1}</span>${st.title}</button>`).join('')}</div>`;
+    const menuBtn = menu.querySelector('button')!;
+    const pop = menu.querySelector<HTMLElement>('.lg-menu-pop')!;
+    const setMenu = (o: boolean) => {
+      pop.hidden = !o;
+      menuBtn.setAttribute('aria-expanded', String(o));
+    };
+    menuBtn.addEventListener('click', () => setMenu(pop.hidden));
+    for (const b of pop.querySelectorAll<HTMLButtonElement>('[data-stop]'))
+      b.addEventListener('click', () => {
+        setMenu(false);
+        panel.show(b.dataset.stop as StopId);
+      });
+    this.root!.querySelector('.lg-tools')!.prepend(menu);
+
     stage.onUpdate(() => {
+      this.frameBesidePanel();
       galaxies.face(stage.camera.quaternion);
       this.placeLabels();
     });
     stage.start();
-    try {
-      await galaxies.load();
-    } catch {
-      this.status('Galaksi fotoğrafları yüklenemedi.');
-    }
+    const [g, st] = await Promise.allSettled([galaxies.load(), streams.load()]);
+    if (g.status === 'rejected') this.status('Galaksi fotoğrafları yüklenemedi.');
+    else if (st.status === 'rejected') this.status('Akıntı verisi yüklenemedi.');
   }
 
   /** Adds a toggle/action button to the top bar. */
@@ -170,6 +221,22 @@ export class LocalGroupScene {
     if (this.v.z > 1) return null;
     const r = this.root.getBoundingClientRect();
     return [((this.v.x + 1) / 2) * r.width, ((1 - this.v.y) / 2) * r.height];
+  }
+
+  private viewShift = -1;
+
+  /** With the side panel open on a wide screen, shift the frustum so the subject sits in the free part. */
+  private frameBesidePanel(): void {
+    const s = this.stage;
+    if (!s || !this.root || !this.panel) return;
+    const W = this.root.clientWidth;
+    const H = this.root.clientHeight;
+    const open = this.panel.dataset.open === 'true' && W > 760;
+    const shift = open ? Math.round(this.panel.offsetWidth / 2) : 0;
+    if (shift === this.viewShift && s.camera.view?.fullWidth === W) return;
+    this.viewShift = shift;
+    if (shift) s.camera.setViewOffset(W, H, shift, 0, W, H);
+    else s.camera.clearViewOffset();
   }
 
   private placeLabels(): void {
