@@ -77,7 +77,7 @@ export interface PulsarSpin {
   inclinationDeg: number;
   magneticDeg: number;
   periodS: number;
-  /** Shown slowed down: seconds per turn on screen. */
+  /** Seconds per turn on screen: the real period for pulsars (beams motion-blur when faster than the frame rate). */
   shownPeriodS: number;
   beamLengthPc: number;
 }
@@ -301,7 +301,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     dec: -45.1764,
     distPc: 287,
     framePc: 0.05,
-    spin: { positionAngleDeg: 130, inclinationDeg: 64, magneticDeg: 45, periodS: 0.0893, shownPeriodS: 2.2, beamLengthPc: 0.03 },
+    spin: { positionAngleDeg: 130, inclinationDeg: 64, magneticDeg: 45, periodS: 0.0893, shownPeriodS: 0.0893, beamLengthPc: 0.03 },
     windNebulaPc: 0.012,
     facts: {
       type: 'Pulsar (dönen nötron yıldızı)',
@@ -346,8 +346,8 @@ export const DEEP_SKY: readonly DeepDef[] = [
     distPc: 735,
     framePc: 0.03 * AU,
     stars: [
-      { name: 'Pulsar A', radiusSun: 0, tempK: 0, massSun: 1.338, pulsar: { positionAngleDeg: 0, inclinationDeg: 89, magneticDeg: 60, periodS: 0.0227, shownPeriodS: 0.8, beamLengthPc: 0.02 * AU } },
-      { name: 'Pulsar B', radiusSun: 0, tempK: 0, massSun: 1.249, pulsar: { positionAngleDeg: 60, inclinationDeg: 40, magneticDeg: 70, periodS: 2.773, shownPeriodS: 2.8, beamLengthPc: 0.02 * AU } },
+      { name: 'Pulsar A', radiusSun: 0, tempK: 0, massSun: 1.338, pulsar: { positionAngleDeg: 0, inclinationDeg: 89, magneticDeg: 60, periodS: 0.0227, shownPeriodS: 0.0227, beamLengthPc: 0.02 * AU } },
+      { name: 'Pulsar B', radiusSun: 0, tempK: 0, massSun: 1.249, pulsar: { positionAngleDeg: 60, inclinationDeg: 40, magneticDeg: 70, periodS: 2.773, shownPeriodS: 2.773, beamLengthPc: 0.02 * AU } },
     ],
     // Kramer et al. 2021.
     orbit: { aAu: 0.0059, e: 0.0878, iDeg: 89.35, OmegaDeg: 0, omegaDeg: 0, periodYears: 0.1023 / 365.25, tP: 2026 },
@@ -407,7 +407,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
       inclinationDeg: 61,
       magneticDeg: 55,
       periodS: 0.0337,
-      shownPeriodS: 1.6,
+      shownPeriodS: 0.0337,
       beamLengthPc: 1.3,
     },
     facts: {
@@ -1510,7 +1510,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     dec: -47.2525,
     distPc: 156.3,
     framePc: 0.05,
-    spin: { positionAngleDeg: 135, inclinationDeg: 42, magneticDeg: 40, periodS: 0.005757, shownPeriodS: 1.2, beamLengthPc: 0.03 },
+    spin: { positionAngleDeg: 135, inclinationDeg: 42, magneticDeg: 40, periodS: 0.005757, shownPeriodS: 0.005757, beamLengthPc: 0.03 },
     facts: {
       type: 'Milisaniye pulsarı (beyaz cüce eşli)',
       stats: [
@@ -1518,7 +1518,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
         ['Uzaklık', '510 ışık yılı (en yakın milisaniye pulsarı)'],
         ['Kütle', '1,42 Güneş kütlesi'],
       ],
-      text: "Eşinden gaz alarak saniyede 174 tura kadar hızlanmış ('geri dönüştürülmüş') bir nötron yıldızı. Atom saatleriyle yarışan kararlılığı sayesinde kütleçekim dalgası avında kullanılıyor; NICER ile yarıçapı 11,4 km ölçüldü. Dönüş burada çok yavaşlatılmıştır.",
+      text: "Eşinden gaz alarak saniyede 174 tura kadar hızlanmış ('geri dönüştürülmüş') bir nötron yıldızı. Atom saatleriyle yarışan kararlılığı sayesinde kütleçekim dalgası avında kullanılıyor; NICER ile yarıçapı 11,4 km ölçüldü.",
     },
   },
   {

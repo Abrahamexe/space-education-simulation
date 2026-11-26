@@ -76,7 +76,7 @@ export class AddedView implements Focusable {
       this.star = new AnimatedStar(1, 1, preset.tempK ?? 5772, starKind(preset.tempK ?? 5772, preset.radiusKm / 695_700, false), id.length * 97 + 5);
       this.group.add(this.star.group);
     } else if (preset.look === 'pulsar') {
-      this.pulsar = new PulsarBeams({ positionAngleDeg: 30, inclinationDeg: 60, magneticDeg: 40, periodS: 0.089, shownPeriodS: 1.2, beamLengthPc: 1 }, 1, [0.6, 0.78, 1.0], 0.02);
+      this.pulsar = new PulsarBeams({ positionAngleDeg: 30, inclinationDeg: 60, magneticDeg: 40, periodS: 0.089, shownPeriodS: 0.089, beamLengthPc: 1 }, 1, [0.6, 0.78, 1.0], 0.02);
       this.group.add(this.pulsar.group);
     } else if (preset.look === 'planet') {
       const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
