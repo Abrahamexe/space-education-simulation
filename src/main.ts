@@ -189,7 +189,8 @@ async function boot(): Promise<void> {
   void engine.rig.flyPose(intro.from, intro.to, CAMERA.intro.durationS).then(() => {
     window.setTimeout(() => {
       offInterrupt();
-      if (!userTookOver && !selection.selected) void nav.home();
+      // Not over a flight the user started meanwhile (e.g. "Samanyolu" from the scale path).
+      if (!userTookOver && !selection.selected && !engine.rig.isFlying && !views.inGalaxy && !views.inUniverse) void nav.home();
     }, CAMERA.intro.holdS * 1000);
   });
   // HUD arrives while the camera settles (PLAN §8.2 step 4).

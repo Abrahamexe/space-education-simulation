@@ -14,6 +14,8 @@ import { DeepSky } from './DeepSky';
 
 /** Longest the view dissolve waits for the galaxy's pictures before entering anyway (ms). */
 const PREPARE_MAX_MS = 6000;
+/** Page time (ms) after which background texture uploads start: the opening shot is over. */
+const UPLOAD_AFTER_MS = 13000;
 /** Entry pull-out after the hand-over: part of the path already behind (the solar trip out), and its length (s). */
 const ENTRY_SKIP = 0.04;
 const ENTRY_GLIDE_S = 6;
@@ -52,6 +54,8 @@ interface Tween {
   ease: (t: number) => number;
   step: (e: number, raw: number) => void;
   done: () => void;
+  /** Settles the flight's promise when it is dropped or replaced (no hand-over side effects). */
+  cancel?: () => void;
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,6 +83,13 @@ export class GalaxyView implements Updatable {
   readonly targets: GalaxyTarget[] = [];
   private activeFlag = false;
   private tween: Tween | null = null;
+
+  /** Stops the current flight; its promise settles so nothing waits on it for ever. */
+  private dropTween(): void {
+    const t = this.tween;
+    this.tween = null;
+    t?.cancel?.();
+  }
   private readonly sky: Mesh;
   private readonly skyStars: Points;
   readonly model = new GalaxyModel();
@@ -114,7 +125,7 @@ export class GalaxyView implements Updatable {
     c.minDistance = 0.05;
     c.maxDistance = GV.maxDistancePc;
     c.enabled = false;
-    c.addEventListener('start', () => (this.tween = null));
+    c.addEventListener('start', () => this.dropTween());
     this.controls = c;
     engine.canvas.addEventListener('wheel', this.onWheel, { passive: false });
 
@@ -300,10 +311,18 @@ export class GalaxyView implements Updatable {
    * dust lane alone stalled the entry for ~0.9 s).
    */
   warmUp(): Promise<void> {
-    return (this.warm ??= this.deep
+    if (this.warm) return this.warm;
+    this.warm = this.deep
       .preload(new Vector3())
       .then(() => this.engine.postfx.precompile(this.scene, this.camera))
-      .catch(() => undefined));
+      .catch(() => undefined);
+    // GPU uploads too, a texture per frame, long before anyone clicks — but after the opening shot
+    // (each 4K upload is a ~50–90 ms frame). Not part of `warm`: an early click does them itself.
+    void this.warm
+      .then(() => new Promise((r) => window.setTimeout(r, Math.max(0, UPLOAD_AFTER_MS - performance.now()))))
+      .then(() => this.engine.postfx.uploadTextures(this.scene))
+      .catch(() => undefined);
+    return this.warm;
   }
 
   /**
@@ -313,7 +332,8 @@ export class GalaxyView implements Updatable {
   async prepareEntry(): Promise<void> {
     // Entered right after start: wait for the warm-up, but not for a slow network.
     await Promise.race([this.warmUp(), new Promise((r) => window.setTimeout(r, PREPARE_MAX_MS))]);
-    this.engine.postfx.uploadTextures(this.scene);
+    // Whatever is left goes up a texture per frame, under the outbound flight (never one long stall).
+    await this.engine.postfx.uploadTextures(this.scene);
   }
 
   /**
@@ -351,7 +371,7 @@ export class GalaxyView implements Updatable {
   suspend(): void {
     if (!this.activeFlag) return;
     this.activeFlag = false;
-    this.tween = null;
+    this.dropTween();
     this.controls.enabled = false;
     this.engine.postfx.setBlackHole(null);
     const sm = this.starfield.sky.material.uniforms;
@@ -462,6 +482,7 @@ export class GalaxyView implements Updatable {
     const duration = reducedMotion() ? 1.2 : ENTRY_GLIDE_S;
     this.controls.enabled = false;
     return new Promise((resolve) => {
+      this.dropTween();
       this.tween = {
         start: performance.now(),
         duration: duration * 1000,
@@ -497,6 +518,7 @@ export class GalaxyView implements Updatable {
           this.camera.lookAt(tgt);
         },
         done: resolve,
+        cancel: resolve,
       };
     });
   }
@@ -535,6 +557,7 @@ export class GalaxyView implements Updatable {
     const look = new Vector3();
     const up0 = this.camera.up.clone();
     return new Promise((resolve) => {
+      this.dropTween();
       this.tween = {
         start: performance.now(),
         duration: seconds * 1000,
@@ -550,6 +573,7 @@ export class GalaxyView implements Updatable {
           this.leave();
           resolve();
         },
+        cancel: resolve,
       };
     });
   }
@@ -594,6 +618,7 @@ export class GalaxyView implements Updatable {
     const tgt = new Vector3();
     this.controls.enabled = false;
     return new Promise((resolve) => {
+      this.dropTween();
       this.tween = {
         start: performance.now(),
         duration: duration * 1000,
@@ -612,6 +637,7 @@ export class GalaxyView implements Updatable {
           this.camera.lookAt(tgt);
         },
         done: resolve,
+        cancel: resolve,
       };
     });
   }

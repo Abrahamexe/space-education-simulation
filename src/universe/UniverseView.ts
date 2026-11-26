@@ -19,6 +19,8 @@ interface Tween {
   ease: (t: number) => number;
   step: (e: number, raw: number) => void;
   done: () => void;
+  /** Settles the flight's promise when it is dropped or replaced (no hand-over side effects). */
+  cancel?: () => void;
 }
 
 /** A labelled place on the map, in scene Mpc. */
@@ -52,6 +54,13 @@ export class UniverseView implements Updatable {
   readonly up = sceneDir(283.75, 15.71);
   private activeFlag = false;
   private tween: Tween | null = null;
+
+  /** Stops the current flight; its promise settles so nothing waits on it for ever. */
+  private dropTween(): void {
+    const t = this.tween;
+    this.tween = null;
+    t?.cancel?.();
+  }
   private readonly fns = new Set<(on: boolean) => void>();
   private readonly settingFns = new Set<() => void>();
   private exitHandler: ((dir: Vector3) => void) | null = null;
@@ -124,7 +133,7 @@ export class UniverseView implements Updatable {
     c.minDistance = UV.minMpc;
     c.maxDistance = UV.maxMpc;
     c.enabled = false;
-    c.addEventListener('start', () => (this.tween = null));
+    c.addEventListener('start', () => this.dropTween());
     this.controls = c;
     engine.canvas.addEventListener('wheel', this.onWheel, { passive: false });
 
@@ -306,7 +315,7 @@ export class UniverseView implements Updatable {
     if (!this.activeFlag) return;
     this.exitSim();
     this.activeFlag = false;
-    this.tween = null;
+    this.dropTween();
     this.controls.enabled = false;
     const dir = this.camera.position.clone().normalize();
     this.fns.forEach((f) => f(false));
@@ -393,6 +402,7 @@ export class UniverseView implements Updatable {
     const tgt = new Vector3();
     this.controls.enabled = false;
     return new Promise((resolve) => {
+      this.dropTween();
       this.tween = {
         start: performance.now(),
         duration: duration * 1000,
@@ -411,6 +421,7 @@ export class UniverseView implements Updatable {
           this.camera.lookAt(tgt);
         },
         done: resolve,
+        cancel: resolve,
       };
     });
   }

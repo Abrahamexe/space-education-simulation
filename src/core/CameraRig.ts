@@ -309,13 +309,19 @@ export class CameraRig {
     return () => this.interruptFns.delete(fn);
   }
 
+  /**
+   * Stops the running flight. Its promise still settles (after the listeners have heard), so code
+   * waiting on it never hangs: callers check their own state to see the flight was cut short.
+   */
   private interrupt(): void {
-    if (this.anim) {
+    const a = this.anim;
+    if (a) {
       this.anim = null;
       this.camera.fov = this.baseFov;
       this.camera.updateProjectionMatrix();
       this.lastFocusRender.copy(this.focusRender);
       this.interruptFns.forEach((fn) => fn());
+      a.done();
     }
   }
 
@@ -358,7 +364,9 @@ export class CameraRig {
   // ---- Scripted motion -------------------------------------------------------------------
 
   private run(duration: number, ease: string, step: Animation['step']): Promise<void> {
-    this.anim = null;
+    // A flight replaced by another is an interrupted flight: dropping it silently left its waiters
+    // hanging (e.g. "leaving the Solar System" stuck on, every navigation button dead).
+    this.interrupt();
     this.zoomTargetLog = null;
     return new Promise((resolve) => {
       this.anim = {
