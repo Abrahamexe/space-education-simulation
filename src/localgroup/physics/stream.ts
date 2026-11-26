@@ -12,8 +12,8 @@ import { G_KPC, KMS_TO_KPC_PER_GYR } from './units.ts';
 
 const K2 = KMS_TO_KPC_PER_GYR ** 2;
 const G = G_KPC * K2; // kpc^3 / (Msun Gyr^2)
-const DT = 0.002;
-const RELEASE_EVERY = 4;
+const DT = 0.004;
+const RELEASE_EVERY = 2;
 const LMC_PLUMMER = 15;
 
 export interface SprayOptions {

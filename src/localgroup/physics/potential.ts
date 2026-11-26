@@ -30,19 +30,31 @@ export function r200(h: Nfw): number {
   return Math.cbrt((3 * h.m200) / (4 * Math.PI * 200 * RHO_CRIT));
 }
 
+/** Scale radius and mu(c), cached per halo object (hot in orbit integration). */
+const derived = new WeakMap<Nfw, { m200: number; c: number; rs: number; muC: number }>();
+function nfwConst(h: Nfw): { rs: number; muC: number } {
+  let d = derived.get(h);
+  if (!d || d.m200 !== h.m200 || d.c !== h.c) {
+    d = { m200: h.m200, c: h.c, rs: r200(h) / h.c, muC: mu(h.c) };
+    derived.set(h, d);
+  }
+  return d;
+}
+
 export function rs(h: Nfw): number {
-  return r200(h) / h.c;
+  return nfwConst(h).rs;
 }
 
 /** Mass inside radius r (Msun). */
 export function nfwMass(h: Nfw, r: number): number {
-  return (h.m200 * mu(Math.max(r, 0) / rs(h))) / mu(h.c);
+  const k = nfwConst(h);
+  return (h.m200 * mu(Math.max(r, 0) / k.rs)) / k.muC;
 }
 
 export function nfwPhi(h: Nfw, r: number): number {
-  const s = rs(h);
+  const k = nfwConst(h);
   const rr = Math.max(r, R_MIN);
-  return (-G_KPC * h.m200 * Math.log(1 + rr / s)) / (mu(h.c) * rr);
+  return (-G_KPC * h.m200 * Math.log(1 + rr / k.rs)) / (k.muC * rr);
 }
 
 /** Acceleration at (x, y, z) written into out[0..2]. */
