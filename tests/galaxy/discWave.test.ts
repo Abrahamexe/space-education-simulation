@@ -1,24 +1,46 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { discWaveKpc, WAVE_PERIOD_S } from '../../src/galaxy/discWave.ts';
+import { discWaveKpc, MYR_PER_S, WARP_PRECESSION_MYR } from '../../src/galaxy/discWave.ts';
 
-test('the inner disc (the Sun at 8.2 kpc and inward) does not move', () => {
-  for (const R of [0, 2, 5, 8.2, 8.9]) for (const phi of [0, 1, 2, 3, 4, 5]) for (const t of [0, 13, 77]) {
+const DEG = Math.PI / 180;
+
+test('the Sun at 8.2 kpc and everything inside 9 kpc stays in the plane', () => {
+  for (const R of [0, 4, 8.2, 8.9]) for (const phi of [0, 1, 2, 3, 4, 5]) for (const t of [0, 13, 777]) {
     assert.equal(discWaveKpc(R, phi, t), 0);
   }
 });
 
-test('the outer disc moves, within a realistic warp amplitude (< 2.4 kpc)', () => {
-  let max = 0;
-  for (let R = 9; R <= 26; R += 0.5) for (let phi = 0; phi < 6.3; phi += 0.2) for (let t = 0; t < 800; t += 7) {
-    const z = discWaveKpc(R, phi, t);
-    assert.ok(Number.isFinite(z));
-    max = Math.max(max, Math.abs(z));
-  }
-  assert.ok(max > 0.5 && max < 2.4, `max ${max}`);
+test('S-shaped warp after Chen et al. 2019: ~2.3 kpc at 20 kpc, opposite signs on opposite sides', () => {
+  const up = discWaveKpc(20, (17.5 + 90) * DEG, 0);
+  const down = discWaveKpc(20, (17.5 - 90) * DEG, 0);
+  assert.ok(up > 1.9 && up < 2.7, `up ${up}`);
+  assert.ok(down < -1.9 && down > -2.7, `down ${down}`);
+  // Line of nodes: almost no warp along it.
+  assert.ok(Math.abs(discWaveKpc(20, 17.5 * DEG, 0)) < 0.3);
 });
 
-test('the corrugation crest travels: the same point rises and falls over one period', () => {
-  const zs = Array.from({ length: 20 }, (_, i) => discWaveKpc(14, 1, (i / 20) * WAVE_PERIOD_S));
-  assert.ok(Math.max(...zs) - Math.min(...zs) > 0.2);
+test('the warp precesses prograde, one turn per ~560 Myr of galaxy time', () => {
+  const t = (WARP_PRECESSION_MYR / 4) / MYR_PER_S;
+  // A quarter turn later the maximum has moved 90° on.
+  const z = discWaveKpc(20, (17.5 + 180) * DEG, t);
+  assert.ok(z > 1.9, `z ${z}`);
+});
+
+test('the corrugation is small (< 0.3 kpc) and travels outwards', () => {
+  // Inside the warp radius only the wave remains.
+  let max = 0;
+  for (let R = 9; R < 12.2; R += 0.1) for (let t = 0; t < 300; t += 3) max = Math.max(max, Math.abs(discWaveKpc(R, 1, t)));
+  assert.ok(max > 0.05 && max < 0.3, `max ${max}`);
+  // Crest position at R ~ 11: follow the phase; a little later the same phase sits farther out.
+  const crest = (t: number) => {
+    let best = -1, at = 0;
+    for (let R = 10; R < 12.2; R += 0.005) {
+      const z = discWaveKpc(R, 1, t);
+      if (z > best) (best = z), (at = R);
+    }
+    return at;
+  };
+  const r0 = crest(0);
+  const r1 = crest(5);
+  assert.ok(r1 > r0 || r0 - r1 > 1.5, `${r0} → ${r1}`);
 });
