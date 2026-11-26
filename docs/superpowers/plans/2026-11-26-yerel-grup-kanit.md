@@ -72,12 +72,12 @@
   - `timingOrbit(mSun: number, tGyr: number, eta: number): { rKpc: number; vKms: number; tGyr: number }` — radyal Kepler, parametrik: r = A(1−cos η), t = B(η − sin η), A³ = G M B², v = (A/B)·sin η/(1−cos η).
   - `timingMass(rKpc: number, vKms: number, tGyr: number): { mSun: number; eta: number } | null` — yaklaşan dal (η ∈ (π, 2π)); önce r/(v t) ile η bulunur (bisection), sonra M. Çözüm yoksa (v ≥ 0 ya da kök yok) `null`.
   - `timingCurve(mSun, tGyr, n): Float64Array` — [t, r] çiftleri, grafik için.
-  - `wolfMass(sigmaKms: number, rhPc: number): number` — M½ = 4σ²·(4/3·R_h)/G_PC. `massToLight(m: number, mv: number): number` (L = 10^(−0.4(M_V − 4.83)), M½ için L/2).
+  - `wolfMass(sigmaKms: number, rhPc: number): number` — M½ = 3σ²·r½/G_PC, r½ = 4/3·R_h. `massToLight(m: number, mv: number): number` (L = 10^(−0.4(M_V − 4.83)), M½ için L/2).
 - [ ] **Step 1: Failing testler**
   - `timingMass(770, -109, 13.8)` → 3.5e12 < M < 5.5e12 (Li & White 2008, van der Marel+2012 aralığı).
   - Gidiş-dönüş: `timingOrbit(m.mSun, 13.8, m.eta)` → rKpc 770 ± 0.5, vKms −109 ± 0.1.
   - `timingMass(770, +20, 13.8)` → `null`; `timingMass(770, -109, 0)` → `null`.
-  - `wolfMass(9.1, 221)` ≈ 2.27e7 (± %2) (Draco).
+  - `wolfMass(9.1, 221)` ≈ 1.70e7 (± %2) (Draco).
   - `massToLight(wolfMass(3.7, 29), -1.5)` > 1000 (Segue 1).
 - [ ] **Step 2–4:** FAIL → yaz → PASS + typecheck.
 - [ ] **Step 5:** Commit `localgroup: timing argument and Wolf mass estimator`.

@@ -31,7 +31,7 @@ Iris Xe'de ölçülmüş.
   1. **Zamanlama argümanı** (Kahn & Woltjer 1959; Li & White 2008). M31 ~110 km/s yaklaşıyor, ~770 kpc uzakta.
      Kaydırıcı: Yerel Grup kütlesi. Radyal Kepler yörüngesi Büyük Patlama'dan bugüne çizilir; bugünkü (r, v_r)
      ile uyuşan kütle bulunur (~4–5×10¹² M☉). Yıldız kütlesi toplamı karşılaştırılır.
-  2. **Cüce küresel galaksiler.** Wolf+2010 tahmincisi M½ = 4σ²r½/G (r½ = 3B yarı-ışık yarıçapı ≈ 4/3 R_h).
+  2. **Cüce küresel galaksiler.** Wolf+2010 tahmincisi M½ = 3σ²r½/G = 4σ²R_h/G (r½ = 3B yarı-ışık yarıçapı ≈ 4/3 R_h).
      Draco, Segue 1, Fornax vb. seçilir; M/L değerleri listelenir (Segue 1 binlerce). Bu duraktaki cüceler sahnede
      vurgulanır.
   3. **Kaçış hızı ve Leo I.** Leo I ~260 kpc'de, galaktosentrik ~200 km/s. Kaydırıcı: Samanyolu hale kütlesi;
