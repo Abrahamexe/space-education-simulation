@@ -3,6 +3,9 @@ import { Vector3 } from 'three';
 import { icon } from '../ui/icons';
 import { Stage } from '../ui/darkmatter/render/Stage';
 import { Galaxies } from './render/Galaxies';
+import { HaloVolume } from './render/HaloVolume';
+import { XRayLens } from './render/XRayLens';
+import { mainQuality } from '../ui/darkmatter/gate';
 
 export type StopId = 'timing' | 'dwarfs' | 'leo1' | 'sgr' | 'lmcwake' | 'm31future';
 export type LayerLabel = 'gözlem' | 'simülasyon';
@@ -26,6 +29,10 @@ export class LocalGroupScene {
   private labelEls: { el: HTMLElement; pos: Vector3 }[] = [];
   private readonly parts = new Set<{ dispose(): void }>();
   private readonly v = new Vector3();
+  halos: HaloVolume | null = null;
+  lens: XRayLens | null = null;
+  /** Extra keys (KeyboardEvent.code → action) registered by scene parts. */
+  readonly keys = new Map<string, () => void>();
 
   get isOpen(): boolean {
     return this.root !== null;
@@ -52,6 +59,9 @@ export class LocalGroupScene {
     if (!this.root) return;
     for (const p of this.parts) p.dispose();
     this.parts.clear();
+    this.keys.clear();
+    this.halos = null;
+    this.lens = null;
     this.galaxies?.dispose();
     this.galaxies = null;
     this.stage?.dispose();
@@ -110,6 +120,15 @@ export class LocalGroupScene {
       this.overlay!.appendChild(el);
       this.labelEls.push({ el, pos: t.pos });
     }
+    const halos = this.own(new HaloVolume(mainQuality()));
+    stage.scene.add(halos.group);
+    this.halos = halos;
+    const lens = this.own(new XRayLens(stage, this.overlay!, halos, galaxies));
+    this.lens = lens;
+    const lensBtn = this.tool('Röntgen', 'Röntgen merceği: yalnız karanlık madde (X)', () => lens.toggle());
+    lens.onToggle = (on) => lensBtn.setAttribute('aria-pressed', String(on));
+    this.keys.set('KeyX', () => lens.toggle());
+
     stage.onUpdate(() => {
       galaxies.face(stage.camera.quaternion);
       this.placeLabels();
@@ -120,6 +139,19 @@ export class LocalGroupScene {
     } catch {
       this.status('Galaksi fotoğrafları yüklenemedi.');
     }
+  }
+
+  /** Adds a toggle/action button to the top bar. */
+  tool(label: string, title: string, fn: () => void): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pill';
+    b.title = title;
+    b.textContent = label;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', fn);
+    this.root!.querySelector('.lg-tools')!.appendChild(b);
+    return b;
   }
 
   /** A line in the middle of the screen (errors, loading); empty hides it. */
@@ -155,6 +187,14 @@ export class LocalGroupScene {
     if (e.key === 'Escape') {
       e.preventDefault();
       this.close();
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    const fn = this.keys.get(e.code);
+    if (fn && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      fn();
     }
   };
 }

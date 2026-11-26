@@ -5,7 +5,7 @@ import evidence from '../../data/generated/lgevidence.json';
 import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../../config/galaxy';
 import { galactocentric, skyBasis } from '../coords';
 import photoVert from '../../shaders/universe/photo.vert?raw';
-import photoFrag from '../../shaders/universe/photo.frag?raw';
+import photoFrag from '../../shaders/localgroup/photo.frag?raw';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -13,7 +13,7 @@ function photoMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: photoVert,
     fragmentShader: photoFrag,
-    uniforms: { uMap: { value: null }, uOpacity: { value: 1 } },
+    uniforms: { uMap: { value: null }, uOpacity: { value: 1 }, uLens: { value: new Vector3() }, uLensOn: { value: 0 } },
     transparent: true,
     depthWrite: false,
     depthTest: false,
@@ -106,6 +106,15 @@ export class Galaxies {
   /** Turns the photos to the camera (call each frame). */
   face(q: Quaternion): void {
     for (const m of this.billboards) m.quaternion.copy(q);
+  }
+
+  /** X-ray lens circle in device pixels (GL origin bottom-left): photos fade inside it. */
+  setLens(on: boolean, x = 0, y = 0, r = 0): void {
+    for (const m of this.meshes) {
+      m.material.uniforms.uLensOn.value = on ? 1 : 0;
+      (m.material.uniforms.uLens.value as Vector3).set(x, y, r);
+    }
+    (this.dwarfs.material as PointsMaterial).opacity = (on ? 0.3 : 0.85) * this.opacity;
   }
 
   /** Dims the ordinary matter (the X-ray lens shows only dark matter). */
