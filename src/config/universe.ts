@@ -111,6 +111,8 @@ export interface Landmark {
   text: string;
   /** Framing distance when flown to (Mpc). */
   frameMpc: number;
+  /** Voids: radius of the sphere drawn in the "Boşluklar" layer (comoving Mpc). */
+  radiusMpc?: number;
 }
 
 export const LANDMARKS: readonly Landmark[] = [
@@ -142,13 +144,15 @@ export const LANDMARKS: readonly Landmark[] = [
     id: 'localvoid',
     name: 'Yerel Boşluk',
     kind: 'void',
-    ra: 285,
-    dec: 10,
-    distMpc: 23,
+    // Centre nudged to where 2MRS is emptiest (inside: ~11% of the galaxies of neighbouring spheres).
+    ra: 292,
+    dec: 5,
+    distMpc: 24,
+    radiusMpc: 18,
     range: [10, 300],
-    type: 'Kozmik boşluk (yaklaşık konum)',
-    text: 'Yerel Grup’un hemen yanındaki neredeyse boş bölge. Boşluklar genişler, galaksiler onların kenarlarından uzaklaşır.',
-    frameMpc: 40,
+    type: 'Kozmik boşluk · Tully ve Fisher 1987 · ~120 milyon ışık yılı çapında',
+    text: 'Yerel Grup’un hemen yanındaki neredeyse boş bölge: içinde, yanındaki aynı büyüklükteki bölgelerin onda biri kadar galaksi var. Boşluklar genişler; Samanyolu da ondan saniyede ~260 km hızla uzaklaşıyor, Büyük Çekici’ye doğru itilmemizin bir kısmı aslında bu boşluğun “itmesi”.',
+    frameMpc: 70,
   },
   {
     id: 'centaurus',
@@ -236,15 +240,57 @@ export const LANDMARKS: readonly Landmark[] = [
   },
   {
     id: 'bootes',
-    name: 'Çoban Boşluğu',
+    name: 'Çoban Boşluğu (Boötes)',
     kind: 'void',
-    ra: 218,
+    // Centre nudged to where SDSS is emptiest (inside: ~39% of neighbouring spheres in our sample).
+    ra: 222,
     dec: 46,
     z: 0.052,
+    radiusMpc: 50,
     range: [80, 3000],
-    type: 'Dev boşluk · ~330 milyon ışık yılı çapında',
-    text: '“Büyük Hiçlik”: bu boyuttaki bir bölgede binlerce galaksi beklenirken yalnızca birkaç düzine galaksi var.',
-    frameMpc: 220,
+    type: 'Dev boşluk · Kirshner ve ark. 1981 · ~330 milyon ışık yılı çapında',
+    text: '“Büyük Hiçlik”: bu büyüklükte bir bölgede ~2000 galaksi beklenirken ilk taramalarda yalnızca birkaç düzine bulundu (bugün ~60). Yaklaşık 700 milyon ışık yılı uzakta. Bilinen en büyük boşluklardan; muhtemelen küçük boşlukların birleşmesiyle büyüdü.',
+    frameMpc: 260,
+  },
+  {
+    id: 'giantvoid',
+    name: 'Dev Boşluk (Av Köpekleri)',
+    kind: 'void',
+    // Approximate (AR-Lp 36, Kopylov & Kopylova 1988); SDSS is ~40% emptier slightly further out.
+    ra: 200,
+    dec: 39,
+    z: 0.12,
+    radiusMpc: 150,
+    range: [200, 6000],
+    type: 'Süper boşluk (yaklaşık konum) · ~1 milyar ışık yılı çapında',
+    text: 'Av Köpekleri takımyıldızı yönünde, zengin galaksi kümelerinin neredeyse hiç olmadığı dev bir bölge. Tam bir “boşluk” değil: galaksi yoğunluğu ortalamanın altında, ama büyük kümeler yok denecek kadar az.',
+    frameMpc: 800,
+  },
+  {
+    id: 'eridanus',
+    name: 'Eridanus Süper Boşluğu',
+    kind: 'void',
+    ra: 48.8,
+    dec: -19.6,
+    z: 0.22,
+    radiusMpc: 300,
+    range: [300, 9000],
+    type: 'Süper boşluk (tartışmalı) · Szapudi ve ark. 2015',
+    text: 'Kozmik mikrodalga arka ışımadaki “Soğuk Nokta”nın tam önünde bulunan, ~2 milyar ışık yılı çapında seyrek bir bölge. Işık genişleyen boşluktan geçerken enerji kaybeder; ama bu etki Soğuk Nokta’nın ancak küçük bir kısmını açıklıyor ve sonraki taramalar tek bir dev boşluk yerine birkaç küçük boşluk buldu: tartışma sürüyor.',
+    frameMpc: 1500,
+  },
+  {
+    id: 'kbc',
+    name: 'KBC Boşluğu (içindeyiz?)',
+    kind: 'void',
+    ra: 0,
+    dec: 0,
+    distMpc: 0.001,
+    radiusMpc: 300,
+    range: [700, 9000],
+    type: 'Yerel seyrek bölge (tartışmalı) · Keenan, Barger ve Cowie 2013',
+    text: 'Galaksi sayımları, Samanyolu’nu çevreleyen ~600 Mpc çaplı bölgenin ortalamadan %20–30 seyrek olabileceğini gösterdi. Doğruysa yerel genişleme biraz hızlı ölçülür: Hubble gerilimini açıklamaya aday. Ama bu kadar büyük bir boşluk standart kozmolojide çok nadir olmalı; birçok çalışma onu görmüyor.',
+    frameMpc: 1800,
   },
   {
     id: 'sloanwall',
@@ -461,6 +507,9 @@ export const COMPOSITION = {
     { label: 'Diğer', pct: 3, color: '#777' },
   ],
 } as const;
+
+export const VOIDS_TEXT =
+  'Kozmik ağın büyük boşlukları: evrenin hacminin çoğu, içinde çok az galaksi olan bu kabarcıklardan oluşur. Yoğun bölgeler kütleçekimle madde topladıkça boşluklar daha da boşalır ve genişler. Çizilenler: Yerel Boşluk, Çoban (Boötes) Boşluğu, Av Köpekleri’ndeki Dev Boşluk, Eridanus Süper Boşluğu ve tartışmalı KBC Boşluğu. Etikete tıklayınca kartı açılır. Yerel Boşluk ile Çoban Boşluğu’nun merkezleri bu haritanın kendi galaksi verisinde (2MRS, SDSS) en boş noktaya göre ayarlandı.';
 
 export const BASIN_TEXT =
   'Altın kabuk, Samanyolu’nun aktığı noktaya akan her yeri çevreler: Laniakea’nın sınırı. Bu tanım (Tully ve arkadaşları, 2014) galaksilerin nereye gittiğine bakar, ne kadar yakın olduklarına değil. Sınırın öte yanındaki galaksiler başka çekim merkezlerine (Perseus–Balıklar, Herkül, Shapley) akar. Bu veriyle hesaplanan havza yaklaşık 5,6 milyon Mpc³.';

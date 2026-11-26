@@ -8,6 +8,7 @@ import type { Engine } from '../core/Engine';
 import type { FrameContext, Updatable } from '../core/types';
 import { EQ_TO_SCENE, radecUnit, UniverseModel } from './UniverseModel';
 import { AGE_NOW, CosmicWebSim } from './CosmicWebSim';
+import { VoidShells } from './VoidShells';
 
 /** Formation time-lapse: first moment shown (Gyr, the CMB) and the pace (decades of time per second). */
 const SIM_T0 = 3.8e-4;
@@ -75,6 +76,8 @@ export class UniverseView implements Updatable {
   private darkMatterFlag = true;
   private flowFlag = true;
   private basinFlag = true;
+  private voidsFlag = true;
+  private readonly voids: VoidShells;
   private galaxiesFlag = true;
   /** The formation time-lapse (built on first use). */
   private sim: CosmicWebSim | null = null;
@@ -141,6 +144,8 @@ export class UniverseView implements Updatable {
       const d = def.distMpc ?? comovingMpc(def.z ?? 0);
       return { def, distMpc: d, position: sceneDir(def.ra, def.dec).multiplyScalar(d) };
     });
+    this.voids = new VoidShells(this.targets);
+    this.scene.add(this.voids.group);
     engine.addLate(this, 20);
   }
 
@@ -270,6 +275,14 @@ export class UniverseView implements Updatable {
   }
   set gas(v: boolean) {
     this.gasFlag = v;
+    this.settingFns.forEach((f) => f());
+  }
+
+  get voidsOn(): boolean {
+    return this.voidsFlag;
+  }
+  set voidsOn(v: boolean) {
+    this.voidsFlag = v;
     this.settingFns.forEach((f) => f());
   }
 
@@ -562,6 +575,7 @@ export class UniverseView implements Updatable {
       m.toData(this.camera.position, u.uCamObj.value);
       m.basin.visible = k > 0.002;
     }
+    this.voids.update(this.voidsFlag, d, this.camera.position);
     m.cmb.material.uniforms.uOpacity.value = 0.55 * fadeIn(UV.cmbFade);
     m.cmb.visible = d > UV.cmbFade[0];
   }

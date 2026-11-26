@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import data from '../data/generated/universe.json';
 import lgPhotos from '../data/generated/localgroup.json';
-import { BASIN_TEXT, COMPOSITION, EVIDENCE, M33_ROTATION, type Evidence, DARK_MATTER_TEXT, FLOW_TEXT, GALAXIES_TEXT, GAS_TEXT, LY_PER_MPC, SCALES, type Landmark } from '../config/universe';
+import { VOIDS_TEXT, BASIN_TEXT, COMPOSITION, EVIDENCE, M33_ROTATION, type Evidence, DARK_MATTER_TEXT, FLOW_TEXT, GALAXIES_TEXT, GAS_TEXT, LY_PER_MPC, SCALES, type Landmark } from '../config/universe';
 import type { LocalGroupScene, StopId } from '../localgroup/LocalGroupScene';
 import { LG_STOP_TITLES } from '../localgroup/stopTitles';
 import type { Engine } from '../core/Engine';
@@ -137,6 +137,7 @@ export class UniverseHud {
           <button type="button" class="ul-row" data-layer="gas" aria-pressed="false"><span class="ul-sw" style="--sw:#ff6fc8"></span>Sıcak gaz (X-ışını)<kbd>X</kbd></button>
           <button type="button" class="ul-row" data-layer="flow" aria-pressed="true"><span class="ul-sw" style="--sw:#ffc46b"></span>Galaksi akışı<kbd>A</kbd></button>
           <button type="button" class="ul-row" data-layer="basin" aria-pressed="true"><span class="ul-sw" style="--sw:#f2b35e"></span>Laniakea sınırı<kbd>L</kbd></button>
+          <button type="button" class="ul-row" data-layer="voidsOn" aria-pressed="true"><span class="ul-sw" style="--sw:#c7d6ff"></span>Boşluklar<kbd>V</kbd></button>
         </div>
       </div>
       <button type="button" class="pill" data-composition title="Evren neyden yapılmış?">Bileşim</button>
@@ -185,13 +186,14 @@ export class UniverseHud {
         layersBtn.setAttribute('aria-expanded', 'false');
       }
     });
-    type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin';
+    type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn';
     const layerCards: Record<LayerKey, [string, string, string]> = {
       galaxies: ['Galaksiler', 'Normal madde · yıldızlar', GALAXIES_TEXT],
       darkMatter: ['Karanlık madde', 'Madde yoğunluğu haritası', DARK_MATTER_TEXT],
       gas: ['Sıcak gaz', 'Normal madde · X-ışını', GAS_TEXT],
       flow: ['Galaksi akışı', 'Cosmicflows-4 · doğrusal kuram', FLOW_TEXT],
       basin: ['Laniakea’nın sınırı', 'Çekim havzası', BASIN_TEXT],
+      voidsOn: ['Boşluklar', 'Kozmik ağın boş kabarcıkları', VOIDS_TEXT],
     };
     const toggleLayer = (k: LayerKey) => {
       view[k] = !view[k];
@@ -384,6 +386,7 @@ export class UniverseHud {
       else if (e.code === 'KeyA') toggleLayer('flow');
       else if (e.code === 'KeyL') toggleLayer('basin');
       else if (e.code === 'KeyX') toggleLayer('gas');
+      else if (e.code === 'KeyV') toggleLayer('voidsOn');
       else if (e.code === 'KeyO') view.simActive ? view.exitSim() : view.enterSim();
       else if (e.code === 'KeyT') this.lab.toggle();
       else if (e.code === 'Space' && view.simActive && !(e.target instanceof HTMLButtonElement)) {
