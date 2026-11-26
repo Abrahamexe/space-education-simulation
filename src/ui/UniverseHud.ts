@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import data from '../data/generated/universe.json';
 import lgPhotos from '../data/generated/localgroup.json';
 import { BASIN_TEXT, COMPOSITION, EVIDENCE, M33_ROTATION, type Evidence, DARK_MATTER_TEXT, FLOW_TEXT, GALAXIES_TEXT, GAS_TEXT, LY_PER_MPC, SCALES, type Landmark } from '../config/universe';
+import type { LocalGroupScene, StopId } from '../localgroup/LocalGroupScene';
 import type { Engine } from '../core/Engine';
 import { radecUnit, EQ_TO_SCENE } from '../universe/UniverseModel';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
@@ -141,6 +142,7 @@ export class UniverseHud {
       <button type="button" class="pill pill-accent" data-sim title="Kozmik ağ nasıl oluştu? (O)">Oluşum</button>
       <button type="button" class="pill pill-lab" data-lab title="Laboratuvar: denklemler, deneyler, grafikler, veri (T)">Laboratuvar</button>
       <button type="button" class="pill" data-film title="Film: karanlık madde ile normal madde nerede etkileşir?">Film</button>
+      <button type="button" class="pill pill-accent" data-lg title="Yerel Grup: karanlık maddeyi hareketlerden ölç">Yerel Grup kanıtları</button>
       <div class="universe-layers">
         <button type="button" class="pill" data-evidence-btn aria-haspopup="true" aria-expanded="false" title="Karanlık maddeyi nereden biliyoruz?">Kanıtlar</button>
         <div class="universe-layers-pop" role="group" aria-label="Karanlık madde kanıtları" data-open="false" data-evidence-pop>
@@ -316,6 +318,7 @@ export class UniverseHud {
     this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml('Seçilen galaksi', '2MRS kataloğu', html));
     this.q('[data-lab]').addEventListener('click', () => this.lab.toggle());
     this.q('[data-film]').addEventListener('click', () => void this.lab.openFilm());
+    this.q('[data-lg]').addEventListener('click', () => void this.openLocalGroup());
     // Mission layout: readout and map toggles on the top line; the scales and the learning
     // doors in the left column; the scale path and the look in the bottom band.
     const top = document.createElement('div');
@@ -355,6 +358,7 @@ export class UniverseHud {
       this.q('[data-evidence-btn]').parentElement as HTMLElement,
       this.q('[data-sim]'),
       this.q('[data-film]'),
+      this.q('[data-lg]'),
       this.q('[data-lab]'),
     );
     this.path = new ScalePathBar((level) => onPath?.(level));
@@ -614,6 +618,33 @@ export class UniverseHud {
       this.path.set(this.view.currentScale().id as UniverseScale);
     }
   }
+
+  private lgScene: LocalGroupScene | null = null;
+
+  /** Flies to the Local Group, then opens its own scene over the map (stop: an evidence stop to start at). */
+  async openLocalGroup(stop?: StopId): Promise<void> {
+    if (this.lgOpening) return;
+    this.lgOpening = true;
+    try {
+      if (this.view.simActive) this.view.exitSim();
+      this.closeCard();
+      // A flight replaced by another never settles: don't wait on it for ever.
+      await Promise.race([this.view.goScale(SCALES[0]), new Promise((r) => setTimeout(r, 12000))]);
+      const { LocalGroupScene } = await import('../localgroup/LocalGroupScene');
+      if (!this.lgScene) {
+        this.lgScene = new LocalGroupScene();
+        // Back on the map at the Local Group, even if a flight was cut short underneath.
+        this.lgScene.onClose = () => {
+          if (this.view.currentScale().id !== 'local') void this.view.goScale(SCALES[0]);
+        };
+      }
+      await this.lgScene.open({ stop });
+    } finally {
+      this.lgOpening = false;
+    }
+  }
+
+  private lgOpening = false;
 
   /** Scale-path leg: fly to a scale and show its card, as its button does. */
   selectScale(id: UniverseScale): Promise<void> {

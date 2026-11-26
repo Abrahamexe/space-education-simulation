@@ -1,0 +1,35 @@
+/* Local Group scene: full-screen layer over the universe map (E interface: hairlines, no rounding). */
+.lg-scene { position: fixed; inset: 0; z-index: 1000; background: #02030a; color: #eef1ff; font-family: var(--font-body, system-ui, sans-serif); animation: lg-in 0.9s ease-out both; }
+@keyframes lg-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lg-scene { animation: none; } }
+.lg-scene .lg-stage { position: absolute; inset: 0; border-radius: 0; }
+.lg-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+.lg-top { position: absolute; left: 16px; right: 16px; top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lg-title { margin: 0; font: 600 13px/1 var(--font-mono, monospace); letter-spacing: 0.12em; text-transform: uppercase; }
+.lg-layer { padding: 3px 8px; font: 11px/1.2 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid rgba(255, 255, 255, 0.35); }
+.lg-layer[data-kind='obs'] { color: #bfe0ff; border-color: rgba(140, 190, 255, 0.6); }
+.lg-layer[data-kind='sim'] { color: #ffd59a; border-color: rgba(255, 196, 107, 0.7); }
+.lg-top .hud-rule { flex: 1 1 40px; height: 1px; background: rgba(255, 255, 255, 0.18); }
+.lg-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg-tools .pill[aria-pressed='true'] { border-color: rgba(255, 255, 255, 0.7); color: #fff; }
+
+.lg-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; letter-spacing: 0.02em;
+  translate: 8px -50%; text-shadow: 0 1px 4px #000, 0 0 2px #000; transition: opacity 0.2s;
+}
+.lg-label::before { content: ''; position: absolute; left: -8px; top: 50%; width: 5px; height: 1px; background: rgba(255, 255, 255, 0.6); }
+.lg-label[data-hl='true'] { color: #ffd59a; font-weight: 600; }
+
+.lg-panel {
+  position: absolute; right: 16px; top: 52px; bottom: 16px; width: min(400px, calc(100vw - 32px));
+  overflow: auto; display: none; padding: 14px 16px; background: rgba(4, 6, 16, 0.86);
+  border-left: 1px solid rgba(255, 255, 255, 0.16); font-size: 14px; line-height: 1.5;
+}
+.lg-panel[data-open='true'] { display: block; }
+.lg-status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0; max-width: calc(100vw - 32px); text-align: center; font-size: 15px; opacity: 0.9; }
+
+@media (max-width: 760px) {
+  .lg-panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52vh; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+  .lg-top .pill span { display: none; }
+}

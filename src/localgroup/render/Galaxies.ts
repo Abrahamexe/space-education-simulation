@@ -1,0 +1,128 @@
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, PlaneGeometry, Points, PointsMaterial, Quaternion, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import lgPhotos from '../../data/generated/localgroup.json';
+import universe from '../../data/generated/universe.json';
+import evidence from '../../data/generated/lgevidence.json';
+import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../../config/galaxy';
+import { galactocentric, skyBasis } from '../coords';
+import photoVert from '../../shaders/universe/photo.vert?raw';
+import photoFrag from '../../shaders/universe/photo.frag?raw';
+
+const BASE = import.meta.env.BASE_URL;
+
+function photoMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    vertexShader: photoVert,
+    fragmentShader: photoFrag,
+    uniforms: { uMap: { value: null }, uOpacity: { value: 1 } },
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+  });
+}
+
+export interface LabelTarget {
+  id: string;
+  name: string;
+  pos: Vector3;
+}
+
+/**
+ * The Local Group as observed (kpc, Galactocentric): members drawn from their photographs, turned
+ * to the camera (pictures, not orientations); the Milky Way as the face-on disc picture in the
+ * Galactic plane; the dwarfs with measured kinematics as points.
+ */
+export class Galaxies {
+  readonly group = new Group();
+  readonly labels: LabelTarget[] = [];
+  readonly dwarfPos = new Map<string, Vector3>();
+  private readonly meshes: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
+  private readonly pending: [Mesh<PlaneGeometry, ShaderMaterial>, string][] = [];
+  private readonly dwarfs: Points;
+  /** Photos turn to face the camera: they are pictures, not the galaxies' real orientation. */
+  private readonly billboards: Mesh[] = [];
+  private opacity = 1;
+
+  constructor() {
+    for (const p of lgPhotos.galaxies) {
+      const g = universe.localGroup.find((x) => x.name === p.name);
+      if (!g) continue;
+      const W = p.widthPc / 1000;
+      const b = skyBasis(g.ra, g.dec);
+      const west = new Vector3(...b.west);
+      const north = new Vector3(...b.north);
+      const pos = new Vector3(...galactocentric(g.ra, g.dec, g.dMpc * 1000))
+        .addScaledVector(west, -(p.centre[0] - 0.5) * W)
+        .addScaledVector(north, (p.centre[1] - 0.5) * W);
+      const mesh = new Mesh(new PlaneGeometry(W, W), photoMaterial());
+      mesh.position.copy(pos);
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+      this.meshes.push(mesh);
+      this.billboards.push(mesh);
+      this.pending.push([mesh, `${BASE}textures/localgroup/${p.file}`]);
+      if (['m31', 'm33', 'lmc', 'smc'].includes(p.id)) this.labels.push({ id: p.id, name: p.name, pos: pos.clone() });
+    }
+
+    // Milky Way: image right = −y (l = 270°), image up = +x (towards the centre), seen from the north pole.
+    const Wd = DISC_IMAGE_WIDTH_PC / 1000;
+    const disc = new Mesh(new PlaneGeometry(Wd, Wd), photoMaterial());
+    disc.matrixAutoUpdate = false;
+    disc.matrix.makeBasis(new Vector3(0, -1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1));
+    disc.frustumCulled = false;
+    this.group.add(disc);
+    this.meshes.push(disc);
+    this.pending.push([disc, `${BASE}${DISC_IMAGE.high}`]);
+    this.labels.push({ id: 'mw', name: 'Samanyolu', pos: new Vector3() });
+
+    const pts = new Float32Array(3 * evidence.dwarfs.length);
+    evidence.dwarfs.forEach((d, i) => {
+      pts.set(d.posKpc, 3 * i);
+      this.dwarfPos.set(d.id, new Vector3(...d.posKpc));
+    });
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(pts, 3));
+    this.dwarfs = new Points(
+      geo,
+      new PointsMaterial({ color: 0xfff1d6, size: 2.5, sizeAttenuation: false, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, blending: AdditiveBlending }),
+    );
+    this.dwarfs.frustumCulled = false;
+    this.group.add(this.dwarfs);
+  }
+
+  load(): Promise<void> {
+    const loader = new TextureLoader();
+    return Promise.all(
+      this.pending.map(([mesh, url]) =>
+        loader.loadAsync(url).then((t) => {
+          t.colorSpace = SRGBColorSpace;
+          mesh.material.uniforms.uMap.value = t;
+        }),
+      ),
+    ).then(() => undefined);
+  }
+
+  /** Turns the photos to the camera (call each frame). */
+  face(q: Quaternion): void {
+    for (const m of this.billboards) m.quaternion.copy(q);
+  }
+
+  /** Dims the ordinary matter (the X-ray lens shows only dark matter). */
+  setOpacity(k: number): void {
+    if (k === this.opacity) return;
+    this.opacity = k;
+    for (const m of this.meshes) m.material.uniforms.uOpacity.value = k;
+    (this.dwarfs.material as PointsMaterial).opacity = 0.85 * k;
+  }
+
+  dispose(): void {
+    for (const m of this.meshes) {
+      m.geometry.dispose();
+      (m.material.uniforms.uMap.value as { dispose?: () => void } | null)?.dispose?.();
+      m.material.dispose();
+    }
+    this.dwarfs.geometry.dispose();
+    (this.dwarfs.material as PointsMaterial).dispose();
+  }
+}
