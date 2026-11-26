@@ -56,8 +56,27 @@ export class Loader {
    * Load and decode off the main thread. Otherwise the JPEG is decoded inside
    * the first texture upload, on the frame that first shows it (the 4K
    * galaxy disc stalled the galaxy entry for ~0.6 s that way).
+   *
+   * 4K pictures become ImageBitmaps decoded from the file's bytes: in Chrome
+   * `img.decode()` does not take the work off the upload (a 4K JPEG still cost
+   * ~300 ms on the main thread), a Blob-decoded bitmap uploads in ~50 ms. They
+   * are flipped while decoding (WebGL ignores flipY for bitmaps), so they are
+   * only for pictures nobody reads pixels from (the 1K/2K ones that seed
+   * particles stay <img>).
    */
   private async fetch(path: string): Promise<Texture> {
+    if (/(^|[_/])4k[_.]/i.test(path) && typeof createImageBitmap === 'function') {
+      try {
+        const res = await fetch(this.url(path));
+        if (!res.ok) throw new Error(`${res.status} ${path}`);
+        const bitmap = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        const tex = new Texture(bitmap);
+        tex.flipY = false;
+        return tex;
+      } catch {
+        /* fall back to the <img> path below */
+      }
+    }
     const tex = await this.loader.loadAsync(this.url(path));
     const img = tex.image as HTMLImageElement | undefined;
     try {

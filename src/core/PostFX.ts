@@ -160,18 +160,29 @@ export class PostFX {
     }
   }
 
+  private readonly uploaded = new WeakSet<Texture>();
+  private uploading: Promise<void> = Promise.resolve();
+
   /**
-   * Upload every texture a scene's materials use (maps and uniforms) now,
-   * not on the frame that first draws them. Synchronous: call it where a
-   * pause is hidden (under the light-speed jump).
+   * Upload every texture a scene's materials use (maps and uniforms) ahead of the frames that draw
+   * them, without freezing the page: large photos are first turned into ImageBitmaps decoded off the
+   * main thread from their file bytes (a 4K JPEG went from ~340 ms to ~55 ms on the main thread), and textures go to
+   * the GPU one per frame. Calls queue behind each other; textures already sent are skipped.
    */
-  uploadTextures(root: Object3D): void {
+  uploadTextures(root: Object3D): Promise<void> {
+    const job = this.uploading.then(() => this.uploadGradually(root));
+    this.uploading = job.catch(() => undefined);
+    return job;
+  }
+
+  private async uploadGradually(root: Object3D): Promise<void> {
     const r = this.composer.getRenderer();
+    const list: Texture[] = [];
     const seen = new Set<Texture>();
     const visit = (v: unknown) => {
-      if (v instanceof Texture && !seen.has(v) && v.image) {
+      if (v instanceof Texture && !seen.has(v) && v.image && !this.uploaded.has(v)) {
         seen.add(v);
-        r.initTexture(v);
+        list.push(v);
       }
     };
     root.traverse((o) => {
@@ -182,6 +193,38 @@ export class PostFX {
         if (uniforms) for (const u of Object.values(uniforms)) visit(u?.value);
       }
     });
+    const nextFrame = () => new Promise<void>((res) => requestAnimationFrame(() => res()));
+    let budget = performance.now();
+    for (const t of list) {
+      const img = t.image as unknown;
+      if (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement && img.naturalWidth * img.naturalHeight >= 1024 * 1024 && typeof createImageBitmap === 'function') {
+        try {
+          // From the encoded bytes (HTTP cache): createImageBitmap(<img>) decodes on the main thread
+          // in Chrome (130–300 ms for a 4K photo), from a Blob it decodes off it.
+          const src = img.currentSrc || img.src;
+          const blob = src ? await fetch(src).then((res) => (res.ok ? res.blob() : null)).catch(() => null) : null;
+          const bitmap = await createImageBitmap(blob ?? img, {
+            imageOrientation: t.flipY ? 'flipY' : 'from-image',
+            premultiplyAlpha: t.premultiplyAlpha ? 'premultiply' : 'none',
+            colorSpaceConversion: 'none',
+          });
+          t.image = bitmap;
+          t.flipY = false;
+          t.needsUpdate = true;
+        } catch {
+          // Keep the <img>: it still uploads, only slower.
+        }
+        await nextFrame();
+        budget = performance.now();
+      }
+      r.initTexture(t);
+      this.uploaded.add(t);
+      // Small textures share a frame until ~6 ms are spent.
+      if (performance.now() - budget > 6) {
+        await nextFrame();
+        budget = performance.now();
+      }
+    }
   }
 
   /** The black hole in view this frame, or null to switch the pass off. */
