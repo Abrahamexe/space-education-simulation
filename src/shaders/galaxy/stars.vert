@@ -20,6 +20,8 @@ varying float vAlpha;
 
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  // Disc stars ride the warp / corrugation wave (offset added in view space: camera-relative).
+  if (uWaveOn > 0.5) mv.xyz += (viewMatrix * vec4(uGalN * discWaveDz((modelMatrix * vec4(position, 1.0)).xyz), 0.0)).xyz;
   float d = max(-mv.z, 1e-6);
   float px = aSize * uScale / d;
   float alpha = uBrightness;

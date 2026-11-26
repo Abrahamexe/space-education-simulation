@@ -36,6 +36,8 @@ void main() {
   }
   vWeight = profile(uZ, h) / max(sum, 1e-4);
   vec4 w = modelMatrix * vec4(position, 1.0);
+  // Warp and corrugation wave of the outer disc (discWave.ts, prepended).
+  w.xyz += uGalN * discWaveDz(w.xyz);
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
   #include <logdepthbuf_vertex>

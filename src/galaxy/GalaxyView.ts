@@ -9,7 +9,7 @@ import { zoomPanPath } from '../core/CameraRig';
 import type { Engine } from '../core/Engine';
 import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
-import { GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
+import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
 
 /** Longest the view dissolve waits for the galaxy's pictures before entering anyway (ms). */
@@ -656,6 +656,8 @@ export class GalaxyView implements Updatable {
     // frame's positions.
     const running = !this.deepPausedFlag;
     if (running) this.deepClock += ctx.time.delta;
+    // The outer disc's warp and wave move with the time multiplier (1×/10×/100×), stop when paused.
+    if (running) DISC_WAVE.uWaveT.value += ctx.time.delta * this.deepSpeedValue;
     this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
 
     const tw = this.tween;

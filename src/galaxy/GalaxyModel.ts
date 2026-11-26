@@ -23,6 +23,7 @@ import {
   type Texture,
 } from 'three';
 import starsVert from '../shaders/galaxy/stars.vert?raw';
+import { DISC_WAVE_GLSL } from './discWave';
 import starsFrag from '../shaders/galaxy/stars.frag?raw';
 import glowVert from '../shaders/galaxy/glow.vert?raw';
 import glowFrag from '../shaders/galaxy/glow.frag?raw';
@@ -99,7 +100,7 @@ export function makePoints(
   const pts = new Points(
     g,
     new ShaderMaterial({
-      vertexShader: starsVert,
+      vertexShader: DISC_WAVE_GLSL + starsVert,
       fragmentShader: starsFrag,
       uniforms: {
         uScale: { value: 1000 },
@@ -125,6 +126,19 @@ export function makePoints(
  * satellite galaxies, the landmark stars of the solar neighbourhood and
  * the Sun.
  */
+/**
+ * Uniforms of the outer disc's warp and corrugation wave (discWave.ts), shared by reference by the
+ * disc slices, the disc stars and the dust lane; GalaxyView advances uWaveT with its clock × speed.
+ */
+export const DISC_WAVE = {
+  uWaveOn: { value: 1 },
+  uWaveT: { value: 0 },
+  uGalCentre: { value: GAL.centre },
+  uGalN: { value: GAL.n },
+  uGalX: { value: GAL.xs },
+  uGalY: { value: GAL.ys },
+};
+
 export class GalaxyModel {
   readonly group = new Group();
   /** The disc picture as a stack of slices (see glow.frag). */
@@ -151,7 +165,7 @@ export class GalaxyModel {
       const m = new Mesh(
         geo,
         new ShaderMaterial({
-          vertexShader: glowVert,
+          vertexShader: DISC_WAVE_GLSL + glowVert,
           fragmentShader: glowFrag,
           uniforms: {
             uMap: map,
@@ -161,6 +175,7 @@ export class GalaxyModel {
             uWidth: { value: DISC_IMAGE_WIDTH_PC },
             uNormal: { value: GAL.n.clone() },
             uStride: stride,
+            ...DISC_WAVE,
           },
           transparent: true,
           depthWrite: false,
@@ -459,11 +474,12 @@ export class GalaxyModel {
     const right = GAL.ys.clone().negate();
     const up = GAL.xs.clone().negate();
     const mesh = new Mesh(
-      new PlaneGeometry(DISC_IMAGE_WIDTH_PC, DISC_IMAGE_WIDTH_PC),
+      // Subdivided so the lane can follow the disc wave.
+      new PlaneGeometry(DISC_IMAGE_WIDTH_PC, DISC_IMAGE_WIDTH_PC, 96, 96),
       new ShaderMaterial({
-        vertexShader: dustVert,
+        vertexShader: DISC_WAVE_GLSL + dustVert,
         fragmentShader: dustFrag,
-        uniforms: { uDust: { value: tex }, uStrength: { value: 0 }, uNormal: { value: GAL.n.clone() } },
+        uniforms: { uDust: { value: tex }, uStrength: { value: 0 }, uNormal: { value: GAL.n.clone() }, ...DISC_WAVE },
         transparent: true,
         depthWrite: false,
         blending: MultiplyBlending,
@@ -540,6 +556,7 @@ export class GalaxyModel {
       nearFade: 40,
       minPx: 0,
     });
+    Object.assign(pts.material.uniforms, DISC_WAVE);
     this.discStars = pts;
     this.add(pts, 'galaxy-disc-stars', true);
   }
