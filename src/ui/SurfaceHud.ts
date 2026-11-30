@@ -8,6 +8,8 @@ import { STAR_STRIDE } from '../surface/StarLayer';
 import { icon } from './icons';
 import { SurfaceEvents } from './SurfaceEvents';
 import { SurfaceLessons } from './SurfaceLessons';
+import { SurfaceTonight } from './SurfaceTonight';
+import { directionShort } from '../surface/skyGuide';
 import { isTypingOrChord } from './Toolbar';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
@@ -125,6 +127,9 @@ export class SurfaceHud {
   private conNames = new Map<string, string>();
   private readonly events: SurfaceEvents;
   private readonly lessons: SurfaceLessons;
+  private readonly tonight: SurfaceTonight;
+  private readonly tip: HTMLElement;
+  private tipAt = 0;
 
   constructor(
     private readonly engine: Engine,
@@ -150,6 +155,7 @@ export class SurfaceHud {
     bar.className = 'galaxy-bar cluster surface-bar';
     bar.innerHTML = tx`
       <button type="button" class="pill" data-exit title="Güneş Sistemi'ne dön (Esc)">${icon('back')}<span>Uzaya çık</span></button>
+      <button type="button" class="pill" data-tonight aria-expanded="false" title="Şu an gökte ne var (T)">${icon('constellation')}<span>Şu an gökte</span></button>
       <button type="button" class="pill" data-panel aria-expanded="false" title="Konum, ışık kirliliği ve katmanlar (L)">${icon('mapPin')}<span>Konum</span></button>
       <button type="button" class="pill" data-events aria-expanded="false" title="Tutulmalar, geçişler, karşı konumlar, mevsimler (O)">${icon('events')}<span>Olaylar</span></button>
       <button type="button" class="pill" data-lessons aria-expanded="false" title="Gök mekaniği dersleri (D)">${icon('atom')}<span>Dersler</span></button>
@@ -244,7 +250,17 @@ export class SurfaceHud {
     this.events.el.querySelector('[data-close]')?.addEventListener('click', () => this.setEvents(false));
     this.lessons = new SurfaceLessons(engine, view);
     this.lessons.el.querySelector('[data-close]')?.addEventListener('click', () => this.setLessons(false));
-    this.root.append(top, bar, this.panel, this.events.el, this.lessons.el, this.card);
+    this.tonight = new SurfaceTonight(engine, view, (d) => {
+      const off = this.offsetMin(d);
+      return new Date(d.getTime() + off * 60000).toLocaleString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    });
+    this.tonight.el.querySelector('[data-close]')?.addEventListener('click', () => this.setLeft(null));
+    this.tip = document.createElement('div');
+    this.tip.className = 'sf-tip';
+    this.tip.setAttribute('aria-hidden', 'true');
+    this.root.append(top, bar, this.panel, this.events.el, this.lessons.el, this.tonight.el, this.card);
+    // Outside the zoomed HUD root: positioned in window pixels, like the cursor.
+    document.body.append(this.tip);
     document.body.append(this.labelsEl, this.root);
 
     // ---- Wiring ----------------------------------------------------------------------
@@ -254,6 +270,18 @@ export class SurfaceHud {
     panelBtn.addEventListener('click', () => this.setPanel(this.panel.dataset.open !== 'true'));
     q<HTMLButtonElement>(bar, '[data-events]').addEventListener('click', () => this.setEvents(!this.events.open));
     q<HTMLButtonElement>(bar, '[data-lessons]').addEventListener('click', () => this.setLessons(!this.lessons.open));
+    q<HTMLButtonElement>(bar, '[data-tonight]').addEventListener('click', () => this.setLeft(this.tonight.open ? null : 'tonight'));
+    // Hover: name and one line under the cursor (Stellarium-like), not while dragging.
+    engine.canvas.addEventListener('pointermove', (e) => {
+      if (!view.active || e.buttons) return this.hideTip();
+      const now = performance.now();
+      if (now - this.tipAt < 60) return;
+      this.tipAt = now;
+      const hit = view.pick(e.clientX, e.clientY, 10);
+      if (!hit) return this.hideTip();
+      this.showTip(hit, e.clientX, e.clientY);
+    });
+    engine.canvas.addEventListener('pointerleave', () => this.hideTip());
     q<HTMLButtonElement>(this.panel, '[data-close]').addEventListener('click', () => this.setPanel(false));
 
     const time = engine.time;
@@ -372,7 +400,8 @@ export class SurfaceHud {
         KeyG: 'ground',
       };
       if (e.key === 'Escape') {
-        if (this.lessons.open) this.setLessons(false);
+        if (this.tonight.open) this.setLeft(null);
+        else if (this.lessons.open) this.setLessons(false);
         else if (this.events.open) this.setEvents(false);
         else if (this.panel.dataset.open === 'true') this.setPanel(false);
         else if (view.selected) view.select(null);
@@ -385,6 +414,7 @@ export class SurfaceHud {
       } else if (e.code === 'KeyL') this.setPanel(this.panel.dataset.open !== 'true');
       else if (e.code === 'KeyO') this.setEvents(!this.events.open);
       else if (e.code === 'KeyD') this.setLessons(!this.lessons.open);
+      else if (e.code === 'KeyT') this.setLeft(this.tonight.open ? null : 'tonight');
       else if (keys[e.code]) view.setLayer(keys[e.code], !view.layers[keys[e.code]]);
       else return;
     });
@@ -398,8 +428,13 @@ export class SurfaceHud {
         this.setPanel(false);
         this.setEvents(false);
         this.setLessons(false);
+        this.setLeft(null);
+        this.hideTip();
         this.labelsEl.replaceChildren();
         this.pool.clear();
+      } else {
+        // A guide first: what is up, where to look.
+        this.setLeft('tonight');
       }
       this.sync();
     });
@@ -407,7 +442,46 @@ export class SurfaceHud {
     this.sync();
   }
 
+  /** The left column holds one panel at a time; 'tonight' is the guide card. */
+  private setLeft(which: 'tonight' | null): void {
+    if (which === 'tonight') {
+      this.setPanel(false);
+      this.setEvents(false);
+      this.setLessons(false);
+    }
+    this.tonight.setOpen(which === 'tonight');
+    this.root.querySelector('[data-tonight]')?.setAttribute('aria-expanded', String(which === 'tonight'));
+  }
+
+  private hideTip(): void {
+    this.tip.dataset.show = 'false';
+  }
+
+  private showTip(t: SurfaceTarget, x: number, y: number): void {
+    const v = this.view;
+    const s = v.sky;
+    if (!s) return;
+    let title = '';
+    let line = '';
+    if (t.kind === 'body') {
+      const b = s.bodies[t.id];
+      title = BODY_NAMES[t.id];
+      line = t.id === 'Sun' ? tx('Yıldız · bize en yakın') : t.id === 'Moon' ? tx`Uydu · %${Math.round(b.phase * 100)} aydınlık` : tx`Gezegen · ${num(b.mag, 1)} kadir`;
+    } else {
+      const m = v.starMeta.get(t.i);
+      const mag = v.stars!.data[t.i * STAR_STRIDE + 2];
+      title = m?.name || m?.designation || (m?.hip ? `HIP ${m.hip}` : tx('Yıldız'));
+      const con = m?.con ? this.conName(m.con) : '';
+      const ly = m?.distPc ? ` · ${Math.round(m.distPc * LY_PER_PC).toLocaleString(locale)} ${tx('ışık yılı')}` : '';
+      line = `${tx('Yıldız')} · ${num(mag, 1)} ${tx('kadir')}${con ? ` · ${con}` : ''}${ly}`;
+    }
+    this.tip.innerHTML = `<b>${esc(title)}</b><span>${esc(line)}</span>`;
+    this.tip.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 12)}px)`;
+    this.tip.dataset.show = 'true';
+  }
+
   private setPanel(open: boolean): void {
+    if (open && this.tonight?.open) this.setLeft(null);
     if (open && this.events?.open) this.setEvents(false);
     if (open && this.lessons?.open) this.setLessons(false);
     this.panel.dataset.open = String(open);
@@ -415,6 +489,7 @@ export class SurfaceHud {
   }
 
   private setLessons(open: boolean): void {
+    if (open && this.tonight.open) this.setLeft(null);
     if (open && this.panel.dataset.open === 'true') this.setPanel(false);
     if (open && this.events.open) this.setEvents(false);
     this.lessons.setOpen(open);
@@ -422,6 +497,7 @@ export class SurfaceHud {
   }
 
   private setEvents(open: boolean): void {
+    if (open && this.tonight?.open) this.setLeft(null);
     if (open && this.lessons?.open) this.setLessons(false);
     if (open && this.panel.dataset.open === 'true') this.setPanel(false);
     this.events.setOpen(open);
@@ -517,7 +593,7 @@ export class SurfaceHud {
             : sun > 0 ? tx('Gündüz') : sun > -6 ? tx('Sivil alacakaranlık') : sun > -12 ? tx('Denizcilik alacakaranlığı') : sun > -18 ? tx('Astronomik alacakaranlık') : tx('Gece');
     const fov = v.look.fov;
     this.readout.title = `${num(Math.abs(v.site.latDeg), 2)}°${v.site.latDeg >= 0 ? tx('K') : tx('G')} ${num(Math.abs(v.site.lonDeg), 2)}°${v.site.lonDeg >= 0 ? tx('D') : tx('B')}`;
-    this.readout.textContent = `${v.siteName} · ${v.solarFilter ? tx('güneş filtresiyle') + ' · ' : ''}${v.mount === 'equatorial' ? tx('ekvatoral kurgu') + ' · ' : ''}${phase} · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
+    this.readout.textContent = `${v.siteName} · ${v.solarFilter ? tx('güneş filtresiyle') + ' · ' : ''}${v.mount === 'equatorial' ? tx('ekvatoral kurgu') + ' · ' : ''}${phase} · ${tx('bakış')} ${directionShort(v.look.az)} ${Math.round(v.look.alt)}° · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
     const dateIn = this.root.querySelector('[data-date]') as HTMLInputElement;
     if (document.activeElement !== dateIn) dateIn.value = local.toISOString().slice(0, 16);
   }

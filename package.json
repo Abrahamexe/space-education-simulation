@@ -21,6 +21,7 @@
     "bake:dm": "node scripts/bake-darkmatter.ts",
     "lg:data": "node scripts/build-lg-evidence.mjs",
     "stars": "node scripts/build-stars.mjs",
+    "milkyway": "node scripts/build-milkyway.mjs",
     "bake:lg": "node scripts/bake-localgroup.ts",
     "i18n:todo": "node scripts/i18n/worklist.mjs",
     "i18n:merge": "node scripts/i18n/merge.mjs",

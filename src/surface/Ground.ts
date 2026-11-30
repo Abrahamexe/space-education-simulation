@@ -1,9 +1,11 @@
 import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 
 /**
- * The ground: everything below a low, gently rolling horizon line (≤ 1°) is earth, lit by the sky
- * (ambient from the same adaptation as the sky) and hazed towards the horizon. Drawn over the sky
- * and every body, so what is below the horizon is hidden, as from a field.
+ * The ground and the skyline. Below a horizon line made of the place's own shapes: low rolling hills
+ * everywhere; tree crowns in forest patches out in the country; blocks of buildings, with a few lit
+ * windows at night, in towns and cities (how much of each follows the site's Bortle class, the
+ * arrangement a seed from the coordinates). The ground is lit by the sky in the same units as the sky
+ * and hazed towards the horizon. Drawn over the sky and every body, so what is below is hidden.
  */
 
 const VERT = /* glsl */ `
@@ -19,38 +21,76 @@ const FRAG = /* glsl */ `
 uniform vec3 uAmbient;
 uniform vec3 uHaze;
 uniform float uPxPerRad;
+uniform float uTrees;
+uniform float uCity;
+uniform float uSeed;
+uniform float uNight;
 varying vec3 vDir;
 const float DEG = 0.017453292519943295;
 
-float hash(float n) { return fract(sin(n) * 43758.5453); }
+float hash(float n) { return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
 float noise(float x) {
   float i = floor(x);
   float f = fract(x);
   f = f * f * (3.0 - 2.0 * f);
   return mix(hash(i), hash(i + 1.0), f);
 }
+/** Smooth periodic noise in azimuth (degrees, 0…360) so 360° meets 0°. */
+float pnoise(float a, float scale) {
+  float t = a / 360.0;
+  float n = 360.0 / scale;
+  float i = floor(t * n);
+  float f = fract(t * n);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(hash(mod(i, n)), hash(mod(i + 1.0, n)), f);
+}
 
 void main() {
   vec3 d = normalize(vDir);
-  float alt = asin(clamp(d.y, -1.0, 1.0));
-  float az = atan(d.x, -d.z);
-  float a = az / DEG + 180.0;
-  // Seam-free rolling hills: noise on the unit circle of azimuth.
-  float hills = 0.0;
-  hills += noise(a / 23.0) * 0.55;
-  hills += noise(a / 7.0 + 31.0) * 0.25;
-  hills += noise(a / 2.3 + 77.0) * 0.08;
-  // Join 360° back to 0°.
-  float w = smoothstep(340.0, 360.0, a);
-  float hills0 = noise(0.0) * 0.55 + noise(31.0) * 0.25 + noise(77.0) * 0.08;
-  hills = mix(hills, hills0, w);
-  float hor = (hills * 1.1 - 0.15) * DEG;
+  float alt = asin(clamp(d.y, -1.0, 1.0)) / DEG;
+  float a = atan(d.x, -d.z) / DEG + 180.0;
+
+  // Hills: a few hundred metres of relief a few km off.
+  float hills = pnoise(a, 23.0) * 0.55 + pnoise(a, 7.0) * 0.25 + pnoise(a, 2.3) * 0.08;
+  hills = hills * 1.1 - 0.15;
+
+  // Trees: forest patches with irregular crowns (each crown ~1°, 2–4° tall at ~100 m).
+  float forest = smoothstep(0.45, 0.6, pnoise(a, 40.0));
+  // Crowns: pointed conifers mixed with rounder broadleaf trees, each about a degree wide.
+  float tw = 0.7 + 0.6 * hash(floor(a / 0.9) + 50.0);
+  float tf = fract(a / tw);
+  float conifer = 1.0 - abs(tf - 0.5) * 2.0;
+  float broad = sqrt(max(0.0, 1.0 - pow((tf - 0.5) * 2.0, 2.0)));
+  float crown = 0.35 + 0.65 * mix(broad, conifer, step(0.5, hash(floor(a / tw) + 9.0)));
+  float trees = hills + uTrees * forest * (1.2 + 2.4 * pnoise(a, 9.0)) * crown;
+
+  // Buildings: flat-topped blocks 0.6–2.5° wide, taller in the city, in districts round the horizon.
+  float w = 0.6 + 1.9 * hash(floor(a / 2.5) + 300.0);
+  float bin = floor(a / w);
+  float district = smoothstep(0.3, 0.45, pnoise(a, 55.0) + uCity * 0.35);
+  float hb = uCity * district * (0.8 + 6.0 * pow(hash(bin + 17.0), 2.0));
+  float building = hills + hb;
+
+  float hor = max(hills, max(trees, building)) * DEG;
   float edge = 1.0 / max(uPxPerRad, 1.0);
-  float ground = smoothstep(hor + edge, hor - edge, alt);
+  float ground = smoothstep(hor + edge, hor - edge, alt * DEG);
   if (ground <= 0.0) discard;
+
   // Darker straight down, hazier towards the horizon line.
-  float depth = clamp(-(alt - hor) / (2.5 * DEG), 0.0, 1.0);
+  float depth = clamp(-(alt - hills) / 2.5, 0.0, 1.0);
   vec3 c = mix(uHaze, uAmbient, pow(depth, 0.5));
+  // Silhouettes (trees, buildings) stand dark against the sky.
+  float raised = step(hills + 0.05, alt);
+  c = mix(c, uAmbient * 0.6, raised);
+  // Lit windows: a sparse warm grid on the buildings, at night.
+  if (raised > 0.5 && building * DEG >= alt * DEG && uCity > 0.0) {
+    vec2 g = vec2(a / 0.16, alt / 0.13);
+    vec2 cell = floor(g);
+    vec2 f = fract(g);
+    float lit = step(0.78, hash(cell.x * 7.13 + cell.y * 91.7));
+    float pane = step(0.25, f.x) * step(f.x, 0.75) * step(0.25, f.y) * step(f.y, 0.7);
+    c += vec3(1.0, 0.72, 0.38) * 0.12 * lit * pane * uNight;
+  }
   gl_FragColor = vec4(c * ground, ground);
 }
 `;
@@ -60,7 +100,7 @@ export class Ground {
 
   constructor() {
     this.mesh = new Mesh(
-      new SphereGeometry(10, 128, 48, 0, Math.PI * 2, Math.PI / 2 - 0.05, Math.PI / 2 + 0.05),
+      new SphereGeometry(10, 256, 64, 0, Math.PI * 2, Math.PI / 2 - 0.2, Math.PI / 2 + 0.2),
       new ShaderMaterial({
         vertexShader: VERT,
         fragmentShader: FRAG,
@@ -68,6 +108,10 @@ export class Ground {
           uAmbient: { value: new Vector3(0.02, 0.025, 0.02) },
           uHaze: { value: new Vector3(0.05, 0.06, 0.08) },
           uPxPerRad: { value: 1000 },
+          uTrees: { value: 1 },
+          uCity: { value: 0 },
+          uSeed: { value: 0 },
+          uNight: { value: 0 },
         },
         side: BackSide,
         transparent: true,

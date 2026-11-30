@@ -20,7 +20,6 @@ import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
 import { LessonLayers } from './LessonLayers';
-import { STARFIELD } from '../config/visual';
 import { LookControls } from './LookControls';
 import { SkyDome } from './SkyDome';
 import { circlePoints, gridPoints, pushRaDecSegment, SkyLines } from './SkyLines';
@@ -153,7 +152,7 @@ export class SurfaceView implements Updatable {
   /** Current naked-eye limit (for labels and picking). */
   limit = 6;
   /** Eye adaptation: zenith brightness on a clear day, and how fully the eye adapts (0…1). */
-  tune = { key: KEY, p: ADAPT_P, mw: 1.6 };
+  tune = { key: KEY, p: ADAPT_P, mw: 1.0 };
   /** 0 at night … 1 in daylight (fades figures and names). */
   dayness = 0;
   /** Fraction of the Sun hidden by the Moon, and how deep the Moon's centre is in Earth's shadow (0…1). */
@@ -192,8 +191,8 @@ export class SurfaceView implements Updatable {
     this.bodies = new SolarBodies(loader);
     this.scene.add(this.milkyWay.mesh, this.dome.mesh, this.bodies.group, this.lessons.group, this.ground.mesh, this.camera);
     void loader
-      .load(STARFIELD.milkyWay.textureLow, { wrapRepeatS: true })
-      .then((t) => this.milkyWay.setTexture(t.clone()))
+      .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
+      .then((t) => this.milkyWay.setTexture(t))
       .catch(() => undefined);
     const eqGrid = new SkyLines(gridPoints(15, 15), 0x3f6d9a, 0.35);
     const altGrid = new SkyLines(gridPoints(10, 15), 0x5b8f5b, 0.35);
@@ -522,7 +521,11 @@ export class SurfaceView implements Updatable {
     const zen: Vec3 = [0, 1, 0];
     const Lsun = sun.alt > -20 ? luminance(skyRadiance(zen, sun.geomDir, this.site.heightM)) * sunE : 0;
     const Lmoon = moon.alt > -2 ? luminance(skyRadiance(zen, moon.geomDir, this.site.heightM)) * moonE : 0;
-    const Ladapt = Math.max(Lsun + Lmoon, L_FLOOR);
+    // The eye adapts to the bright part of the scene too: in twilight the horizon under the Sun is
+    // a hundred times the zenith, so weigh it in (otherwise the afterglow burns out).
+    const sunAzDir: Vec3 = [Math.sin(sun.az * DEG) * 0.995, 0.1, -Math.cos(sun.az * DEG) * 0.995];
+    const Lhor = sun.alt > -18 && sun.alt < 10 ? luminance(skyRadiance(sunAzDir, sun.geomDir, this.site.heightM)) * sunE : 0;
+    const Ladapt = Math.max(Lsun + Lmoon, 0.08 * Lhor, L_FLOOR);
     const k = this.tune.key / (Math.pow(Ladapt, this.tune.p) * Math.pow(L_DAY, 1 - this.tune.p));
 
     const lp = Math.pow((this.bortle - 1) / 8, 1.6);
@@ -544,6 +547,17 @@ export class SurfaceView implements Updatable {
     du.uNight.value.set(0.0025 + 0.012 * lp, 0.003 + 0.011 * lp, 0.006 + 0.01 * lp);
     du.uGlow.value.set(0.004 + 0.06 * lp, 0.004 + 0.045 * lp, 0.006 + 0.028 * lp);
     du.uNightK.value = 1;
+    // The place's skyline and the towns round it, from its light pollution (seeded by its coordinates).
+    const seed = Math.abs(Math.sin(this.site.latDeg * 12.9898 + this.site.lonDeg * 78.233) * 43758.5453) % 1;
+    const city = Math.min(1, Math.max(0, (this.bortle - 4.5) / 4.5));
+    const gu0 = this.ground.uniforms;
+    gu0.uSeed.value = seed * 100;
+    gu0.uCity.value = city;
+    gu0.uTrees.value = this.bortle <= 6 ? 1 - city * 0.8 : 0.25;
+    gu0.uNight.value = 1 - Math.min(1, Math.max(0, (sun.alt + 4) / 8));
+    const domeK = this.bortle <= 2 ? 0 : 0.012 * Math.pow(this.bortle - 2, 1.3);
+    du.uDomeAz.value.set(seed * 6.2832, seed * 6.2832 + 2.2, seed * 6.2832 + 4.1);
+    du.uDomeK.value.set(domeK, this.bortle >= 5 ? domeK * 0.7 : domeK * 0.3, this.bortle >= 7 ? domeK * 0.8 : 0);
 
     // What the eye can see.
     const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov)) * 0.55;

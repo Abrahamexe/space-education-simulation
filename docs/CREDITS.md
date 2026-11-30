@@ -91,6 +91,7 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Ne | Kaynak | Lisans |
 |---|---|---|
 | Yıldız kataloğu (V ≤ 8, 41 487 yıldız): konum, parlaklık, B−V, öz hareket, adlar | [HYG Database v4.1](https://github.com/astronexus/HYG-Database) (David Nash; Hipparcos, Yale Bright Star, Gliese) | CC BY-SA 4.0 — türetilmiş `public/data/stars/stars.bin`, `stars.json` aynı lisansla paylaşılır |
+| Samanyolu (gökyüzü görünümü) | [ESO/S. Brunier, "The Milky Way panorama" (eso0932a)](https://www.eso.org/public/images/eso0932a/); yıldızları medyan süzgeçle silinip 4096×2048'e küçültüldü (scripts/build-milkyway.mjs) | CC BY 4.0 |
 | Takımyıldız çizgileri, IAU sınırları (Delporte 1930, J2000), adlar (Türkçe dahil) | [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) | BSD-3-Clause |
 | Atmosfer saçılması | Nishita vd. 1993 tek saçılma modeli; Rayleigh/Mie/ozon katsayıları Bruneton & Neyret 2008 | — |
 | Kırılma, hava kütlesi | Saemundsson 1986; Kasten & Young 1989 | — |

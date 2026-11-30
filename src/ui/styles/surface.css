@@ -380,3 +380,69 @@
   height: 150px;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
 }
+
+/* "Şu an gökte" guide. */
+.sf-tn-lead {
+  margin: var(--s-2) 0 0;
+  color: var(--c-ink) !important;
+  font: var(--t-body-sm);
+}
+.sf-tn-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.sf-tn-row {
+  display: grid;
+  width: 100%;
+  gap: 1px;
+  padding: 7px 0;
+  border: 0;
+  border-top: 1px solid var(--c-hairline);
+  background: none;
+  color: var(--c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.sf-tn-row:hover .sf-tn-title {
+  color: var(--c-accent);
+}
+.sf-tn-title {
+  font: 600 14px/1.25 var(--f-display);
+}
+.sf-tn-where {
+  color: #e7c27a;
+  font: var(--t-body-sm);
+}
+.sf-tn-note {
+  color: var(--c-ink-3);
+  font: var(--t-body-sm);
+}
+
+/* Hover tooltip on the sky. */
+.sf-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  max-width: 280px;
+  padding: 6px 9px;
+  border: 1px solid var(--c-hairline);
+  background: rgba(5, 6, 8, 0.92);
+  color: var(--c-ink);
+  font: var(--t-body-sm);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  z-index: 60;
+}
+.sf-tip[data-show='true'] {
+  opacity: 1;
+}
+.sf-tip b {
+  font: 600 13px/1.2 var(--f-display);
+}
+.sf-tip span {
+  color: var(--c-ink-2);
+}
