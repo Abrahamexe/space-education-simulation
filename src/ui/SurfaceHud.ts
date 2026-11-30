@@ -7,6 +7,7 @@ import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/Surfa
 import { STAR_STRIDE } from '../surface/StarLayer';
 import { icon } from './icons';
 import { SurfaceEvents } from './SurfaceEvents';
+import { SurfaceLessons } from './SurfaceLessons';
 import { isTypingOrChord } from './Toolbar';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
@@ -64,7 +65,10 @@ function tzFor(c: City | undefined): string | null {
 }
 
 /** Offset (minutes) of an IANA zone at an instant. */
-function tzOffsetMin(tz: string, d: Date): number {
+function tzOffsetMin(tz: string, date: Date): number {
+  // Far from today (precession, history) zones are not defined: use today's rules on that calendar day.
+  const y = date.getUTCFullYear();
+  const d = y < 1900 || y > 2100 ? (() => { const c = new Date(date.getTime()); c.setUTCFullYear(2025); return c; })() : date;
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: tz,
     hourCycle: 'h23',
@@ -120,6 +124,7 @@ export class SurfaceHud {
   private city: City | undefined = CITIES.find((c) => c.name === 'Ankara');
   private conNames = new Map<string, string>();
   private readonly events: SurfaceEvents;
+  private readonly lessons: SurfaceLessons;
 
   constructor(
     private readonly engine: Engine,
@@ -147,6 +152,7 @@ export class SurfaceHud {
       <button type="button" class="pill" data-exit title="Güneş Sistemi'ne dön (Esc)">${icon('back')}<span>Uzaya çık</span></button>
       <button type="button" class="pill" data-panel aria-expanded="false" title="Konum, ışık kirliliği ve katmanlar (L)">${icon('mapPin')}<span>Konum</span></button>
       <button type="button" class="pill" data-events aria-expanded="false" title="Tutulmalar, geçişler, karşı konumlar, mevsimler (O)">${icon('events')}<span>Olaylar</span></button>
+      <button type="button" class="pill" data-lessons aria-expanded="false" title="Gök mekaniği dersleri (D)">${icon('atom')}<span>Dersler</span></button>
       <div class="sf-time" role="group" aria-label="Zaman">
         <button type="button" class="btn-icon" data-pause title="Durdur / oynat (Boşluk)">${icon('pause')}</button>
         <select class="sf-rate" data-rate aria-label="Zaman hızı">
@@ -236,7 +242,9 @@ export class SurfaceHud {
       return new Date(d.getTime() + off * 60000).toLocaleString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     });
     this.events.el.querySelector('[data-close]')?.addEventListener('click', () => this.setEvents(false));
-    this.root.append(top, bar, this.panel, this.events.el, this.card);
+    this.lessons = new SurfaceLessons(engine, view);
+    this.lessons.el.querySelector('[data-close]')?.addEventListener('click', () => this.setLessons(false));
+    this.root.append(top, bar, this.panel, this.events.el, this.lessons.el, this.card);
     document.body.append(this.labelsEl, this.root);
 
     // ---- Wiring ----------------------------------------------------------------------
@@ -245,6 +253,7 @@ export class SurfaceHud {
     const panelBtn = q<HTMLButtonElement>(bar, '[data-panel]');
     panelBtn.addEventListener('click', () => this.setPanel(this.panel.dataset.open !== 'true'));
     q<HTMLButtonElement>(bar, '[data-events]').addEventListener('click', () => this.setEvents(!this.events.open));
+    q<HTMLButtonElement>(bar, '[data-lessons]').addEventListener('click', () => this.setLessons(!this.lessons.open));
     q<HTMLButtonElement>(this.panel, '[data-close]').addEventListener('click', () => this.setPanel(false));
 
     const time = engine.time;
@@ -363,7 +372,8 @@ export class SurfaceHud {
         KeyG: 'ground',
       };
       if (e.key === 'Escape') {
-        if (this.events.open) this.setEvents(false);
+        if (this.lessons.open) this.setLessons(false);
+        else if (this.events.open) this.setEvents(false);
         else if (this.panel.dataset.open === 'true') this.setPanel(false);
         else if (view.selected) view.select(null);
         else view.leave();
@@ -374,6 +384,7 @@ export class SurfaceHud {
         this.syncTime();
       } else if (e.code === 'KeyL') this.setPanel(this.panel.dataset.open !== 'true');
       else if (e.code === 'KeyO') this.setEvents(!this.events.open);
+      else if (e.code === 'KeyD') this.setLessons(!this.lessons.open);
       else if (keys[e.code]) view.setLayer(keys[e.code], !view.layers[keys[e.code]]);
       else return;
     });
@@ -386,6 +397,7 @@ export class SurfaceHud {
       if (!on) {
         this.setPanel(false);
         this.setEvents(false);
+        this.setLessons(false);
         this.labelsEl.replaceChildren();
         this.pool.clear();
       }
@@ -397,11 +409,20 @@ export class SurfaceHud {
 
   private setPanel(open: boolean): void {
     if (open && this.events?.open) this.setEvents(false);
+    if (open && this.lessons?.open) this.setLessons(false);
     this.panel.dataset.open = String(open);
     this.root.querySelector('[data-panel]')?.setAttribute('aria-expanded', String(open));
   }
 
+  private setLessons(open: boolean): void {
+    if (open && this.panel.dataset.open === 'true') this.setPanel(false);
+    if (open && this.events.open) this.setEvents(false);
+    this.lessons.setOpen(open);
+    this.root.querySelector('[data-lessons]')?.setAttribute('aria-expanded', String(open));
+  }
+
   private setEvents(open: boolean): void {
+    if (open && this.lessons?.open) this.setLessons(false);
     if (open && this.panel.dataset.open === 'true') this.setPanel(false);
     this.events.setOpen(open);
     this.root.querySelector('[data-events]')?.setAttribute('aria-expanded', String(open));
@@ -477,7 +498,9 @@ export class SurfaceHud {
     const d = s.date;
     const off = this.offsetMin(d);
     const local = new Date(d.getTime() + off * 60000);
-    const date = local.toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    // Before 1 CE the era is shown (astronomical year 0 = 1 BCE).
+    const bce = local.getUTCFullYear() < 1;
+    const date = local.toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', ...(bce ? { era: 'short' } : {}) });
     const clock = local.toLocaleTimeString(locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const sign = off >= 0 ? '+' : '−';
     const offH = Math.abs(off) / 60;
@@ -494,7 +517,7 @@ export class SurfaceHud {
             : sun > 0 ? tx('Gündüz') : sun > -6 ? tx('Sivil alacakaranlık') : sun > -12 ? tx('Denizcilik alacakaranlığı') : sun > -18 ? tx('Astronomik alacakaranlık') : tx('Gece');
     const fov = v.look.fov;
     this.readout.title = `${num(Math.abs(v.site.latDeg), 2)}°${v.site.latDeg >= 0 ? tx('K') : tx('G')} ${num(Math.abs(v.site.lonDeg), 2)}°${v.site.lonDeg >= 0 ? tx('D') : tx('B')}`;
-    this.readout.textContent = `${v.siteName} · ${v.solarFilter ? tx('güneş filtresiyle') + ' · ' : ''}${phase} · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
+    this.readout.textContent = `${v.siteName} · ${v.solarFilter ? tx('güneş filtresiyle') + ' · ' : ''}${v.mount === 'equatorial' ? tx('ekvatoral kurgu') + ' · ' : ''}${phase} · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
     const dateIn = this.root.querySelector('[data-date]') as HTMLInputElement;
     if (document.activeElement !== dateIn) dateIn.value = local.toISOString().slice(0, 16);
   }
@@ -546,6 +569,10 @@ export class SurfaceHud {
           if (p) want.push({ key: `s:${m.i}`, text: m.name, kind: 'star', x: p.x, y: p.y, prio: 2 + mag, target: `star:${m.i}` });
         }
       }
+    }
+    for (const l of v.lessons.labels(s.eqjToView)) {
+      const p = place(l.dir, 6);
+      if (p) want.push({ key: `l:${l.key}`, text: l.text, kind: 'lesson', x: p.x, y: p.y, prio: 1.5 });
     }
     if (v.layers.names && v.dayness < 0.6) {
       for (const c of v.constellations) {

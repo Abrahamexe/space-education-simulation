@@ -13,6 +13,9 @@ export class LookControls {
   enabled = false;
   /** A drag moved more than a few pixels (the click that ends it is not a pick). */
   dragged = false;
+  /** Screen "up": the zenith (alt-az mount) or the celestial pole (equatorial mount, no field rotation). */
+  readonly up = new Vector3(0, 1, 0);
+  private lastWheel = 0;
   private down: { x: number; y: number; az: number; alt: number } | null = null;
   private target: { az: number; alt: number; fov: number } | null = null;
   private readonly onInteract = new Set<() => void>();
@@ -85,6 +88,7 @@ export class LookControls {
     if (!this.enabled) return;
     e.preventDefault();
     this.notify();
+    this.lastWheel = performance.now();
     const before = this.dirAt(e.clientX, e.clientY);
     const f = Math.pow(1.0015, e.deltaY * (e.deltaMode === 1 ? 33 : 1));
     this.setFov(this.fov * f);
@@ -116,6 +120,11 @@ export class LookControls {
     this.notify();
   };
 
+  /** The user is turning or zooming right now. */
+  get interacting(): boolean {
+    return !!this.down || performance.now() - this.lastWheel < 250;
+  }
+
   setFov(f: number): void {
     this.fov = MathUtils.clamp(f, LookControls.MIN_FOV, LookControls.MAX_FOV);
   }
@@ -124,6 +133,14 @@ export class LookControls {
   lookAt(dir: Vec3, fov?: number): void {
     const { alt, az } = altAz(dir);
     this.target = { az, alt, fov: fov ?? this.fov };
+  }
+
+  /** Follow a moving direction: keep a running glide (and its zoom) aimed at it, or point at it. */
+  retarget(dir: Vec3): void {
+    if (!this.target) return this.snap(dir);
+    const { alt, az } = altAz(dir);
+    this.target.az = az;
+    this.target.alt = alt;
   }
 
   /** Point at a direction at once (tracking). */
@@ -156,7 +173,11 @@ export class LookControls {
     }
     const d = fromAltAz(this.alt, this.az);
     c.position.set(0, 0, 0);
-    c.up.set(0, 1, 0);
+    // Looking straight along the mount's axis has no "up": fall back to the zenith / north.
+    const dot = d[0] * this.up.x + d[1] * this.up.y + d[2] * this.up.z;
+    if (Math.abs(dot) < 0.995) c.up.copy(this.up);
+    else c.up.set(0, 1, 0);
+    if (Math.abs(d[1]) > 0.995 && Math.abs(dot) >= 0.995) c.up.set(0, 0, -1);
     c.lookAt(d[0], d[1], d[2]);
     c.updateMatrixWorld();
   }

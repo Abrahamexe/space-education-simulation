@@ -5,6 +5,7 @@ import type { FrameContext, Updatable } from '../core/types';
 import { DAYS_PER_JULIAN_YEAR, JD_J2000 } from '../config/astro';
 import {
   computeSky,
+  fromAltAz,
   limitingMagnitude,
   mulMat3Vec,
   refract,
@@ -18,6 +19,7 @@ import { luminance, moonLightFactor, skyRadiance, transmittance } from './atmosp
 import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
+import { LessonLayers } from './LessonLayers';
 import { STARFIELD } from '../config/visual';
 import { LookControls } from './LookControls';
 import { SkyDome } from './SkyDome';
@@ -159,12 +161,20 @@ export class SurfaceView implements Updatable {
   moonShadow = 0;
   /** Looking at the Sun through a filter (set each frame). */
   solarFilter = false;
+  /**
+   * Equatorial mount: screen-up is the celestial pole, and with `skyLock` the camera stays on one
+   * J2000 direction, so stars stand still while the clock races (a planet's loop, the Moon's month).
+   */
+  mount: 'altaz' | 'equatorial' = 'altaz';
+  skyLock: Vec3 | null = null;
 
   private activeFlag = false;
   private loading: Promise<void> | null = null;
   private readonly dome = new SkyDome();
   private readonly ground = new Ground();
   private readonly milkyWay = new MilkyWayBand();
+  /** What the lessons draw (trails, analemma, planet paths, the pole's circle). */
+  readonly lessons = new LessonLayers();
   private readonly bodies: SolarBodies;
   private readonly grid: Record<'lines' | 'bounds' | 'altaz' | 'equatorial' | 'ecliptic' | 'meridian' | 'galactic' | 'equator', SkyLines>;
   private readonly fns = new Set<(on: boolean) => void>();
@@ -180,7 +190,7 @@ export class SurfaceView implements Updatable {
     this.look = new LookControls(this.camera, engine.canvas);
     this.look.onUserInput(() => (this.tracking = false));
     this.bodies = new SolarBodies(loader);
-    this.scene.add(this.milkyWay.mesh, this.dome.mesh, this.bodies.group, this.ground.mesh, this.camera);
+    this.scene.add(this.milkyWay.mesh, this.dome.mesh, this.bodies.group, this.lessons.group, this.ground.mesh, this.camera);
     void loader
       .load(STARFIELD.milkyWay.textureLow, { wrapRepeatS: true })
       .then((t) => this.milkyWay.setTexture(t.clone()))
@@ -244,6 +254,7 @@ export class SurfaceView implements Updatable {
       ]);
       this.stars = new StarLayer(new Float32Array(bin));
       this.scene.add(this.stars.points);
+      this.lessons.initTrails(this.stars);
       for (const [i, name, designation, hip, distPc, spect, con] of meta.meta) this.starMeta.set(i, { i, name, designation, hip, distPc, spect, con });
       this.constellations = cons;
       const lines: number[] = [];
@@ -366,6 +377,7 @@ export class SurfaceView implements Updatable {
     this.look.enabled = false;
     this.selected = null;
     this.tracking = false;
+    this.setMount('altaz');
     this.fns.forEach((f) => f(false));
     this.exitHandler?.();
   }
@@ -381,6 +393,13 @@ export class SurfaceView implements Updatable {
   }
 
   // ---- Selection -------------------------------------------------------------------------
+
+  /** Equatorial mount on / off; `lockEqj` pins the view to a J2000 direction. */
+  setMount(mode: 'altaz' | 'equatorial', lockEqj: Vec3 | null = null): void {
+    this.mount = mode;
+    this.skyLock = mode === 'equatorial' ? lockEqj : null;
+    this.changeFns.forEach((f) => f());
+  }
 
   select(t: SurfaceTarget | null, opts: { look?: boolean; track?: boolean; fov?: number } = {}): void {
     this.selected = t;
@@ -467,9 +486,21 @@ export class SurfaceView implements Updatable {
       this.stars?.setEpoch((time.jd - JD_J2000) / DAYS_PER_JULIAN_YEAR);
     }
     const sky = this.sky!;
+    // Mount: the pole as screen-up; a sky lock follows the stars (a drag or zoom moves the lock).
+    const phi = this.site.latDeg * DEG;
+    if (this.mount === 'equatorial') this.look.up.set(0, Math.sin(phi), -Math.cos(phi));
+    else this.look.up.set(0, 1, 0);
+    if (this.skyLock && !this.tracking) {
+      const m = sky.eqjToView;
+      if (this.look.interacting) {
+        // Back to J2000: the transpose of the rotation.
+        const d = fromAltAz(this.look.alt, this.look.az);
+        this.skyLock = [m[0] * d[0] + m[3] * d[1] + m[6] * d[2], m[1] * d[0] + m[4] * d[1] + m[7] * d[2], m[2] * d[0] + m[5] * d[1] + m[8] * d[2]];
+      } else this.look.snap(mulMat3Vec(m, this.skyLock));
+    }
     if (this.tracking && this.selected) {
       const d = this.dirOf(this.selected);
-      if (d) this.look.snap(d);
+      if (d) this.look.retarget(d);
     }
     this.look.update(time.delta);
 
@@ -525,7 +556,9 @@ export class SurfaceView implements Updatable {
     // The Milky Way's glow: only under a dark sky (fades out by a naked-eye limit of ≈ 4.8).
     const mwDark = Math.min(1, Math.max(0, (naked - 4.8) / 2.6));
     const mwu = this.milkyWay.uniforms;
-    mwu.uK.value = (atm ? mwDark * mwDark : 1) * this.tune.mw;
+    // Zoomed in, the glow resolves into the catalogue's stars (and the panorama's texels would show).
+    const mwZoom = Math.min(1, Math.max(0, (this.look.fov - 8) / 17));
+    mwu.uK.value = (atm ? mwDark * mwDark : 1) * this.tune.mw * mwZoom;
     toThree(mul3(eq, GAL_TO_EQJ), mwu.uViewToGal.value);
     mwu.uViewToGal.value.transpose();
     this.milkyWay.mesh.visible = !!mwu.uMap.value && mwu.uK.value > 0.002;
@@ -580,6 +613,7 @@ export class SurfaceView implements Updatable {
     );
     gu.uPxPerRad.value = pxPerRad;
 
+    this.lessons.update(eq, this.site.latDeg, atm);
     // Lines follow the sky.
     toThree(eq, this.grid.lines.uniforms.uFrame.value);
     toThree(eq, this.grid.bounds.uniforms.uFrame.value);
