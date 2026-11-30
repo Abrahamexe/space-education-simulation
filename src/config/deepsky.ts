@@ -213,15 +213,28 @@ export interface SStar {
   omega: number;
   tP: number;
   P: number;
+  /** Observed K-band magnitude (Gillessen et al. 2017, Table 3). */
+  kMag: number;
+  /**
+   * What the star is like up close. Only S2 has a full spectroscopic solution (Habibi et al. 2017,
+   * ApJ 847, 120); the others are estimates: early-type (B) stars on the main sequence whose K
+   * magnitude at 8.25 kpc behind A_K ≈ 2.46 (Fritz et al. 2011) gives M_K, matched to a B-dwarf
+   * table (Pecaut & Mamajek 2013). Shown as 'tahmini' in the cards.
+   */
+  spec: string;
+  tempK: number;
+  radiusSun: number;
+  massSun: number;
+  measured: boolean;
 }
 
 export const S_STARS: readonly SStar[] = [
-  { id: 'S2', a: 0.1255, e: 0.8839, i: 134.18, Omega: 226.94, omega: 65.51, tP: 2018.38, P: 16.05 },
-  { id: 'S1', a: 0.595, e: 0.556, i: 119.14, Omega: 342.04, omega: 122.3, tP: 2001.8, P: 166 },
-  { id: 'S8', a: 0.404, e: 0.803, i: 74.37, Omega: 315.43, omega: 346.7, tP: 1983.64, P: 92.9 },
-  { id: 'S12', a: 0.299, e: 0.888, i: 33.56, Omega: 230.1, omega: 317.9, tP: 1995.59, P: 58.9 },
-  { id: 'S13', a: 0.264, e: 0.425, i: 24.7, Omega: 74.5, omega: 245.2, tP: 2004.86, P: 49 },
-  { id: 'S14', a: 0.256, e: 0.976, i: 100.59, Omega: 226.38, omega: 334.59, tP: 2000.12, P: 47.3 },
+  { id: 'S2', a: 0.1255, e: 0.8839, i: 134.18, Omega: 226.94, omega: 65.51, tP: 2018.38, P: 16.05, kMag: 14.0, spec: 'B0–B2.5 V', tempK: 28_500, radiusSun: 5.5, massSun: 13.6, measured: true },
+  { id: 'S1', a: 0.595, e: 0.556, i: 119.14, Omega: 342.04, omega: 122.3, tP: 2001.8, P: 166, kMag: 14.7, spec: 'B2–B3 V', tempK: 19_000, radiusSun: 4.4, massSun: 8, measured: false },
+  { id: 'S8', a: 0.404, e: 0.803, i: 74.37, Omega: 315.43, omega: 346.7, tP: 1983.64, P: 92.9, kMag: 14.5, spec: 'B2–B3 V', tempK: 20_000, radiusSun: 4.6, massSun: 9, measured: false },
+  { id: 'S12', a: 0.299, e: 0.888, i: 33.56, Omega: 230.1, omega: 317.9, tP: 1995.59, P: 58.9, kMag: 15.5, spec: 'B5 V', tempK: 15_500, radiusSun: 3.3, massSun: 5.5, measured: false },
+  { id: 'S13', a: 0.264, e: 0.425, i: 24.7, Omega: 74.5, omega: 245.2, tP: 2004.86, P: 49, kMag: 15.8, spec: 'B6–B7 V', tempK: 14_000, radiusSun: 3.0, massSun: 4.8, measured: false },
+  { id: 'S14', a: 0.256, e: 0.976, i: 100.59, Omega: 226.38, omega: 334.59, tP: 2000.12, P: 47.3, kMag: 15.7, spec: 'B6 V', tempK: 14_500, radiusSun: 3.1, massSun: 5, measured: false },
 ];
 
 /**
