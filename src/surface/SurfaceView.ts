@@ -22,7 +22,8 @@ import { STARFIELD } from '../config/visual';
 import { LookControls } from './LookControls';
 import { SkyDome } from './SkyDome';
 import { circlePoints, gridPoints, pushRaDecSegment, SkyLines } from './SkyLines';
-import { SolarBodies } from './SolarBodies';
+import { earthShadow, SolarBodies } from './SolarBodies';
+import { discOverlap } from './events';
 import { StarLayer, STAR_STRIDE } from './StarLayer';
 
 /**
@@ -153,6 +154,11 @@ export class SurfaceView implements Updatable {
   tune = { key: KEY, p: ADAPT_P, mw: 1.6 };
   /** 0 at night … 1 in daylight (fades figures and names). */
   dayness = 0;
+  /** Fraction of the Sun hidden by the Moon, and how deep the Moon's centre is in Earth's shadow (0…1). */
+  eclipsed = 0;
+  moonShadow = 0;
+  /** Looking at the Sun through a filter (set each frame). */
+  solarFilter = false;
 
   private activeFlag = false;
   private loading: Promise<void> | null = null;
@@ -473,10 +479,17 @@ export class SurfaceView implements Updatable {
     const pxPerRad = 1 / this.look.radPerPx;
     const pr = this.engine.renderer.getPixelRatio();
 
+    // Solar eclipse: the part of the Sun still showing lights the sky. Lunar eclipse: the Moon dims.
+    const sep = Math.acos(Math.min(1, sun.geomDir[0] * moon.geomDir[0] + sun.geomDir[1] * moon.geomDir[1] + sun.geomDir[2] * moon.geomDir[2]));
+    this.eclipsed = discOverlap(sun.radius, moon.radius, sep);
+    const sunLeft = Math.max(1 - this.eclipsed, 2e-6);
+    const sunE = SUN_E * sunLeft;
+    const moonVis = earthShadow(sky).sunVis;
+    this.moonShadow = 1 - moonVis;
     // Eye adaptation from the zenith brightness of sunlit and moonlit sky.
-    const moonE = SUN_E * moonLightFactor(moon.phase) * (moon.alt > -2 ? 1 : 0);
+    const moonE = SUN_E * moonLightFactor(moon.phase) * Math.max(moonVis, 1e-3) * (moon.alt > -2 ? 1 : 0);
     const zen: Vec3 = [0, 1, 0];
-    const Lsun = sun.alt > -20 ? luminance(skyRadiance(zen, sun.geomDir, this.site.heightM)) * SUN_E : 0;
+    const Lsun = sun.alt > -20 ? luminance(skyRadiance(zen, sun.geomDir, this.site.heightM)) * sunE : 0;
     const Lmoon = moon.alt > -2 ? luminance(skyRadiance(zen, moon.geomDir, this.site.heightM)) * moonE : 0;
     const Ladapt = Math.max(Lsun + Lmoon, L_FLOOR);
     const k = this.tune.key / (Math.pow(Ladapt, this.tune.p) * Math.pow(L_DAY, 1 - this.tune.p));
@@ -486,17 +499,27 @@ export class SurfaceView implements Updatable {
     du.uSun.value.set(sun.geomDir[0], sun.geomDir[1], sun.geomDir[2]);
     du.uMoon.value.set(moon.geomDir[0], moon.geomDir[1], moon.geomDir[2]);
     du.uHeight.value = Math.min(this.site.heightM, 5000);
-    du.uSunE.value = SUN_E;
+    du.uSunE.value = sunE;
+    // In an eclipse the air along the line of sight near the Sun lies in the Moon's shadow: no aureole.
+    du.uMieK.value = sunLeft;
     du.uMoonE.value = moonE;
-    du.uK.value = k;
+    // Solar filter: a big, uneclipsed Sun in view is looked at through a filter (as it must be):
+    // the disc shows its limb darkening and spots of passing planets, the sky goes dark.
+    const sunPx = sun.radius * pxPerRad;
+    const camDir = new Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const sunOff = Math.acos(Math.min(1, camDir.x * sun.dir[0] + camDir.y * sun.dir[1] + camDir.z * sun.dir[2]));
+    this.solarFilter = sunPx > 18 && sun.alt > -1 && this.eclipsed < 0.98 && sunOff < (this.look.fov * DEG) * 0.9;
+    du.uK.value = this.solarFilter ? k * 0.002 : k;
     du.uNight.value.set(0.0025 + 0.012 * lp, 0.003 + 0.011 * lp, 0.006 + 0.01 * lp);
     du.uGlow.value.set(0.004 + 0.06 * lp, 0.004 + 0.045 * lp, 0.006 + 0.028 * lp);
     du.uNightK.value = 1;
 
     // What the eye can see.
     const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov)) * 0.55;
-    const naked = atm ? limitingMagnitude(sun.alt, this.bortle, moon.alt, moon.phase) : 7.6;
-    this.limit = Math.min(8.4, naked + zoomGain);
+    let naked = atm ? limitingMagnitude(sun.alt, this.bortle, moon.alt, moon.phase * moonVis) : 7.6;
+    // The eclipsed Sun dims the sky by its uncovered fraction (2.5 mag per factor 10 of light, a bit less).
+    if (atm && this.eclipsed > 0) naked = Math.min(limitingMagnitude(-30, this.bortle, -10, 0), naked + 2.5 * Math.log10(1 / sunLeft) * 0.85);
+    this.limit = this.solarFilter ? -6 : Math.min(8.4, naked + zoomGain);
 
     const eq = sky.eqjToView;
     // The Milky Way's glow: only under a dark sky (fades out by a naked-eye limit of ≈ 4.8).
@@ -525,12 +548,15 @@ export class SurfaceView implements Updatable {
     pu.uTime.value = time.elapsed;
     pu.uScintill.value = atm ? 0.4 : 0;
 
-    const dayness = Math.min(1, Math.max(0, (sun.alt + 6) / 12));
+    const dayness = Math.min(1, Math.max(0, (sun.alt + 6) / 12)) * Math.min(1, sunLeft * 4);
     // Surfaces lit by the Sun shown in the same units as the sky: radiance = E·albedo·cos i / π.
     // The Moon's map averages ≈ 0.15 in linear units for a true mean albedo of 0.12.
     const kSun = (atm ? k : KEY * 40) * SUN_E / Math.PI;
     this.bodies.update(sky, pxPerRad, {
-      sunI: 40,
+      sunI: this.solarFilter ? 0.72 : 40, // under the bloom threshold: spots and transiting planets stay black
+      // Aureole (sunlight scattered round the disc) goes with the uncovered Sun; the corona shows in totality.
+      sunGlow: this.solarFilter ? 0 : sunLeft,
+      corona: Math.max(0, Math.min(1, (this.eclipsed - 0.985) / 0.015)) * 1.6,
       moonBright: Math.min(3, kSun * (0.12 / 0.15)),
       planetBright: (id) => Math.min(3, (kSun * 0.4) / Math.max(0.3, sky.bodies[id].distKm > 0 ? helioAu(sky, id) ** 2 : 1)),
       ground: this.layers.ground,
@@ -539,14 +565,14 @@ export class SurfaceView implements Updatable {
 
     // Ground (albedo ≈ 0.1): direct sunlight plus sky light, the same units as the sky; a little night glow.
     const sunTr = transmittance(sun.geomDir);
-    const direct = Math.max(0, Math.sin(sun.alt * DEG)) * luminance(sunTr);
+    const direct = Math.max(0, Math.sin(sun.alt * DEG)) * luminance(sunTr) * sunLeft;
     const diffuse = (2.2 * (Lsun + Lmoon)) / SUN_E;
     const amb = (atm ? k : 0) * SUN_E * 0.05 / Math.PI * (direct + diffuse) + 0.003 + 0.008 * lp;
     const horDir: Vec3 = [Math.cos((sun.az + 90) * DEG), 0.03, Math.sin((sun.az + 90) * DEG)];
     const haze = skyRadiance(horDir, sun.geomDir, this.site.heightM);
     const gu = this.ground.uniforms;
     gu.uAmbient.value.set(Math.min(0.6, amb * 0.9), Math.min(0.6, amb * 0.85), Math.min(0.6, amb * 0.6));
-    const hk = atm ? k * SUN_E * 0.6 : 0;
+    const hk = atm && !this.solarFilter ? k * sunE * 0.6 : 0;
     gu.uHaze.value.set(
       Math.min(1, haze[0] * hk + du.uNight.value.x + du.uGlow.value.x),
       Math.min(1, haze[1] * hk + du.uNight.value.y + du.uGlow.value.y),

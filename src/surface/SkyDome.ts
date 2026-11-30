@@ -91,6 +91,7 @@ ${COMMON}
 uniform vec3 uSun;
 uniform vec3 uMoon;
 uniform float uSunE;
+uniform float uMieK;
 uniform float uMoonE;
 uniform float uK;
 uniform vec3 uNight;
@@ -113,7 +114,7 @@ void main() {
   vec3 d = normalize(vDir);
   float muS = dot(d, uSun);
   float muM = dot(d, uMoon);
-  vec3 L = uSunE * (vRs * BR * phaseR(muS) + vMs * BM * phaseM(muS))
+  vec3 L = uSunE * (vRs * BR * phaseR(muS) + uMieK * vMs * BM * phaseM(muS))
          + uMoonE * (vRm * BR * phaseR(muM) + vMm * BM * phaseM(muM));
   // Airglow and light pollution: brighter and warmer towards the horizon (longer path through lit air).
   float up = max(d.y, 0.0);
@@ -135,6 +136,7 @@ export class SkyDome {
         uMoon: { value: new Vector3(0, -1, 0) },
         uHeight: { value: 0 },
         uSunE: { value: 20 },
+        uMieK: { value: 1 },
         uMoonE: { value: 0 },
         uK: { value: 1 },
         uNight: { value: new Vector3() },

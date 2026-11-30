@@ -227,3 +227,72 @@
 :root.vw-760 .surface-hud .sf-panel {
   background: var(--c-pop);
 }
+
+/* Events list. */
+.sf-tabs {
+  display: flex;
+  margin-top: var(--s-2);
+}
+.sf-tabs button {
+  flex: 1;
+}
+.sf-tabs button[aria-selected='true'] {
+  background: var(--c-ink);
+  color: var(--c-bg);
+}
+.sf-events-list {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+}
+.sf-ev-year {
+  margin: var(--s-3) 0 4px;
+  color: var(--c-ink-3);
+  font: var(--t-cap-xs);
+  letter-spacing: var(--track-caps);
+}
+.sf-ev {
+  border-top: 1px solid var(--c-hairline);
+}
+.sf-ev-main {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.sf-ev-main:hover .sf-ev-title {
+  color: var(--c-accent);
+}
+.sf-ev-date {
+  color: var(--c-ink-3);
+  font: var(--t-cap-xs);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.sf-ev-title {
+  font: 600 14px/1.25 var(--f-display);
+}
+.sf-ev-detail {
+  color: var(--c-ink-2);
+  font: var(--t-body-sm);
+}
+.sf-ev[data-seen='false'] .sf-ev-title {
+  color: var(--c-ink-2);
+}
+.sf-ev-go {
+  margin: 0 0 8px;
+}
+.sf-panel {
+  overflow-x: hidden;
+}
+.sf-tabs button {
+  min-width: 0;
+  padding: 0 6px;
+  font: var(--t-cap-xs);
+  letter-spacing: 0.08em;
+}

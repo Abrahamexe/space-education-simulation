@@ -6,6 +6,7 @@ import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
 import { icon } from './icons';
+import { SurfaceEvents } from './SurfaceEvents';
 import { isTypingOrChord } from './Toolbar';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
@@ -118,6 +119,7 @@ export class SurfaceHud {
   private lastReadout = 0;
   private city: City | undefined = CITIES.find((c) => c.name === 'Ankara');
   private conNames = new Map<string, string>();
+  private readonly events: SurfaceEvents;
 
   constructor(
     private readonly engine: Engine,
@@ -144,6 +146,7 @@ export class SurfaceHud {
     bar.innerHTML = tx`
       <button type="button" class="pill" data-exit title="Güneş Sistemi'ne dön (Esc)">${icon('back')}<span>Uzaya çık</span></button>
       <button type="button" class="pill" data-panel aria-expanded="false" title="Konum, ışık kirliliği ve katmanlar (L)">${icon('mapPin')}<span>Konum</span></button>
+      <button type="button" class="pill" data-events aria-expanded="false" title="Tutulmalar, geçişler, karşı konumlar, mevsimler (O)">${icon('events')}<span>Olaylar</span></button>
       <div class="sf-time" role="group" aria-label="Zaman">
         <button type="button" class="btn-icon" data-pause title="Durdur / oynat (Boşluk)">${icon('pause')}</button>
         <select class="sf-rate" data-rate aria-label="Zaman hızı">
@@ -228,7 +231,12 @@ export class SurfaceHud {
 
     this.root = document.createElement('div');
     this.root.className = 'galaxy-hud surface-hud';
-    this.root.append(top, bar, this.panel, this.card);
+    this.events = new SurfaceEvents(engine, view, (d) => {
+      const off = this.offsetMin(d);
+      return new Date(d.getTime() + off * 60000).toLocaleString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    });
+    this.events.el.querySelector('[data-close]')?.addEventListener('click', () => this.setEvents(false));
+    this.root.append(top, bar, this.panel, this.events.el, this.card);
     document.body.append(this.labelsEl, this.root);
 
     // ---- Wiring ----------------------------------------------------------------------
@@ -236,6 +244,7 @@ export class SurfaceHud {
     q<HTMLButtonElement>(bar, '[data-exit]').addEventListener('click', () => view.leave());
     const panelBtn = q<HTMLButtonElement>(bar, '[data-panel]');
     panelBtn.addEventListener('click', () => this.setPanel(this.panel.dataset.open !== 'true'));
+    q<HTMLButtonElement>(bar, '[data-events]').addEventListener('click', () => this.setEvents(!this.events.open));
     q<HTMLButtonElement>(this.panel, '[data-close]').addEventListener('click', () => this.setPanel(false));
 
     const time = engine.time;
@@ -354,7 +363,8 @@ export class SurfaceHud {
         KeyG: 'ground',
       };
       if (e.key === 'Escape') {
-        if (this.panel.dataset.open === 'true') this.setPanel(false);
+        if (this.events.open) this.setEvents(false);
+        else if (this.panel.dataset.open === 'true') this.setPanel(false);
         else if (view.selected) view.select(null);
         else view.leave();
       } else if (e.code === 'Space') {
@@ -363,14 +373,19 @@ export class SurfaceHud {
         time.togglePause();
         this.syncTime();
       } else if (e.code === 'KeyL') this.setPanel(this.panel.dataset.open !== 'true');
+      else if (e.code === 'KeyO') this.setEvents(!this.events.open);
       else if (keys[e.code]) view.setLayer(keys[e.code], !view.layers[keys[e.code]]);
       else return;
     });
 
-    view.onChange(() => this.sync());
+    view.onChange(() => {
+      this.sync();
+      if (this.events.open) this.events.refresh();
+    });
     view.onActiveChange((on) => {
       if (!on) {
         this.setPanel(false);
+        this.setEvents(false);
         this.labelsEl.replaceChildren();
         this.pool.clear();
       }
@@ -381,8 +396,15 @@ export class SurfaceHud {
   }
 
   private setPanel(open: boolean): void {
+    if (open && this.events?.open) this.setEvents(false);
     this.panel.dataset.open = String(open);
     this.root.querySelector('[data-panel]')?.setAttribute('aria-expanded', String(open));
+  }
+
+  private setEvents(open: boolean): void {
+    if (open && this.panel.dataset.open === 'true') this.setPanel(false);
+    this.events.setOpen(open);
+    this.root.querySelector('[data-events]')?.setAttribute('aria-expanded', String(open));
   }
 
   private offsetMin(d: Date): number {
@@ -394,6 +416,7 @@ export class SurfaceHud {
 
   private sync(): void {
     const v = this.view;
+    if (this.city?.name !== v.siteName) this.city = CITIES.find((c) => c.name === v.siteName);
     this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) => (c.checked = v.layers[c.dataset.check as keyof SurfaceLayers]));
     this.root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(v.layers[b.dataset.layer as keyof SurfaceLayers])));
     const citySel = this.panel.querySelector('[data-city]') as HTMLSelectElement;
@@ -462,10 +485,16 @@ export class SurfaceHud {
     this.timeEl.textContent = `${date} · ${clock} (${approx}UTC${sign}${Number.isInteger(offH) ? offH : num(offH, 1)})`;
     const sun = s.bodies.Sun.alt;
     const phase =
-      sun > 0 ? tx('Gündüz') : sun > -6 ? tx('Sivil alacakaranlık') : sun > -12 ? tx('Denizcilik alacakaranlığı') : sun > -18 ? tx('Astronomik alacakaranlık') : tx('Gece');
+      v.eclipsed > 0.999
+        ? tx('Tam Güneş tutulması')
+        : v.eclipsed > 0.02
+          ? tx('Güneş tutulması') + ` · %${Math.round(v.eclipsed * 100)}`
+          : v.moonShadow > 0.98
+            ? tx('Tam Ay tutulması') + ' · ' + (sun > 0 ? tx('Gündüz') : tx('Gece'))
+            : sun > 0 ? tx('Gündüz') : sun > -6 ? tx('Sivil alacakaranlık') : sun > -12 ? tx('Denizcilik alacakaranlığı') : sun > -18 ? tx('Astronomik alacakaranlık') : tx('Gece');
     const fov = v.look.fov;
     this.readout.title = `${num(Math.abs(v.site.latDeg), 2)}°${v.site.latDeg >= 0 ? tx('K') : tx('G')} ${num(Math.abs(v.site.lonDeg), 2)}°${v.site.lonDeg >= 0 ? tx('D') : tx('B')}`;
-    this.readout.textContent = `${v.siteName} · ${phase} · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
+    this.readout.textContent = `${v.siteName} · ${v.solarFilter ? tx('güneş filtresiyle') + ' · ' : ''}${phase} · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
     const dateIn = this.root.querySelector('[data-date]') as HTMLInputElement;
     if (document.activeElement !== dateIn) dateIn.value = local.toISOString().slice(0, 16);
   }
@@ -497,7 +526,7 @@ export class SurfaceHud {
       for (const id of Object.keys(s.bodies) as SkyBodyId[]) {
         const b = s.bodies[id];
         if (ground && b.alt < -1) continue;
-        if (atm && id !== 'Sun' && id !== 'Moon' && b.mag > v.limit) continue;
+        if (atm && id !== 'Sun' && id !== 'Moon' && b.mag > v.limit && !v.solarFilter) continue;
         const rpx = b.radius / v.look.radPerPx;
         const p = place(atm ? b.dir : b.geomDir, Math.max(8, rpx + 6));
         if (p) want.push({ key: `b:${id}`, text: BODY_NAMES[id], kind: 'body', x: p.x, y: p.y, prio: 1, target: `body:${id}` });

@@ -51,15 +51,20 @@ uniform float uDisc;
 uniform vec3 uTint;
 uniform float uI;
 uniform float uGlow;
+uniform float uCorona;
 varying vec2 vUv;
 void main() {
   float r = length(vUv) / uDisc;
+  float ang = atan(vUv.y, vUv.x);
   float mu = sqrt(max(0.0, 1.0 - r * r));
   // Limb darkening (Neckel & Labs-like, visible band).
   float disc = r < 1.0 ? (0.4 + 0.6 * mu) : 0.0;
   float aa = smoothstep(1.0, 0.97, r);
   float glow = uGlow * (exp(-(r - 1.0) * 1.6) * 0.06 + exp(-(r - 1.0) * 0.25) * 0.012) * step(1.0, r);
-  vec3 c = uTint * (disc * aa * uI + glow);
+  // The corona, seen only while the Moon hides the disc: brightness falling as r^-2.6, a few streamers.
+  float streams = 0.6 + 0.4 * (sin(ang * 3.0 + 0.7) * 0.5 + 0.5) * (0.7 + 0.3 * sin(ang * 11.0 + 2.1));
+  float corona = uCorona * step(1.0, r) * pow(max(r, 1.0), -2.6) * streams * smoothstep(9.5, 4.0, r);
+  vec3 c = uTint * (disc * aa * uI + glow) + vec3(0.92, 0.95, 1.0) * corona;
   gl_FragColor = vec4(c, 1.0);
 }
 `;
@@ -82,8 +87,16 @@ uniform float uBright;
 uniform float uEarthshine;
 uniform float uLommel;
 uniform float uAlpha;
+// Earth's shadow on the Moon (lunar eclipses), in units of 1000 km, view frame, geocentric.
+uniform float uShadow;
+uniform vec3 uMoonGeo;
+uniform vec3 uAxis;
+uniform float uMoonR;
+uniform float uKu;
+uniform float uKp;
 varying vec3 vN;
 varying vec2 vUv;
+const float RE = 6.3781;
 void main() {
   vec3 n = normalize(vN);
   float mu0 = max(dot(n, uSunward), 0.0);
@@ -92,7 +105,23 @@ void main() {
   float lit = mix(mu0, 2.0 * mu0 / (mu0 + mu), uLommel);
   vec3 alb = texture2D(uMap, vUv).rgb;
   alb = pow(alb, vec3(2.2));
-  vec3 c = alb * (lit * uBright + uEarthshine) * uTint;
+  float sunVis = 1.0;
+  vec3 umbraLight = vec3(0.0);
+  if (uShadow > 0.5) {
+    // Umbra and penumbra cones (Earth's radius + 2 % for the atmosphere, Danjon's rule).
+    vec3 q = uMoonGeo + n * uMoonR;
+    float L = dot(q, uAxis);
+    float dist = length(q - uAxis * L);
+    float ru = 1.02 * (RE - L * uKu);
+    float rp = 1.02 * (RE + L * uKp);
+    sunVis = clamp((dist - ru) / (rp - ru), 0.0, 1.0);
+    // Sunlight bent through the Earth's atmosphere: red, darker towards the shadow's centre.
+    float inUmbra = 1.0 - smoothstep(ru * 0.97, ru * 1.03, dist);
+    float depth = clamp(1.0 - dist / ru, 0.0, 1.0);
+    // Physically ~1e-4 of the full Moon; the dark-adapted eye compresses that, so show it as a deep copper.
+    umbraLight = vec3(1.0, 0.33, 0.1) * 0.22 * mix(1.0, 0.35, depth) * inUmbra;
+  }
+  vec3 c = alb * (lit * uBright * sunVis + uEarthshine + umbraLight * uBright * (0.4 + 0.6 * lit)) * uTint;
   gl_FragColor = vec4(c * uAlpha, uAlpha);
 }
 `;
@@ -117,7 +146,7 @@ export class SolarBodies {
       new ShaderMaterial({
         vertexShader: SUN_VERT,
         fragmentShader: SUN_FRAG,
-        uniforms: { uDisc: { value: 0.2 }, uTint: { value: new Vector3(1, 1, 1) }, uI: { value: 40 }, uGlow: { value: 1 } },
+        uniforms: { uDisc: { value: 0.2 }, uTint: { value: new Vector3(1, 1, 1) }, uI: { value: 40 }, uGlow: { value: 1 }, uCorona: { value: 0 } },
         transparent: true,
         blending: AdditiveBlending,
         depthTest: false,
@@ -142,6 +171,12 @@ export class SolarBodies {
           uEarthshine: { value: 0 },
           uLommel: { value: id === 'Moon' ? 1 : 0 },
           uAlpha: { value: 1 },
+          uShadow: { value: 0 },
+          uMoonGeo: { value: new Vector3() },
+          uAxis: { value: new Vector3() },
+          uMoonR: { value: 1.7374 },
+          uKu: { value: 0 },
+          uKp: { value: 0 },
         },
         transparent: true,
         premultipliedAlpha: true,
@@ -187,7 +222,7 @@ export class SolarBodies {
   update(
     sky: SkyState,
     pxPerRad: number,
-    opts: { sunI: number; moonBright: number; planetBright: (id: SkyBodyId) => number; ground: boolean },
+    opts: { sunI: number; sunGlow: number; corona: number; moonBright: number; planetBright: (id: SkyBodyId) => number; ground: boolean },
   ): void {
     const b = sky.bodies;
     // Sun.
@@ -195,13 +230,15 @@ export class SolarBodies {
     const tSun = transmittance(s.geomDir);
     const sunU = this.sun.material.uniforms;
     const discPx = Math.max(SolarBodies.px(s.radius, pxPerRad), 2);
-    const halfPx = Math.max(discPx * 6, 60);
+    const halfPx = Math.max(discPx * 10, 60);
     const half = (halfPx / pxPerRad) * SUN_D;
     this.sun.position.set(s.dir[0], s.dir[1], s.dir[2]).multiplyScalar(SUN_D);
     this.sun.scale.setScalar(half);
     sunU.uDisc.value = discPx / halfPx;
     sunU.uTint.value.set(tSun[0], tSun[1], tSun[2]);
     sunU.uI.value = opts.sunI;
+    sunU.uGlow.value = opts.sunGlow;
+    sunU.uCorona.value = opts.corona;
     this.sun.visible = !(opts.ground && s.alt < -1.2);
 
     // Moon and planets.
@@ -228,10 +265,20 @@ export class SolarBodies {
         u.uBright.value = opts.moonBright;
         u.uEarthshine.value = 0.004 * opts.moonBright * (1 - st.phase);
         u.uAlpha.value = 1;
+        const sh = earthShadow(sky);
+        u.uShadow.value = sh.near ? 1 : 0;
+        u.uMoonGeo.value.set(sh.moon[0], sh.moon[1], sh.moon[2]);
+        u.uAxis.value.set(sh.axis[0], sh.axis[1], sh.axis[2]);
+        u.uKu.value = sh.ku;
+        u.uKp.value = sh.kp;
         bm.mesh.visible = !below;
       } else {
-        // The disc takes over from the point as it grows past a couple of pixels.
-        const a = Math.min(1, Math.max(0, (px - 1.2) / 2.5));
+        // The disc takes over from the point as it grows past a couple of pixels. In front of the Sun
+        // (a transit) it is a black dot of at least 3 px radius, opaque.
+        const sd = b.Sun.dir;
+        const onSun = Math.acos(Math.min(1, st.dir[0] * sd[0] + st.dir[1] * sd[1] + st.dir[2] * sd[2])) < b.Sun.radius && st.distKm < b.Sun.distKm;
+        const a = onSun ? 1 : Math.min(1, Math.max(0, (px - 1.2) / 2.5));
+        if (onSun && px < 3) bm.mesh.scale.multiplyScalar(3 / Math.max(px, 1e-3));
         u.uAlpha.value = a;
         u.uBright.value = opts.planetBright(bm.id);
         bm.mesh.visible = a > 0 && !below;
@@ -255,6 +302,39 @@ export class SolarBodies {
     mag.needsUpdate = true;
     col.needsUpdate = true;
   }
+}
+
+const RE_K = 6.3781;
+const RS_K = 695.7;
+
+/**
+ * Earth's shadow at the Moon (units of 1000 km, view frame, geocentric): the Moon's centre, the
+ * shadow axis (away from the Sun), the cones' slopes, and how much of the Sun the Moon's centre still
+ * sees (1 outside the penumbra, 0 in the umbra). Geocentre = observer − (R⊕ + h)·up.
+ */
+export function earthShadow(sky: SkyState): {
+  near: boolean;
+  moon: [number, number, number];
+  axis: [number, number, number];
+  ku: number;
+  kp: number;
+  sunVis: number;
+} {
+  const up = RE_K + sky.site.heightM / 1e6;
+  const m = sky.bodies.Moon;
+  const s = sky.bodies.Sun;
+  const moon: [number, number, number] = [(m.geomDir[0] * m.distKm) / 1000, (m.geomDir[1] * m.distKm) / 1000 + up, (m.geomDir[2] * m.distKm) / 1000];
+  const sun = [(s.geomDir[0] * s.distKm) / 1000, (s.geomDir[1] * s.distKm) / 1000 + up, (s.geomDir[2] * s.distKm) / 1000];
+  const ds = Math.hypot(sun[0], sun[1], sun[2]);
+  const axis: [number, number, number] = [-sun[0] / ds, -sun[1] / ds, -sun[2] / ds];
+  const ku = (RS_K - RE_K) / ds;
+  const kp = (RS_K + RE_K) / ds;
+  const L = moon[0] * axis[0] + moon[1] * axis[1] + moon[2] * axis[2];
+  const dist = Math.hypot(moon[0] - axis[0] * L, moon[1] - axis[1] * L, moon[2] - axis[2] * L);
+  const ru = 1.02 * (RE_K - L * ku);
+  const rp = 1.02 * (RE_K + L * kp);
+  const sunVis = L <= 0 ? 1 : Math.max(0, Math.min(1, (dist - ru) / (rp - ru)));
+  return { near: L > 0 && dist < rp + 1.8, moon, axis, ku, kp, sunVis };
 }
 
 /** Naked-eye colours (Mars ruddy, Saturn yellowish, Jupiter cream). */
