@@ -1,0 +1,661 @@
+import type { Engine } from '../core/Engine';
+import { dateToJulian, TIME_RATE_PRESETS } from '../core/Time';
+import { SECONDS_PER_DAY } from '../config/astro';
+import { altAz, constellationAt, radecToVec, mulMat3Vec, refract, riseTransitSet, starRiseSet, bvToKelvin, type SkyBodyId, type Vec3 } from '../surface/astro';
+import { CITIES, type City } from '../surface/cities';
+import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
+import { STAR_STRIDE } from '../surface/StarLayer';
+import { icon } from './icons';
+import { isTypingOrChord } from './Toolbar';
+import { ScalePathBar } from './ScalePathBar';
+import type { Level } from './scalePath';
+import { lang, locale, tx } from '../i18n/core.ts';
+
+/**
+ * Overlay of the surface view: where and when (site, local time, date), what is drawn (layers,
+ * light pollution), the time controls, labels on the sky (planets, bright stars, constellations,
+ * the cardinal points) and a card for whatever is clicked, with its coordinates and rise / set.
+ * The solar HUD is hidden meanwhile (body.mode-surface).
+ */
+
+const DEG = Math.PI / 180;
+const LY_PER_PC = 3.261563777;
+
+const BODY_NAMES: Record<SkyBodyId, string> = {
+  Sun: tx('Güneş'),
+  Moon: tx('Ay'),
+  Mercury: tx('Merkür'),
+  Venus: tx('Venüs'),
+  Mars: 'Mars',
+  Jupiter: tx('Jüpiter'),
+  Saturn: tx('Satürn'),
+  Uranus: tx('Uranüs'),
+  Neptune: tx('Neptün'),
+};
+
+const CARDINALS: [string, number][] = [
+  [tx('K'), 0],
+  [tx('KD'), 45],
+  [tx('D'), 90],
+  [tx('GD'), 135],
+  [tx('G'), 180],
+  [tx('GB'), 225],
+  [tx('B'), 270],
+  [tx('KB'), 315],
+];
+
+/** IANA zone per city country (the US and a few others by city). */
+const TZ_BY_COUNTRY: Record<string, string> = {
+  TR: 'Europe/Istanbul', GB: 'Europe/London', FR: 'Europe/Paris', DE: 'Europe/Berlin', IT: 'Europe/Rome', ES: 'Europe/Madrid',
+  IS: 'Atlantic/Reykjavik', NO: 'Europe/Oslo', RU: 'Europe/Moscow', EG: 'Africa/Cairo', KE: 'Africa/Nairobi', ZA: 'Africa/Johannesburg',
+  AE: 'Asia/Dubai', IR: 'Asia/Tehran', IN: 'Asia/Kolkata', CN: 'Asia/Shanghai', JP: 'Asia/Tokyo', SG: 'Asia/Singapore',
+  AU: 'Australia/Sydney', NZ: 'Pacific/Auckland', MX: 'America/Mexico_City', EC: 'America/Guayaquil', BR: 'America/Sao_Paulo',
+  AR: 'America/Argentina/Buenos_Aires', CL: 'America/Santiago', AQ: 'Antarctica/McMurdo',
+};
+const TZ_BY_CITY: Record<string, string> = {
+  'New York': 'America/New_York',
+  'Los Angeles': 'America/Los_Angeles',
+  'Mauna Kea': 'Pacific/Honolulu',
+};
+function tzFor(c: City | undefined): string | null {
+  if (!c) return null;
+  return TZ_BY_CITY[c.name] ?? TZ_BY_COUNTRY[c.country] ?? null;
+}
+
+/** Offset (minutes) of an IANA zone at an instant. */
+function tzOffsetMin(tz: string, d: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(d);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+  return Math.round((asUtc - d.getTime()) / 60000);
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
+
+function fmtRa(h: number): string {
+  const t = Math.round((((h % 24) + 24) % 24) * 3600);
+  const hh = Math.floor(t / 3600);
+  const mm = Math.floor((t % 3600) / 60);
+  const ss = t % 60;
+  return `${hh}h ${String(mm).padStart(2, '0')}m ${String(ss).padStart(2, '0')}s`;
+}
+function fmtDeg(d: number, signed = true): string {
+  const s = d < 0 ? '−' : signed ? '+' : '';
+  const t = Math.round(Math.abs(d) * 3600);
+  const dd = Math.floor(t / 3600);
+  const mm = Math.floor((t % 3600) / 60);
+  const ss = t % 60;
+  return `${s}${dd}° ${String(mm).padStart(2, '0')}′ ${String(ss).padStart(2, '0')}″`;
+}
+const num = (x: number, d = 1) => x.toLocaleString(locale, { maximumFractionDigits: d, minimumFractionDigits: d });
+
+interface LabelItem {
+  key: string;
+  el: HTMLButtonElement;
+  w: number;
+}
+
+export class SurfaceHud {
+  private readonly root: HTMLElement;
+  private readonly labelsEl: HTMLElement;
+  private readonly card: HTMLElement;
+  private readonly panel: HTMLElement;
+  private readonly readout: HTMLElement;
+  private readonly timeEl: HTMLElement;
+  private readonly pool = new Map<string, LabelItem>();
+  private lastCard = 0;
+  private lastReadout = 0;
+  private city: City | undefined = CITIES.find((c) => c.name === 'Ankara');
+  private conNames = new Map<string, string>();
+
+  constructor(
+    private readonly engine: Engine,
+    private readonly view: SurfaceView,
+    onPath: (level: Level) => void,
+    showInSpace: (id: string) => void,
+  ) {
+    this.city = CITIES.find((c) => c.name === view.siteName);
+
+    this.labelsEl = document.createElement('div');
+    this.labelsEl.className = 'labels surface-labels';
+    this.labelsEl.setAttribute('aria-hidden', 'true');
+    this.labelsEl.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-target]');
+      if (!b) return;
+      const [kind, id] = b.dataset.target!.split(':');
+      const t: SurfaceTarget = kind === 'body' ? { kind: 'body', id: id as SkyBodyId } : { kind: 'star', i: Number(id) };
+      view.select(t, { look: true });
+    });
+
+    // Bottom bar: leave, time, path.
+    const bar = document.createElement('div');
+    bar.className = 'galaxy-bar cluster surface-bar';
+    bar.innerHTML = tx`
+      <button type="button" class="pill" data-exit title="Güneş Sistemi'ne dön (Esc)">${icon('back')}<span>Uzaya çık</span></button>
+      <button type="button" class="pill" data-panel aria-expanded="false" title="Konum, ışık kirliliği ve katmanlar (L)">${icon('mapPin')}<span>Konum</span></button>
+      <div class="sf-time" role="group" aria-label="Zaman">
+        <button type="button" class="btn-icon" data-pause title="Durdur / oynat (Boşluk)">${icon('pause')}</button>
+        <select class="sf-rate" data-rate aria-label="Zaman hızı">
+          <option value="${1 / SECONDS_PER_DAY}">Gerçek zaman</option>
+          <option value="${1 / 1440}">1 dk/sn</option>
+          <option value="${1 / 144}">10 dk/sn</option>
+          <option value="${1 / 24}">1 sa/sn</option>
+          <option value="${1}">1 gün/sn</option>
+          <option value="${0.99726957}">1 yıldız günü/sn</option>
+          <option value="${-1 / 24}">−1 sa/sn</option>
+        </select>
+        <button type="button" class="btn-icon" data-now title="Şimdiki zamana dön">${icon('now')}</button>
+        <input type="datetime-local" class="sf-date" data-date step="60" aria-label="Tarih ve yerel saat" />
+      </div>`;
+    const path = new ScalePathBar((level) => onPath(level));
+    path.set('surface');
+    path.el.classList.add('gx-path');
+    bar.append(path.el);
+
+    const top = document.createElement('div');
+    top.className = 'gx-top surface-top';
+    this.readout = document.createElement('p');
+    this.readout.className = 'galaxy-readout';
+    this.timeEl = document.createElement('p');
+    this.timeEl.className = 'galaxy-readout sf-clock';
+    const rule = document.createElement('span');
+    rule.className = 'hud-rule';
+    rule.setAttribute('aria-hidden', 'true');
+    const toggles = document.createElement('div');
+    toggles.className = 'gx-toggles';
+    toggles.innerHTML = tx`
+      <button type="button" class="btn-icon" data-layer="lines" aria-pressed="true" title="Takımyıldız çizgileri (C)">${icon('constellation')}<span class="layer-label">Takımyıldızlar</span></button>
+      <button type="button" class="btn-icon" data-layer="labels" aria-pressed="true" title="Adlar (E)">${icon('labels')}<span class="layer-label">Adlar</span></button>
+      <button type="button" class="btn-icon" data-layer="atmosphere" aria-pressed="true" title="Atmosfer (A)">${icon('atmosphere')}<span class="layer-label">Atmosfer</span></button>
+      <button type="button" class="btn-icon" data-layer="ground" aria-pressed="true" title="Zemin (G)">${icon('horizon')}<span class="layer-label">Zemin</span></button>`;
+    top.append(this.readout, rule, this.timeEl, toggles);
+
+    // Location / layers panel (left).
+    this.panel = document.createElement('section');
+    this.panel.className = 'galaxy-card sf-panel';
+    this.panel.dataset.open = 'false';
+    this.panel.setAttribute('aria-label', tx('Konum ve katmanlar'));
+    const cityOpts = CITIES.map((c, i) => `<option value="${i}">${esc(c.name)}${c.country === 'TR' || c.country === '—' ? '' : ` · ${c.country}`}</option>`).join('');
+    this.panel.innerHTML = tx`
+      <div class="galaxy-card-head"><p class="galaxy-card-type">Gözlem yeri</p><button type="button" class="btn-icon" data-close aria-label="Kapat">${icon('close')}</button></div>
+      <label class="sf-field"><span>Şehir veya gözlemevi</span><select data-city><option value="">—</option>${cityOpts}</select></label>
+      <div class="sf-row">
+        <label class="sf-field"><span>Enlem (°K)</span><input type="number" step="0.01" min="-90" max="90" data-lat /></label>
+        <label class="sf-field"><span>Boylam (°D)</span><input type="number" step="0.01" min="-180" max="180" data-lon /></label>
+        <button type="button" class="pill" data-apply>Uygula</button>
+      </div>
+      <button type="button" class="pill" data-geo>${icon('mapPin')}Konumumu kullan</button>
+      <p class="sf-note" data-geo-note hidden></p>
+      <p class="galaxy-card-type sf-sub">Işık kirliliği</p>
+      <label class="sf-field"><span>Bortle ölçeği: <b data-bortle-val></b></span><input type="range" min="1" max="9" step="1" data-bortle /></label>
+      <p class="sf-note" data-bortle-note></p>
+      <p class="galaxy-card-type sf-sub">Katmanlar</p>
+      <div class="sf-checks">
+        ${(
+          [
+            ['lines', 'Takımyıldız çizgileri', 'C'],
+            ['names', 'Takımyıldız adları', 'N'],
+            ['bounds', 'Takımyıldız sınırları (IAU)', 'S'],
+            ['labels', 'Gezegen ve yıldız adları', 'E'],
+            ['altaz', 'Yükseklik–azimut ızgarası', 'Z'],
+            ['equatorial', 'Ekvatoral ızgara ve gök ekvatoru', 'Q'],
+            ['ecliptic', 'Ekliptik', 'K'],
+            ['meridian', 'Meridyen', 'M'],
+            ['galactic', 'Galaktik ekvator', 'W'],
+            ['atmosphere', 'Atmosfer (gün ışığı, kırılma, sönümleme)', 'A'],
+            ['ground', 'Zemin (ufkun altını gizle)', 'G'],
+          ] as const
+        )
+          .map(([k, label, key]) => `<label class="sf-check"><input type="checkbox" data-check="${k}" /><span>${label}</span><kbd>${key}</kbd></label>`)
+          .join('')}
+      </div>`;
+
+    this.card = document.createElement('div');
+    this.card.className = 'galaxy-card sf-card';
+    this.card.setAttribute('role', 'status');
+    this.card.dataset.open = 'false';
+
+    this.root = document.createElement('div');
+    this.root.className = 'galaxy-hud surface-hud';
+    this.root.append(top, bar, this.panel, this.card);
+    document.body.append(this.labelsEl, this.root);
+
+    // ---- Wiring ----------------------------------------------------------------------
+    const q = <T extends HTMLElement>(el: HTMLElement, s: string) => el.querySelector(s) as T;
+    q<HTMLButtonElement>(bar, '[data-exit]').addEventListener('click', () => view.leave());
+    const panelBtn = q<HTMLButtonElement>(bar, '[data-panel]');
+    panelBtn.addEventListener('click', () => this.setPanel(this.panel.dataset.open !== 'true'));
+    q<HTMLButtonElement>(this.panel, '[data-close]').addEventListener('click', () => this.setPanel(false));
+
+    const time = engine.time;
+    const pauseBtn = q<HTMLButtonElement>(bar, '[data-pause]');
+    const rateSel = q<HTMLSelectElement>(bar, '[data-rate]');
+    const dateIn = q<HTMLInputElement>(bar, '[data-date]');
+    pauseBtn.addEventListener('click', () => {
+      time.togglePause();
+      this.syncTime();
+    });
+    rateSel.addEventListener('change', () => {
+      time.setRate(Number(rateSel.value));
+      if (time.paused) time.togglePause();
+      this.syncTime();
+    });
+    q<HTMLButtonElement>(bar, '[data-now]').addEventListener('click', () => {
+      time.setNow();
+      time.setRate(1 / SECONDS_PER_DAY);
+      if (time.paused) time.togglePause();
+      this.syncTime();
+    });
+    dateIn.addEventListener('change', () => {
+      const v = dateIn.value; // site-local wall time
+      if (!v) return;
+      const [d, t] = v.split('T');
+      const [y, mo, da] = d.split('-').map(Number);
+      const [hh, mi] = t.split(':').map(Number);
+      const wall = Date.UTC(y, mo - 1, da, hh, mi);
+      const off = this.offsetMin(new Date(wall));
+      time.setJd(dateToJulian(new Date(wall - off * 60000)));
+    });
+
+    const citySel = q<HTMLSelectElement>(this.panel, '[data-city]');
+    const latIn = q<HTMLInputElement>(this.panel, '[data-lat]');
+    const lonIn = q<HTMLInputElement>(this.panel, '[data-lon]');
+    citySel.addEventListener('change', () => {
+      const c = CITIES[Number(citySel.value)];
+      if (!c) return;
+      this.city = c;
+      view.setCity(c);
+    });
+    q<HTMLButtonElement>(this.panel, '[data-apply]').addEventListener('click', () => {
+      const lat = Number(latIn.value);
+      const lon = Number(lonIn.value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      this.city = undefined;
+      view.setSite(lat, lon, `${num(lat, 2)}°, ${num(lon, 2)}°`);
+    });
+    const geoNote = q<HTMLElement>(this.panel, '[data-geo-note]');
+    q<HTMLButtonElement>(this.panel, '[data-geo]').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      geoNote.hidden = false;
+      geoNote.textContent = tx('Konum soruluyor… (yalnızca bu cihazda kullanılır, hiçbir yere gönderilmez)');
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          this.city = undefined;
+          view.setSite(p.coords.latitude, p.coords.longitude, tx('Konumum'), p.coords.altitude ?? 0);
+          geoNote.hidden = true;
+        },
+        () => (geoNote.textContent = tx('Konum alınamadı. Şehir seçebilir ya da enlem/boylam girebilirsiniz.')),
+        { maximumAge: 600_000, timeout: 15_000 },
+      );
+    });
+    const bortleIn = q<HTMLInputElement>(this.panel, '[data-bortle]');
+    bortleIn.addEventListener('input', () => view.setBortle(Number(bortleIn.value)));
+    this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) =>
+      c.addEventListener('change', () => view.setLayer(c.dataset.check as keyof SurfaceLayers, c.checked)),
+    );
+    toggles.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.layer as keyof SurfaceLayers;
+        view.setLayer(k, !view.layers[k]);
+      }),
+    );
+
+    this.card.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-close]')) return view.select(null);
+      if (t.closest('[data-track]')) return view.select(view.selected, { look: true, track: !view.tracking });
+      if (t.closest('[data-zoom]')) {
+        const s = view.selected;
+        if (!s) return;
+        const r = s.kind === 'body' ? view.sky?.bodies[s.id].radius ?? 0 : 0;
+        const fov = s.kind === 'body' ? Math.max(0.3, Math.min(60, (r / DEG) * 2 * 8)) : 8;
+        return view.select(s, { look: true, track: view.tracking, fov });
+      }
+      const sp = t.closest<HTMLElement>('[data-space]');
+      if (sp) showInSpace(sp.dataset.space!);
+    });
+
+    // Picking: a click (not a drag) on the sky.
+    engine.canvas.addEventListener('click', (e) => {
+      if (!view.active || view.look.dragged) return;
+      const hit = view.pick(e.clientX, e.clientY);
+      view.select(hit);
+    });
+    engine.canvas.addEventListener('dblclick', (e) => {
+      if (!view.active) return;
+      const hit = view.pick(e.clientX, e.clientY);
+      if (hit) view.select(hit, { look: true, track: true });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!view.active || isTypingOrChord(e)) return;
+      const keys: Record<string, keyof SurfaceLayers> = {
+        KeyC: 'lines',
+        KeyN: 'names',
+        KeyS: 'bounds',
+        KeyE: 'labels',
+        KeyZ: 'altaz',
+        KeyQ: 'equatorial',
+        KeyK: 'ecliptic',
+        KeyM: 'meridian',
+        KeyW: 'galactic',
+        KeyA: 'atmosphere',
+        KeyG: 'ground',
+      };
+      if (e.key === 'Escape') {
+        if (this.panel.dataset.open === 'true') this.setPanel(false);
+        else if (view.selected) view.select(null);
+        else view.leave();
+      } else if (e.code === 'Space') {
+        if ((e.target as HTMLElement)?.tagName === 'BUTTON') return;
+        e.preventDefault();
+        time.togglePause();
+        this.syncTime();
+      } else if (e.code === 'KeyL') this.setPanel(this.panel.dataset.open !== 'true');
+      else if (keys[e.code]) view.setLayer(keys[e.code], !view.layers[keys[e.code]]);
+      else return;
+    });
+
+    view.onChange(() => this.sync());
+    view.onActiveChange((on) => {
+      if (!on) {
+        this.setPanel(false);
+        this.labelsEl.replaceChildren();
+        this.pool.clear();
+      }
+      this.sync();
+    });
+    engine.onFrame(() => this.frame());
+    this.sync();
+  }
+
+  private setPanel(open: boolean): void {
+    this.panel.dataset.open = String(open);
+    this.root.querySelector('[data-panel]')?.setAttribute('aria-expanded', String(open));
+  }
+
+  private offsetMin(d: Date): number {
+    const tz = tzFor(this.city);
+    if (tz) return tzOffsetMin(tz, d);
+    // A free site: the nearest whole-hour zone by longitude (marked "≈").
+    return Math.round(this.view.site.lonDeg / 15) * 60;
+  }
+
+  private sync(): void {
+    const v = this.view;
+    this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) => (c.checked = v.layers[c.dataset.check as keyof SurfaceLayers]));
+    this.root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(v.layers[b.dataset.layer as keyof SurfaceLayers])));
+    const citySel = this.panel.querySelector('[data-city]') as HTMLSelectElement;
+    const idx = this.city ? CITIES.indexOf(this.city) : -1;
+    citySel.value = idx >= 0 ? String(idx) : '';
+    (this.panel.querySelector('[data-lat]') as HTMLInputElement).value = v.site.latDeg.toFixed(3);
+    (this.panel.querySelector('[data-lon]') as HTMLInputElement).value = v.site.lonDeg.toFixed(3);
+    (this.panel.querySelector('[data-bortle]') as HTMLInputElement).value = String(v.bortle);
+    (this.panel.querySelector('[data-bortle-val]') as HTMLElement).textContent = String(v.bortle);
+    (this.panel.querySelector('[data-bortle-note]') as HTMLElement).textContent = BORTLE_NOTES[v.bortle - 1] ?? '';
+    this.syncTime();
+    this.renderCard();
+  }
+
+  private syncTime(): void {
+    const time = this.engine.time;
+    const pauseBtn = this.root.querySelector('[data-pause]') as HTMLButtonElement;
+    pauseBtn.innerHTML = icon(time.paused ? 'play' : 'pause');
+    pauseBtn.setAttribute('aria-pressed', String(time.paused));
+    const rateSel = this.root.querySelector('[data-rate]') as HTMLSelectElement;
+    const match = [...rateSel.options].find((o) => Math.abs(Number(o.value) - time.rate) < 1e-9);
+    if (match) rateSel.value = match.value;
+    else {
+      // The solar view's rate (e.g. a month a second) stays as it is but shows its own label.
+      const p = TIME_RATE_PRESETS.find((r) => Math.abs(r.daysPerSecond - time.rate) < 1e-9);
+      let o = rateSel.querySelector<HTMLOptionElement>('[data-other]');
+      if (!o) {
+        o = document.createElement('option');
+        o.dataset.other = '';
+        rateSel.append(o);
+      }
+      o.value = String(time.rate);
+      o.textContent = p ? `${num(time.rate, time.rate < 1 ? 3 : 0)} ${tx('gün/sn')}` : `${num(time.rate, 3)} ${tx('gün/sn')}`;
+      rateSel.value = o.value;
+    }
+  }
+
+  // ---- Per frame ------------------------------------------------------------------------------
+
+  private frame(): void {
+    const v = this.view;
+    if (!v.active || !v.sky) return;
+    const now = performance.now();
+    if (now - this.lastReadout > 250) {
+      this.lastReadout = now;
+      this.updateReadout();
+    }
+    this.updateLabels();
+    if (now - this.lastCard > 500 && this.card.dataset.open === 'true') {
+      this.lastCard = now;
+      this.renderCard();
+    }
+  }
+
+  private updateReadout(): void {
+    const v = this.view;
+    const s = v.sky!;
+    const d = s.date;
+    const off = this.offsetMin(d);
+    const local = new Date(d.getTime() + off * 60000);
+    const date = local.toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    const clock = local.toLocaleTimeString(locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const sign = off >= 0 ? '+' : '−';
+    const offH = Math.abs(off) / 60;
+    const approx = tzFor(this.city) ? '' : '≈';
+    this.timeEl.textContent = `${date} · ${clock} (${approx}UTC${sign}${Number.isInteger(offH) ? offH : num(offH, 1)})`;
+    const sun = s.bodies.Sun.alt;
+    const phase =
+      sun > 0 ? tx('Gündüz') : sun > -6 ? tx('Sivil alacakaranlık') : sun > -12 ? tx('Denizcilik alacakaranlığı') : sun > -18 ? tx('Astronomik alacakaranlık') : tx('Gece');
+    const fov = v.look.fov;
+    this.readout.title = `${num(Math.abs(v.site.latDeg), 2)}°${v.site.latDeg >= 0 ? tx('K') : tx('G')} ${num(Math.abs(v.site.lonDeg), 2)}°${v.site.lonDeg >= 0 ? tx('D') : tx('B')}`;
+    this.readout.textContent = `${v.siteName} · ${phase} · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
+    const dateIn = this.root.querySelector('[data-date]') as HTMLInputElement;
+    if (document.activeElement !== dateIn) dateIn.value = local.toISOString().slice(0, 16);
+  }
+
+  /** A label per visible planet, bright named star, constellation and cardinal point; the rest stay hidden. */
+  private updateLabels(): void {
+    const v = this.view;
+    const s = v.sky!;
+    const W = this.engine.canvas.clientWidth;
+    const H = this.engine.canvas.clientHeight;
+    const want: { key: string; text: string; kind: string; x: number; y: number; prio: number; target?: string }[] = [];
+    const tmp = { x: 0, y: 0 };
+    const place = (d: Vec3, off = 0) => {
+      const p = v.project(d);
+      if (!p || p.x < -40 || p.x > W + 40 || p.y < -20 || p.y > H + 20) return null;
+      tmp.x = p.x + off;
+      tmp.y = p.y;
+      return tmp;
+    };
+    const ground = v.layers.ground;
+    const atm = v.layers.atmosphere;
+    // Cardinal points on the horizon.
+    for (const [name, az] of CARDINALS) {
+      const d: Vec3 = [Math.sin(az * DEG), 0.004, -Math.cos(az * DEG)];
+      const p = place(d);
+      if (p) want.push({ key: `c:${name}`, text: name, kind: 'cardinal', x: p.x, y: p.y, prio: 0 });
+    }
+    if (v.layers.labels) {
+      for (const id of Object.keys(s.bodies) as SkyBodyId[]) {
+        const b = s.bodies[id];
+        if (ground && b.alt < -1) continue;
+        if (atm && id !== 'Sun' && id !== 'Moon' && b.mag > v.limit) continue;
+        const rpx = b.radius / v.look.radPerPx;
+        const p = place(atm ? b.dir : b.geomDir, Math.max(8, rpx + 6));
+        if (p) want.push({ key: `b:${id}`, text: BODY_NAMES[id], kind: 'body', x: p.x, y: p.y, prio: 1, target: `body:${id}` });
+      }
+      const st = v.stars;
+      if (st) {
+        // More names as you zoom in.
+        const nameLimit = Math.min(v.limit, 1.6 + Math.max(0, Math.log2(60 / v.look.fov)) * 1.1);
+        for (const m of v.starMeta.values()) {
+          if (!m.name) continue;
+          const mag = st.data[m.i * STAR_STRIDE + 2];
+          if (mag > nameLimit) continue;
+          const d = mulMat3Vec(s.eqjToView, st.dirEqj(m.i));
+          if (ground && d[1] < 0) continue;
+          if (atm) refract(d);
+          const p = place(d, 7);
+          if (p) want.push({ key: `s:${m.i}`, text: m.name, kind: 'star', x: p.x, y: p.y, prio: 2 + mag, target: `star:${m.i}` });
+        }
+      }
+    }
+    if (v.layers.names && v.dayness < 0.6) {
+      for (const c of v.constellations) {
+        const d = mulMat3Vec(s.eqjToView, radecToVec(c.label[0] * DEG, c.label[1] * DEG));
+        if (ground && d[1] < 0.02) continue;
+        const p = place(d);
+        if (p) want.push({ key: `k:${c.id}`, text: (lang === 'tr' ? c.tr : c.la).toLocaleUpperCase(locale), kind: 'constellation', x: p.x, y: p.y, prio: 10 + c.rank });
+      }
+    }
+    // Greedy overlap removal by priority.
+    want.sort((a, b) => a.prio - b.prio);
+    const boxes: [number, number, number, number][] = [];
+    const shown = new Set<string>();
+    const sel = v.selected ? (v.selected.kind === 'body' ? `b:${v.selected.id}` : `s:${v.selected.i}`) : '';
+    for (const w of want) {
+      const wpx = w.text.length * (w.kind === 'constellation' ? 7.2 : 6.6) + 8;
+      const x0 = w.kind === 'cardinal' || w.kind === 'constellation' ? w.x - wpx / 2 : w.x;
+      const box: [number, number, number, number] = [x0, w.y - 9, x0 + wpx, w.y + 9];
+      if (w.key !== sel && boxes.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
+      boxes.push(box);
+      shown.add(w.key);
+      let item = this.pool.get(w.key);
+      if (!item) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'label sf-label';
+        el.tabIndex = -1;
+        el.dataset.kind = w.kind;
+        el.textContent = w.text;
+        if (w.target) el.dataset.target = w.target;
+        this.labelsEl.append(el);
+        item = { key: w.key, el, w: wpx };
+        this.pool.set(w.key, item);
+      }
+      item.el.dataset.visible = 'true';
+      item.el.dataset.state = w.key === sel ? 'selected' : '';
+      item.el.style.transform = `translate3d(${Math.round(x0)}px, ${Math.round(w.y - 9)}px, 0)`;
+    }
+    for (const [k, item] of this.pool) {
+      if (!shown.has(k)) item.el.dataset.visible = 'false';
+    }
+  }
+
+  // ---- Card -------------------------------------------------------------------------------
+
+  private fmtTime(d: Date | null): string {
+    if (!d) return '—';
+    const off = this.offsetMin(d);
+    return new Date(d.getTime() + off * 60000).toLocaleTimeString(locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
+  }
+
+  private conName(id: string): string {
+    if (!this.conNames.size) for (const c of this.view.constellations) this.conNames.set(c.id, lang === 'tr' ? c.tr : c.la);
+    return this.conNames.get(id) ?? id;
+  }
+
+  private renderCard(): void {
+    const v = this.view;
+    const t = v.selected;
+    if (!t || !v.sky) {
+      this.card.dataset.open = 'false';
+      return;
+    }
+    const s = v.sky;
+    const rows: [string, string][] = [];
+    let title = '';
+    let type = '';
+    let note = '';
+    let actions = '';
+    const dir = v.dirOf(t)!;
+    const aa = altAz(dir);
+    if (t.kind === 'body') {
+      const b = s.bodies[t.id];
+      title = BODY_NAMES[t.id];
+      type = t.id === 'Sun' ? tx('Yıldız · G2V') : t.id === 'Moon' ? tx('Uydu') : tx('Gezegen');
+      const diam = (2 * b.radius) / DEG;
+      rows.push([tx('Parlaklık'), `${num(b.mag, 1)} ${tx('kadir')}`]);
+      rows.push([tx('Görünen çap'), diam >= 1 / 60 ? `${num(diam * 60, 1)}′` : `${num(diam * 3600, 1)}″`]);
+      rows.push([tx('Uzaklık'), b.distKm > 5e6 ? `${num(b.distKm / 149_597_870.7, 3)} AU` : `${Math.round(b.distKm).toLocaleString(locale)} km`]);
+      if (t.id !== 'Sun') rows.push([tx('Aydınlanan kısım'), `%${Math.round(b.phase * 100)}`]);
+      const rts = riseTransitSet(t.id, s.date, v.site);
+      rows.push([tx('Doğuş · geçiş · batış'), `${this.fmtTime(rts.rise)} · ${this.fmtTime(rts.transit)} · ${this.fmtTime(rts.set)}`]);
+      rows.push([tx('Takımyıldız'), this.conName(constellationAt(b.ra, b.dec))]);
+      rows.push([tx('Sağ açıklık (J2000)'), fmtRa(b.ra)]);
+      rows.push([tx('Dik açıklık (J2000)'), fmtDeg(b.dec)]);
+      if (t.id === 'Sun') note = tx('Güneş\'e asla doğrudan veya filtresiz bir aletle bakmayın.');
+      actions = `<button type="button" class="pill" data-space="${t.id.toLowerCase()}">${icon('planet')}${tx('Uzayda göster')}</button>`;
+    } else {
+      const m = v.starMeta.get(t.i);
+      const st = v.stars!;
+      const o = t.i * STAR_STRIDE;
+      const mag = st.data[o + 2];
+      const bv = st.data[o + 3];
+      const ra = (st.data[o] / DEG / 15 + 24) % 24;
+      const dec = st.data[o + 1] / DEG;
+      title = m?.name || m?.designation || (m?.hip ? `HIP ${m.hip}` : tx('Yıldız'));
+      type = [tx('Yıldız'), m?.spect].filter(Boolean).join(' · ');
+      if (m?.name && m.designation) rows.push([tx('Bayer / Flamsteed'), m.designation]);
+      rows.push([tx('Parlaklık (V)'), `${num(mag, 2)} ${tx('kadir')}`]);
+      if (m?.distPc) rows.push([tx('Uzaklık'), `${num(m.distPc * LY_PER_PC, m.distPc * LY_PER_PC < 100 ? 1 : 0)} ${tx('ışık yılı')}`]);
+      rows.push([tx('Renk (B−V) · sıcaklık'), `${num(bv, 2)} · ≈${Math.round(bvToKelvin(bv) / 100) * 100} K`]);
+      rows.push([tx('Takımyıldız'), this.conName(m?.con || constellationAt(ra, dec))]);
+      const rs = starRiseSet(ra, dec, v.site);
+      if (rs.circumpolar) rows.push([tx('Doğuş · batış'), tx('Hiç batmaz (kutup çevresi)')]);
+      else if (rs.neverRises) rows.push([tx('Doğuş · batış'), tx('Bu enlemden hiç doğmaz')]);
+      else {
+        // Transit when the local sidereal time equals the RA; sidereal → solar hours × 0.99727.
+        let dh = (ra - s.lst) % 24;
+        if (dh < -12) dh += 24;
+        if (dh > 12) dh -= 24;
+        const ms = (h: number) => new Date(s.date.getTime() + h * 0.99726957 * 3600e3);
+        rows.push([tx('Doğuş · geçiş · batış'), `${this.fmtTime(ms(dh - rs.semiArcH))} · ${this.fmtTime(ms(dh))} · ${this.fmtTime(ms(dh + rs.semiArcH))}`]);
+      }
+      rows.push([tx('Sağ açıklık (J2000)'), fmtRa(ra)]);
+      rows.push([tx('Dik açıklık (J2000)'), fmtDeg(dec)]);
+      if (m?.hip) rows.push(['Hipparcos', `HIP ${m.hip}`]);
+    }
+    rows.splice(1, 0, [tx('Yükseklik · azimut'), `${fmtDeg(aa.alt)} · ${fmtDeg(aa.az, false)}`]);
+    const track = `<button type="button" class="pill" data-track aria-pressed="${v.tracking}">${icon('target')}${v.tracking ? tx('Takibi bırak') : tx('Takip et')}</button>`;
+    const zoom = `<button type="button" class="pill" data-zoom>${icon('search')}${tx('Yakınlaştır')}</button>`;
+    this.card.innerHTML = `
+      <div class="galaxy-card-head"><p class="galaxy-card-type">${esc(type)}</p><button type="button" class="btn-icon" data-close aria-label="${tx('Kapat')}">${icon('close')}</button></div>
+      <h3>${esc(title)}</h3>
+      <dl class="galaxy-card-stats">${rows.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
+      ${note ? `<p class="sf-warn">${esc(note)}</p>` : ''}
+      <div class="sf-actions">${track}${zoom}${actions}</div>`;
+    this.card.dataset.open = 'true';
+  }
+}
+
+const BORTLE_NOTES = [
+  tx('1 — Kusursuz karanlık gök: Samanyolu gölge düşürür, zodyak ışığı belirgin.'),
+  tx('2 — Gerçekten karanlık: Samanyolu yapılı, bulutlar yalnızca siluet.'),
+  tx('3 — Kırsal: ufukta hafif ışık kubbeleri, Samanyolu hâlâ ayrıntılı.'),
+  tx('4 — Kırsal–banliyö geçişi: Samanyolu tepe noktasında belirgin, ufukta soluk.'),
+  tx('5 — Banliyö: Samanyolu zayıf, ufuk boyunca ışık kirliliği.'),
+  tx('6 — Parlak banliyö: Samanyolu yalnızca tepede ve güçlükle seçilir.'),
+  tx('7 — Banliyö–şehir geçişi: gökyüzü grimsi beyaz, Samanyolu görünmez.'),
+  tx('8 — Şehir: yalnızca parlak takımyıldızlar seçilir.'),
+  tx('9 — Şehir merkezi: yalnızca en parlak yıldızlar, Ay ve gezegenler.'),
+];
+

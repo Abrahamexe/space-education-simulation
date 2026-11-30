@@ -84,6 +84,18 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | [Barlow, Barlow Condensed](https://github.com/jpt/barlow) (Jeremy Tribby), `@fontsource` ile | SIL Open Font License 1.1 |
 | [IBM Plex Mono](https://github.com/IBM/plex), `@fontsource` ile | SIL Open Font License 1.1 |
 | [Phosphor Icons](https://phosphoricons.com) (`@phosphor-icons/core`) | MIT |
+| [Astronomy Engine](https://github.com/cosinekitty/astronomy) (Don Cross) — Gökyüzü görünümünde Güneş, Ay, gezegen konumları, presesyon, nütasyon, tutulma arama | MIT |
+
+## Gökyüzü görünümü (src/surface, scripts/build-stars.mjs)
+
+| Ne | Kaynak | Lisans |
+|---|---|---|
+| Yıldız kataloğu (V ≤ 8, 41 487 yıldız): konum, parlaklık, B−V, öz hareket, adlar | [HYG Database v4.1](https://github.com/astronexus/HYG-Database) (David Nash; Hipparcos, Yale Bright Star, Gliese) | CC BY-SA 4.0 — türetilmiş `public/data/stars/stars.bin`, `stars.json` aynı lisansla paylaşılır |
+| Takımyıldız çizgileri, IAU sınırları (Delporte 1930, J2000), adlar (Türkçe dahil) | [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) | BSD-3-Clause |
+| Atmosfer saçılması | Nishita vd. 1993 tek saçılma modeli; Rayleigh/Mie/ozon katsayıları Bruneton & Neyret 2008 | — |
+| Kırılma, hava kütlesi | Saemundsson 1986; Kasten & Young 1989 | — |
+| B−V → sıcaklık | Ballesteros 2012 | — |
+| Işık kirliliği ölçeği | Bortle 2001 (Sky & Telescope) | — |
 
 ## Galaksi görünümü
 

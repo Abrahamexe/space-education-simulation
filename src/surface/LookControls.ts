@@ -1,0 +1,163 @@
+import { MathUtils, type PerspectiveCamera, Vector3 } from 'three';
+import { altAz, fromAltAz, type Vec3 } from './astro';
+
+/**
+ * Looking around from one spot: drag to turn (the sky stays under the cursor), wheel to zoom
+ * towards the cursor (field of view 0.25°–120°), arrow keys to turn, + / − to zoom. The camera
+ * never moves; only its direction and field of view change.
+ */
+export class LookControls {
+  az = 180;
+  alt = 25;
+  fov = 70;
+  enabled = false;
+  /** A drag moved more than a few pixels (the click that ends it is not a pick). */
+  dragged = false;
+  private down: { x: number; y: number; az: number; alt: number } | null = null;
+  private target: { az: number; alt: number; fov: number } | null = null;
+  private readonly onInteract = new Set<() => void>();
+
+  static readonly MIN_FOV = 0.25;
+  static readonly MAX_FOV = 120;
+
+  constructor(
+    private readonly camera: PerspectiveCamera,
+    private readonly el: HTMLElement,
+  ) {
+    el.addEventListener('pointerdown', this.onDown);
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+    el.addEventListener('wheel', this.onWheel, { passive: false });
+    window.addEventListener('keydown', this.onKey);
+  }
+
+  /** The user turned or zoomed (cancels tracking). */
+  onUserInput(fn: () => void): () => void {
+    this.onInteract.add(fn);
+    return () => this.onInteract.delete(fn);
+  }
+
+  private notify(): void {
+    this.target = null;
+    this.onInteract.forEach((f) => f());
+  }
+
+  /** Radians per CSS pixel at the current field of view. */
+  get radPerPx(): number {
+    return MathUtils.degToRad(this.fov) / Math.max(1, this.el.clientHeight);
+  }
+
+  private onDown = (e: PointerEvent): void => {
+    if (!this.enabled || e.button !== 0) return;
+    this.down = { x: e.clientX, y: e.clientY, az: this.az, alt: this.alt };
+    this.dragged = false;
+  };
+
+  private onMove = (e: PointerEvent): void => {
+    const d = this.down;
+    if (!d || !this.enabled) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!this.dragged && Math.hypot(dx, dy) < 4) return;
+    if (!this.dragged) this.notify();
+    this.dragged = true;
+    const k = MathUtils.radToDeg(this.radPerPx);
+    // Azimuth changes faster near the zenith for the same screen distance.
+    const stretch = 1 / Math.max(0.2, Math.cos(MathUtils.degToRad(this.alt)));
+    this.az = (((d.az - dx * k * stretch) % 360) + 360) % 360;
+    this.alt = MathUtils.clamp(d.alt + dy * k, -89.9, 89.9);
+  };
+
+  private onUp = (): void => {
+    this.down = null;
+  };
+
+  /** View-frame direction under a CSS pixel. */
+  dirAt(x: number, y: number, out = new Vector3()): Vector3 {
+    const r = this.el.getBoundingClientRect();
+    const ndcX = ((x - r.left) / r.width) * 2 - 1;
+    const ndcY = -((y - r.top) / r.height) * 2 + 1;
+    this.camera.updateMatrixWorld();
+    return out.set(ndcX, ndcY, 0.5).unproject(this.camera).normalize();
+  }
+
+  private onWheel = (e: WheelEvent): void => {
+    if (!this.enabled) return;
+    e.preventDefault();
+    this.notify();
+    const before = this.dirAt(e.clientX, e.clientY);
+    const f = Math.pow(1.0015, e.deltaY * (e.deltaMode === 1 ? 33 : 1));
+    this.setFov(this.fov * f);
+    this.apply();
+    const after = this.dirAt(e.clientX, e.clientY);
+    // Keep the point under the cursor where it was.
+    const a = altAz([before.x, before.y, before.z]);
+    const b = altAz([after.x, after.y, after.z]);
+    let dAz = a.az - b.az;
+    if (dAz > 180) dAz -= 360;
+    if (dAz < -180) dAz += 360;
+    this.az = (((this.az + dAz) % 360) + 360) % 360;
+    this.alt = MathUtils.clamp(this.alt + (a.alt - b.alt), -89.9, 89.9);
+  };
+
+  private onKey = (e: KeyboardEvent): void => {
+    if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const step = this.fov * 0.08;
+    if (e.key === 'ArrowLeft') this.az = (this.az - step + 360) % 360;
+    else if (e.key === 'ArrowRight') this.az = (this.az + step) % 360;
+    else if (e.key === 'ArrowUp') this.alt = Math.min(89.9, this.alt + step);
+    else if (e.key === 'ArrowDown') this.alt = Math.max(-89.9, this.alt - step);
+    else if (e.key === '+' || e.key === '=') this.setFov(this.fov / 1.25);
+    else if (e.key === '-') this.setFov(this.fov * 1.25);
+    else return;
+    e.preventDefault();
+    this.notify();
+  };
+
+  setFov(f: number): void {
+    this.fov = MathUtils.clamp(f, LookControls.MIN_FOV, LookControls.MAX_FOV);
+  }
+
+  /** Glide to a direction (and optionally a field of view). */
+  lookAt(dir: Vec3, fov?: number): void {
+    const { alt, az } = altAz(dir);
+    this.target = { az, alt, fov: fov ?? this.fov };
+  }
+
+  /** Point at a direction at once (tracking). */
+  snap(dir: Vec3): void {
+    const { alt, az } = altAz(dir);
+    this.az = az;
+    this.alt = MathUtils.clamp(alt, -89.9, 89.9);
+  }
+
+  update(dt: number): void {
+    const t = this.target;
+    if (t) {
+      const k = 1 - Math.exp(-dt * 5);
+      let dAz = t.az - this.az;
+      if (dAz > 180) dAz -= 360;
+      if (dAz < -180) dAz += 360;
+      this.az = (((this.az + dAz * k) % 360) + 360) % 360;
+      this.alt += (t.alt - this.alt) * k;
+      this.fov *= Math.pow(t.fov / this.fov, k);
+      if (Math.abs(dAz) < 0.01 && Math.abs(t.alt - this.alt) < 0.01 && Math.abs(Math.log(t.fov / this.fov)) < 0.002) this.target = null;
+    }
+    this.apply();
+  }
+
+  apply(): void {
+    const c = this.camera;
+    if (c.fov !== this.fov) {
+      c.fov = this.fov;
+      c.updateProjectionMatrix();
+    }
+    const d = fromAltAz(this.alt, this.az);
+    c.position.set(0, 0, 0);
+    c.up.set(0, 1, 0);
+    c.lookAt(d[0], d[1], d[2]);
+    c.updateMatrixWorld();
+  }
+}

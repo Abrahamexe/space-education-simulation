@@ -58,7 +58,7 @@ export class Layers {
       b.addEventListener('click', flip);
       window.addEventListener('keydown', (e) => {
         // The galaxy view has its own keys (K opens its menu there).
-        if (e.code !== LAYER_KEYS[name] || isTypingOrChord(e) || document.body.classList.contains('mode-galaxy')) return;
+        if (e.code !== LAYER_KEYS[name] || isTypingOrChord(e) || document.body.classList.contains('mode-galaxy') || document.body.classList.contains('mode-surface')) return;
         flip();
       });
       sync();

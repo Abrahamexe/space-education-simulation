@@ -6,9 +6,9 @@ import { tx } from '../i18n/core.ts';
  * Pure: no DOM, no Three.js.
  */
 export type UniverseScale = 'observable' | 'web' | 'laniakea' | 'local';
-export type Level = UniverseScale | 'milkyWay' | 'solar';
+export type Level = UniverseScale | 'milkyWay' | 'solar' | 'surface';
 
-export const LEVEL_ORDER: readonly Level[] = ['observable', 'web', 'laniakea', 'local', 'milkyWay', 'solar'];
+export const LEVEL_ORDER: readonly Level[] = ['observable', 'web', 'laniakea', 'local', 'milkyWay', 'solar', 'surface'];
 
 const NAMES: Record<Level, string> = {
   observable: tx('Evren'),
@@ -17,6 +17,7 @@ const NAMES: Record<Level, string> = {
   local: tx('Yerel Grup'),
   milkyWay: tx('Samanyolu'),
   solar: tx('Güneş Sistemi'),
+  surface: tx('Gökyüzü'),
 };
 
 export function crumbs(here: Level): { level: Level; name: string; current: boolean }[] {
@@ -28,16 +29,25 @@ export type Step =
   | { kind: 'toUniverse' }
   | { kind: 'toSolar' }
   | { kind: 'toGalaxyFromUniverse' }
+  | { kind: 'toSurface' }
+  | { kind: 'fromSurface' }
   | { kind: 'scale'; id: UniverseScale };
 
-type View = 'solar' | 'galaxy' | 'universe';
-const viewOf = (l: Level): View => (l === 'solar' ? 'solar' : l === 'milkyWay' ? 'galaxy' : 'universe');
+type View = 'surface' | 'solar' | 'galaxy' | 'universe';
+const viewOf = (l: Level): View => (l === 'surface' ? 'surface' : l === 'solar' ? 'solar' : l === 'milkyWay' ? 'galaxy' : 'universe');
 
 export function routeTo(from: Level, to: Level): Step[] {
   if (from === to) return [];
   const a = viewOf(from);
   const b = viewOf(to);
   const steps: Step[] = [];
+  // The surface hangs below the Solar System: leave it first, enter it last.
+  if (a === 'surface') {
+    steps.push({ kind: 'fromSurface' });
+    if (b === 'solar') return steps;
+    return steps.concat(routeTo('solar', to));
+  }
+  if (b === 'surface') return (a === 'solar' ? [] : routeTo(from, 'solar')).concat({ kind: 'toSurface' });
   if (a === 'solar' && b !== 'solar') steps.push({ kind: 'toGalaxy' });
   if (a === 'universe' && b !== 'universe') steps.push({ kind: 'toGalaxyFromUniverse' });
   if (a !== 'universe' && b === 'universe') steps.push({ kind: 'toUniverse' });
@@ -51,6 +61,8 @@ export interface RouteOps {
   toUniverse(): Promise<void>;
   toSolar(): Promise<void>;
   toGalaxyFromUniverse(): Promise<void>;
+  toSurface(): Promise<void>;
+  fromSurface(): Promise<void>;
   scale(id: UniverseScale): Promise<void>;
 }
 

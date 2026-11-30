@@ -20,6 +20,7 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "bake:dm": "node scripts/bake-darkmatter.ts",
     "lg:data": "node scripts/build-lg-evidence.mjs",
+    "stars": "node scripts/build-stars.mjs",
     "bake:lg": "node scripts/bake-localgroup.ts",
     "i18n:todo": "node scripts/i18n/worklist.mjs",
     "i18n:merge": "node scripts/i18n/merge.mjs",
@@ -29,6 +30,7 @@
     "@fontsource/geist": "^5.3.0",
     "@fontsource/geist-mono": "^5.3.0",
     "@phosphor-icons/core": "^2.1.1",
+    "astronomy-engine": "^2.1.19",
     "gsap": "^3.15.0",
     "postprocessing": "^6.39.5",
     "three": "^0.186.1"

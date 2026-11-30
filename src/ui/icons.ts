@@ -27,7 +27,15 @@ import habitable from '@phosphor-icons/core/assets/regular/plant.svg?raw';
 import atom from '@phosphor-icons/core/assets/regular/atom.svg?raw';
 import craft from '@phosphor-icons/core/assets/regular/rocket.svg?raw';
 
-const ICONS = { play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft } as const;
+import mapPin from '@phosphor-icons/core/assets/regular/map-pin.svg?raw';
+import horizon from '@phosphor-icons/core/assets/regular/mountains.svg?raw';
+import constellation from '@phosphor-icons/core/assets/regular/polygon.svg?raw';
+import grid from '@phosphor-icons/core/assets/regular/globe-simple.svg?raw';
+import atmosphere from '@phosphor-icons/core/assets/regular/cloud-sun.svg?raw';
+import planet from '@phosphor-icons/core/assets/regular/planet.svg?raw';
+import events from '@phosphor-icons/core/assets/regular/calendar-dots.svg?raw';
+
+const ICONS = { play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, grid, atmosphere, planet, events } as const;
 export type IconName = keyof typeof ICONS;
 
 /** Inline icon markup, hidden from assistive tech (buttons carry labels). */

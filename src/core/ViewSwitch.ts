@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Sun } from '../bodies/Sun';
 import type { GalaxyView } from '../galaxy/GalaxyView';
 import type { UniverseView } from '../universe/UniverseView';
+import type { SurfaceView } from '../surface/SurfaceView';
 import { UNIVERSE_VIEW } from '../config/universe';
 import { KM_PER_AU } from '../config/astro';
 import { directionToPose } from './CameraRig';
@@ -30,6 +31,7 @@ export class ViewSwitch {
   private leaving = false;
   private readonly listeners = new Set<(galaxy: boolean) => void>();
   private universe: UniverseView | null = null;
+  private surface: SurfaceView | null = null;
 
   constructor(
     private readonly engine: Engine,
@@ -112,8 +114,70 @@ export class ViewSwitch {
     );
   }
 
+  /**
+   * The sky from the ground, below the Solar System: "Gökyüzü" flies to the Earth, the surface view
+   * takes over behind a dissolve; "Uzaya çık" dissolves back with the Earth in focus.
+   */
+  attachSurface(s: SurfaceView): void {
+    this.surface = s;
+    s.setExitHandler(() =>
+      this.transition(() => {
+        document.body.classList.remove('mode-surface');
+        this.engine.setView();
+        this.engine.postfx.setFlareSource(this.sun);
+        this.engine.rig.active = true;
+        const back = this.nav.entry(this.surfaceReturnId) ?? this.nav.entry('earth');
+        this.surfaceReturnId = 'earth';
+        if (back) void this.nav.flyTo(back);
+        this.surfaceListeners.forEach((fn) => fn(false));
+      }),
+    );
+  }
+
+  private surfaceReturnId = 'earth';
+  /** Leave the sky and fly to a body in the Solar System (a card's "Uzayda göster"). */
+  leaveSurfaceTo(id: string): void {
+    if (!this.surface?.active) return;
+    this.surfaceReturnId = id;
+    this.surface.leave();
+  }
+
+  private readonly surfaceListeners = new Set<(on: boolean) => void>();
+  onSurfaceChange(fn: (on: boolean) => void): () => void {
+    this.surfaceListeners.add(fn);
+    return () => this.surfaceListeners.delete(fn);
+  }
+
+  get inSurface(): boolean {
+    return !!this.surface?.active;
+  }
+
+  /** Solar System → the sky from the ground. */
+  goToSurface(): void {
+    const s = this.surface;
+    if (!s || s.active || this.galaxy.active || this.inUniverse || this.swapping || this.leaving) return;
+    const ready = s.prepare();
+    const earth = this.nav.entry('earth');
+    // Close in on the Earth meanwhile, so the dissolve reads as "landing".
+    const fly = earth ? this.nav.flyTo(earth) : Promise.resolve();
+    this.leaving = true;
+    void Promise.all([ready, fly]).then(() => {
+      this.leaving = false;
+      if (this.galaxy.active || this.inUniverse) return;
+      this.transition(() => {
+        this.selection.select(null);
+        this.engine.rig.active = false;
+        this.engine.postfx.setFlareSource(null);
+        document.body.classList.add('mode-surface');
+        s.enter();
+        this.surfaceListeners.forEach((fn) => fn(true));
+      });
+    }, () => (this.leaving = false));
+  }
+
   /** Where the camera is on the scale path. */
   get level(): Level {
+    if (this.surface?.active) return 'surface';
     if (this.universe?.active) return this.universe.currentScale().id as UniverseScale;
     return this.galaxy.active ? 'milkyWay' : 'solar';
   }
@@ -148,6 +212,8 @@ export class ViewSwitch {
           await settled(() => !this.galaxy.active && !this.inUniverse);
         },
         toGalaxyFromUniverse: () => (void this.universe?.returnHome(), settled(() => this.galaxy.active && !this.inUniverse)),
+        toSurface: () => (this.goToSurface(), settled(() => this.inSurface)),
+        fromSurface: () => (this.surface?.leave(), settled(() => !this.inSurface)),
         scale: (id) => {
           if (this.scaleHandler) return this.scaleHandler(id);
           const s = SCALES.find((x) => x.id === id);
@@ -199,7 +265,7 @@ export class ViewSwitch {
 
   /** "Galaksiye çık": speed away from the Sun along the current line of sight, then hand over. */
   goToGalaxy(): void {
-    if (this.galaxy.active || this.leaving || this.swapping) return;
+    if (this.galaxy.active || this.inSurface || this.leaving || this.swapping) return;
     const rig = this.engine.rig;
     rig.cancelFlight();
     const sunAbs = this.sun.getAbsolutePosition(new Vector3());

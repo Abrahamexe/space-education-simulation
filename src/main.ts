@@ -1,6 +1,7 @@
 import './ui/styles/base.css';
 import './ui/styles/hud.css';
 import './ui/styles/mission.css';
+import './ui/styles/surface.css';
 import { LinearMipmapLinearFilter, MathUtils } from 'three';
 import WebGL from 'three/addons/capabilities/WebGL.js';
 import { registerShaderChunks } from './shaders/chunks';
@@ -21,6 +22,8 @@ import { ViewSwitch } from './core/ViewSwitch';
 import { GalaxyHud } from './ui/GalaxyHud';
 import { UniverseHud } from './ui/UniverseHud';
 import { UniverseView } from './universe/UniverseView';
+import { SurfaceView } from './surface/SurfaceView';
+import { SurfaceHud } from './ui/SurfaceHud';
 import { Selection } from './core/Selection';
 import { Picker } from './core/Picker';
 import { Navigator } from './core/Navigator';
@@ -124,6 +127,9 @@ async function boot(): Promise<void> {
   new GalaxyHud(engine, galaxy, () => views.goToUniverse(), (level) => views.navigateTo(level));
   const universeHud = new UniverseHud(engine, universe, (level) => views.navigateTo(level));
   views.scaleHandler = (id) => universeHud.selectScale(id);
+  const surface = new SurfaceView(engine, loader);
+  views.attachSurface(surface);
+  new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id));
 
   const quality = new QualityManager(engine, system, starfield);
   const syncGalaxyQuality = () => (galaxy.discSlices = QUALITY_PRESETS[quality.level].discSlices);
@@ -206,7 +212,27 @@ async function boot(): Promise<void> {
   // Developer panel (F2): also for curious users, loaded as its own chunk.
   const { setupDevTools } = await import('./utils/DevTools');
   setupDevTools(engine, { sun, starfield, system, nav, galactic, views, selection, spacecraft, grids, quality });
-  if (import.meta.env.DEV) (window as unknown as { __pg: Playground }).__pg = playground;
+  if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __pg: playground, __surface: surface, __views: views });
+  if (import.meta.env.DEV) {
+    // Test hook: open the sky at an instant (ISO, UTC), looking at an azimuth or a body.
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    (window as unknown as Record<string, unknown>).__go = async (iso: string, az: number | string, alt: number, fov: number) => {
+      if (!surface.active) {
+        views.goToSurface();
+        for (let i = 0; i < 60 && !surface.active; i++) await wait(250);
+        await wait(1500);
+      }
+      engine.time.paused = true;
+      engine.time.setJd(Date.parse(iso) / 86400000 + 2440587.5);
+      await wait(300);
+      const sky = surface.sky!;
+      surface.look.az = typeof az === 'string' ? sky.bodies[az as 'Sun'].az : az;
+      surface.look.alt = alt;
+      surface.look.fov = fov;
+      await wait(600);
+      return { sun: sky.bodies.Sun.alt, moon: [sky.bodies.Moon.alt, sky.bodies.Moon.az], limit: surface.limit };
+    };
+  }
 }
 
 void boot();

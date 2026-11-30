@@ -80,6 +80,7 @@ export class InfoPanel {
         this.obs.fov = Number(fov.dataset.liveFov);
         return this.renderObservation();
       }
+      if (t.closest('[data-surface]')) return ctx.views.goToSurface();
       const passage = t.closest('[data-passage]') as HTMLElement | null;
       if (passage && this.current) {
         const time = ctx.engine.time;
@@ -192,6 +193,10 @@ export class InfoPanel {
         }${
           info.perihelionJd !== null
             ? `<button type="button" class="pill" data-passage="${info.perihelionJd}" title="${esc(p.watchPassageNote)}">${icon('now')}${p.watchPassage(julianToDate(info.perihelionJd).getUTCFullYear())}</button>`
+            : ''
+        }${
+          info.id === 'earth'
+            ? tx`<button type="button" class="pill" data-surface title="Dünya'nın yüzeyinden gökyüzü: yıldızlar, takımyıldızlar, Ay ve gezegenler">${icon('horizon')}Gökyüzüne bak</button>`
             : ''
         }</div>
         ${info.perihelionJd !== null ? `<p class="panel-note">${esc(p.watchPassageNote)}</p>` : ''}

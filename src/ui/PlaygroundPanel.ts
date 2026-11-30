@@ -315,7 +315,7 @@ export class PlaygroundPanel {
       }
     });
     window.addEventListener('keydown', (e) => {
-      if (isTypingOrChord(e) || document.body.classList.contains('mode-galaxy')) return;
+      if (isTypingOrChord(e) || document.body.classList.contains('mode-galaxy') || document.body.classList.contains('mode-surface')) return;
       if (e.code === 'KeyP') pg.toggle();
     });
   }

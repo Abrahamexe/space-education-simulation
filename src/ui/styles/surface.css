@@ -1,0 +1,229 @@
+/*
+ * Surface (planetarium) view. Shares the galaxy overlay's language: hairline glass clusters, uppercase
+ * captions, white for the active state. The solar HUD steps aside while it shows (body.mode-surface).
+ */
+
+.mode-surface .hud-bottom,
+.mode-surface .hud-left,
+.mode-surface .hud-id .readout,
+.mode-surface .vignette,
+.mode-surface .labels:not(.surface-labels),
+.mode-surface .panel,
+.mode-surface .hint,
+.mode-surface .target-frame,
+.mode-surface .craft-menu,
+.mode-surface .pg-panel,
+.mode-surface .pg-reopen,
+.mode-surface .top-right > :not(.settings):not(.help):not(.lang) {
+  display: none !important;
+}
+
+.surface-hud,
+.surface-labels {
+  display: none;
+}
+.mode-surface .surface-hud {
+  display: block;
+  opacity: 1;
+  visibility: visible;
+}
+.mode-surface .surface-labels {
+  display: block;
+}
+
+.surface-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(var(--vw) - 2 * var(--gutter));
+}
+
+.sf-time {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.sf-rate,
+.sf-date,
+.sf-panel select,
+.sf-panel input[type='number'] {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--c-hairline-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--c-ink);
+  font: var(--t-cap-sm);
+  letter-spacing: 0.02em;
+  color-scheme: dark;
+}
+.sf-rate option,
+.sf-panel select option {
+  background: #0b0d12;
+  color: var(--c-ink);
+}
+.sf-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-top .sf-clock {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Location and layers panel: left, above the bar. */
+.sf-panel {
+  left: var(--gutter);
+  top: 84px;
+  bottom: auto;
+  width: min(360px, calc(var(--vw) - 2 * var(--gutter)));
+  max-height: calc(var(--vh) - 200px);
+}
+.sf-panel .sf-sub {
+  margin-top: var(--s-4);
+}
+.sf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--s-2);
+  color: var(--c-ink-3);
+  font: var(--t-cap-xs);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+}
+.sf-field select,
+.sf-field input[type='number'] {
+  width: 100%;
+  text-transform: none;
+}
+.sf-field input[type='range'] {
+  width: 100%;
+  accent-color: var(--c-ink);
+}
+.sf-field b {
+  color: var(--c-ink);
+}
+.sf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+.sf-panel > .pill {
+  margin-top: var(--s-2);
+}
+.sf-note {
+  margin: var(--s-2) 0 0;
+  color: var(--c-ink-3);
+  font: var(--t-body-sm);
+}
+.sf-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--s-2);
+}
+.sf-check {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 4px 0;
+  color: var(--c-ink-2);
+  font: var(--t-body-sm);
+  cursor: pointer;
+}
+.sf-check input {
+  accent-color: var(--c-ink);
+  margin: 0;
+}
+.sf-check kbd {
+  color: var(--c-ink-3);
+  font: var(--t-cap-xs);
+}
+
+/* Object card: right side. */
+.sf-card {
+  left: auto;
+  right: var(--gutter);
+  top: 84px;
+  bottom: auto;
+  width: min(380px, calc(var(--vw) - 2 * var(--gutter)));
+}
+.sf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+.sf-actions .pill[aria-pressed='true'] {
+  background: var(--c-ink);
+  color: var(--c-bg, #000);
+}
+.sf-warn {
+  color: #ffb27a !important;
+}
+
+/* Labels on the sky. */
+.surface-labels .sf-label {
+  white-space: nowrap;
+}
+.surface-labels .sf-label[data-kind='cardinal'] {
+  color: #e7c27a;
+  font-weight: 600;
+  letter-spacing: var(--track-caps);
+  pointer-events: none !important;
+}
+.surface-labels .sf-label[data-kind='cardinal']::before,
+.surface-labels .sf-label[data-kind='constellation']::before {
+  display: none;
+}
+.surface-labels .sf-label[data-kind='constellation'] {
+  color: rgba(140, 175, 230, 0.75);
+  font-size: calc(10px * var(--ui-zoom, 1));
+  letter-spacing: 0.14em;
+  pointer-events: none !important;
+}
+.surface-labels .sf-label[data-kind='star'] {
+  color: var(--c-ink-2);
+  font-size: calc(11px * var(--ui-zoom, 1));
+}
+.surface-labels .sf-label[data-state='selected'] {
+  color: var(--c-accent);
+}
+
+.mode-surface .top-right {
+  margin-left: auto;
+}
+
+.sf-rate {
+  width: auto;
+  max-width: 150px;
+}
+/* The scale path gets the rest of the bar; its far end (Evren …) may clip on narrow screens. */
+:root:not(.vw-760) .surface-bar .gx-path {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0 0 0 14px;
+  padding-right: 0;
+  border-right: 0;
+  justify-content: flex-end;
+}
+
+/* Cards sit over a busy sky (lines, labels): unlike the galaxy's bare right column they get a dark
+   ground and a hairline. The location panel takes the left column, the object card the right. */
+:root:not(.vw-760) .surface-hud .sf-card,
+:root:not(.vw-760) .surface-hud .sf-panel {
+  top: 92px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--c-hairline);
+  background: rgba(5, 6, 8, 0.95);
+}
+:root:not(.vw-760) .surface-hud .sf-panel {
+  left: max(44px, env(safe-area-inset-left));
+  right: auto;
+  width: min(340px, calc(var(--vw) - 88px));
+}
+:root.vw-760 .surface-hud .sf-panel {
+  background: var(--c-pop);
+}

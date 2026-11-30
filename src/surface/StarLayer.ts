@@ -1,0 +1,162 @@
+import { BufferAttribute, BufferGeometry, Color, Matrix3, NormalBlending, Points, ShaderMaterial } from 'three';
+import { blackbodyLinear, saturate } from '../utils/color';
+import { bvToKelvin } from './astro';
+
+/**
+ * The catalogue stars (HYG v4.1 to V = 8, public/data/stars) as points on the sky.
+ * Positions stay in J2000 on the GPU; one matrix per frame turns them to the local horizon (precession,
+ * nutation, Earth rotation). Refraction, extinction by air mass and the limiting magnitude (sky
+ * brightness, Bortle class, Moon) decide what shows and how bright, in the shader.
+ * Proper motion is applied on the CPU when the date moves by more than a few years.
+ */
+
+export const STAR_STRIDE = 6;
+const MAS = Math.PI / (180 * 3600 * 1000);
+
+const VERT = /* glsl */ `
+uniform mat3 uEq;
+uniform float uLimit;
+uniform float uExtK;
+uniform float uPxPerRad;
+uniform float uPixelRatio;
+uniform float uGround;
+uniform float uDay;
+uniform float uScintill;
+uniform float uTime;
+uniform float uRefract;
+attribute float aMag;
+attribute vec3 aColor;
+varying vec3 vColor;
+varying float vAlpha;
+
+const float DEG = 0.017453292519943295;
+
+void main() {
+  vec3 d = normalize(uEq * position);
+  float h = asin(clamp(d.y, -1.0, 1.0)) / DEG;
+  // Saemundsson refraction (deg), held below −1°.
+  float hh = max(h, -1.0);
+  float R = uRefract * 1.02 / tan((hh + 10.3 / (hh + 5.11)) * DEG) / 60.0;
+  if (h > -2.0) {
+    float h2 = (h + R) * DEG;
+    vec2 hz = normalize(d.xz + vec2(1e-9));
+    d = vec3(hz.x * cos(h2), sin(h2), hz.y * cos(h2));
+  }
+  // Extinction: Kasten–Young air mass, k mag per air mass.
+  float hs = max(h, 0.0);
+  float X = 1.0 / (sin(hs * DEG) + 0.50572 * pow(hs + 6.07995, -1.6364));
+  float m = aMag + uExtK * (X - 1.0);
+  float below = step(h + R, -0.3) * uGround;
+  float delta = uLimit - m; // > 0: visible
+  float flux = pow(10.0, 0.4 * clamp(delta, -2.0, 12.0));
+  float vis = smoothstep(-0.25, 0.5, delta) * (1.0 - below);
+  // Twinkle: stronger low in the sky (scintillation grows with air mass).
+  float tw = 1.0 + uScintill * min(X, 6.0) * 0.06 * sin(uTime * (7.0 + fract(aMag * 13.1) * 9.0) + aMag * 91.7);
+  vAlpha = vis * clamp(0.38 + 0.3 * log(flux), 0.0, 1.0) * tw;
+  float size = (1.8 + 1.4 * pow(flux, 0.22)) * uPixelRatio;
+  gl_PointSize = vis > 0.0 ? min(size, 26.0 * uPixelRatio) : 0.0;
+  vColor = aColor * (1.5 + 0.35 * max(0.0, log(flux) - 2.0));
+  vec4 p = projectionMatrix * viewMatrix * vec4(d * 40.0, 1.0);
+  gl_Position = p.xyww;
+}
+`;
+
+const FRAG = /* glsl */ `
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  float core = exp(-r2 * 6.0);
+  float halo = exp(-r2 * 2.0) * 0.25;
+  float a = (core + halo) * vAlpha;
+  gl_FragColor = vec4(vColor * a, a);
+}
+`;
+
+/** Point-source material shared by the stars and the planets seen as points. */
+export function starMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    uniforms: {
+      uEq: { value: new Matrix3() },
+      uLimit: { value: 6 },
+      uExtK: { value: 0.22 },
+      uPxPerRad: { value: 1000 },
+      uPixelRatio: { value: 1 },
+      uGround: { value: 1 },
+      uDay: { value: 0 },
+      uScintill: { value: 1 },
+      uTime: { value: 0 },
+      uRefract: { value: 1 },
+    },
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: NormalBlending,
+    premultipliedAlpha: true,
+  });
+}
+
+export class StarLayer {
+  readonly points: Points<BufferGeometry, ShaderMaterial>;
+  readonly count: number;
+  /** [ra, dec, mag, B−V, pmRA·cosδ, pmDec] per star, J2000 (radians, mas/yr). */
+  readonly data: Float32Array;
+  private readonly pos: Float32Array;
+  private epochYears = Number.NaN;
+
+  constructor(data: Float32Array) {
+    this.data = data;
+    this.count = data.length / STAR_STRIDE;
+    this.pos = new Float32Array(this.count * 3);
+    const mag = new Float32Array(this.count);
+    const col = new Float32Array(this.count * 3);
+    const c = new Color();
+    for (let i = 0; i < this.count; i++) {
+      mag[i] = data[i * STAR_STRIDE + 2];
+      blackbodyLinear(bvToKelvin(data[i * STAR_STRIDE + 3]), c);
+      saturate(c, 0.85);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    this.setEpoch(0);
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(this.pos, 3));
+    g.setAttribute('aMag', new BufferAttribute(mag, 1));
+    g.setAttribute('aColor', new BufferAttribute(col, 3));
+    const mat = starMaterial();
+    this.points = new Points(g, mat);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 10;
+  }
+
+  get uniforms() {
+    return this.points.material.uniforms;
+  }
+
+  /** Move the stars along their proper motions to `years` after J2000 (linear; fine for millennia). */
+  setEpoch(years: number): void {
+    if (Math.abs(years - this.epochYears) < 5) return;
+    this.epochYears = years;
+    const d = this.data;
+    for (let i = 0; i < this.count; i++) {
+      const o = i * STAR_STRIDE;
+      const dec0 = d[o + 1];
+      const dec = dec0 + d[o + 5] * MAS * years;
+      const ra = d[o] + (d[o + 4] * MAS * years) / Math.max(Math.cos(dec0), 1e-6);
+      const cd = Math.cos(dec);
+      this.pos[i * 3] = cd * Math.cos(ra);
+      this.pos[i * 3 + 1] = cd * Math.sin(ra);
+      this.pos[i * 3 + 2] = Math.sin(dec);
+    }
+    const attr = this.points?.geometry.getAttribute('position');
+    if (attr) attr.needsUpdate = true;
+  }
+
+  /** Current J2000 unit vector of star `i` (with proper motion). */
+  dirEqj(i: number): [number, number, number] {
+    return [this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]];
+  }
+}
