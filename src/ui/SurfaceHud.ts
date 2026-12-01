@@ -5,6 +5,7 @@ import { altAz, constellationAt, radecToVec, mulMat3Vec, refract, riseTransitSet
 import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
+import type { DsoKind } from '../surface/deepSkyCatalog';
 import { icon } from './icons';
 import { SurfaceEvents } from './SurfaceEvents';
 import { SurfaceLessons } from './SurfaceLessons';
@@ -105,6 +106,16 @@ function fmtDeg(d: number, signed = true): string {
   const ss = t % 60;
   return `${s}${dd}° ${String(mm).padStart(2, '0')}′ ${String(ss).padStart(2, '0')}″`;
 }
+function dsoKindName(k: DsoKind): string {
+  switch (k) {
+    case 'nebula': return tx('Bulutsu');
+    case 'remnant': return tx('Süpernova kalıntısı');
+    case 'planetary': return tx('Gezegenimsi bulutsu');
+    case 'galaxy': return tx('Galaksi');
+    case 'cluster': return tx('Açık küme');
+    default: return tx('Küresel küme');
+  }
+}
 const num = (x: number, d = 1) => x.toLocaleString(locale, { maximumFractionDigits: d, minimumFractionDigits: d });
 
 interface LabelItem {
@@ -136,6 +147,7 @@ export class SurfaceHud {
     private readonly view: SurfaceView,
     onPath: (level: Level) => void,
     showInSpace: (id: string) => void,
+    showInGalaxy: (id: string) => void = () => undefined,
   ) {
     this.city = CITIES.find((c) => c.name === view.siteName);
 
@@ -146,7 +158,11 @@ export class SurfaceHud {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-target]');
       if (!b) return;
       const [kind, id] = b.dataset.target!.split(':');
-      const t: SurfaceTarget = kind === 'body' ? { kind: 'body', id: id as SkyBodyId } : { kind: 'star', i: Number(id) };
+      const t: SurfaceTarget = kind === 'body' ? { kind: 'body', id: id as SkyBodyId } : kind === 'dso' ? { kind: 'dso', id } : { kind: 'star', i: Number(id) };
+      if (kind === 'dso') {
+        const it = view.dso.get(id);
+        return view.select(t, { look: true, fov: it ? Math.max(1.5, Math.min(40, view.dso.radiusDeg(it) * 6)) : 8 });
+      }
       view.select(t, { look: true });
     });
 
@@ -228,6 +244,7 @@ export class SurfaceHud {
             ['ecliptic', 'Ekliptik', 'K'],
             ['meridian', 'Meridyen', 'M'],
             ['galactic', 'Galaktik ekvator', 'W'],
+            ['deepsky', 'Derin gökyüzü: bulutsular, galaksiler, kümeler', 'X'],
             ['atmosphere', 'Atmosfer (gün ışığı, kırılma, sönümleme)', 'A'],
             ['ground', 'Zemin (ufkun altını gizle)', 'G'],
           ] as const
@@ -365,11 +382,14 @@ export class SurfaceHud {
         const s = view.selected;
         if (!s) return;
         const r = s.kind === 'body' ? view.sky?.bodies[s.id].radius ?? 0 : 0;
-        const fov = s.kind === 'body' ? Math.max(0.3, Math.min(60, (r / DEG) * 2 * 8)) : 8;
+        const it = s.kind === 'dso' ? view.dso.get(s.id) : undefined;
+        const fov = s.kind === 'body' ? Math.max(0.3, Math.min(60, (r / DEG) * 2 * 8)) : it ? Math.max(1.5, Math.min(40, view.dso.radiusDeg(it) * 6)) : 8;
         return view.select(s, { look: true, track: view.tracking, fov });
       }
       const sp = t.closest<HTMLElement>('[data-space]');
       if (sp) showInSpace(sp.dataset.space!);
+      const gx = t.closest<HTMLElement>('[data-galaxy]');
+      if (gx) showInGalaxy(gx.dataset.galaxy!);
     });
 
     // Picking: a click (not a drag) on the sky.
@@ -396,6 +416,7 @@ export class SurfaceHud {
         KeyK: 'ecliptic',
         KeyM: 'meridian',
         KeyW: 'galactic',
+        KeyX: 'deepsky',
         KeyA: 'atmosphere',
         KeyG: 'ground',
       };
@@ -467,6 +488,10 @@ export class SurfaceHud {
       const b = s.bodies[t.id];
       title = BODY_NAMES[t.id];
       line = t.id === 'Sun' ? tx('Yıldız · bize en yakın') : t.id === 'Moon' ? tx`Uydu · %${Math.round(b.phase * 100)} aydınlık` : tx`Gezegen · ${num(b.mag, 1)} kadir`;
+    } else if (t.kind === 'dso') {
+      const o = v.dso.get(t.id)!.obj;
+      title = o.name;
+      line = `${dsoKindName(o.kind)}${o.mag < 90 ? ` · ${num(o.mag, 1)} ${tx('kadir')}` : ''}`;
     } else {
       const m = v.starMeta.get(t.i);
       const mag = v.stars!.data[t.i * STAR_STRIDE + 2];
@@ -646,6 +671,20 @@ export class SurfaceHud {
         }
       }
     }
+    if (v.layers.labels && v.layers.deepsky) {
+      for (const it of v.dso.items) {
+        const o = it.obj;
+        // Named while it can be seen (as a smudge or a picture), or when it is the selection.
+        const picked = v.selected?.kind === 'dso' && v.selected.id === o.id;
+        if (it.vis < 0.12 && !picked) continue;
+        const d = mulMat3Vec(s.eqjToView, [it.c.x, it.c.y, it.c.z]);
+        if (ground && d[1] < 0) continue;
+        if (atm) refract(d);
+        const rpx = (v.dso.radiusDeg(it) * DEG) / v.look.radPerPx;
+        const p = place(d, Math.min(80, Math.max(8, rpx * 0.5 + 6)));
+        if (p) want.push({ key: `d:${o.id}`, text: o.name, kind: 'dso', x: p.x, y: p.y, prio: 2.5, target: `dso:${o.id}` });
+      }
+    }
     for (const l of v.lessons.labels(s.eqjToView)) {
       const p = place(l.dir, 6);
       if (p) want.push({ key: `l:${l.key}`, text: l.text, kind: 'lesson', x: p.x, y: p.y, prio: 1.5 });
@@ -662,7 +701,7 @@ export class SurfaceHud {
     want.sort((a, b) => a.prio - b.prio);
     const boxes: [number, number, number, number][] = [];
     const shown = new Set<string>();
-    const sel = v.selected ? (v.selected.kind === 'body' ? `b:${v.selected.id}` : `s:${v.selected.i}`) : '';
+    const sel = v.selected ? (v.selected.kind === 'body' ? `b:${v.selected.id}` : v.selected.kind === 'dso' ? `d:${v.selected.id}` : `s:${v.selected.i}`) : '';
     for (const w of want) {
       const wpx = w.text.length * (w.kind === 'constellation' ? 7.2 : 6.6) + 8;
       const x0 = w.kind === 'cardinal' || w.kind === 'constellation' ? w.x - wpx / 2 : w.x;
@@ -717,6 +756,7 @@ export class SurfaceHud {
     let title = '';
     let type = '';
     let note = '';
+    let blurb = '';
     let actions = '';
     const dir = v.dirOf(t)!;
     const aa = altAz(dir);
@@ -736,6 +776,36 @@ export class SurfaceHud {
       rows.push([tx('Dik açıklık (J2000)'), fmtDeg(b.dec)]);
       if (t.id === 'Sun') note = tx('Güneş\'e asla doğrudan veya filtresiz bir aletle bakmayın.');
       actions = `<button type="button" class="pill" data-space="${t.id.toLowerCase()}">${icon('planet')}${tx('Uzayda göster')}</button>`;
+    } else if (t.kind === 'dso') {
+      const it = v.dso.get(t.id)!;
+      const o = it.obj;
+      title = o.name;
+      type = o.facts?.type ?? dsoKindName(o.kind);
+      const ra = o.ra / 15;
+      if (o.mag < 90) rows.push([tx('Parlaklık (toplam)'), `${num(o.mag, 1)} ${tx('kadir')}`]);
+      if (o.majArcmin > 0) {
+        const f = (a: number) => (a >= 60 ? `${num(a / 60, 1)}°` : `${num(a, a < 10 ? 1 : 0)}′`);
+        rows.push([tx('Görünen boyut'), o.minArcmin && Math.abs(o.minArcmin - o.majArcmin) > 0.5 ? `${f(o.majArcmin)} × ${f(o.minArcmin)}` : f(o.majArcmin)]);
+      }
+      const ly = o.distPc * LY_PER_PC;
+      rows.push([tx('Uzaklık'), ly >= 1e6 ? `${num(ly / 1e6, ly >= 1e7 ? 0 : 1)} ${tx('milyon ışık yılı')}` : `${Math.round(ly).toLocaleString(locale)} ${tx('ışık yılı')}`]);
+      rows.push([tx('Takımyıldız'), this.conName(constellationAt(ra, o.dec))]);
+      const rs = starRiseSet(ra, o.dec, v.site);
+      if (rs.circumpolar) rows.push([tx('Doğuş · batış'), tx('Hiç batmaz (kutup çevresi)')]);
+      else if (rs.neverRises) rows.push([tx('Doğuş · batış'), tx('Bu enlemden hiç doğmaz')]);
+      else {
+        let dh = (ra - s.lst) % 24;
+        if (dh < -12) dh += 24;
+        if (dh > 12) dh -= 24;
+        const ms = (h: number) => new Date(s.date.getTime() + h * 0.99726957 * 3600e3);
+        rows.push([tx('Doğuş · geçiş · batış'), `${this.fmtTime(ms(dh - rs.semiArcH))} · ${this.fmtTime(ms(dh))} · ${this.fmtTime(ms(dh + rs.semiArcH))}`]);
+      }
+      rows.push([tx('Sağ açıklık (J2000)'), fmtRa(ra)]);
+      rows.push([tx('Dik açıklık (J2000)'), fmtDeg(o.dec)]);
+      const seen = o.mag >= 90 ? tx('Çıplak gözle görünmez; fotoğraf teleskopla veya uzun pozlamayla çekilmiş.') : it.glow > 0.3 ? tx('Bu gökte çıplak gözle seçilir.') : tx('Bu gökte çıplak gözle seçilmez; karanlık bir yerde ve Ay yokken daha iyi görünür.');
+      note = `${seen}${o.photo ? ' ' + tx('Fotoğrafın kuzeyi yukarıda, doğusu solda.') : ''}`;
+      blurb = o.facts?.text ?? '';
+      if (o.space !== false) actions = `<button type="button" class="pill" data-galaxy="${o.id}">${icon('planet')}${tx('Uzayda göster')}</button>`;
     } else {
       const m = v.starMeta.get(t.i);
       const st = v.stars!;
@@ -773,7 +843,8 @@ export class SurfaceHud {
       <div class="galaxy-card-head"><p class="galaxy-card-type">${esc(type)}</p><button type="button" class="btn-icon" data-close aria-label="${tx('Kapat')}">${icon('close')}</button></div>
       <h3>${esc(title)}</h3>
       <dl class="galaxy-card-stats">${rows.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
-      ${note ? `<p class="sf-warn">${esc(note)}</p>` : ''}
+      ${blurb ? `<p class="sf-note">${esc(blurb)}</p>` : ''}
+      ${note ? `<p class="${t.kind === 'dso' ? 'sf-note' : 'sf-warn'}">${esc(note)}</p>` : ''}
       <div class="sf-actions">${track}${zoom}${actions}</div>`;
     this.card.dataset.open = 'true';
   }

@@ -45,6 +45,14 @@ float pnoise(float a, float scale) {
   return mix(hash(mod(i, n)), hash(mod(i + 1.0, n)), f);
 }
 
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
+float n2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void main() {
   vec3 d = normalize(vDir);
   float alt = asin(clamp(d.y, -1.0, 1.0)) / DEG;
@@ -78,7 +86,18 @@ void main() {
 
   // Darker straight down, hazier towards the horizon line.
   float depth = clamp(-(alt - hills) / 2.5, 0.0, 1.0);
-  vec3 c = mix(uHaze, uAmbient, pow(depth, 0.5));
+  // The ground has a face: seen from 1.7 m up, the plane below the horizon carries fields, scrub and
+  // bare patches (value noise on the ground plane), fading into haze with distance.
+  float below = max(-d.y, 0.004);
+  vec2 gp = d.xz / below * 1.7;
+  float dist = 1.7 / below;
+  float tex = 0.5 * n2(gp * 0.45) + 0.3 * n2(gp * 1.9) + 0.2 * n2(gp * 8.0);
+  vec3 tint = mix(vec3(1.0, 0.86, 0.66), vec3(0.66, 1.0, 0.7), smoothstep(0.3, 0.7, n2(gp * 0.07 + 7.0)));
+  float city = uCity * 0.5;
+  tint = mix(tint, vec3(0.85), city);
+  float fade = exp(-dist / 450.0);
+  vec3 groundC = uAmbient * tint * mix(1.0, 0.45 + 1.1 * tex, fade);
+  vec3 c = mix(uHaze, groundC, pow(depth, 0.5));
   // Silhouettes (trees, buildings) stand dark against the sky.
   float raised = step(hills + 0.05, alt);
   c = mix(c, uAmbient * 0.6, raised);

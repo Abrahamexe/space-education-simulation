@@ -57,6 +57,9 @@ export const tr = {
     belts: tx('Kuşaklar'),
     galaxy: tx('Galaktik'),
     habitable: tx('Yaşanabilir bölge'),
+    arms: tx('Kollar'),
+    armsNotice:
+      tx("Ölçülen sarmal kollar (Reid ve ark. 2019, BeSSeL/VERA): ~200 genç yıldız doğum bölgesinin paralaksından uydurulmuş logaritmik sarmallar. Yalnızca veri olan kısım çizilir; galaksinin öbür yanı toz yüzünden hâlâ haritalanamadı. Renkler: 3-kpc sarı, Norma kırmızı, Kalkan-Erboğa mavi, Yay-Karina mor, Orion (Yerel) camgöbeği, Perseus beyaz, Dış Kol turuncu."),
     craft: tx('Uzay araçları'),
     habitableNotice:
       tx('Yaşanabilir bölge (Kopparapu ve ark. 2014): yeşil bant, Dünya benzeri bir gezegende yüzeyde sıvı suyun kalabileceği uzaklıklar (sera kaçağı → en büyük sera). Soluk kenarlar iyimser sınırlar (erken Venüs, erken Mars).'),

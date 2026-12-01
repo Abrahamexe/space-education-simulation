@@ -129,7 +129,7 @@ async function boot(): Promise<void> {
   views.scaleHandler = (id) => universeHud.selectScale(id);
   const surface = new SurfaceView(engine, loader);
   views.attachSurface(surface);
-  new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id));
+  new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id), (id) => views.showInGalaxy(id));
 
   const quality = new QualityManager(engine, system, starfield);
   const syncGalaxyQuality = () => (galaxy.discSlices = QUALITY_PRESETS[quality.level].discSlices);

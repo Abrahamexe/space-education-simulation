@@ -17,6 +17,7 @@ import {
 } from './astro';
 import { luminance, moonLightFactor, skyRadiance, transmittance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
+import { DeepSkyLayer } from './DeepSkyLayer';
 import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
 import { LessonLayers } from './LessonLayers';
@@ -56,7 +57,7 @@ export interface ConstellationDef {
   bounds: [number, number][][];
 }
 
-export type SurfaceTarget = { kind: 'body'; id: SkyBodyId } | { kind: 'star'; i: number };
+export type SurfaceTarget = { kind: 'body'; id: SkyBodyId } | { kind: 'star'; i: number } | { kind: 'dso'; id: string };
 
 export interface SurfaceLayers {
   lines: boolean;
@@ -67,6 +68,7 @@ export interface SurfaceLayers {
   ecliptic: boolean;
   meridian: boolean;
   galactic: boolean;
+  deepsky: boolean;
   atmosphere: boolean;
   ground: boolean;
   labels: boolean;
@@ -135,6 +137,7 @@ export class SurfaceView implements Updatable {
     ecliptic: false,
     meridian: false,
     galactic: false,
+    deepsky: true,
     atmosphere: true,
     ground: true,
     labels: true,
@@ -172,6 +175,8 @@ export class SurfaceView implements Updatable {
   private readonly dome = new SkyDome();
   private readonly ground = new Ground();
   private readonly milkyWay = new MilkyWayBand();
+  /** Nebulae, galaxies and clusters (glow and pictures). */
+  readonly dso: DeepSkyLayer;
   /** What the lessons draw (trails, analemma, planet paths, the pole's circle). */
   readonly lessons = new LessonLayers();
   private readonly bodies: SolarBodies;
@@ -189,7 +194,8 @@ export class SurfaceView implements Updatable {
     this.look = new LookControls(this.camera, engine.canvas);
     this.look.onUserInput(() => (this.tracking = false));
     this.bodies = new SolarBodies(loader);
-    this.scene.add(this.milkyWay.mesh, this.dome.mesh, this.bodies.group, this.lessons.group, this.ground.mesh, this.camera);
+    this.dso = new DeepSkyLayer(loader);
+    this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.lessons.group, this.ground.mesh, this.camera);
     void loader
       .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
       .then((t) => this.milkyWay.setTexture(t))
@@ -314,6 +320,7 @@ export class SurfaceView implements Updatable {
     this.grid.ecliptic.visible = L.ecliptic;
     this.grid.meridian.visible = L.meridian;
     this.grid.galactic.visible = L.galactic;
+    this.dso.group.visible = L.deepsky;
     this.dome.mesh.visible = L.atmosphere;
     this.ground.mesh.visible = L.ground;
   }
@@ -415,6 +422,10 @@ export class SurfaceView implements Updatable {
     const s = this.sky;
     if (!s) return null;
     if (t.kind === 'body') return this.layers.atmosphere ? s.bodies[t.id].dir : s.bodies[t.id].geomDir;
+    if (t.kind === 'dso') {
+      const v = this.dso.dirOf(t.id, s.eqjToView);
+      return v && this.layers.atmosphere ? refract(v) : v;
+    }
     if (!this.stars) return null;
     const v = mulMat3Vec(s.eqjToView, this.stars.dirEqj(t.i));
     return this.layers.atmosphere ? refract(v) : v;
@@ -440,6 +451,15 @@ export class SurfaceView implements Updatable {
       const b = s.bodies[id];
       if (this.layers.ground && b.alt < -1) continue;
       consider({ kind: 'body', id }, this.layers.atmosphere ? b.dir : b.geomDir, b.radius / radPerPx + 4);
+    }
+    if (this.layers.deepsky) {
+      for (const it of this.dso.items) {
+        if (it.vis < 0.08) continue;
+        const v = mulMat3Vec(s.eqjToView, [it.c.x, it.c.y, it.c.z]);
+        if (this.layers.ground && v[1] < -0.01) continue;
+        // A bit of leeway beyond the object's size; stars and planets win close calls.
+        consider({ kind: 'dso', id: it.obj.id }, this.layers.atmosphere ? refract(v) : v, Math.max(2, Math.min((this.dso.radiusDeg(it) * DEG) / radPerPx * 0.7, 160) - 4));
+      }
     }
     const st = this.stars;
     if (st) {
@@ -576,6 +596,15 @@ export class SurfaceView implements Updatable {
     toThree(mul3(eq, GAL_TO_EQJ), mwu.uViewToGal.value);
     mwu.uViewToGal.value.transpose();
     this.milkyWay.mesh.visible = !!mwu.uMap.value && mwu.uK.value > 0.002;
+    this.dso.update({
+      eq: eq,
+      limit: this.limit,
+      fovDeg: this.look.fov,
+      radPerPx: this.look.radPerPx,
+      atm,
+      ground: this.layers.ground,
+      gain: this.solarFilter ? 0 : 1,
+    });
     if (this.stars) {
       const u = this.stars.uniforms;
       toThree(eq, u.uEq.value);
@@ -594,6 +623,7 @@ export class SurfaceView implements Updatable {
     pu.uGround.value = this.layers.ground ? 1 : 0;
     pu.uTime.value = time.elapsed;
     pu.uScintill.value = atm ? 0.4 : 0;
+    pu.uSpikes.value = 0;
 
     const dayness = Math.min(1, Math.max(0, (sun.alt + 6) / 12)) * Math.min(1, sunLeft * 4);
     // Surfaces lit by the Sun shown in the same units as the sky: radiance = E·albedo·cos i / π.

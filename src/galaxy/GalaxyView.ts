@@ -11,6 +11,8 @@ import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
+import { ArmsOverlay } from './ArmsOverlay';
+import { science } from '../core/Science';
 import { tx } from '../i18n/core.ts';
 
 /** Longest the view dissolve waits for the galaxy's pictures before entering anyway (ms). */
@@ -94,6 +96,8 @@ export class GalaxyView implements Updatable {
   private readonly sky: Mesh;
   private readonly skyStars: Points;
   readonly model = new GalaxyModel();
+  /** Measured spiral arms, drawn while science.spiralArms is on. */
+  readonly arms = new ArmsOverlay();
   /** Most disc slices drawn (quality preset). */
   discSlices: 4 | 8 | 16 = 16;
   readonly deep: DeepSky;
@@ -140,7 +144,8 @@ export class GalaxyView implements Updatable {
     this.skyStars.renderOrder = starfield.stars.renderOrder;
     this.scene.add(this.sky, this.skyStars);
 
-    this.scene.add(this.model.group);
+    this.scene.add(this.model.group, this.arms.group);
+    science.onChange(() => (this.arms.visible = science.spiralArms));
     this.deep = new DeepSky(loader);
     this.scene.add(this.deep.group);
     // Disc picture: 2K first (its pixels also seed the disc stars), 4K later.

@@ -24,10 +24,13 @@ uniform float uDay;
 uniform float uScintill;
 uniform float uTime;
 uniform float uRefract;
+uniform float uSpikes;
 attribute float aMag;
 attribute vec3 aColor;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vGlare;
+varying float vCore;
 
 const float DEG = 0.017453292519943295;
 
@@ -53,8 +56,13 @@ void main() {
   // Twinkle: stronger low in the sky (scintillation grows with air mass).
   float tw = 1.0 + uScintill * min(X, 6.0) * 0.06 * sin(uTime * (7.0 + fract(aMag * 13.1) * 9.0) + aMag * 91.7);
   vAlpha = vis * clamp(0.38 + 0.3 * log(flux), 0.0, 1.0) * tw;
-  float size = (1.8 + 1.4 * pow(flux, 0.22)) * uPixelRatio;
-  gl_PointSize = vis > 0.0 ? min(size, 26.0 * uPixelRatio) : 0.0;
+  float core = (1.8 + 1.4 * pow(flux, 0.22)) * uPixelRatio;
+  // The brightest stars glare: a wide halo and faint diffraction-like glints (stronger for brighter ones).
+  vGlare = uSpikes * clamp((1.6 - m) / 2.4, 0.0, 1.0);
+  float size = core + vGlare * 34.0 * uPixelRatio;
+  size = min(size, 64.0 * uPixelRatio);
+  vCore = clamp(min(core, 26.0 * uPixelRatio) / max(size, 1.0), 0.05, 1.0);
+  gl_PointSize = vis > 0.0 ? size : 0.0;
   vColor = aColor * (1.5 + 0.35 * max(0.0, log(flux) - 2.0));
   vec4 p = projectionMatrix * viewMatrix * vec4(d * 40.0, 1.0);
   gl_Position = p.xyww;
@@ -64,13 +72,19 @@ void main() {
 const FRAG = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
+varying float vGlare;
+varying float vCore;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float r2 = dot(c, c);
   if (r2 > 1.0) discard;
-  float core = exp(-r2 * 6.0);
-  float halo = exp(-r2 * 2.0) * 0.25;
-  float a = (core + halo) * vAlpha;
+  float rc2 = r2 / (vCore * vCore);
+  float core = exp(-rc2 * 6.0);
+  float halo = exp(-rc2 * 2.0) * 0.25;
+  // Glare: a soft wide glow and a thin cross, fading out to the sprite's edge.
+  float edge = 1.0 - smoothstep(0.7, 1.0, sqrt(r2));
+  float glare = vGlare * (0.22 * exp(-sqrt(r2) * 5.5) + 0.16 * (exp(-abs(c.x) * 34.0 - abs(c.y) * 3.2) + exp(-abs(c.y) * 34.0 - abs(c.x) * 3.2))) * edge;
+  float a = (core + halo + glare) * vAlpha;
   gl_FragColor = vec4(vColor * a, a);
 }
 `;
@@ -91,6 +105,7 @@ export function starMaterial(): ShaderMaterial {
       uScintill: { value: 1 },
       uTime: { value: 0 },
       uRefract: { value: 1 },
+      uSpikes: { value: 1 },
     },
     transparent: true,
     depthTest: false,

@@ -116,6 +116,7 @@ export class GalaxyHud {
         <button type="button" role="radio" data-cam="free" title="${strings().tools.cameraFree} (M)">${icon('hand')}${strings().tools.cameraFree}</button>
       </div>
       <button type="button" class="btn-icon" data-hz aria-pressed="false" aria-label="${strings().tools.habitable}" title="${strings().tools.habitable} (B)">${icon('habitable')}<span class="layer-label">${strings().tools.habitable}</span></button>
+      <button type="button" class="btn-icon" data-arms aria-pressed="false" aria-label="${strings().tools.arms}" title="${strings().tools.arms} (L)">${icon("galaxy")}</button>
       <button type="button" class="btn-icon" data-info aria-label="${g.aboutMilkyWay}" title="${g.aboutMilkyWay}">${icon('help')}</button>
       <button type="button" class="btn-icon" data-overview aria-label="${g.overview}" title="${g.overview} (H)">${icon('home')}</button>`;
     this.readout = this.bar.querySelector('.galaxy-readout') as HTMLElement;
@@ -143,6 +144,13 @@ export class GalaxyHud {
     view.onTimeChange(syncTime);
     syncTime();
     const hzBtn = this.bar.querySelector('[data-hz]') as HTMLButtonElement;
+    const armsBtn = this.bar.querySelector('[data-arms]') as HTMLButtonElement;
+    const syncArms = () => armsBtn.setAttribute('aria-pressed', String(science.spiralArms));
+    armsBtn.addEventListener('click', () => {
+      science.spiralArms = !science.spiralArms;
+      if (science.spiralArms) this.showCard(strings().tools.arms, undefined, undefined, strings().tools.armsNotice);
+    });
+    science.onChange(syncArms);
     const syncHz = () => hzBtn.setAttribute('aria-pressed', String(science.habitableZones));
     hzBtn.addEventListener('click', () => {
       science.habitableZones = !science.habitableZones;
@@ -318,7 +326,7 @@ export class GalaxyHud {
     top.className = 'gx-top';
     const toggles = document.createElement('div');
     toggles.className = 'gx-toggles';
-    toggles.append(...(['[data-orbits]', '[data-labels]', '[data-hz]'] as const).map((q) => this.bar.querySelector(q) as HTMLElement));
+    toggles.append(...(['[data-orbits]', '[data-labels]', '[data-hz]', '[data-arms]'] as const).map((q) => this.bar.querySelector(q) as HTMLElement));
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
@@ -348,6 +356,7 @@ export class GalaxyHud {
         this.step(e.code === 'ArrowRight' ? 1 : -1);
       }
       else if (e.code === 'KeyB') science.habitableZones = !science.habitableZones;
+      else if (e.code === 'KeyL') science.spiralArms = !science.spiralArms;
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         view.deepPaused = !view.deepPaused;

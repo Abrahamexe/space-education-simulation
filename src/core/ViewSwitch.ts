@@ -142,6 +142,21 @@ export class ViewSwitch {
     this.surface.leave();
   }
 
+  /**
+   * A deep-sky object's card on the surface sky: "Uzayda göster". Out through the Solar System to the
+   * galaxy view, then a flight to the same object there (galaxy targets share the catalogue's ids).
+   */
+  showInGalaxy(id: string): void {
+    if (!this.surface?.active || !this.galaxy.targets.some((t) => t.id === id)) return;
+    this.navigateTo('milkyWay');
+    const token = this.routeToken;
+    void this.waitUntil(() => token !== this.routeToken || (this.galaxy.active && !this.swapping && !this.leaving), 120000).then(async () => {
+      if (token !== this.routeToken || !this.galaxy.active) return;
+      const t = this.galaxy.targets.find((x) => x.id === id);
+      if (t) await this.galaxy.flyToTarget(t);
+    });
+  }
+
   private readonly surfaceListeners = new Set<(on: boolean) => void>();
   onSurfaceChange(fn: (on: boolean) => void): () => void {
     this.surfaceListeners.add(fn);
