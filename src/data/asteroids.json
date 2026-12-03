@@ -7,7 +7,7 @@
     "eros": "Shape 34.4 x 11.2 x 11.2 km (JPL SBDB, NEAR Shoemaker); IAU pole RA 11.35, Dec 17.22, W = 326.07 + 1639.38864745 d (Archinal et al. 2018).",
     "bennu": "Shape 504.7 x 491.8 x 456.7 m (JPL SBDB; Barnouin et al. 2019, OSIRIS-REx); rotation 4.296 h, retrograde (JPL SBDB). Spinning-top body.",
     "ryugu": "Shape ~1004 x 876 m (JPL SBDB; Watanabe et al. 2019, Hayabusa2); rotation 7.63 h (JPL SBDB). Spinning-top body.",
-    "apophis": "Mean diameter 340 m (JPL SBDB); elongated, roughly 1:0.6 (radar, Brozović et al. 2018); tumbling with a ~30.6 h period (JPL SBDB) shown as a simple spin (approximation). The orbit here is a fixed osculating ellipse: it does not model the 13 April 2029 Earth encounter.",
+    "apophis": "Mean diameter 340 m (JPL SBDB); elongated, roughly 1:0.6 (radar, Brozović et al. 2018); tumbling with a ~30.6 h period (JPL SBDB) shown as a simple spin (approximation). Orbit: JPL Horizons osculating elements before and after the 13 April 2029 Earth encounter, and Horizons geocentric positions for ±6 days around it (src/data/generated/apophis.json, scripts/fetch-apophis.mjs); closest approach 38,042 km from Earth's centre.",
     "arrokoth": "Size 36 x 20 x 10 km (Stern et al. 2019, Science 364, eaaw9771, New Horizons); rotation 15.92 h (JPL SBDB). A contact binary of two flattened lobes, drawn here as one ellipsoid (approximation).",
     "oumuamua": "Size from its light curve: roughly 115 x 111 x 19 m (disc) or ~230 x 35 m (cigar) (Mashchenko 2019); a cigar shape is drawn (approximation); rotation 7.94 h (JPL SBDB), tumbling.",
     "render": "Colours and styles are art direction from published descriptions; no licensed global maps are used."

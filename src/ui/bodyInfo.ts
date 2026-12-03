@@ -9,6 +9,7 @@ import type { FocusEntry, SolarSystem } from '../bodies/SolarSystem';
 import type { SatelliteRecord } from '../bodies/Moon';
 import { SPACECRAFT } from '../config/spacecraft';
 import { KM_PER_AU } from '../config/astro';
+import apophisData from '../data/generated/apophis.json';
 import { au, date, fixed, hours, km, num, period, sci, sig } from './format';
 import { lang, locale, tj } from '../i18n/core.ts';
 import { tx } from '../i18n/core.ts';
@@ -53,8 +54,12 @@ export interface BodyInfo {
   perihelionJd: number | null;
   /** Note under the passage button (no tail to wait for on a bare rock). */
   passageNote?: string;
+  /** Close passes: how long before the moment the clock is set (days); time then runs an hour a second. */
+  passageLeadDays?: number;
   /** Spacecraft: also show the live distance (and signal delay) from Earth. */
   craft?: boolean;
+  /** A small body whose distance from Earth matters (Apophis): live Earth distance too. */
+  earthLive?: boolean;
   /** Telescopes with a live-observation feed (Space Telescope Live). */
   live?: 'hubble' | 'webb';
   /** Source line when it differs from the default. */
@@ -71,6 +76,8 @@ const TEXT = tj(content) as unknown as {
   dwarfMoons: Record<string, number>;
   cometPerihelia?: Record<string, { last: string; next?: string }>;
 };
+
+const APOPHIS_PASS_JD = (apophisData as { closestJd: number }).closestJd;
 
 /** Sun's GM (IAU 2015 nominal), km³/s². */
 const GM_SUN_KM3_S2 = 1.32712440018e11;
@@ -232,6 +239,13 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
   }
 
   const sb = SMALL[e.id];
+  if (e.id === 'apophis') {
+    // The 2029 Earth pass (JPL Horizons), watched at an hour a second.
+    info.earthLive = true;
+    info.perihelionJd = APOPHIS_PASS_JD;
+    info.passageLeadDays = 2;
+    info.passageNote = strings().panel.watchPassNote;
+  }
   if ((e.kind === 'dwarf' || e.kind === 'asteroid' || e.kind === 'comet') && sb && body) {
     const peri = TEXT.cometPerihelia?.[e.id];
     if (sb.e >= 1) {

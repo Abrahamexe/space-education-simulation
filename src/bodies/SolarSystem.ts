@@ -16,6 +16,7 @@ import { OsculatingOrbit, TableOrbit, type OsculatingElementsData } from '../phy
 import { Random } from '../utils/random';
 import { Belt, kuiperBelt, mainBelt } from './Belt';
 import type { CelestialBody } from './CelestialBody';
+import { Apophis } from './Apophis';
 import { Comet } from './Comet';
 import { Earth } from './Earth';
 import { Moon, type MoonData, type SatelliteRecord } from './Moon';
@@ -97,7 +98,10 @@ export class SolarSystem {
     for (const data of asteroidData.bodies as unknown as HeliocentricBodyData[]) {
       const el = sb.get(data.id);
       if (!el) throw new Error(`No SBDB elements for ${data.id}`);
-      const rock = new Planet(data, new OsculatingOrbit(el), engine.world, engine.origin, loader);
+      const rock =
+        data.id === 'apophis'
+          ? new Apophis(data, this.byId.get('earth') as Planet, engine.world, engine.origin, loader)
+          : new Planet(data, new OsculatingOrbit(el), engine.world, engine.origin, loader);
       rock.orbit!.opacity = PLANETS.orbit.minorOpacity;
       this.register(rock, 'asteroid', PRIORITY_HELIOCENTRIC);
       this.asteroids.push(rock);

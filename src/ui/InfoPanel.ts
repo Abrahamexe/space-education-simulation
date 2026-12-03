@@ -84,8 +84,8 @@ export class InfoPanel {
       const passage = t.closest('[data-passage]') as HTMLElement | null;
       if (passage && this.current) {
         const time = ctx.engine.time;
-        time.setJd(Number(passage.dataset.passage) - PASSAGE_LEAD_DAYS);
-        const rate = TIME_RATE_PRESETS.find((r) => r.id === PASSAGE_RATE_ID);
+        time.setJd(Number(passage.dataset.passage) - Number(passage.dataset.lead ?? PASSAGE_LEAD_DAYS));
+        const rate = TIME_RATE_PRESETS.find((r) => r.id === (passage.dataset.rate ?? PASSAGE_RATE_ID));
         if (rate) time.setRate(rate.daysPerSecond);
         if (time.paused) time.togglePause();
         // Fly one frame later: the comet must first update its activity at
@@ -192,7 +192,7 @@ export class InfoPanel {
             : ''
         }${
           info.perihelionJd !== null
-            ? `<button type="button" class="pill" data-passage="${info.perihelionJd}" title="${esc(info.passageNote ?? p.watchPassageNote)}">${icon('now')}${p.watchPassage(julianToDate(info.perihelionJd).getUTCFullYear())}</button>`
+            ? `<button type="button" class="pill" data-passage="${info.perihelionJd}"${info.passageLeadDays !== undefined ? ` data-lead="${info.passageLeadDays}" data-rate="hourPerSecond"` : ''} title="${esc(info.passageNote ?? p.watchPassageNote)}">${icon('now')}${p.watchPassage(julianToDate(info.perihelionJd).getUTCFullYear())}</button>`
             : ''
         }${
           info.id === 'earth'
@@ -212,7 +212,7 @@ export class InfoPanel {
     if (info.id !== 'sun') {
       parts.push(`<div class="panel-live"><span class="k">${p.toSun}</span><span class="v" data-live="d"></span><span class="v2" data-live="t"></span></div>`);
     }
-    if (info.craft) {
+    if (info.craft || info.earthLive) {
       parts.push(`<div class="panel-live"><span class="k">${p.toEarth}</span><span class="v" data-live="e"></span><span class="v2" data-live="et"></span></div>`);
     }
     if (info.stats.length) {
@@ -388,7 +388,8 @@ export class InfoPanel {
       if (el) {
         el.textContent = e < KM_PER_AU * 0.01 ? km(e) : au(e / KM_PER_AU);
         const s = e / 299792.458;
-        (this.scroll.querySelector('[data-live="et"]') as HTMLElement).textContent = `${strings().panel.signal} ${s < 1 ? `${Math.max(1, Math.round(s * 1000))} ms` : lightTime(e)}`;
+        const delay = s < 1 ? `${Math.max(1, Math.round(s * 1000))} ms` : lightTime(e);
+        (this.scroll.querySelector('[data-live="et"]') as HTMLElement).textContent = `${this.current.kind === 'craft' ? strings().panel.signal : strings().panel.byLight} ${delay}`;
       }
     }
     (this.liveEl.querySelector('[data-live="d"]') as HTMLElement).textContent = `${au(d / KM_PER_AU)}`;

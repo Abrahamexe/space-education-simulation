@@ -98,6 +98,7 @@ export const tr = {
     watchPassage: (year: number) => tx`${year} geçişini izle`,
     watchPassageNote: tx("Kuyruk yalnızca Güneş'e yaklaşınca oluşur. Zaman, günberiden birkaç hafta önceye alınır."),
     watchPassageNoteNoTail: tx('Zaman, günberiden birkaç hafta önceye alınır.'),
+    watchPassNote: tx('Zaman, en yakın geçişten iki gün önceye alınır ve saniyede bir saat akar.'),
     toSun: tx("Güneş'e uzaklık"),
     byLight: tx('Işıkla'),
     compare: tx('Dünya ile kıyas'),
