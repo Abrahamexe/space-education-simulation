@@ -124,6 +124,7 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Kuzey Amerika ve Pelikan NGC 7000 (`northamerica`) | KPNO/NOIRLab/NSF/AURA/Adam Block | CC BY 4.0 |
 | Galaksi dışı görseller (`public/textures/extragalactic/*_4k.jpg`, `*_1k.jpg`; `scripts/fetch-extragalactic.mjs`) — Wikimedia Commons | NASA, ESA, CSA, STScI ve Hubble Heritage Team (STScI/AURA): Girdap M51, Sombrero M104, M87 jeti, NGC 1300, Antenler, Puro M82, Hoag Nesnesi, Araba Tekerleği (Webb), Stephan Beşlisi (Webb), Webb'in İlk Derin Alanı (SMACS 0723) | Kamu malı |
 | Galaksi dışı görseller — ESA/Hubble (doğrudan esahubble.org) | ESA/Hubble & NASA: İribaş Galaksisi (heic0206a), Fareler (heic0206b), Arp 220 (heic0810bf), Pandora Kümesi / Abell 2744 (heic1401a, Frontier Fields), Abell 370 (heic1711a), Kozmik At Nalı (potw1151a) | CC BY 4.0 |
+| Bulutsu görselleri — ESA/Hubble (doğrudan esahubble.org, `scripts/fetch-deepsky.mjs`) | ESA/Hubble & NASA: Bumerang Bulutsusu (heic0301a), Kırmızı Dikdörtgen (potw1007a), Yumurta Bulutsusu (heic2604a), SN 1987A (heic1704a) | CC BY 4.0 |
 | Fırıldak M101 (`m101`) | ESA & NASA; K.D. Kuntz, F. Bresolin, J. Trauger, J. Mould, Y.-H. Chu; CFHT/NOAO | CC BY 4.0 |
 | Erboğa A (`cena`, eso0903a) | ESO/WFI (optik); MPIfR/ESO/APEX/A. Weiss ve ark. (milimetre altı); NASA/CXC/CfA/R. Kraft ve ark. (X ışını) | CC BY 4.0 |
 | Andromeda M31 (`m31`, "Andromeda Galaxy (with h-alpha)") | Adam Evans (Flickr) | CC BY 2.0 |
