@@ -2,7 +2,7 @@
 // public domain, ESA/Hubble and ESO CC BY 4.0, a few CC BY 2.0 / 4.0
 // amateur mosaics, see docs/CREDITS.md) and make a 4K (long side) texture
 // plus a 1K copy used for sampling/preview.
-// Run: node scripts/fetch-extragalactic.mjs
+// Run: node scripts/fetch-extragalactic.mjs [id ...]
 import sharp from 'sharp';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 
@@ -30,6 +30,16 @@ const FILES = {
   q3c273: 'File:Best image of bright quasar 3C 273 (10953173335).jpg',
 };
 
+/** Straight from ESA/Hubble (CC BY 4.0, credit ESA/Hubble & NASA): id → esahubble.org image id. */
+const ESA_HUBBLE = {
+  tadpole: 'heic0206a',
+  mice: 'heic0206b',
+  arp220: 'heic0810bf',
+  abell2744: 'heic1401a',
+  abell370: 'heic1711a',
+  horseshoe: 'potw1151a',
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(params) {
@@ -53,9 +63,14 @@ async function download(url) {
 }
 
 const sizes = {};
-for (const [id, title] of Object.entries(FILES)) {
+const only = process.argv.slice(2);
+for (const [id, title] of [...Object.entries(FILES), ...Object.entries(ESA_HUBBLE).map(([k, v]) => [k, `esahubble:${v}`])]) {
+  if (only.length && !only.includes(id)) continue;
   const src = `${SRC}/${id}_src.jpg`;
-  if (!existsSync(src)) {
+  if (!existsSync(src) && title.startsWith('esahubble:')) {
+    const buf = await download(`https://cdn.esahubble.org/archives/images/large/${title.slice(10)}.jpg`);
+    await sharp(buf, { limitInputPixels: false }).flatten().jpeg({ quality: 95 }).toFile(src);
+  } else if (!existsSync(src)) {
     const d = await api({ titles: title, prop: 'imageinfo', iiprop: 'url|size' });
     const { width, height } = Object.values(d.query.pages)[0].imageinfo[0];
     const long = Math.max(width, height);
@@ -73,4 +88,4 @@ for (const [id, title] of Object.entries(FILES)) {
   sizes[id] = [hi.width, hi.height];
   console.log(id.padEnd(10), `${hi.width}x${hi.height}`, `${(hi.size / 1024).toFixed(0)} KB`, `1k ${lo.width}x${lo.height}`);
 }
-writeFileSync(`${SRC}/sizes.json`, JSON.stringify(sizes, null, 1));
+writeFileSync(`${SRC}/sizes${only.length ? '-' + only.join('-') : ''}.json`, JSON.stringify(sizes, null, 1));
