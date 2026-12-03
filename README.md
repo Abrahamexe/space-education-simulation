@@ -52,10 +52,14 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gökyüzü. Dünya
 - **Gölgeler**: Satürn halkaları gezegene, gezegen halkalara gölge düşürür. Uydu gölgeleri gerçek oranlardadır.
 - **Gerçek yörüngeler**: gezegen, uydu, cüce gezegen ve kuyruklu yıldız konumları JPL verileri ve Kepler elemanlarıyla hesaplanır. Zaman ileri, geri ve istenen hızda akar.
 - **Asteroit ve Kuiper kuşakları**: on binlerce bireysel kaya GPU üzerinde ilerletilir ve akıcı kalır.
-- **Kuyruklu yıldızlar**: Güneş'e yaklaştıkça uzayan toz ve iyon kuyrukları. Halley'in 1986 geçişini tek tıkla izleyebilirsiniz.
+- **Kuyruklu yıldızlar**: Halley, Hale-Bopp, 67P ve NEOWISE; Güneş'e yaklaştıkça uzayan toz ve iyon kuyrukları. Geçişlerini tek tıkla izleyebilirsiniz.
+- **Asteroitler ve uzak cisimler**: Vesta, Pallas, Psyche, Eros, Bennu, Ryugu, Arrokoth; cüce gezegen adayları Sedna, Gonggong, Orcus ve halkalı Quaoar; Hyperion, Phoebe ve Proteus uyduları.
+- **Yıldızlararası ziyaretçiler**: 'Oumuamua, 2I/Borisov ve 3I/ATLAS, JPL'nin hiperbolik yörüngeleriyle.
+- **Apophis 2029**: 13 Nisan 2029'da Dünya'nın 38.000 km yakınından geçişi, JPL Horizons verisiyle ve canlı Dünya uzaklığıyla.
+- **Heliosfer**: sonlanma şoku ve heliyopoz; Voyager'ların onları geçtiği yerlerle.
 - **Galaktik hareket**: Güneş Sistemi galaksi içinde ~248 km/s ile yol alır. Gezegenlerin bu hareketle çizdiği sarmal izler gösterilir.
 - **Yaşanabilir bölgeler**: Kopparapu (2014) modeliyle hesaplanır. Güneş Sistemi'nde ve galaksideki yıldız sistemlerinde gösterilir.
-- **Teleskoplar ve sondalar**: Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, Gaia, Euclid, ISS, Voyager 1–2, Pioneer 10–11, New Horizons, Parker, Juno, Cassini, Europa Clipper ve JUICE, JPL Horizons verisiyle gerçek konumlarında. NASA 3D modelleri, yolculuk izleri, Dünya'dan sinyal gecikmesi (U).
+- **Teleskoplar ve sondalar**: Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, Gaia, Euclid, ISS, Voyager 1–2, Pioneer 10–11, New Horizons, Parker, Juno, Cassini, Europa Clipper, JUICE, MESSENGER, Galileo, Ulysses, Dawn (Vesta ve Ceres çevresinde), OSIRIS-REx (Bennu) ve Rosetta (67P), JPL Horizons verisiyle gerçek konumlarında. NASA 3D modelleri, yolculuk izleri, Dünya'dan sinyal gecikmesi (U).
 - **Bilgi kartları**: her cisim için Dünya ile kıyas, uzaklık, ışığın yol süresi, uydular ve "Biliyor muydunuz?" notları.
 
 ### Samanyolu
@@ -64,13 +68,13 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gökyüzü. Dünya
 - **Kesintisiz geçiş**: Güneş Sistemi'nden fare tekerleğiyle uzaklaşınca galaksi görünümü açılır. Güneş'e dalınca geri dönülür.
 - **Keşfet menüsü** (`K`): galaksi içinde ve dışında toplam ~60 hedef, her biri için zengin bilgi kartı.
   - **Kara delikler**: Sgr A* ve çevresindeki S yıldızları (gerçek yörüngeler; S2 tayfsal çözümünden, diğerleri parlaklıklarından tahminle yakından çizilir), Cygnus X-1, Gaia BH3.
-  - **Bulutsular**: Yengeç, Orion, Yaratılış Sütunları, Kozmik Uçurumlar, Lagün, Trifid, Atbaşı, Halka, Kedi Gözü, Kelebek, Eta Karina, Cassiopeia A ve daha fazlası. Hubble ve Webb görüntülerinden derinlik katmanlarıyla oluşturulmuş hacimli modeller.
-  - **Yıldız sistemleri**: Alfa Centauri, Proxima Centauri ve gezegenleri, Sirius, TRAPPIST-1'in yedi gezegeni, Betelgeuse. Yıldızlar Güneş ile aynı canlı yüzey shader'larıyla çizilir.
+  - **Bulutsular**: Yengeç, Orion, Yaratılış Sütunları, Kozmik Uçurumlar, Lagün, Trifid, Atbaşı, Halka, Kedi Gözü, Kelebek, Eta Karina, Cassiopeia A, evrenin en soğuk yeri Bumerang, Kırmızı Dikdörtgen, Yumurta Bulutsusu, SN 1987A ve daha fazlası. Hubble ve Webb görüntülerinden derinlik katmanlarıyla oluşturulmuş hacimli modeller.
+  - **Yıldız sistemleri**: Alfa Centauri, Proxima Centauri ve gezegenleri, Sirius, TRAPPIST-1'in yedi gezegeni, Betelgeuse. Uç dünyalar: lav gezegeni 55 Cancri e, en sıcak gezegen KELT-9b, yıldızına yutulan WASP-12b, iki güneşli Kepler-16b, Beta Pictoris ve Tabby'nin yıldızı. Yıldızlar Güneş ile aynı canlı yüzey shader'larıyla çizilir.
   - **Pulsarlar**: Vela, ilk keşfedilen pulsar, Çift Pulsar ve bir magnetar. Dönen ışınlarıyla.
   - **Dev yıldızlar ve kümeler**: UY Scuti, VY Canis Majoris, Stephenson 2-18, Omega Centauri, Ülker.
 
 ### Samanyolu'nun ötesi
-- **Gerçek uzaklıklarda 17 nesne**: Andromeda, Üçgen, Girdap, Fırıldak, Sombrero, M87, Erboğa A, Puro, NGC 1300, Antenler, Stephan Beşlisi, Araba Tekerleği, Hoag Nesnesi, 3C 273 kuasarı ve Webb'in İlk Derin Alanı.
+- **Gerçek uzaklıklarda 23 nesne**: Andromeda, Üçgen, Girdap, Fırıldak, Sombrero, M87, Erboğa A, Puro, NGC 1300, Antenler, Stephan Beşlisi, Araba Tekerleği, Hoag Nesnesi, İribaş, Fareler, Arp 220, 3C 273 kuasarı, Webb'in İlk Derin Alanı ve kütle çekimsel mercekler: Pandora Kümesi, Abell 370, Kozmik At Nalı.
 - **Dev kara delikler**: M87*, M31*, Sombrero*, Erboğa A*, 3C 273, Holmberg 15A* ve 5,6 milyar parsek uzaktaki TON 618.
 - **Interstellar tarzı kara delikler**: Schwarzschild jeodeziklerini ışın izleme ile çözen kütleçekimsel merceklenme, ince yığılma diski ve foton halkası.
 - **Evren haritası**: her nokta gerçek bir galaksi. Yakın evren 2MRS (44 bin galaksi, bütün gök), uzak ağ SDSS (260 bin galaksi). Galaksilerden hesaplanan karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), ünlü kozmik boşluklar (`V`) ve dış kürede WMAP'in mikrodalga arka plan haritası.
@@ -79,14 +83,14 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gökyüzü. Dünya
 
 ### Fizik oyun alanı (`P`)
 Güneş Sistemi'ne yeni cisimler ekleyip ne olacağını gerçek fizikle izleyin.
-- **Eklenebilen cisimler**: kara delik, kuasar, pulsar, beyaz cüce, kırmızı cüce, Güneş benzeri yıldız, mavi dev, Jüpiter ve Dünya benzeri gezegen, haydut gezegen, Ay boyutunda cisim. Sgr A*, M87* ve TON 618 kütleleri tek tıkla seçilir.
+- **Eklenebilen cisimler**: kara delik, kuasar, pulsar, magnetar, beyaz cüce, kahverengi cüce, kırmızı cüce, Güneş benzeri yıldız, mavi dev, Wolf-Rayet yıldızı, Jüpiter ve Dünya benzeri gezegen, haydut gezegen, varsayımsal Dokuzuncu Gezegen, Ay boyutunda cisim, yıldızlararası kaya. Sgr A*, M87* ve TON 618 kütleleri tek tıkla seçilir.
 - **Yerleştirme**: sahneye tıklayıp hız okunu sürükleyin ya da konum, hız ve kütleyi sayısal formla girin.
 - **N-cisim simülasyonu**: Web Worker içinde uyarlanabilir adımlı leapfrog integratörü. Sıkı yörüngeler için evrensel değişkenli Kepler çözücüsü.
 - **Işık hızında kütleçekim**: yeni bir cismin çekimi ve ışığı her gezegene ancak d/c süre sonra ulaşır. Yok olan bir cisim, haberi ulaşana kadar çekmeye devam eder.
 - **Olaylar**: çarpışma ve birleşme, Roche sınırında parçalanma, gelgitle uzama ve spagettileşme, sistemden fırlama, yörünge yakalama. Parçalanma anında zaman otomatik yavaşlar.
 - **Dünya iklim paneli**: sıcaklık, ısıl eylemsizlik, X-ışını dozu, gelgit kuvveti, atmosfer kaybı ve çarpışma enerjisi canlı hesaplanır.
 - **Beklenen etki**: her eklemeden sonra çekimin ne zaman ulaşacağı, hangi gezegenlerin koparılacağı ve en yakın geçiş tahmin edilir.
-- **11 hazır senaryo**: Dünya'nın dibinden geçen kara delik, 4 ışık yılı uzaktaki TON 618, Kuiper Kuşağı'nda pulsar, Güneş yok olsaydı, Dünya'ya Ay büyüklüğünde çarpma ve daha fazlası.
+- **14 hazır senaryo**: Dünya'nın dibinden geçen kara delik, 4 ışık yılı uzaktaki TON 618, Kuiper Kuşağı'nda pulsar, Güneş yok olsaydı, Dünya'ya Ay büyüklüğünde çarpma, ikili kara delik, Dokuzuncu Gezegen, yakındaki magnetar ve daha fazlası.
 - **Zaman kontrolü**: 1 gün/s ile 100 yıl/s arası hız, +1, +5 ve +100 yıl atlama, "Bugüne dön".
 
 ![Keşfet menüsü](docs/screenshots/kesfet-menusu.jpg)
