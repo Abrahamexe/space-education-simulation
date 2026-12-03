@@ -13,7 +13,7 @@ const CHAR_PX = 8.2;
 const LABEL_H = 18;
 const PAD = 6;
 
-const PRIORITY: Record<FocusEntry['kind'], number> = { star: 0, planet: 1, dwarf: 2, comet: 3, asteroid: 3.5, moon: 4, craft: 5 };
+const PRIORITY: Record<FocusEntry['kind'], number> = { star: 0, planet: 1, dwarf: 2, region: 2.5, comet: 3, asteroid: 3.5, moon: 4, craft: 5 };
 
 /** A spacecraft: colour swatch and, for voyages, where its path carries the name. */
 interface PathNamed {

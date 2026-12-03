@@ -19,6 +19,7 @@ import type { CelestialBody } from './CelestialBody';
 import { Apophis } from './Apophis';
 import { Comet } from './Comet';
 import { Earth } from './Earth';
+import { Heliosphere } from './Heliosphere';
 import { Moon, type MoonData, type SatelliteRecord } from './Moon';
 import { orbitFocusUniforms } from './OrbitLine';
 import { Planet, type HeliocentricBodyData } from './Planet';
@@ -26,7 +27,7 @@ import type { PlanetData } from './planetTypes';
 import type { Sun } from './Sun';
 import { tx } from '../i18n/core.ts';
 
-export type BodyKind = 'star' | 'planet' | 'dwarf' | 'asteroid' | 'moon' | 'comet' | 'craft';
+export type BodyKind = 'star' | 'planet' | 'dwarf' | 'asteroid' | 'moon' | 'comet' | 'region' | 'craft';
 
 export interface FocusEntry {
   id: string;
@@ -54,6 +55,8 @@ export class SolarSystem {
   readonly moons: Moon[] = [];
   readonly comets: Comet[] = [];
   readonly asteroidBelt: Belt;
+  /** Termination shock and heliopause; shown with the belts. */
+  readonly heliosphere = new Heliosphere();
   readonly kuiperBelt: Belt;
   private readonly byId = new Map<string, CelestialBody>();
   private readonly entries: FocusEntry[] = [];
@@ -148,6 +151,8 @@ export class SolarSystem {
     });
     engine.add(this.asteroidBelt);
     engine.add(this.kuiperBelt);
+    engine.world.add(this.heliosphere.group);
+    this.entries.push({ id: 'heliosphere', name: tx('Heliosfer'), kind: 'region', body: this.heliosphere });
 
     engine.addLate({ update: (ctx) => this.updateView(ctx) });
     this.applyOrbitVisibility();
@@ -250,6 +255,7 @@ export class SolarSystem {
   set showBelts(v: boolean) {
     this.asteroidBelt.visible = v;
     this.kuiperBelt.visible = v;
+    this.heliosphere.visible = v;
   }
 
   private selectedId: string | null = null;

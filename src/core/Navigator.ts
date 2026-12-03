@@ -47,6 +47,7 @@ export class Navigator {
     const body = e.body;
     const view = body.getViewRadius?.() ?? body.getRadius();
     if (e.kind === 'comet' && view > body.getRadius() * 1.01) return view * F.cometTailFraming;
+    if (e.kind === 'region') return view * F.framingRadii.region;
     if (body instanceof CelestialBody && body.rings) {
       return body.getRadius() * Math.max(F.ringFramingRadii, body.rings.outer * 2.6);
     }

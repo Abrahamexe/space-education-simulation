@@ -10,7 +10,8 @@
     "comet": "Kuyruklu yıldız",
     "asteroid": "Asteroit",
     "dwarf-candidate": "Cüce gezegen adayı",
-    "interstellar": "Yıldızlararası cisim"
+    "interstellar": "Yıldızlararası cisim",
+    "region": "Bölge"
   },
   "bodies": {
     "sun": {
@@ -415,6 +416,13 @@
         "Kendi çekiminin onu küreye çevirmesine az kalmış; küre olmayan en büyük cisimlerden biridir."
       ],
       "fact": "Proteus, 1949'da bulunan Nereid'den daha büyüktür ama ondan 40 yıl sonra keşfedildi."
+    },
+    "heliosphere": {
+      "text": [
+        "Güneş rüzgârının, yıldızlar arasındaki gaza çarpıp durduğu yerde sona eren dev kabarcık. İçteki kabuk sonlanma şoku: rüzgâr burada ses hızının altına inerek aniden yavaşlar. Dıştaki kabuk heliyopoz: Güneş'in maddesinin bittiği, yıldızlararası uzayın başladığı sınır.",
+        "Güneş Sistemi yıldızlararası gazın içinde ilerlediği için kabarcık önde basık, arkada uzun bir kuyruk gibidir. Burada önü IBEX'in ölçtüğü akış yönüne göre, kuyruğun uzunluğu ise şematik çizilir."
+      ],
+      "fact": "Voyager 1, 25 Ağustos 2012'de heliyopozu geçerek yıldızlararası uzaya giren ilk insan yapımı cisim oldu; Voyager 2 onu 5 Kasım 2018'de izledi."
     }
   },
   "dwarfMoons": {

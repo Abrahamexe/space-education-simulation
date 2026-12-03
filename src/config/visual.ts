@@ -414,7 +414,7 @@ export const INTERACTION = {
     liftMax: 0.3,
     fovKickDeg: 5,
     /** End framing, in body radii, by kind. */
-    framingRadii: { star: 6, planet: 4.2, dwarf: 4.2, asteroid: 4.2, moon: 4.5, comet: 5, craft: 3.2 },
+    framingRadii: { star: 6, planet: 4.2, dwarf: 4.2, asteroid: 4.2, moon: 4.5, comet: 5, craft: 3.2, region: 5 },
     /** An active comet is framed by its coma and tail (multiples of the half tail length). */
     cometTailFraming: 2.4,
     /** Ringed planets need room for the rings. */

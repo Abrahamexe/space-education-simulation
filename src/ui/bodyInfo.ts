@@ -60,6 +60,8 @@ export interface BodyInfo {
   craft?: boolean;
   /** A small body whose distance from Earth matters (Apophis): live Earth distance too. */
   earthLive?: boolean;
+  /** Not a body (the heliosphere): no live distance row. */
+  region?: boolean;
   /** Telescopes with a live-observation feed (Space Telescope Live). */
   live?: 'hubble' | 'webb';
   /** Source line when it differs from the default. */
@@ -238,6 +240,16 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
     return info;
   }
 
+  if (e.kind === 'region') {
+    // Voyager crossings: Stone et al. 2005, 2008, 2013; Burlaga et al. 2019.
+    info.region = true;
+    stats.push(
+      { label: tx('Sonlanma şoku'), value: tx('94 AU (Voyager 1, 2004) · 84 AU (Voyager 2, 2007)') },
+      { label: tx('Heliyopoz'), value: tx('121,6 AU (Voyager 1, 2012) · 119 AU (Voyager 2, 2018)') },
+    );
+    info.source = tx('Veriler: Voyager (NASA/JPL), IBEX');
+    return info;
+  }
   const sb = SMALL[e.id];
   if (e.id === 'apophis') {
     // The 2029 Earth pass (JPL Horizons), watched at an hour a second.

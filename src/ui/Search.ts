@@ -5,7 +5,7 @@ import { isTypingOrChord } from './Toolbar';
 import type { UiContext } from './context';
 import { locale } from '../i18n/core.ts';
 
-const GROUP_ORDER: FocusEntry['kind'][] = ['star', 'planet', 'dwarf', 'asteroid', 'comet', 'moon', 'craft'];
+const GROUP_ORDER: FocusEntry['kind'][] = ['star', 'planet', 'dwarf', 'asteroid', 'comet', 'moon', 'region', 'craft'];
 
 /** Match quality, lower is better; moons of a matching planet come last. */
 const enum Rank {

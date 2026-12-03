@@ -217,6 +217,7 @@ export const tr = {
       planet: tx('Gezegenler'),
       dwarf: tx('Cüce gezegenler'),
       asteroid: tx('Asteroitler'),
+      region: tx('Bölgeler'),
       comet: tx('Kuyruklu yıldızlar'),
       moon: tx('Uydular'),
       craft: tx('Uzay araçları'),

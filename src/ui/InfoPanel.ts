@@ -209,7 +209,7 @@ export class InfoPanel {
           <div class="chips">${info.moons.map((m) => `<button type="button" class="pill" data-fly="${m.id}">${esc(m.name)}</button>`).join('')}</div>
         </section>`);
     }
-    if (info.id !== 'sun') {
+    if (info.id !== 'sun' && !info.region) {
       parts.push(`<div class="panel-live"><span class="k">${p.toSun}</span><span class="v" data-live="d"></span><span class="v2" data-live="t"></span></div>`);
     }
     if (info.craft || info.earthLive) {
