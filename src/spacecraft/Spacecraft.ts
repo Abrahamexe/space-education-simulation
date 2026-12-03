@@ -367,6 +367,13 @@ export class Spacecraft implements Focusable {
         mesh.frustumCulled = false;
         for (const mat of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Material[]) {
           const std = mat as Material & { envMap?: Texture | null; envMapIntensity?: number; metalness?: number; roughness?: number };
+          // Flat palette colours in some NASA models (Galileo's lavender body): keep the
+          // lightness, drop the hue, so the craft reads as bare metal and white paint.
+          const col = (std as { color?: Color }).color;
+          if ('glb' in m && m.neutral && col && col.b > col.r && col.b > col.g) {
+            const l = (col.r + col.g + col.b) / 3;
+            col.setRGB(l, l, l);
+          }
           if ('envMap' in std) {
             std.envMap = this.envMap;
             std.envMapIntensity = 0.45;

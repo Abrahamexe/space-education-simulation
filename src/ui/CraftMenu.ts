@@ -11,15 +11,17 @@ const TOP_CLEAR_PX = 72;
 /** Days inside the data a time jump lands (ended missions: their last days). */
 const JUMP_MARGIN_D = 2;
 
-type Group = 'telescope' | 'near' | 'planetary' | 'outer';
+type Group = 'telescope' | 'near' | 'planetary' | 'small' | 'outer';
 
-const GROUP_ORDER: Group[] = ['telescope', 'near', 'planetary', 'outer'];
-const PLANETARY = new Set(['juno', 'cassini', 'clipper', 'juice']);
+const GROUP_ORDER: Group[] = ['telescope', 'near', 'planetary', 'small', 'outer'];
+const PLANETARY = new Set(['messenger', 'galileo', 'juno', 'cassini', 'clipper', 'juice']);
+const SMALL = new Set(['dawn', 'osirisrex', 'rosetta']);
 const OUTER = new Set(['voyager1', 'voyager2', 'pioneer10', 'pioneer11', 'newhorizons']);
 
 function groupOf(def: CraftDef): Group {
   if (def.kind === 'telescope') return 'telescope';
   if (PLANETARY.has(def.id)) return 'planetary';
+  if (SMALL.has(def.id)) return 'small';
   if (OUTER.has(def.id)) return 'outer';
   return 'near';
 }

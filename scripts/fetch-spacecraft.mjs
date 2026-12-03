@@ -22,6 +22,12 @@ const CENTERS = {
   uranus: { code: '500@799', gm: 5793951.3, soi: 51.8e6 },
   neptune: { code: '500@899', gm: 6835099.5, soi: 86.8e6 },
   pluto: { code: '500@999', gm: 975.5, soi: 3.1e6 },
+  mercury: { code: '500@199', gm: 22031.87, soi: 0.112e6 },
+  // Small bodies orbited for months (centre = the app's body id; SPK ids).
+  vesta: { code: '500@2000004', gm: 17.288 },
+  ceres: { code: '500@2000001', gm: 62.6284 },
+  bennu: { code: '500@2101955', gm: 4.89e-9 },
+  churyumov: { code: '500@1000012', gm: 6.66e-7 },
 };
 
 /**
@@ -63,6 +69,47 @@ const CRAFT = {
   cassini: { cmd: '-82', start: '1997-10-16', end: '2017-09-15T10:30', cruise: '2 d', visits: [['jupiter', '2000-12-30'], ['saturn', '2004-07-01', 'tour']] },
   clipper: { cmd: '-159', start: '2024-10-15', end: '2034-09-02', cruise: '2 d', visits: [['jupiter', '2030-04-11', 'tour']] },
   juice: { cmd: '-28', start: '2023-04-15', end: '2031-07-20', cruise: '2 d' },
+  dawn: {
+    cmd: '-203',
+    start: '2007-09-27T13:00',
+    end: '2030-01-01',
+    parts: [
+      { center: 'sun', start: '2007-09-27T13:00', end: '2011-07-16', step: '2 d' },
+      { center: 'vesta', start: '2011-07-16', end: '2012-09-05', step: '2 h' },
+      { center: 'sun', start: '2012-09-05', end: '2015-03-06', step: '2 d' },
+      { center: 'ceres', start: '2015-03-06', end: '2030-01-01', step: '6 h' },
+    ],
+  },
+  osirisrex: {
+    cmd: '-64',
+    start: '2016-09-09',
+    end: '2030-03-22',
+    parts: [
+      { center: 'sun', start: '2016-09-09', end: '2018-12-03', step: '2 d' },
+      { center: 'bennu', start: '2018-12-03', end: '2021-05-10', step: '2 h' },
+      { center: 'sun', start: '2021-05-10', end: '2030-03-22', step: '2 d' },
+    ],
+  },
+  rosetta: {
+    cmd: '-226',
+    start: '2004-03-02T10:00',
+    end: '2016-09-30T10:30',
+    parts: [
+      { center: 'sun', start: '2004-03-02T10:00', end: '2014-08-06', step: '2 d' },
+      { center: 'churyumov', start: '2014-08-06', end: '2016-09-30T10:30', step: '1 h' },
+    ],
+  },
+  messenger: {
+    cmd: '-236',
+    start: '2004-08-03T08:00',
+    end: '2015-04-30T19:20',
+    parts: [
+      { center: 'sun', start: '2004-08-03T08:00', end: '2011-03-15', step: '1 d' },
+      { center: 'mercury', start: '2011-03-15', end: '2015-04-30T19:20', step: '1 h' },
+    ],
+  },
+  galileo: { cmd: '-77', start: '1989-10-19T02:00', end: '2003-09-21T18:50', cruise: '2 d', visits: [['jupiter', '1995-12-07', 'tour']] },
+  ulysses: { cmd: '-55', start: '1990-10-06T20:00', end: '2009-06-30', cruise: '2 d', visits: [['jupiter', '1992-02-08']] },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

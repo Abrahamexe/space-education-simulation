@@ -555,6 +555,192 @@
      "interp": "kepler"
     }
    ]
+  },
+  "dawn": {
+   "horizons": "-203",
+   "startJd": 2454371.041667,
+   "endJd": 2462502.5,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2454371.041667,
+     "step": 2,
+     "n": 694,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "vesta",
+     "gm": 17.288,
+     "t0": 2455758.5,
+     "step": 0.08333333333333333,
+     "n": 5005,
+     "offset": 694,
+     "interp": "kepler"
+    },
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2456175.5,
+     "step": 2,
+     "n": 457,
+     "offset": 5699,
+     "interp": "kepler"
+    },
+    {
+     "center": "ceres",
+     "gm": 62.6284,
+     "t0": 2457087.5,
+     "step": 0.25,
+     "n": 21661,
+     "offset": 6156,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "osirisrex": {
+   "horizons": "-64",
+   "startJd": 2457640.5,
+   "endJd": 2462582.5,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2457640.5,
+     "step": 2,
+     "n": 408,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "bennu",
+     "gm": 4.89e-9,
+     "t0": 2458455.5,
+     "step": 0.08333333333333333,
+     "n": 10669,
+     "offset": 408,
+     "interp": "kepler"
+    },
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2459344.5,
+     "step": 2,
+     "n": 1620,
+     "offset": 11077,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "rosetta": {
+   "horizons": "-226",
+   "startJd": 2453066.916667,
+   "endJd": 2457661.9166666665,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2453066.916667,
+     "step": 2,
+     "n": 1905,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "churyumov",
+     "gm": 6.66e-7,
+     "t0": 2456875.5,
+     "step": 0.041666666666666664,
+     "n": 18875,
+     "offset": 1905,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "messenger": {
+   "horizons": "-236",
+   "startJd": 2453220.833333,
+   "endJd": 2457143.2916666665,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2453220.833333,
+     "step": 1,
+     "n": 2415,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "mercury",
+     "gm": 22031.87,
+     "t0": 2455635.5,
+     "step": 0.041666666666666664,
+     "n": 36188,
+     "offset": 2415,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "galileo": {
+   "horizons": "-77",
+   "startJd": 2447818.583333,
+   "endJd": 2452904.25,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2447818.583333,
+     "step": 2,
+     "n": 1080,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "jupiter",
+     "gm": 126686531.9,
+     "t0": 2449978.5,
+     "step": 0.125,
+     "n": 23407,
+     "offset": 1080,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "ulysses": {
+   "horizons": "-55",
+   "startJd": 2448171.333333,
+   "endJd": 2455011.5,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2448171.333333,
+     "step": 2,
+     "n": 226,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "jupiter",
+     "gm": 126686531.9,
+     "t0": 2448622.5,
+     "step": 0.041666666666666664,
+     "n": 1849,
+     "offset": 226,
+     "interp": "kepler"
+    },
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2448699.5,
+     "step": 2,
+     "n": 3157,
+     "offset": 2075,
+     "interp": "kepler"
+    }
+   ]
   }
  }
 }

@@ -8,6 +8,8 @@ import type { SolarSystem } from '../bodies/SolarSystem';
 import type { CraftCenter } from './Trajectory';
 
 const BODIES = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as const;
+/** Small bodies craft orbit for months: centres only, no push (their drawn discs are tiny). */
+const SMALL_CENTRES = ['vesta', 'ceres', 'bennu', 'churyumov'] as const;
 
 /**
  * Where a spacecraft is drawn. The cinematic scale compresses heliocentric
@@ -24,6 +26,7 @@ const BODIES = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranu
  */
 export class CraftMapper {
   private readonly bodies = new Map<string, Planet>();
+  private readonly centres = new Map<string, Planet>();
   private readonly el: OrbitalElements = { a: 0, e: 0, I: 0, Omega: 0, omega: 0, M: 0 };
   private readonly tmp = new Vector3();
   private readonly tmp2 = new Vector3();
@@ -34,15 +37,20 @@ export class CraftMapper {
       const b = system.get(id) as Planet | undefined;
       if (b?.orbitModel) this.bodies.set(id, b);
     }
+    for (const [id, b] of this.bodies) this.centres.set(id, b);
+    for (const id of SMALL_CENTRES) {
+      const b = system.get(id) as Planet | undefined;
+      if (b?.orbitModel) this.centres.set(id, b);
+    }
   }
 
   body(id: string): Planet | undefined {
-    return this.bodies.get(id);
+    return this.centres.get(id);
   }
 
   /** Heliocentric ecliptic position (km) of a planet at a Julian date (the Sun: 0). */
   helioKm(id: CraftCenter | string, jd: number, out: Vector3): Vector3 {
-    const b = this.bodies.get(id);
+    const b = this.centres.get(id);
     if (!b) return out.set(0, 0, 0);
     const el = b.orbitModel.elements(jd - JD_J2000, this.el);
     return positionFromEccentricAnomaly(el, solveKepler(el.M, el.e), out).multiplyScalar(KM_PER_AU);
@@ -94,7 +102,7 @@ export class CraftMapper {
 
   /** Orbiter mapping: relative position (km, ecliptic) about the centre's drawn position. */
   sat(center: CraftCenter, rKm: Vector3, jd: number, out: Vector3): Vector3 {
-    const b = this.bodies.get(center);
+    const b = this.centres.get(center);
     const base = this.helioToScene(this.helioKm(center, jd, this.tmp), this.tmp);
     const d = rKm.length();
     if (!b || d === 0) return out.copy(base);

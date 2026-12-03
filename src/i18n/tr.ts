@@ -25,6 +25,7 @@ export const tr = {
       telescope: tx('Uzay teleskopları'),
       near: tx('Dünya ve Güneş yakını'),
       planetary: tx('Gezegen görevleri'),
+      small: tx('Asteroit ve kuyruklu yıldız görevleri'),
       outer: tx('Dış Güneş Sistemi'),
     },
   },

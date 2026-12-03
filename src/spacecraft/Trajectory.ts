@@ -2,7 +2,19 @@ import { keplerStep } from '../playground/kepler';
 import { fetchTle, TLE_VALID_DAYS, tleState, type TleElements } from './LiveTle';
 
 /** Centre a trajectory segment is given about. */
-export type CraftCenter = 'sun' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto';
+export type CraftCenter =
+  | 'sun'
+  | 'mercury'
+  | 'earth'
+  | 'jupiter'
+  | 'saturn'
+  | 'uranus'
+  | 'neptune'
+  | 'pluto'
+  | 'vesta'
+  | 'ceres'
+  | 'bennu'
+  | 'churyumov';
 
 export interface SegmentData {
   center: CraftCenter;

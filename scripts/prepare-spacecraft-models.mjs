@@ -5,7 +5,7 @@
 // simplifies the heavy ones, resizes textures to ≤ 2048 px WebP, meshopt-
 // compresses the geometry (three's MeshoptDecoder) and writes
 // public/models/spacecraft/<id>.glb.
-// Run: node scripts/prepare-spacecraft-models.mjs
+// Run: node scripts/prepare-spacecraft-models.mjs [id ...]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
 
@@ -28,10 +28,18 @@ const MODELS = {
   parker: ['Parker Solar Probe.glb', 1],
   juno: ['Juno (A).glb', 1],
   cassini: ['Cassini-Huygens (A).glb', 1],
+  dawn: ['Dawn.glb', 1],
+  osirisrex: ['OSIRIS-REx.glb', 1],
+  rosetta: ['Rosetta.glb', 1],
+  messenger: ['MErcury Surface, Space ENvironment, GEochemistry, and Ranging (MESSENGER).glb', 1],
+  galileo: ['Galileo.glb', 1],
+  ulysses: ['Ulysses.glb', 1],
 };
 
 const cli = (args) => execFileSync(process.execPath, ['node_modules/@gltf-transform/cli/bin/cli.js', ...args], { stdio: 'pipe' });
+const only = process.argv.slice(2);
 for (const [id, [file, ratio]] of Object.entries(MODELS)) {
+  if (only.length && !only.includes(id)) continue;
   const out = `${OUT}/${id}.glb`;
   cli([
     'optimize',

@@ -52,6 +52,9 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Halley son ve sonraki günberi tarihleri (9 Şubat 1986, 28 Temmuz 2061) | NASA / JPL Horizons. Sahnedeki konum sabit oskülasyon elemanlarıyla hesaplandığından gezegen pertürbasyonlarını içermez; yaklaşıktır |
 | Ceres ve Plüton kutup yönleri / ana meridyenleri | Archinal ve ark. 2018 (IAU WGCCRE) |
 | Plüton yarıçapı (1188,3 km) | Nimmo ve ark. 2017, *Icarus* 287 (New Horizons) |
+| Asteroit, cüce gezegen adayı, kuyruklu yıldız ve yıldızlararası cisim yörüngeleri ('Oumuamua, 2I/Borisov, 3I/ATLAS hiperbolik) | JPL *Small-Body Database* API; boyut ve dönmeler SBDB ile `src/data/asteroids.json`, `dwarf-planets.json`, `comets.json` içindeki `_sources` alanlarında adı geçen yayınlar |
+| Apophis'in 13 Nisan 2029 Dünya geçişi | JPL Horizons (`scripts/fetch-apophis.mjs`): geçişten önce ve sonra oskülasyon elemanları, ±6 gün Dünya merkezli konumlar; en yakın geçiş Dünya merkezinden 38.042 km |
+| Hyperion, Phoebe, Proteus yörüngeleri ve yarıçapları | JPL SSD uydu tabloları; şekiller Thomas ve ark. 2007, Castillo-Rogez ve ark. 2012, Karkoschka 2003 |
 | Haumea üç eksenli boyutları ve halkası | Ortiz ve ark. 2017, *Nature* 550, 219 |
 | Makemake çapı | Ortiz ve ark. 2012, *Nature* 491, 566 |
 | Eris çapı | Sicardy ve ark. 2011, *Nature* 478, 493 |
@@ -140,7 +143,7 @@ Galaksinin uzak yarısı toz yüzünden doğrudan haritalanamamıştır; görsel
 | Varlık | Kaynak | Lisans | Not |
 |---|---|---|---|
 | Konum ve hızlar (`public/data/spacecraft/*.bin`, `src/data/generated/spacecraft.json`) | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (`scripts/fetch-spacecraft.mjs`) | Kamu malı (NASA/JPL) | Ekliptik J2000 durum vektörleri; Güneş merkezli yolculuk, gezegen merkezli geçiş ve turlar, Dünya merkezli yörüngeler. Örnekler arasında Kepler (iki cisim) ya da Hermite ara değerlemesi. Hubble ve ISS verisi Aralık / Kasım 2026'da, Chandra Mart 2027'de biter; sonrasında araç gizlenir. |
-| Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, ISS, Voyager, Pioneer 10, Parker, Juno, Cassini modelleri (`public/models/spacecraft/*.glb`) | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) | NASA: telif yok, serbest kullanım | `scripts/prepare-spacecraft-models.mjs` ile sadeleştirildi (meshopt, WebP ≤ 2048 px). Pioneer 11 için Pioneer 10, Voyager 2 için Voyager modeli kullanılır. |
+| Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, ISS, Voyager, Pioneer 10, Parker, Juno, Cassini, MESSENGER, Galileo, Ulysses, Dawn, OSIRIS-REx, Rosetta modelleri (`public/models/spacecraft/*.glb`) | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) | NASA: telif yok, serbest kullanım | `scripts/prepare-spacecraft-models.mjs` ile sadeleştirildi (meshopt, WebP ≤ 2048 px). Pioneer 11 için Pioneer 10, Voyager 2 için Voyager modeli kullanılır. |
 | New Horizons modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/?p=140363) | NASA: telif yok | |
 | Gaia, Euclid, Europa Clipper, JUICE | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
 
