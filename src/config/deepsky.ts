@@ -1407,6 +1407,168 @@ export const DEEP_SKY: readonly DeepDef[] = [
       text: tx('TESS uydusunun bulduğu ilk Dünya boyutlu, yaşanabilir bölgedeki gezegen TOI-700 d. Yıldızı sakin bir kırmızı cüce; bu tür yıldızların çoğu atmosferleri soyacak kadar sık patlama yapar, TOI-700 bu açıdan umut verici.'),
     },
   },
+  // ---- Extreme worlds (2026-12-03) ---------------------------------------------------------------
+  {
+    kind: 'system',
+    id: '55cnc',
+    name: '55 Cancri',
+    short: '55 Cancri',
+    category: 'system',
+    ra: 133.1492,
+    dec: 28.3308,
+    distPc: 12.59,
+    framePc: 1.6 * AU,
+    // Star and inner planets: Bourrier et al. 2018 (A&A 619, A1); outer: Nelson et al. 2014.
+    stars: [{ name: '55 Cancri A', radiusSun: 0.943, tempK: 5172, massSun: 0.905 }],
+    planets: [
+      { name: 'e', aAu: 0.01544, periodDays: 0.7365, radiusEarth: 1.875, massEarth: 7.99, atmosphere: 'thick', measured: tx('Yarıçap ve kütle ölçülü; JWST kalın bir atmosfer izi buldu (Hu ve ark. 2024)'), color: [0.95, 0.45, 0.22], note: tx('lav dünyası') },
+      { name: 'b', aAu: 0.1134, periodDays: 14.6516, radiusEarth: 11, massEarth: 264, measured: tx('En az kütle 0,83 Jüpiter (radyal hız); boyutu ölçülmedi'), color: [0.78, 0.66, 0.5] },
+      { name: 'c', aAu: 0.2373, periodDays: 44.4, radiusEarth: 7, massEarth: 54, measured: tx('En az kütle 54 M⊕ (radyal hız); boyutu ölçülmedi'), color: [0.72, 0.68, 0.6] },
+      { name: 'f', aAu: 0.7708, periodDays: 259.88, radiusEarth: 6.5, massEarth: 47, measured: tx('En az kütle 47 M⊕ (radyal hız); boyutu ölçülmedi'), color: [0.62, 0.66, 0.7], note: tx('yaşanabilir bölgede') },
+      { name: 'd', aAu: 5.957, periodDays: 4825, radiusEarth: 11, massEarth: 1233, measured: tx('En az kütle 3,9 Jüpiter (radyal hız); boyutu ölçülmedi'), color: [0.74, 0.7, 0.62] },
+    ],
+    planetInclinationDeg: 83.6,
+    facts: {
+      type: tx('Turuncu cüce + 5 gezegen'),
+      stats: [
+        ['55 Cancri e', tx('Yılı 18 saat')],
+        [tx('Gündüz yüzü'), tx('~2.000 °C')],
+      ],
+      text: tx('Yıldızına o kadar yakın dolanan bir süper-Dünya ki bir yılı 18 saat sürer ve gündüz yüzü erimiş kaya, yani lav okyanusudur. JWST, çevresinde kayadan kaynayan gazlarla beslenen kalın bir atmosfer olduğunu gösteren ilk işaretleri buldu.'),
+      didYouKnow: tx('Sistemde beş gezegen var; en dıştaki d, Jüpiter benzeri bir dev ve yıldızına bizim Jüpiter kadar uzak.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'kelt9',
+    name: 'KELT-9',
+    short: 'KELT-9',
+    category: 'system',
+    ra: 307.8596,
+    dec: 39.9389,
+    distPc: 206.7,
+    framePc: 0.12 * AU,
+    // Gaudi et al. 2017 (Nature 546, 514).
+    stars: [{ name: 'KELT-9', radiusSun: 2.36, tempK: 10170, massSun: 2.52 }],
+    planets: [
+      { name: 'b', aAu: 0.03462, periodDays: 1.4811, radiusEarth: 21.2, massEarth: 915, atmosphere: 'thick', measured: tx('Yarıçap ve kütle ölçülü; gündüz yüzü ~4.600 K (Gaudi ve ark. 2017); atmosferinde demir ve titanyum buharı (Hoeijmakers ve ark. 2018)'), color: [1, 0.7, 0.45] },
+    ],
+    planetInclinationDeg: 86.8,
+    facts: {
+      type: tx('Sıcak A yıldızı + en sıcak gezegen'),
+      stats: [
+        [tx('Gündüz yüzü'), tx('~4.300 °C')],
+        [tx('Yıl'), tx('1,5 gün')],
+      ],
+      text: tx('Bilinen en sıcak gezegen: gündüz yüzü birçok yıldızın yüzeyinden sıcak. Bu sıcaklıkta moleküller parçalanır; atmosferinde buharlaşmış demir ve titanyum bulundu. Yıldızının mor ötesi ışığı atmosferini uzaya üfleyip duruyor.'),
+      didYouKnow: tx('Yörüngesi yıldızın dönme eksenine neredeyse dik: kutuptan kutba dolanıyor.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'wasp12',
+    name: 'WASP-12',
+    short: 'WASP-12',
+    category: 'system',
+    ra: 97.6366,
+    dec: 29.6722,
+    distPc: 427,
+    framePc: 0.08 * AU,
+    // Collins et al. 2017 (AJ 153, 78); orbital decay: Yee et al. 2020 (ApJL 888, L5).
+    stars: [{ name: 'WASP-12', radiusSun: 1.657, tempK: 6360, massSun: 1.434 }],
+    planets: [
+      { name: 'b', aAu: 0.0234, periodDays: 1.0914, radiusEarth: 21.7, massEarth: 467, atmosphere: 'thick', measured: tx('Yarıçap ve kütle ölçülü; yörünge dönemi yılda 29 ms kısalıyor (Yee ve ark. 2020)'), color: [0.3, 0.26, 0.24] },
+    ],
+    planetInclinationDeg: 83.4,
+    facts: {
+      type: tx('Yıldızına yutulan gezegen'),
+      stats: [
+        [tx('Yıl'), tx('26 saat')],
+        [tx('Kalan ömrü'), tx('~3 milyon yıl')],
+      ],
+      text: tx('Yıldızına o kadar yakın ki gelgit kuvveti onu yumurta biçimine sokuyor ve yörüngesi her yıl biraz daralıyor. Bu daralma ölçülen ilk gezegen: yaklaşık 3 milyon yıl içinde yıldızına düşecek.'),
+      didYouKnow: tx('Bilinen en karanlık gezegenlerden biri: üzerine düşen ışığın yüzde 94’ünden fazlasını yutar.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'kepler16',
+    name: 'Kepler-16',
+    short: 'Kepler-16',
+    category: 'system',
+    ra: 289.0757,
+    dec: 51.7574,
+    distPc: 75.2,
+    framePc: 1.6 * AU,
+    // Doyle et al. 2011 (Science 333, 1602); the node on the sky is not measured (0 here).
+    stars: [
+      { name: 'Kepler-16 A', radiusSun: 0.6489, tempK: 4450, massSun: 0.6897 },
+      { name: 'Kepler-16 B', radiusSun: 0.2262, tempK: 3311, massSun: 0.2026 },
+    ],
+    orbit: { aAu: 0.2243, e: 0.1594, iDeg: 90.34, OmegaDeg: 0, omegaDeg: 263.46, periodYears: 0.11247, tP: 2010.04 },
+    planets: [
+      { name: 'b', aAu: 0.7048, periodDays: 228.78, radiusEarth: 8.45, massEarth: 105.8, measured: tx('Yarıçap ve kütle geçişlerden ölçülü (Doyle ve ark. 2011)'), color: [0.72, 0.66, 0.58] },
+    ],
+    planetInclinationDeg: 90.03,
+    facts: {
+      type: tx('Çift yıldız + iki güneşli gezegen'),
+      stats: [
+        [tx('Çiftin yörüngesi'), tx('41 gün')],
+        [tx('Gezegenin yılı'), tx('229 gün')],
+      ],
+      text: tx('Bir turuncu ve bir kırmızı cüce birbirinin etrafında dönüyor; Satürn boyutundaki gezegen ikisinin birden çevresinde dolanıyor. Gezegenden bakan biri her gün iki güneşin doğup battığını görürdü.'),
+      didYouKnow: tx('İki yıldızın çevresinde dolandığı doğrudan gösterilen ilk gezegen; Yıldız Savaşları’ndaki Tatooine’e benzetildi.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'betapic',
+    name: 'Beta Pictoris',
+    short: 'Beta Pictoris',
+    category: 'system',
+    ra: 86.8212,
+    dec: -51.0665,
+    distPc: 19.44,
+    framePc: 22 * AU,
+    // Star: Wang et al. 2016; planets: Lagrange et al. 2020, GRAVITY 2020 (A&A 642, L2).
+    stars: [{ name: 'Beta Pictoris', radiusSun: 1.53, tempK: 8052, massSun: 1.75 }],
+    planets: [
+      { name: 'c', aAu: 2.68, periodDays: 1221, radiusEarth: 13, massEarth: 2600, measured: tx('Kütle 8,2 Jüpiter; doğrudan görüntülendi (GRAVITY 2020)'), color: [0.85, 0.55, 0.4] },
+      { name: 'b', aAu: 10.26, periodDays: 8610, radiusEarth: 16, massEarth: 3720, measured: tx('Kütle ~11,7 Jüpiter; doğrudan görüntülendi (Lagrange ve ark. 2009, 2020)'), color: [0.9, 0.5, 0.35] },
+    ],
+    planetInclinationDeg: 89,
+    facts: {
+      type: tx('Genç yıldız + toz diski + 2 dev gezegen'),
+      stats: [
+        [tx('Yaş'), tx('~20 milyon yıl')],
+        [tx('Toz diski'), tx('~1.000 AU')],
+      ],
+      text: tx('Yalnızca 20 milyon yaşında, çevresindeki toz ve buz diskini neredeyse kenardan gördüğümüz bir yıldız. İki dev gezegeni doğrudan fotoğraflandı; diskteki çarpışmalar ve yıldıza dalan kuyruklu yıldızlar, gezegen oluşumunun sürdüğünü gösteriyor.'),
+      didYouKnow: tx('Toz diskiyle 1984’te fotoğraflanan ilk gezegen öncesi disk oldu. Disk burada çizilmez, yalnız gezegenler gösterilir.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'tabby',
+    name: tx('Tabby’nin yıldızı (KIC 8462852)'),
+    short: tx('Tabby’nin yıldızı'),
+    category: 'system',
+    ra: 301.5644,
+    dec: 44.4569,
+    distPc: 450,
+    framePc: 0.1 * AU,
+    // Boyajian et al. 2016 (MNRAS 457, 3988).
+    stars: [{ name: 'KIC 8462852', radiusSun: 1.58, tempK: 6750, massSun: 1.43 }],
+    facts: {
+      type: tx('Gizemli biçimde kararan yıldız'),
+      stats: [
+        [tx('En derin kararma'), tx('%22')],
+        [tx('Keşif'), tx('2015, gönüllü "Planet Hunters" ekibi')],
+      ],
+      text: tx('Kepler uydusunun verisinde, ışığı düzensiz aralıklarla yüzde 22’ye varan oranda düşen bir yıldız bulundu. Hiçbir gezegen bu kadar ışık kesemez. Sonraki gözlemler, kararmanın renge göre değiştiğini, yani büyük olasılıkla ince toz bulutlarından kaynaklandığını gösterdi.'),
+      didYouKnow: tx('Bir dönem bunun yıldızın çevresine kurulmuş dev bir yapı olabileceği bile tartışıldı; toz açıklaması bu fikri büyük ölçüde geride bıraktı.'),
+    },
+  },
   // ---- Compact and exotic -----------------------------------------------------------------------
   {
     kind: 'system',
