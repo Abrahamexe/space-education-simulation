@@ -1,0 +1,478 @@
+{
+  "_sources": {
+    "orbit": "Osculating heliocentric elements from the JPL Small-Body Database (src/data/generated/small-bodies.json); 'Oumuamua is on an open (hyperbolic) orbit.",
+    "vesta": "Tri-axial 572.6 x 557.2 x 446.4 km (Russell et al. 2012, Science 336, 684, Dawn); IAU pole RA 309.031, Dec 42.235, W = 285.39 + 1617.3329428 d (Archinal et al. 2018); Rheasilvia basin around the south pole.",
+    "pallas": "Shape 568 x 532 x 448 km (JPL SBDB); rotation 7.813 h (JPL SBDB). Pole unknown here (approximation).",
+    "psyche": "Shape 278 x 238 x 171 km (JPL SBDB, Shepard et al. 2021); rotation 4.196 h (JPL SBDB); metal-rich, target of NASA's Psyche mission.",
+    "eros": "Shape 34.4 x 11.2 x 11.2 km (JPL SBDB, NEAR Shoemaker); IAU pole RA 11.35, Dec 17.22, W = 326.07 + 1639.38864745 d (Archinal et al. 2018).",
+    "bennu": "Shape 504.7 x 491.8 x 456.7 m (JPL SBDB; Barnouin et al. 2019, OSIRIS-REx); rotation 4.296 h, retrograde (JPL SBDB). Spinning-top body.",
+    "ryugu": "Shape ~1004 x 876 m (JPL SBDB; Watanabe et al. 2019, Hayabusa2); rotation 7.63 h (JPL SBDB). Spinning-top body.",
+    "apophis": "Mean diameter 340 m (JPL SBDB); elongated, roughly 1:0.6 (radar, Brozović et al. 2018); tumbling with a ~30.6 h period (JPL SBDB) shown as a simple spin (approximation). The orbit here is a fixed osculating ellipse: it does not model the 13 April 2029 Earth encounter.",
+    "arrokoth": "Size 36 x 20 x 10 km (Stern et al. 2019, Science 364, eaaw9771, New Horizons); rotation 15.92 h (JPL SBDB). A contact binary of two flattened lobes, drawn here as one ellipsoid (approximation).",
+    "oumuamua": "Size from its light curve: roughly 115 x 111 x 19 m (disc) or ~230 x 35 m (cigar) (Mashchenko 2019); a cigar shape is drawn (approximation); rotation 7.94 h (JPL SBDB), tumbling.",
+    "render": "Colours and styles are art direction from published descriptions; no licensed global maps are used."
+  },
+  "bodies": [
+    {
+      "id": "vesta",
+      "name": "Vesta",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 286.3,
+        "polar": 223.2
+      },
+      "triaxialKm": [
+        286.3,
+        278.6,
+        223.2
+      ],
+      "rotation": {
+        "poleRaDeg": [
+          309.031,
+          0
+        ],
+        "poleDecDeg": [
+          42.235,
+          0
+        ],
+        "w0Deg": 285.39,
+        "wDotDegPerDay": 1617.3329428
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.72,
+          0.68,
+          0.62
+        ],
+        "markerColor": [
+          0.88,
+          0.84,
+          0.78
+        ],
+        "colorA": [
+          0.3,
+          0.28,
+          0.25
+        ],
+        "colorB": [
+          0.4,
+          0.37,
+          0.33
+        ],
+        "colorC": [
+          0.55,
+          0.52,
+          0.47
+        ],
+        "craterDensity": 0.9,
+        "craterScale": 3,
+        "relief": 0.8,
+        "irregularity": 0.04,
+        "seed": 81,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "pallas",
+      "name": "Pallas",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 284,
+        "polar": 224
+      },
+      "triaxialKm": [
+        284,
+        266,
+        224
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 7.8132
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.66,
+          0.66,
+          0.68
+        ],
+        "markerColor": [
+          0.84,
+          0.84,
+          0.86
+        ],
+        "colorA": [
+          0.16,
+          0.16,
+          0.17
+        ],
+        "colorB": [
+          0.22,
+          0.22,
+          0.23
+        ],
+        "craterDensity": 1,
+        "craterScale": 3,
+        "relief": 0.8,
+        "irregularity": 0.07,
+        "seed": 82,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "psyche",
+      "name": "Psyche",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 139,
+        "polar": 85.5
+      },
+      "triaxialKm": [
+        139,
+        119,
+        85.5
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 4.196
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.7,
+          0.72,
+          0.76
+        ],
+        "markerColor": [
+          0.86,
+          0.88,
+          0.92
+        ],
+        "colorA": [
+          0.24,
+          0.24,
+          0.25
+        ],
+        "colorB": [
+          0.33,
+          0.33,
+          0.34
+        ],
+        "colorC": [
+          0.5,
+          0.5,
+          0.52
+        ],
+        "craterDensity": 0.8,
+        "craterScale": 2.5,
+        "relief": 1.2,
+        "irregularity": 0.1,
+        "seed": 83,
+        "lommel": 0.5
+      }
+    },
+    {
+      "id": "eros",
+      "name": "Eros",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 17.2,
+        "polar": 5.6
+      },
+      "triaxialKm": [
+        17.2,
+        5.6,
+        5.6
+      ],
+      "rotation": {
+        "poleRaDeg": [
+          11.35,
+          0
+        ],
+        "poleDecDeg": [
+          17.22,
+          0
+        ],
+        "w0Deg": 326.07,
+        "wDotDegPerDay": 1639.38864745
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.8,
+          0.66,
+          0.5
+        ],
+        "markerColor": [
+          0.94,
+          0.8,
+          0.65
+        ],
+        "colorA": [
+          0.3,
+          0.24,
+          0.17
+        ],
+        "colorB": [
+          0.4,
+          0.33,
+          0.24
+        ],
+        "craterDensity": 0.9,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.2,
+        "seed": 84,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "bennu",
+      "name": "Bennu",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 0.2524,
+        "polar": 0.2284
+      },
+      "triaxialKm": [
+        0.2524,
+        0.2459,
+        0.2284
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 4.296061,
+        "_note": "Retrograde spin (JPL SBDB); pole not applied here, spin about the orbit normal."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.6,
+          0.62,
+          0.66
+        ],
+        "markerColor": [
+          0.8,
+          0.82,
+          0.86
+        ],
+        "colorA": [
+          0.04,
+          0.04,
+          0.042
+        ],
+        "colorB": [
+          0.07,
+          0.07,
+          0.072
+        ],
+        "craterDensity": 0.15,
+        "craterScale": 1.5,
+        "relief": 0.9,
+        "irregularity": 0.12,
+        "seed": 85,
+        "lommel": 0.7
+      }
+    },
+    {
+      "id": "ryugu",
+      "name": "Ryugu",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 0.502,
+        "polar": 0.438
+      },
+      "triaxialKm": [
+        0.502,
+        0.49,
+        0.438
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 7.63262
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.62,
+          0.6,
+          0.58
+        ],
+        "markerColor": [
+          0.82,
+          0.8,
+          0.78
+        ],
+        "colorA": [
+          0.035,
+          0.033,
+          0.032
+        ],
+        "colorB": [
+          0.06,
+          0.057,
+          0.055
+        ],
+        "craterDensity": 0.15,
+        "craterScale": 1.5,
+        "relief": 0.9,
+        "irregularity": 0.12,
+        "seed": 86,
+        "lommel": 0.7
+      }
+    },
+    {
+      "id": "apophis",
+      "name": "Apophis",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 0.225,
+        "polar": 0.135
+      },
+      "triaxialKm": [
+        0.225,
+        0.15,
+        0.135
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 30.56,
+        "_note": "Non-principal-axis tumbling (JPL SBDB); drawn as a simple spin."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.85,
+          0.55,
+          0.45
+        ],
+        "markerColor": [
+          0.98,
+          0.7,
+          0.6
+        ],
+        "colorA": [
+          0.22,
+          0.2,
+          0.18
+        ],
+        "colorB": [
+          0.3,
+          0.28,
+          0.25
+        ],
+        "craterDensity": 0.5,
+        "craterScale": 1.5,
+        "relief": 0.9,
+        "irregularity": 0.22,
+        "seed": 87,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "arrokoth",
+      "name": "Arrokoth",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 18,
+        "polar": 5
+      },
+      "triaxialKm": [
+        18,
+        10,
+        5
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 15.918
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.85,
+          0.52,
+          0.4
+        ],
+        "markerColor": [
+          0.96,
+          0.66,
+          0.55
+        ],
+        "colorA": [
+          0.4,
+          0.17,
+          0.08
+        ],
+        "colorB": [
+          0.5,
+          0.24,
+          0.13
+        ],
+        "craterDensity": 0.15,
+        "craterScale": 2,
+        "relief": 0.5,
+        "irregularity": 0.12,
+        "seed": 88,
+        "lommel": 0.4
+      }
+    },
+    {
+      "id": "oumuamua",
+      "name": "'Oumuamua",
+      "type": "interstellar",
+      "radiusKm": {
+        "equatorial": 0.115,
+        "polar": 0.0175
+      },
+      "triaxialKm": [
+        0.115,
+        0.0175,
+        0.0175
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 7.937,
+        "_note": "Tumbling (JPL SBDB, Fraser et al. 2018); drawn as a simple spin."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.95,
+          0.55,
+          0.4
+        ],
+        "markerColor": [
+          1,
+          0.7,
+          0.55
+        ],
+        "colorA": [
+          0.35,
+          0.18,
+          0.12
+        ],
+        "colorB": [
+          0.45,
+          0.26,
+          0.18
+        ],
+        "craterDensity": 0.2,
+        "craterScale": 1.5,
+        "relief": 0.8,
+        "irregularity": 0.15,
+        "seed": 89,
+        "lommel": 0.5
+      }
+    }
+  ]
+}

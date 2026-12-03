@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  Line,
   LineLoop,
   ShaderMaterial,
   Vector3,
@@ -12,6 +13,7 @@ import fragmentShader from '../shaders/orbit/orbit.frag?raw';
 import { PLANETS } from '../config/visual';
 import { scale } from '../core/scale';
 import {
+  hyperbolicAnomalyAtDistance,
   meanAnomalyPhase,
   positionFromEccentricAnomaly,
   type OrbitModel,
@@ -35,12 +37,19 @@ export type OrbitPointMapper = (p: Vector3) => void;
  * Sampled uniformly in eccentric anomaly; each vertex carries its
  * mean-anomaly phase for the fading trail. Planets draw in absolute world
  * space; moons draw relative to an anchor that follows their parent.
+ *
+ * An open orbit (e ≥ 1, interstellar visitors) is a single hyperbolic arc,
+ * drawn out to `openReachAu` on both sides of perihelion; its phase runs from
+ * inbound (0) to outbound (1) so the trail still fades ahead of the body.
  */
 export class OrbitLine {
-  readonly line: LineLoop<BufferGeometry, ShaderMaterial>;
+  readonly line: Line<BufferGeometry, ShaderMaterial>;
+  readonly open: boolean;
   private builtAtDays = Number.NaN;
   private readonly tmp = new Vector3();
   private el: OrbitalElements = {} as OrbitalElements;
+  /** Open orbits: hyperbolic anomaly at the ends of the drawn arc. */
+  private hMax = 1;
 
   constructor(
     private readonly model: OrbitModel,
@@ -48,6 +57,7 @@ export class OrbitLine {
     private readonly mapPoint: OrbitPointMapper,
     private readonly segments: number = O.segments,
   ) {
+    this.open = model.elements(0).e >= 1;
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(new Float32Array(segments * 3), 3));
     geo.setAttribute('aPhase', new BufferAttribute(new Float32Array(segments), 1));
@@ -67,11 +77,16 @@ export class OrbitLine {
       depthWrite: false,
       blending: AdditiveBlending,
     });
-    this.line = new LineLoop(geo, material);
+    this.line = this.open ? new Line(geo, material) : new LineLoop(geo, material);
     this.line.name = 'orbit';
     this.line.frustumCulled = false;
     this.line.renderOrder = 5;
     scale.onChange(() => (this.builtAtDays = Number.NaN));
+  }
+
+  /** Trail phase (0..1) of an open-orbit body at hyperbolic anomaly H. */
+  openPhase(H: number): number {
+    return 0.01 + 0.98 * Math.min(1, Math.max(0, (H / this.hMax + 1) / 2));
   }
 
   private rebuild(daysSinceJ2000: number): void {
@@ -80,12 +95,19 @@ export class OrbitLine {
     const pos = this.line.geometry.getAttribute('position') as BufferAttribute;
     const phase = this.line.geometry.getAttribute('aPhase') as BufferAttribute;
     const p = this.tmp;
+    if (this.open) this.hMax = hyperbolicAnomalyAtDistance(el, O.openReachAu);
     for (let i = 0; i < this.segments; i++) {
-      const E = (i / this.segments) * Math.PI * 2;
-      positionFromEccentricAnomaly(el, E, p);
+      if (this.open) {
+        const H = (i / (this.segments - 1) * 2 - 1) * this.hMax;
+        positionFromEccentricAnomaly(el, H, p);
+        phase.setX(i, this.openPhase(H));
+      } else {
+        const E = (i / this.segments) * Math.PI * 2;
+        positionFromEccentricAnomaly(el, E, p);
+        phase.setX(i, meanAnomalyPhase(E - el.e * Math.sin(E)));
+      }
       this.mapPoint(p);
       pos.setXYZ(i, p.x, p.y, p.z);
-      phase.setX(i, meanAnomalyPhase(E - el.e * Math.sin(E)));
     }
     pos.needsUpdate = true;
     phase.needsUpdate = true;

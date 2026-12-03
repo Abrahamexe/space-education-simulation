@@ -109,24 +109,24 @@ export class SurfaceLessons {
         return tx`
           <p>Dünya kendi ekseni çevresinde batıdan doğuya döner; biz dönmediğimizi sandığımız için gök küresi doğudan batıya, gök kutbu çevresinde döner gibi görünür. Bir tam tur bir <b>yıldız günüdür</b>: 23 sa 56 dk 4 sn. Güneş günü (24 sa) daha uzundur, çünkü Dünya bu sürede yörüngesinde de ilerler.</p>
           ${eq('ω = 360° / 23 sa 56 dk 4,1 sn ≈ 15,04° / sa')}
-          ${eq('h<sub>kutup</sub> = |φ|   ·   kutup çevresi (hiç batmayan) yıldızlar: δ > 90° − φ')}
+          ${eq(tx('h<sub>kutup</sub> = |φ|   ·   kutup çevresi (hiç batmayan) yıldızlar: δ > 90° − φ'))}
           <div data-worked></div>
           <p>Uzun pozlamalı bir fotoğraf gibi: her parlak yıldızın son saatlerdeki yolu iz olarak çizilir. Kutba yakın yıldızlar küçük, ekvatora yakınlar büyük çemberler çizer.</p>
-          <div class="sf-actions">${btn('diurnal', tx`Göster: ${north ? 'kuzeye' : 'güneye'} bak, izleri aç`)}
+          <div class="sf-actions">${btn('diurnal', tx`Göster: ${north ? 'kuzeye' : tx('güneye')} bak, izleri aç`)}
             <label class="sf-inline">İz <select data-trail>
               <option value="1">1 sa</option><option value="3" selected>3 sa</option><option value="6">6 sa</option><option value="12">12 sa</option><option value="0">Kapalı</option>
             </select></label></div>`;
       case 'seasons':
         return tx`
           <p>Dünya'nın ekseni yörünge düzlemine 23,44° eğiktir. Bu yüzden Güneş'in dik açıklığı (δ☉) yıl boyunca −23,44° ile +23,44° arasında gidip gelir: yazın Güneş öğlen daha yüksekte, gün daha uzundur. Mevsimleri uzaklık değil bu eğiklik yaratır (Dünya Güneş'e en çok ocak başında yaklaşır).</p>
-          ${eq('h<sub>öğle</sub> = 90° − |φ − δ☉|')}
+          ${eq(tx('h<sub>öğle</sub> = 90° − |φ − δ☉|'))}
           <div data-worked></div>
           <p><b>Analemma:</b> Güneş'in her gün <i>aynı saatteki</i> yerini işaretlersen 8 biçimi çıkar. Dikey uzunluk eksen eğikliğinden (2 × 23,44°), yanlara açılma ise <b>zaman denkleminden</b> gelir: yörünge eliptik ve eğik olduğu için Güneş saati ile saat bazen 16 dakikaya kadar ayrılır.</p>
           <div class="sf-actions">${btn('seasons', tx`Göster: öğle Güneşi bir yıl boyunca`)}</div>`;
       case 'retro':
         return tx`
           <p>Dış gezegenler yıldızların önünde çoğunlukla doğuya ilerler. Ama Dünya iç yörüngede daha hızlıdır: <b>karşı konum</b> sırasında onları sollar ve gezegen birkaç ay geriye (batıya) gidiyormuş gibi görünür. Bu, Kopernik'in güneş merkezli modelinin en güçlü kanıtlarından biridir; Ptolemaios bunu dış çemberlerle (episikl) açıklamaya çalışmıştı.</p>
-          ${eq('1 / S = 1 / P<sub>⊕</sub> − 1 / P   (S: kavuşum dönemi, P: yörünge dönemi)')}
+          ${eq(tx('1 / S = 1 / P<sub>⊕</sub> − 1 / P   (S: kavuşum dönemi, P: yörünge dönemi)'))}
           <div data-worked></div>
           <div class="sf-actions">
             <label class="sf-inline">Gezegen <select data-planet>
@@ -140,7 +140,7 @@ export class SurfaceLessons {
       case 'precession':
         return tx`
           <p>Ay ve Güneş, Dünya'nın ekvator şişkinliğini çeker; dönen bir topaç gibi eksen de yavaşça yalpalar. Gök kutbu, ekliptik kutbu çevresinde 23,4° yarıçaplı bir çember çizer; tur yaklaşık <b>25 772 yıl</b> sürer. Bugün kutup yıldızı Polaris'tir; MÖ 2800'de Ejderha'daki Thuban idi (Mısır piramitlerinin dönemi), yaklaşık 14 000 yılında Vega'ya yaklaşacak.</p>
-          ${eq('360° / 25 772 yıl ≈ 50,3″ / yıl')}
+          ${eq(tx('360° / 25 772 yıl ≈ 50,3″ / yıl'))}
           <label class="sf-field"><span>Yıl: <b data-year-val>${this.precYear}</b></span><input type="range" min="-12000" max="14000" step="100" value="${this.precYear}" data-year /></label>
           <div data-worked></div>
           <div class="sf-actions">${btn('precession', tx`Göster: kutbun 26 000 yıllık çemberi`)}${btn('precessionOff', tx`Bugüne dön`, 'now')}</div>
@@ -161,7 +161,7 @@ export class SurfaceLessons {
       case 'moon':
         return tx`
           <p>Ay'ın Güneş'e göre bir turu (<b>kavuşum ayı</b>) 29,53 gündür; evreler Güneş–Dünya–Ay açısından gelir. Ay'ın yörüngesi ekliptiğe 5,1° eğik olduğundan her yeni ay Güneş tutulması, her dolunay Ay tutulması değildir: tutulma için Ay yörüngesinin ekliptiği kestiği <b>düğümlere</b> yakın olmalıdır. Güneş bir düğümün yakınından yaklaşık her 173 günde geçer: bunlar <b>tutulma mevsimleridir</b>.</p>
-          ${eq('S<sub>Ay</sub> = 29,53 gün   ·   tutulma yılı = 346,62 gün   ·   Saros = 223 S ≈ 18 yıl 11 gün')}
+          ${eq(tx('S<sub>Ay</sub> = 29,53 gün   ·   tutulma yılı = 346,62 gün   ·   Saros = 223 S ≈ 18 yıl 11 gün'))}
           <div data-worked></div>
           <div class="sf-actions">${btn('moon', tx`Göster: Ay'ı bir ay boyunca izle`)}</div>
           <p class="sf-note">Bu gösterimde zemin ve atmosfer kapanır, böylece Ay ufkun altındayken de izlenir; katman düğmelerinden geri açabilirsiniz.</p>`;
@@ -178,7 +178,7 @@ export class SurfaceLessons {
         const circum = this.brightNames((dec) => (phi >= 0 ? dec > lim : dec < -lim), 4);
         const never = this.brightNames((dec) => (phi >= 0 ? dec < -lim : dec > lim), 3);
         return worked(tx`${name} (φ = ${n(phi)}°)`, [
-          tx`Gök kutbu ${n(Math.abs(phi))}° yükseklikte, tam ${phi >= 0 ? 'kuzeyde' : 'güneyde'}.`,
+          tx`Gök kutbu ${n(Math.abs(phi))}° yükseklikte, tam ${phi >= 0 ? 'kuzeyde' : tx('güneyde')}.`,
           tx`δ ${phi >= 0 ? '>' : '<'} ${phi >= 0 ? '' : '−'}${n(lim)}° olan yıldızlar hiç batmaz: ${circum || '—'}.`,
           tx`Hiç doğmayanlar: ${never || '—'}.`,
         ]);
@@ -198,7 +198,7 @@ export class SurfaceLessons {
         const p = P[this.retroBody];
         const S = 1 / (1 - 1 / p);
         const next = A.SearchRelativeLongitude(A.Body[this.retroBody], 0, this.engine.time.date).date;
-        return worked(tx`${this.retroBody === 'Mars' ? 'Mars' : this.retroBody === 'Jupiter' ? 'Jüpiter' : 'Satürn'}`, [
+        return worked(tx`${this.retroBody === 'Mars' ? 'Mars' : this.retroBody === 'Jupiter' ? tx('Jüpiter') : tx('Satürn')}`, [
           tx`P = ${n(p, 3)} yıl  →  1/S = 1 − 1/${n(p, 3)}  →  S = ${n(S, 3)} yıl = ${Math.round(S * 365.25)} gün`,
           tx`Bu kadar sürede bir karşı konum (ve bir geri gidiş döngüsü) tekrarlanır.`,
           tx`Sonraki karşı konum: ${next.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}.`,
@@ -207,7 +207,7 @@ export class SurfaceLessons {
       case 'precession': {
         const pole = northPoleAt(this.precYear);
         const near = this.nearestBright(pole);
-        return worked(tx`${this.precYear < 0 ? `MÖ ${-this.precYear}` : this.precYear} yılında kuzey gök kutbu`, [
+        return worked(tx`${this.precYear < 0 ? tx`MÖ ${-this.precYear}` : this.precYear} yılında kuzey gök kutbu`, [
           near ? tx`En yakın parlak yıldız ${near.name} (${n(near.mag, 1)} kadir): ${n(near.sep, 1)}° uzakta.` : '—',
           tx`Bugünden bu yana kayma: ${n(Math.abs(this.precYear - 2026) * 50.3 / 3600, 1)}° (ekliptik boylamında).`,
         ]);

@@ -8,6 +8,7 @@ import { Planet } from '../bodies/Planet';
 import type { FocusEntry, SolarSystem } from '../bodies/SolarSystem';
 import type { SatelliteRecord } from '../bodies/Moon';
 import { SPACECRAFT } from '../config/spacecraft';
+import { KM_PER_AU } from '../config/astro';
 import { au, date, fixed, hours, km, num, period, sci, sig } from './format';
 import { lang, locale, tj } from '../i18n/core.ts';
 import { tx } from '../i18n/core.ts';
@@ -50,6 +51,8 @@ export interface BodyInfo {
    * panel offers a jump there to see the comet active.
    */
   perihelionJd: number | null;
+  /** Note under the passage button (no tail to wait for on a bare rock). */
+  passageNote?: string;
   /** Spacecraft: also show the live distance (and signal delay) from Earth. */
   craft?: boolean;
   /** Telescopes with a live-observation feed (Space Telescope Live). */
@@ -66,8 +69,11 @@ const TEXT = tj(content) as unknown as {
   types: Record<string, string>;
   bodies: Record<string, { subtitle?: string; text: string[]; fact?: string }>;
   dwarfMoons: Record<string, number>;
-  cometPerihelia?: Record<string, { last: string; next: string }>;
+  cometPerihelia?: Record<string, { last: string; next?: string }>;
 };
+
+/** Sun's GM (IAU 2015 nominal), km³/s². */
+const GM_SUN_KM3_S2 = 1.32712440018e11;
 
 /** CODATA 2018 Newtonian constant of gravitation (m³ kg⁻¹ s⁻²). */
 const G = 6.6743e-11;
@@ -124,6 +130,8 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
   const words = TEXT.bodies[e.id] ?? { text: [] };
   let typeKey: string = e.kind;
   if (e.kind === 'planet' && body instanceof Planet) typeKey = body.data.type;
+  // Small bodies: a finer type when the data names one (interstellar visitors).
+  if (e.kind !== 'planet' && body instanceof Planet && TEXT.types[body.data.type]) typeKey = body.data.type;
   if (e.kind === 'star') typeKey = 'star';
   const info: BodyInfo = {
     id: e.id,
@@ -224,7 +232,23 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
   }
 
   const sb = SMALL[e.id];
-  if ((e.kind === 'dwarf' || e.kind === 'comet') && sb && body) {
+  if ((e.kind === 'dwarf' || e.kind === 'asteroid' || e.kind === 'comet') && sb && body) {
+    const peri = TEXT.cometPerihelia?.[e.id];
+    if (sb.e >= 1) {
+      // Open orbit: it passes once. Speed far from the Sun: v∞ = √(GM☉ / |a|).
+      const q = Math.abs(sb.aAu) * (sb.e - 1);
+      const vInf = Math.sqrt(GM_SUN_KM3_S2 / (Math.abs(sb.aAu) * KM_PER_AU));
+      stats.push(
+        { label: st.size, value: sizeText(body) },
+        { label: st.perihelion, value: au(q) },
+        { label: st.eccentricity, value: fixed(sb.e, 3) },
+        { label: st.vInfinity, value: `${fixed(vInf, 1)} km/s` },
+      );
+      if (peri) stats.push({ label: st.perihelionPassage, value: date(new Date(peri.last + 'T12:00:00Z')) });
+      if (e.kind !== 'comet') info.passageNote = strings().panel.watchPassageNoteNoTail;
+      info.perihelionJd = (sb as { perihelionJd?: number }).perihelionJd ?? null;
+      return info;
+    }
     if (e.kind === 'comet') {
       const q = sb.aAu * (1 - sb.e);
       const Q = sb.aAu * (1 + sb.e);
@@ -237,12 +261,9 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
       // Perihelion dates come from published ephemerides: propagating fixed
       // osculating elements ignores planetary perturbations (off by months).
       info.perihelionJd = (sb as { perihelionJd?: number }).perihelionJd ?? null;
-      const peri = TEXT.cometPerihelia?.[e.id];
       if (peri) {
-        stats.push(
-          { label: st.lastPerihelion, value: date(new Date(peri.last + 'T12:00:00Z')) },
-          { label: st.nextPerihelion, value: date(new Date(peri.next + 'T12:00:00Z')) },
-        );
+        stats.push({ label: st.lastPerihelion, value: date(new Date(peri.last + 'T12:00:00Z')) });
+        if (peri.next) stats.push({ label: st.nextPerihelion, value: date(new Date(peri.next + 'T12:00:00Z')) });
       }
       return info;
     }

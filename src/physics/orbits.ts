@@ -61,8 +61,12 @@ function elementsAt(data: OrbitalElementsData, daysSinceJ2000: number, out?: Orb
   return o;
 }
 
-/** Solve Kepler's equation M = E − e·sin E (Newton–Raphson). */
+/**
+ * Solve Kepler's equation M = E − e·sin E (Newton–Raphson). For an open orbit
+ * (e ≥ 1) it solves the hyperbolic form M = e·sinh H − H and returns H.
+ */
 export function solveKepler(M: number, e: number): number {
+  if (e >= 1) return solveHyperbolic(M, e);
   let E = e < 0.8 ? M : Math.PI * Math.sign(M || 1);
   for (let i = 0; i < KEPLER_MAX_ITER; i++) {
     const f = E - e * Math.sin(E) - M;
@@ -73,14 +77,27 @@ export function solveKepler(M: number, e: number): number {
   return E;
 }
 
+/** Hyperbolic Kepler equation M = e·sinh H − H (Newton–Raphson from an asinh start). */
+function solveHyperbolic(M: number, e: number): number {
+  let H = Math.asinh(M / e);
+  for (let i = 0; i < KEPLER_MAX_ITER; i++) {
+    const d = (e * Math.sinh(H) - H - M) / (e * Math.cosh(H) - 1);
+    H -= d;
+    if (Math.abs(d) < KEPLER_TOLERANCE) break;
+  }
+  return H;
+}
+
 /**
  * Heliocentric ecliptic position (AU) for eccentric anomaly E.
- * Standard perifocal → ecliptic rotation by ω, I, Ω.
+ * Standard perifocal → ecliptic rotation by ω, I, Ω. For an open orbit
+ * (e ≥ 1, a < 0 as JPL gives it) E is the hyperbolic anomaly H.
  */
 export function positionFromEccentricAnomaly(el: OrbitalElements, E: number, out = new Vector3()): Vector3 {
   const { a, e, I, Omega, omega } = el;
-  const xp = a * (Math.cos(E) - e);
-  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const open = e >= 1;
+  const xp = open ? Math.abs(a) * (e - Math.cosh(E)) : a * (Math.cos(E) - e);
+  const yp = open ? Math.abs(a) * Math.sqrt(e * e - 1) * Math.sinh(E) : a * Math.sqrt(1 - e * e) * Math.sin(E);
 
   const cw = Math.cos(omega);
   const sw = Math.sin(omega);
@@ -133,13 +150,21 @@ export interface OsculatingElementsData {
   meanAnomalyDeg: number;
   epochJd: number;
   meanMotionDegPerDay: number;
+  /** Perihelion passage (JD); open orbits count their mean anomaly from it. */
+  perihelionJd?: number;
 }
 
-/** Fixed osculating elements at an epoch (JPL SBDB), mean anomaly advancing at n. */
+/**
+ * Fixed osculating elements at an epoch (JPL SBDB), mean anomaly advancing at n.
+ * Open orbits (e ≥ 1) keep the hyperbolic mean anomaly unwrapped, counted from
+ * the perihelion passage.
+ */
 export class OsculatingOrbit implements OrbitModel {
   private readonly epochDays: number;
+  readonly open: boolean;
   constructor(private readonly el: OsculatingElementsData) {
     this.epochDays = el.epochJd - JD_J2000_LOCAL;
+    this.open = el.e >= 1;
   }
   elements(d: number, out?: OrbitalElements): OrbitalElements {
     const o = out ?? ({} as OrbitalElements);
@@ -148,9 +173,21 @@ export class OsculatingOrbit implements OrbitModel {
     o.I = this.el.iDeg * DEG;
     o.Omega = this.el.nodeDeg * DEG;
     o.omega = this.el.periDeg * DEG;
-    o.M = wrapPi((this.el.meanAnomalyDeg + this.el.meanMotionDegPerDay * (d - this.epochDays)) * DEG);
+    if (this.open && this.el.perihelionJd !== undefined) {
+      o.M = this.el.meanMotionDegPerDay * (d - (this.el.perihelionJd - JD_J2000_LOCAL)) * DEG;
+    } else {
+      o.M = wrapPi((this.el.meanAnomalyDeg + this.el.meanMotionDegPerDay * (d - this.epochDays)) * DEG);
+    }
     return o;
   }
+}
+
+/**
+ * Hyperbolic anomaly at which an open orbit reaches heliocentric distance r
+ * (same units as a): r = |a|·(e·cosh H − 1).
+ */
+export function hyperbolicAnomalyAtDistance(el: OrbitalElements, r: number): number {
+  return Math.acosh(Math.max(1, (r / Math.abs(el.a) + 1) / el.e));
 }
 
 export interface SatelliteElementsData {

@@ -6,7 +6,11 @@
     "haumea": "Tri-axial 1161 x 852 x 513 km and ring at 2287 km radius, ~70 km wide (Ortiz et al. 2017, Nature 550, 219); rotation 3.9154 h (JPL SBDB). Pole not measured: spin about the orbit normal (approximation).",
     "makemake": "Diameter ~1430 km (Ortiz et al. 2012, Nature 491, 566); rotation 22.83 h (JPL SBDB). Pole unknown (approximation).",
     "eris": "Diameter 2326 km (Sicardy et al. 2011, Nature 478, 493); rotation 25.9 h (JPL SBDB). Pole unknown (approximation).",
-    "render": "Surface colours/styles are art direction based on published colour descriptions; no licensed global maps exist."
+    "render": "Surface colours/styles are art direction based on published colour descriptions; no licensed global maps exist.",
+    "sedna": "Diameter ~995 km (Pál et al. 2012, A&A 541, L6); rotation 10.27 h (JPL SBDB). One of the reddest bodies known. Pole unknown (approximation).",
+    "gonggong": "Diameter 1230 km (Kiss et al. 2019, Icarus 334, 3); rotation 22.4 h (JPL SBDB); moon Xiangliu. Very red. Pole unknown (approximation).",
+    "quaoar": "Diameter 1110 km (Braga-Ribas et al. 2013, ApJ 773, 26); rotation 8.84 h (JPL SBDB); moon Weywot; rings at ~4100 km (Q1R) and ~2520 km (Q2R), far outside the Roche limit (Morgado et al. 2023, Nature 614, 239; Pereira et al. 2023). Pole unknown (approximation).",
+    "orcus": "Diameter 910 km (Fornasier et al. 2013, A&A 555, A15); rotation 13.19 h (JPL SBDB); moon Vanth. Neutral grey with water ice. Pole unknown (approximation)."
   },
   "bodies": [
     {
@@ -295,6 +299,210 @@
         "relief": 0.5,
         "seed": 65,
         "lommel": 0.25
+      }
+    },
+    {
+      "id": "sedna",
+      "name": "Sedna",
+      "type": "dwarf-candidate",
+      "radiusKm": {
+        "equatorial": 497.5,
+        "polar": 497.5
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 10.273
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.85,
+          0.45,
+          0.35
+        ],
+        "markerColor": [
+          0.95,
+          0.6,
+          0.5
+        ],
+        "colorA": [
+          0.45,
+          0.16,
+          0.08
+        ],
+        "colorB": [
+          0.58,
+          0.24,
+          0.13
+        ],
+        "regionScale": 2,
+        "regionContrast": 0.3,
+        "craterDensity": 0.12,
+        "craterScale": 3,
+        "relief": 0.4,
+        "seed": 66,
+        "lommel": 0.3
+      }
+    },
+    {
+      "id": "gonggong",
+      "name": "Gonggong",
+      "type": "dwarf-candidate",
+      "radiusKm": {
+        "equatorial": 615,
+        "polar": 615
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 22.4
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.82,
+          0.5,
+          0.4
+        ],
+        "markerColor": [
+          0.95,
+          0.65,
+          0.55
+        ],
+        "colorA": [
+          0.42,
+          0.18,
+          0.1
+        ],
+        "colorB": [
+          0.55,
+          0.27,
+          0.16
+        ],
+        "regionScale": 2,
+        "regionContrast": 0.3,
+        "craterDensity": 0.15,
+        "craterScale": 3,
+        "relief": 0.5,
+        "seed": 67,
+        "lommel": 0.3
+      }
+    },
+    {
+      "id": "quaoar",
+      "name": "Quaoar",
+      "type": "dwarf-candidate",
+      "radiusKm": {
+        "equatorial": 555,
+        "polar": 555
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 8.84
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.75,
+          0.6,
+          0.5
+        ],
+        "markerColor": [
+          0.9,
+          0.75,
+          0.65
+        ],
+        "colorA": [
+          0.32,
+          0.2,
+          0.14
+        ],
+        "colorB": [
+          0.42,
+          0.28,
+          0.2
+        ],
+        "regionScale": 2,
+        "regionContrast": 0.3,
+        "craterDensity": 0.2,
+        "craterScale": 3,
+        "relief": 0.5,
+        "seed": 68,
+        "lommel": 0.3,
+        "rings": {
+          "innerKm": 2400,
+          "outerKm": 4250,
+          "procedural": [
+            [
+              2520,
+              10,
+              0.35
+            ],
+            [
+              4057,
+              60,
+              0.4
+            ]
+          ],
+          "color": [
+            0.62,
+            0.55,
+            0.5
+          ],
+          "opacity": 0.7,
+          "brightness": 0.5
+        }
+      }
+    },
+    {
+      "id": "orcus",
+      "name": "Orcus",
+      "type": "dwarf-candidate",
+      "radiusKm": {
+        "equatorial": 455,
+        "polar": 455
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 13.188
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.65,
+          0.68,
+          0.72
+        ],
+        "markerColor": [
+          0.85,
+          0.87,
+          0.9
+        ],
+        "colorA": [
+          0.2,
+          0.2,
+          0.21
+        ],
+        "colorB": [
+          0.28,
+          0.28,
+          0.3
+        ],
+        "colorC": [
+          0.6,
+          0.62,
+          0.66
+        ],
+        "regionScale": 2.5,
+        "regionContrast": 0.25,
+        "craterDensity": 0.3,
+        "craterScale": 3,
+        "relief": 0.6,
+        "seed": 69,
+        "lommel": 0.4
       }
     }
   ]

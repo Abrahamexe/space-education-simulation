@@ -31,8 +31,8 @@ export function sci(v: number, figures = 3): string {
 }
 
 export function km(v: number): string {
-  if (v >= 1e9) return `${sig(v / 1e9, 3)} milyar km`;
-  if (v >= 1e6) return `${sig(v / 1e6, 4)} milyon km`;
+  if (v >= 1e9) return tx`${sig(v / 1e9, 3)} milyar km`;
+  if (v >= 1e6) return tx`${sig(v / 1e6, 4)} milyon km`;
   return `${num(Math.round(v), 0)} km`;
 }
 

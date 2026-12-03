@@ -7,7 +7,10 @@
     "ice-giant": "Buz devi",
     "dwarf": "Cüce gezegen",
     "moon": "Uydu",
-    "comet": "Kuyruklu yıldız"
+    "comet": "Kuyruklu yıldız",
+    "asteroid": "Asteroit",
+    "dwarf-candidate": "Cüce gezegen adayı",
+    "interstellar": "Yıldızlararası cisim"
   },
   "bodies": {
     "sun": {
@@ -265,6 +268,153 @@
         "Güneş'e yaklaştıkça buzları buharlaşır: mavimsi iyon kuyruğu Güneş rüzgârıyla dümdüz geriye savrulur, toz kuyruğu ise yörünge boyunca kıvrılır."
       ],
       "fact": "Halley bir sonraki ziyaretinde 2061'de görülecek. Her yıl gözlenen Orionid ve Eta Aquariid meteor yağmurları onun bıraktığı tozdan gelir."
+    },
+    "sedna": {
+      "text": [
+        "Bilinen en uzak cisimlerden biri. Güneş'e en çok 76 AU yaklaşır, en uzakta ise 900 AU'yu aşar; bir turu yaklaşık 12.700 yıl sürer.",
+        "Neptün onu bu kadar uzağa savuramayacak kadar uzakta kalır. Bu yüzden yörüngesinin, Güneş doğduğu yıldız kümesindeyken yakından geçen bir yıldızdan ya da henüz bulunmamış uzak bir gezegenden etkilendiği düşünülür."
+      ],
+      "fact": "Sedna Güneş Sistemi'nin en kırmızı cisimlerinden biridir; rengini yüzeyindeki, ışınımla koyulaşmış organik bileşikler verir."
+    },
+    "gonggong": {
+      "text": [
+        "Neptün'ün ötesindeki büyük cüce gezegen adaylarından biri; çapı yaklaşık 1230 km. Eğik ve uzun bir yörüngede dolanır.",
+        "Xiangliu adlı küçük bir uydusu vardır. Uydunun yörüngesi, Gonggong'un kütlesini ölçmeyi sağladı."
+      ],
+      "fact": "Adını Çin mitolojisinde seller yaratan su tanrısından alır."
+    },
+    "quaoar": {
+      "text": [
+        "Kuiper Kuşağı'nda, yaklaşık 1110 km çapında bir cüce gezegen adayı. Yörüngesi neredeyse dairesel.",
+        "2023'te çevresinde iki halka bulundu. Dıştaki halka, Roche sınırının çok dışında; kuramlara göre orada bir uyduya dönüşmüş olması gerekirdi."
+      ],
+      "fact": "Quaoar'ın halkası, halkaların nerede var olabileceğine dair kabul gören sınırı sorgulatan ilk örnek oldu."
+    },
+    "orcus": {
+      "text": [
+        "Plüton'la aynı 2:3 rezonansta dolanan, yaklaşık 910 km çapında bir cüce gezegen adayı. Yörüngesi Plüton'unkinin neredeyse ayna görüntüsüdür.",
+        "Vanth adlı büyük bir uydusu vardır. Yüzeyinde su buzu ve donmuş amonyak izleri bulundu."
+      ],
+      "fact": "Orcus Güneş'e en yakınken Plüton en uzakta olur; bu yüzden ona bazen \"anti-Plüton\" denir."
+    },
+    "vesta": {
+      "text": [
+        "Asteroit kuşağının en büyük ikinci cismi ve çıplak gözle görülebilen tek asteroit. Dawn aracı 2011-2012'de yörüngesinde dolandı.",
+        "Güney kutbunda, Güneş Sistemi'nin en yüksek dağlarından birini barındıran 500 km genişliğinde Rheasilvia çarpma havzası vardır. Bu çarpışmadan kopan parçaların bir bölümü göktaşı olarak Dünya'ya düştü."
+      ],
+      "fact": "Dünya'ya düşen göktaşlarının yaklaşık yüzde 5'i Vesta'dan gelir."
+    },
+    "pallas": {
+      "text": [
+        "İkinci keşfedilen asteroit (1802) ve kuşağın en büyüklerinden biri. Yörüngesi ana kuşağa göre 35° eğiktir.",
+        "Bu eğiklik yüzünden çarpışmalar ona yüksek hızla gelir; yüzeyi kuşaktaki benzerlerinden daha yoğun kraterlidir."
+      ],
+      "fact": "Pallas'a hiçbir uzay aracı gitmedi; eğik yörüngesine ulaşmak çok yakıt ister."
+    },
+    "psyche": {
+      "text": [
+        "Asteroit kuşağında, metal oranı yüksek, yaklaşık 220 km çapında bir cisim. Erken bir gezegenciğin açıkta kalmış demir-nikel çekirdeği olabileceği düşünülür.",
+        "NASA'nın Psyche aracı 2023'te fırlatıldı; 2029'da varması bekleniyor."
+      ],
+      "fact": "Gezegenlerin çekirdeklerini doğrudan göremeyiz; Psyche, bir çekirdeği yakından görme fırsatı olabilir."
+    },
+    "eros": {
+      "text": [
+        "Dünya'ya yaklaşan asteroitlerin ilk bulunanlarından biri (1898). Yaklaşık 34 km uzunluğunda, fıstık biçiminde bir kaya.",
+        "NEAR Shoemaker aracı 2000'de yörüngesine girdi ve 2001'de yüzeyine yumuşak iniş yaptı; bu, bir asteroite yapılan ilk inişti."
+      ],
+      "fact": "Eros'un 1931'deki yakın geçişi, Dünya-Güneş uzaklığını ölçmek için kullanıldı."
+    },
+    "bennu": {
+      "text": [
+        "Yaklaşık 500 m çapında, karbonca zengin, topaç biçimli bir asteroit. OSIRIS-REx aracı 2020'de yüzeyinden örnek aldı ve 2023'te Dünya'ya getirdi.",
+        "Örneklerde amino asitler ve suyla değişmiş mineraller bulundu; Güneş Sistemi'nin ilk dönemlerinden kalma malzeme taşır."
+      ],
+      "fact": "Bennu'nun yüzeyi o kadar gevşek ki örnek kolu dokunduğunda araç neredeyse içine batıyordu."
+    },
+    "ryugu": {
+      "text": [
+        "Yaklaşık 900 m çapında, topaç biçimli, karbonca zengin bir asteroit. Japonya'nın Hayabusa2 aracı 2019'da yüzeyinden örnek aldı.",
+        "Araç yüzeye bir mermi ateşleyerek yapay bir krater açtı ve kraterin altındaki taze malzemeyi topladı. Örnekler 2020'de Dünya'ya ulaştı."
+      ],
+      "fact": "Ryugu, Japoncada \"ejderha sarayı\" anlamına gelir; bir masaldaki denizaltı sarayının adıdır."
+    },
+    "apophis": {
+      "text": [
+        "Yaklaşık 340 m çapında bir asteroit. 13 Nisan 2029'da Dünya'nın yüzeyinden yaklaşık 32.000 km uzaktan geçecek; bu, yer eşzamanlı uyduların yörüngesinden daha yakındır.",
+        "2004'te bulunduğunda çarpma olasılığı kısa bir süre yüksek görünmüştü; sonraki ölçümler önümüzdeki en az 100 yıl için çarpma riskini ortadan kaldırdı."
+      ],
+      "fact": "2029 geçişinde Apophis Avrupa ve Afrika'dan çıplak gözle görülebilecek. Buradaki yörünge, Dünya'nın çekimiyle değişen 2029 geçişini göstermez."
+    },
+    "arrokoth": {
+      "text": [
+        "New Horizons'ın 2019'da yanından geçtiği, Kuiper Kuşağı'nda yaklaşık 36 km uzunluğunda bir cisim. Bir uzay aracının ziyaret ettiği en uzak cisim.",
+        "Yavaşça birbirine yapışmış iki yassı loptan oluşur. Bu, gezegen yapı taşlarının çarpışarak değil, yumuşakça bir araya gelerek oluştuğunu gösterdi. Burada tek bir elipsoid olarak çizilir."
+      ],
+      "fact": "Arrokoth, Güneş Sistemi'nin oluştuğu günden bu yana neredeyse hiç değişmemiş bir kalıntıdır."
+    },
+    "oumuamua": {
+      "text": [
+        "Güneş Sistemi'nden geçtiği görülen ilk yıldızlararası cisim (2017). Hiperbolik yörüngesi, Güneş'e bağlı olmadığını ve bir daha dönmeyeceğini gösterir.",
+        "Çok uzun ya da yassı bir biçimi vardır. Kuyruk göstermeden Güneş'ten uzaklaşırken hafifçe hızlandı; bunun nedeni hâlâ tartışılıyor."
+      ],
+      "fact": "Adı Hawai dilinde \"uzaktan gelen ilk haberci\" anlamına gelir."
+    },
+    "halebopp": {
+      "text": [
+        "1997'de aylarca çıplak gözle görülen, son yüzyılın en parlak kuyruklu yıldızlarından biri. Çekirdeği yaklaşık 60 km ile bilinen en büyüklerden.",
+        "Güneş'ten çok uzaktayken bile etkindi; keşfedildiğinde Jüpiter'in yörüngesinin ötesindeydi."
+      ],
+      "fact": "Hale-Bopp 18 ay boyunca çıplak gözle görüldü; bu bir rekordur. Bir sonraki dönüşü yaklaşık 2400 yıl sonra."
+    },
+    "churyumov": {
+      "text": [
+        "Rosetta aracının 2014-2016 arasında yörüngesinde dolandığı kuyruklu yıldız. Philae iniş aracı yüzeyine konan ilk araç oldu.",
+        "İki lobdan oluşan, ördek biçimli bir çekirdeği vardır; burada tek bir elipsoid olarak çizilir. Her 6,4 yılda bir Güneş'e yaklaşır."
+      ],
+      "fact": "Rosetta, 67P'nin suyunun Dünya okyanuslarındakinden farklı bir izotop oranı taşıdığını buldu."
+    },
+    "neowise": {
+      "text": [
+        "2020 yazında kuzey yarımkürede çıplak gözle görülen parlak kuyruklu yıldız. NEOWISE uzay teleskobu tarafından keşfedildi.",
+        "Çok uzun bir yörüngede dolanır; bir sonraki dönüşü binlerce yıl sonra olacak."
+      ],
+      "fact": "NEOWISE, Hale-Bopp'tan bu yana kuzey yarımkürede görülen en parlak kuyruklu yıldızdı."
+    },
+    "borisov": {
+      "text": [
+        "Görülen ilk yıldızlararası kuyruklu yıldız (2019). Bir amatör gökbilimci, Gennadiy Borisov tarafından kendi yaptığı teleskopla bulundu.",
+        "Bizim kuyruklu yıldızlarımıza çok benzer, ama gazında alışılmadık kadar çok karbon monoksit vardı; çok soğuk bir yerde oluşmuş olmalı."
+      ],
+      "fact": "Borisov bir başka yıldızın gezegen sisteminden gelen ve doğrudan incelenen ilk malzemeydi."
+    },
+    "atlas3i": {
+      "text": [
+        "Görülen üçüncü yıldızlararası cisim (2025). Güneş'e göre hızı yaklaşık 58 km/s ile öncekilerden çok daha yüksek.",
+        "Bu hız, Güneş'ten çok daha yaşlı bir yıldız sisteminden, belki de Samanyolu'nun kalın diskinden geldiğini düşündürüyor."
+      ],
+      "fact": "3I/ATLAS, Güneş Sistemi'nden yaşlı olabilecek ilk gözlenen cisimlerden biri."
+    },
+    "hyperion": {
+      "text": [
+        "Satürn'ün düzensiz biçimli, sünger görünümlü uydusu. Yoğunluğu suyunkinin yarısı kadardır; içi büyük ölçüde boşluktur.",
+        "Dönüşü kaotiktir: Titan'ın çekimi yüzünden ekseni ve dönme hızı öngörülemez biçimde değişir. Burada basit bir dönüş gösterilir."
+      ],
+      "fact": "Cassini'nin yakın geçişleri, derin ve keskin kenarlı kraterleriyle yüzeyinin bir arı peteğine benzediğini gösterdi."
+    },
+    "phoebe": {
+      "text": [
+        "Satürn'ün uzak ve ters yönde dolanan uydusu. Muhtemelen Kuiper Kuşağı'ndan gelip Satürn tarafından yakalanmış bir cisim.",
+        "Yüzeyi çok karanlıktır. Yüzeyinden kopan toz, Satürn'ün en büyük ama neredeyse görünmez halkasını oluşturur."
+      ],
+      "fact": "Phoebe halkası, Satürn'ün yarıçapının 200 katından daha uzağa uzanır; 2009'da kızılötesinde bulundu."
+    },
+    "proteus": {
+      "text": [
+        "Neptün'ün ikinci büyük uydusu; çapı yaklaşık 420 km. Çok karanlık olduğu ve gezegene yakın dolandığı için 1989'da Voyager 2'ye kadar fark edilmedi.",
+        "Kendi çekiminin onu küreye çevirmesine az kalmış; küre olmayan en büyük cisimlerden biridir."
+      ],
+      "fact": "Proteus, 1949'da bulunan Nereid'den daha büyüktür ama ondan 40 yıl sonra keşfedildi."
     }
   },
   "dwarfMoons": {
@@ -272,13 +422,35 @@
     "pluto": 5,
     "haumea": 2,
     "makemake": 1,
-    "eris": 1
+    "eris": 1,
+    "sedna": 0,
+    "gonggong": 1,
+    "quaoar": 1,
+    "orcus": 1
   },
   "cometPerihelia": {
-    "_source": "NASA/JPL: last perihelion 1986-02-09 (TT 9.46); next perihelion predicted 2061-07-28 (JPL Horizons).",
+    "_source": "NASA/JPL: last perihelion 1986-02-09 (TT 9.46); next perihelion predicted 2061-07-28 (JPL Horizons). Hale-Bopp 1997-04-01; 67P 2021-11-02; NEOWISE 2020-07-03; 'Oumuamua 2017-09-09; 2I/Borisov 2019-12-08; 3I/ATLAS 2025-10-29 (JPL SBDB).",
     "halley": {
       "last": "1986-02-09",
       "next": "2061-07-28"
+    },
+    "halebopp": {
+      "last": "1997-04-01"
+    },
+    "churyumov": {
+      "last": "2021-11-02"
+    },
+    "neowise": {
+      "last": "2020-07-03"
+    },
+    "oumuamua": {
+      "last": "2017-09-09"
+    },
+    "borisov": {
+      "last": "2019-12-08"
+    },
+    "atlas3i": {
+      "last": "2025-10-29"
     }
   }
 }

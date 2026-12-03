@@ -192,14 +192,14 @@ export class InfoPanel {
             : ''
         }${
           info.perihelionJd !== null
-            ? `<button type="button" class="pill" data-passage="${info.perihelionJd}" title="${esc(p.watchPassageNote)}">${icon('now')}${p.watchPassage(julianToDate(info.perihelionJd).getUTCFullYear())}</button>`
+            ? `<button type="button" class="pill" data-passage="${info.perihelionJd}" title="${esc(info.passageNote ?? p.watchPassageNote)}">${icon('now')}${p.watchPassage(julianToDate(info.perihelionJd).getUTCFullYear())}</button>`
             : ''
         }${
           info.id === 'earth'
             ? tx`<button type="button" class="pill" data-surface title="Dünya'nın yüzeyinden gökyüzü: yıldızlar, takımyıldızlar, Ay ve gezegenler">${icon('horizon')}Gökyüzüne bak</button>`
             : ''
         }</div>
-        ${info.perihelionJd !== null ? `<p class="panel-note">${esc(p.watchPassageNote)}</p>` : ''}
+        ${info.perihelionJd !== null ? `<p class="panel-note">${esc(info.passageNote ?? p.watchPassageNote)}</p>` : ''}
       </header>`);
     if (info.live) parts.push('<section class="live-obs" aria-live="polite" hidden></section>');
     if (info.moons.length) {

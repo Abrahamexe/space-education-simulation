@@ -219,7 +219,7 @@ export class Playground {
     this.guides = new Guides(engine.world, engine.origin);
     this.outflow = new Outflow(engine.world);
     this.debris = new DebrisView(engine.world);
-    for (const b of [...system.planets, ...system.dwarfs, ...system.comets]) this.real.set(b.id, b);
+    for (const b of [...system.planets, ...system.dwarfs, ...system.asteroids, ...system.comets]) this.real.set(b.id, b);
     // Before the bodies move (priority 0), after the scale transition (−10).
     engine.add({ update: (ctx) => this.update(ctx) }, -5);
     engine.addLate({ update: (ctx) => this.lateUpdate(ctx) });

@@ -1,7 +1,8 @@
 import { lang, setLanguage, type Lang } from '../i18n/core.ts';
+import { tx } from '../i18n/core.ts';
 
 const LANGS: readonly [Lang, string][] = [
-  ['tr', 'Türkçe'],
+  ['tr', tx('Türkçe')],
   ['en', 'English'],
 ];
 

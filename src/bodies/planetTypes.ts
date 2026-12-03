@@ -27,7 +27,7 @@ export type RotationData =
 export interface PlanetData {
   id: string;
   name: string;
-  type: 'terrestrial' | 'gas-giant' | 'ice-giant' | 'dwarf' | 'moon';
+  type: 'terrestrial' | 'gas-giant' | 'ice-giant' | 'dwarf' | 'dwarf-candidate' | 'moon' | 'asteroid' | 'comet' | 'interstellar';
   radiusKm: { equatorial: number; polar: number };
   /** Tri-axial semi-axes (km): long axis X (towards parent), Y polar, Z. */
   triaxialKm?: Triplet;

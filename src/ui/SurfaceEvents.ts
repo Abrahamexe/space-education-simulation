@@ -187,13 +187,13 @@ export class SurfaceEvents {
       case 'solarGlobal':
         return e.where ? tx`Buradan görünmez · en iyi yer ${latLon(e.where.lat, e.where.lon)}` : tx`Buradan görünmez · kutup bölgelerinde`;
       case 'lunar':
-        return [e.visible ? tx`Ay ${deg(e.altitude ?? 0)} yükseklikte, buradan görülür` : tx`Ay ufkun altında, buradan görülmez`, e.minutes ? tx`${e.sub === 'total' ? 'tam evre' : 'süre'} ${dur(e.minutes)}` : ''].filter(Boolean).join(' · ');
+        return [e.visible ? tx`Ay ${deg(e.altitude ?? 0)} yükseklikte, buradan görülür` : tx`Ay ufkun altında, buradan görülmez`, e.minutes ? tx`${e.sub === 'total' ? 'tam evre' : tx('süre')} ${dur(e.minutes)}` : ''].filter(Boolean).join(' · ');
       case 'transit':
         return [tx`süre ${dur(e.minutes ?? 0)}`, e.visible ? tx`Güneş ufkun üstünde` : tx`doruğunda Güneş ufkun altında`, tx`yalnızca güneş filtresiyle`].join(' · ');
       case 'opposition':
         return e.visible ? tx`Bütün gece gökte, yılın en parlak ve en yakın hâli` : tx`Bütün gece gökte, en parlak hâli (şu an ufkun altında)`;
       case 'elongation':
-        return tx`Güneş'ten ${deg(e.elongation ?? 0)} uzakta · ${e.visibility === 'morning' ? 'sabah, doğudan önce' : 'akşam, batıda'}`;
+        return tx`Güneş'ten ${deg(e.elongation ?? 0)} uzakta · ${e.visibility === 'morning' ? tx('sabah, doğudan önce') : tx('akşam, batıda')}`;
       case 'season':
         return e.sub.endsWith('Equinox') ? tx`Gece ve gündüz eşit; Güneş tam doğudan doğar` : e.sub === 'junSolstice' ? tx`Kuzeyde en uzun gün` : tx`Kuzeyde en kısa gün`;
     }

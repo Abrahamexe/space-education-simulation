@@ -56,9 +56,9 @@ const WANTED = {
   Earth: ['Moon'],
   Mars: ['Phobos', 'Deimos'],
   Jupiter: ['Io', 'Europa', 'Ganymede', 'Callisto', 'Amalthea'],
-  Saturn: ['Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea', 'Titan', 'Iapetus'],
+  Saturn: ['Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea', 'Titan', 'Hyperion', 'Iapetus', 'Phoebe'],
   Uranus: ['Miranda', 'Ariel', 'Umbriel', 'Titania', 'Oberon'],
-  Neptune: ['Triton', 'Nereid'],
+  Neptune: ['Proteus', 'Triton', 'Nereid'],
   Pluto: ['Charon'],
 };
 
@@ -127,6 +127,28 @@ const SMALL = [
   { id: 'makemake', sstr: '136472' },
   { id: 'eris', sstr: '136199' },
   { id: 'halley', sstr: '1P' },
+  // Dwarf-planet candidates beyond Neptune.
+  { id: 'sedna', sstr: '90377' },
+  { id: 'gonggong', sstr: '225088' },
+  { id: 'quaoar', sstr: '50000' },
+  { id: 'orcus', sstr: '90482' },
+  // Asteroids visited, sampled or watched.
+  { id: 'vesta', sstr: '4' },
+  { id: 'pallas', sstr: '2' },
+  { id: 'psyche', sstr: '16' },
+  { id: 'eros', sstr: '433' },
+  { id: 'bennu', sstr: '101955' },
+  { id: 'ryugu', sstr: '162173' },
+  { id: 'apophis', sstr: '99942' },
+  { id: 'arrokoth', sstr: '486958' },
+  // Comets.
+  { id: 'halebopp', sstr: 'C/1995 O1' },
+  { id: 'churyumov', sstr: '67P' },
+  { id: 'neowise', sstr: 'C/2020 F3' },
+  // Interstellar visitors (hyperbolic orbits).
+  { id: 'oumuamua', sstr: '1I' },
+  { id: 'borisov', sstr: '2I' },
+  { id: 'atlas3i', sstr: '3I' },
 ];
 const bodies = [];
 for (const b of SMALL) {

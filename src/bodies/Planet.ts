@@ -51,6 +51,8 @@ export class Planet extends CelestialBody {
   }
 
   get orbitPhase(): number {
+    const o = this.orbit;
+    if (o?.open) return o.openPhase(solveKepler(this.elements.M, this.elements.e));
     return meanAnomalyPhase(this.elements.M);
   }
 

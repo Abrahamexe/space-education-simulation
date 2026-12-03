@@ -307,6 +307,8 @@ export const PLANETS = {
     focusFadeRadii: 40,
     /** …other orbits only right next to it. */
     focusFadeOtherRadii: 1.2,
+    /** Open (hyperbolic) paths are drawn out to this heliocentric distance, AU. */
+    openReachAu: 60,
     /** Re-sample the ellipse when the epoch drifts more than this. */
     rebuildEveryDays: 365,
   },
@@ -412,7 +414,7 @@ export const INTERACTION = {
     liftMax: 0.3,
     fovKickDeg: 5,
     /** End framing, in body radii, by kind. */
-    framingRadii: { star: 6, planet: 4.2, dwarf: 4.2, moon: 4.5, comet: 5, craft: 3.2 },
+    framingRadii: { star: 6, planet: 4.2, dwarf: 4.2, asteroid: 4.2, moon: 4.5, comet: 5, craft: 3.2 },
     /** An active comet is framed by its coma and tail (multiples of the half tail length). */
     cometTailFraming: 2.4,
     /** Ringed planets need room for the rings. */

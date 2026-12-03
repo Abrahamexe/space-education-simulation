@@ -1,7 +1,7 @@
 {
   "_sources": {
     "orbit_and_radius": "Orbital elements and mean radii come from src/data/generated/satellites.json (JPL SSD, fetched by scripts/fetch-data.mjs); radiusKm below repeats the JPL mean radius.",
-    "shapes": "Tri-axial radii: Phobos 13.0 x 11.39 x 9.07 km, Deimos 7.8 x 6.0 x 5.1 km (Thomas 1989), Amalthea 125 x 73 x 64 km (Thomas et al. 1998).",
+    "shapes": "Tri-axial radii: Phobos 13.0 x 11.39 x 9.07 km, Deimos 7.8 x 6.0 x 5.1 km (Thomas 1989), Amalthea 125 x 73 x 64 km (Thomas et al. 1998). Hyperion 180 x 133 x 103 km (Thomas et al. 2007, Nature 448, 50), chaotic spin; Phoebe 109.4 x 108.5 x 101.8 km (Castillo-Rogez et al. 2012), rotation 9.274 h (Bauer et al. 2004); Proteus 218 x 208 x 201 km (Karkoschka 2003).",
     "features": "Herschel (Mimas) 1.7 S 111.8 W, ~139 km; Stickney (Phobos) 1 S 49 W, ~9 km; Mordor Macula at Charon's north pole.",
     "render": "Colours and surface styles are art direction (no licensed global maps exist for most moons); the Moon uses the Solar System Scope map."
   },
@@ -694,6 +694,63 @@
       }
     },
     {
+      "type": "moon",
+      "id": "hyperion",
+      "name": "Hyperion",
+      "jplName": "Hyperion",
+      "parent": "saturn",
+      "radiusKm": {
+        "equatorial": 180,
+        "polar": 103
+      },
+      "triaxialKm": [
+        180,
+        133,
+        103
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 312,
+        "_note": "Chaotic tumbling (Thomas et al. 2007); a ~13 d spin is shown."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.75,
+          0.66,
+          0.55
+        ],
+        "markerColor": [
+          0.9,
+          0.82,
+          0.72
+        ],
+        "colorA": [
+          0.42,
+          0.36,
+          0.3
+        ],
+        "colorB": [
+          0.55,
+          0.48,
+          0.4
+        ],
+        "colorC": [
+          0.15,
+          0.12,
+          0.1
+        ],
+        "craterDensity": 1.6,
+        "craterScale": 3.5,
+        "relief": 1.8,
+        "rimBrightness": 0.25,
+        "irregularity": 0.2,
+        "seed": 28,
+        "lommel": 0.5
+      }
+    },
+    {
       "id": "iapetus",
       "name": "Iapetus",
       "jplName": "Iapetus",
@@ -739,6 +796,62 @@
         "relief": 1,
         "seed": 27,
         "lommel": 0.5
+      }
+    },
+    {
+      "type": "moon",
+      "id": "phoebe",
+      "name": "Phoebe",
+      "jplName": "Phoebe",
+      "parent": "saturn",
+      "radiusKm": {
+        "equatorial": 109.4,
+        "polar": 101.8
+      },
+      "triaxialKm": [
+        109.4,
+        108.5,
+        101.8
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 9.274
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.6,
+          0.58,
+          0.55
+        ],
+        "markerColor": [
+          0.8,
+          0.78,
+          0.75
+        ],
+        "colorA": [
+          0.05,
+          0.05,
+          0.05
+        ],
+        "colorB": [
+          0.08,
+          0.075,
+          0.07
+        ],
+        "colorC": [
+          0.35,
+          0.34,
+          0.33
+        ],
+        "craterDensity": 1.1,
+        "craterScale": 3,
+        "relief": 1.3,
+        "rimBrightness": 0.3,
+        "irregularity": 0.08,
+        "seed": 29,
+        "lommel": 0.6
       }
     },
     {
@@ -973,6 +1086,55 @@
         "rimBrightness": 0.5,
         "seed": 35,
         "lommel": 0.5
+      }
+    },
+    {
+      "type": "moon",
+      "id": "proteus",
+      "name": "Proteus",
+      "jplName": "Proteus",
+      "parent": "neptune",
+      "radiusKm": {
+        "equatorial": 218,
+        "polar": 201
+      },
+      "triaxialKm": [
+        218,
+        208,
+        201
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.55,
+          0.6,
+          0.85
+        ],
+        "markerColor": [
+          0.75,
+          0.76,
+          0.8
+        ],
+        "colorA": [
+          0.08,
+          0.08,
+          0.085
+        ],
+        "colorB": [
+          0.11,
+          0.11,
+          0.115
+        ],
+        "craterDensity": 0.9,
+        "craterScale": 3,
+        "relief": 1.2,
+        "irregularity": 0.1,
+        "seed": 43,
+        "lommel": 0.6
       }
     },
     {

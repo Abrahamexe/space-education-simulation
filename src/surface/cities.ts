@@ -1,3 +1,4 @@
+import { tx } from '../i18n/core.ts';
 /**
  * Observing sites to pick from: Turkish cities first, then well-known places worldwide, observatories
  * and the polar / equatorial extremes that show the sky's geometry best. Latitude north +, longitude
@@ -15,17 +16,17 @@ export interface City {
 
 export const CITIES: readonly City[] = [
   { name: 'Ankara', country: 'TR', lat: 39.925, lon: 32.837, h: 938, bortle: 8 },
-  { name: 'İstanbul', country: 'TR', lat: 41.008, lon: 28.978, h: 40, bortle: 9 },
-  { name: 'İzmir', country: 'TR', lat: 38.423, lon: 27.143, h: 25, bortle: 8 },
+  { name: tx('İstanbul'), country: 'TR', lat: 41.008, lon: 28.978, h: 40, bortle: 9 },
+  { name: tx('İzmir'), country: 'TR', lat: 38.423, lon: 27.143, h: 25, bortle: 8 },
   { name: 'Bursa', country: 'TR', lat: 40.183, lon: 29.067, h: 155, bortle: 8 },
   { name: 'Antalya', country: 'TR', lat: 36.897, lon: 30.713, h: 30, bortle: 8 },
   { name: 'Adana', country: 'TR', lat: 37.0, lon: 35.321, h: 23, bortle: 8 },
   { name: 'Konya', country: 'TR', lat: 37.871, lon: 32.485, h: 1016, bortle: 7 },
   { name: 'Gaziantep', country: 'TR', lat: 37.066, lon: 37.383, h: 850, bortle: 7 },
-  { name: 'Şanlıurfa', country: 'TR', lat: 37.159, lon: 38.796, h: 518, bortle: 7 },
-  { name: 'Diyarbakır', country: 'TR', lat: 37.914, lon: 40.23, h: 675, bortle: 7 },
+  { name: tx('Şanlıurfa'), country: 'TR', lat: 37.159, lon: 38.796, h: 518, bortle: 7 },
+  { name: tx('Diyarbakır'), country: 'TR', lat: 37.914, lon: 40.23, h: 675, bortle: 7 },
   { name: 'Kayseri', country: 'TR', lat: 38.734, lon: 35.467, h: 1054, bortle: 7 },
-  { name: 'Eskişehir', country: 'TR', lat: 39.776, lon: 30.52, h: 790, bortle: 7 },
+  { name: tx('Eskişehir'), country: 'TR', lat: 39.776, lon: 30.52, h: 790, bortle: 7 },
   { name: 'Samsun', country: 'TR', lat: 41.286, lon: 36.33, h: 4, bortle: 7 },
   { name: 'Trabzon', country: 'TR', lat: 41.003, lon: 39.717, h: 37, bortle: 7 },
   { name: 'Erzurum', country: 'TR', lat: 39.904, lon: 41.268, h: 1893, bortle: 6 },
@@ -38,9 +39,9 @@ export const CITIES: readonly City[] = [
   { name: 'Kars', country: 'TR', lat: 40.602, lon: 43.097, h: 1768, bortle: 5 },
   { name: 'Hakkari', country: 'TR', lat: 37.574, lon: 43.74, h: 1700, bortle: 4 },
   { name: 'Sinop', country: 'TR', lat: 42.026, lon: 35.151, h: 30, bortle: 5 },
-  { name: 'Kaş', country: 'TR', lat: 36.2, lon: 29.64, h: 20, bortle: 4 },
-  { name: 'TÜBİTAK Ulusal Gözlemevi (Saklıkent)', country: 'TR', lat: 36.825, lon: 30.336, h: 2500, bortle: 2 },
-  { name: 'Doğu Anadolu Gözlemevi (Karakaya)', country: 'TR', lat: 39.78, lon: 41.233, h: 3170, bortle: 2 },
+  { name: tx('Kaş'), country: 'TR', lat: 36.2, lon: 29.64, h: 20, bortle: 4 },
+  { name: tx('TÜBİTAK Ulusal Gözlemevi (Saklıkent)'), country: 'TR', lat: 36.825, lon: 30.336, h: 2500, bortle: 2 },
+  { name: tx('Doğu Anadolu Gözlemevi (Karakaya)'), country: 'TR', lat: 39.78, lon: 41.233, h: 3170, bortle: 2 },
   { name: 'Londra', country: 'GB', lat: 51.507, lon: -0.128, h: 11, bortle: 9 },
   { name: 'Greenwich', country: 'GB', lat: 51.4769, lon: -0.0005, h: 46, bortle: 9 },
   { name: 'Paris', country: 'FR', lat: 48.857, lon: 2.352, h: 35, bortle: 9 },
@@ -75,7 +76,7 @@ export const CITIES: readonly City[] = [
   { name: 'Atacama (ALMA)', country: 'CL', lat: -23.0293, lon: -67.7549, h: 5058, bortle: 1 },
   { name: 'Kuzey Kutbu', country: '—', lat: 90, lon: 0, h: 0, bortle: 1 },
   { name: 'Ekvator (0°, 0°)', country: '—', lat: 0, lon: 0, h: 0, bortle: 1 },
-  { name: 'Güney Kutbu (Amundsen–Scott)', country: 'AQ', lat: -90, lon: 0, h: 2835, bortle: 1 },
+  { name: tx('Güney Kutbu (Amundsen–Scott)'), country: 'AQ', lat: -90, lon: 0, h: 2835, bortle: 1 },
 ];
 
 export const DEFAULT_CITY = CITIES[0];

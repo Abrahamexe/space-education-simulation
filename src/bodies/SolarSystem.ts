@@ -3,6 +3,7 @@ import planetsData from '../data/planets.json';
 import moonsData from '../data/moons.json';
 import dwarfData from '../data/dwarf-planets.json';
 import cometData from '../data/comets.json';
+import asteroidData from '../data/asteroids.json';
 import satellitesData from '../data/generated/satellites.json';
 import smallBodiesData from '../data/generated/small-bodies.json';
 import { PLANETS, BELTS } from '../config/visual';
@@ -24,7 +25,7 @@ import type { PlanetData } from './planetTypes';
 import type { Sun } from './Sun';
 import { tx } from '../i18n/core.ts';
 
-export type BodyKind = 'star' | 'planet' | 'dwarf' | 'moon' | 'comet' | 'craft';
+export type BodyKind = 'star' | 'planet' | 'dwarf' | 'asteroid' | 'moon' | 'comet' | 'craft';
 
 export interface FocusEntry {
   id: string;
@@ -47,6 +48,8 @@ const PRIORITY_MOON = 1;
 export class SolarSystem {
   readonly planets: Planet[] = [];
   readonly dwarfs: Planet[] = [];
+  /** Asteroids, a Kuiper-belt object and an interstellar visitor. */
+  readonly asteroids: Planet[] = [];
   readonly moons: Moon[] = [];
   readonly comets: Comet[] = [];
   readonly asteroidBelt: Belt;
@@ -90,6 +93,14 @@ export class SolarSystem {
       dwarf.orbit!.opacity = PLANETS.orbit.minorOpacity;
       this.register(dwarf, 'dwarf', PRIORITY_HELIOCENTRIC);
       this.dwarfs.push(dwarf);
+    }
+    for (const data of asteroidData.bodies as unknown as HeliocentricBodyData[]) {
+      const el = sb.get(data.id);
+      if (!el) throw new Error(`No SBDB elements for ${data.id}`);
+      const rock = new Planet(data, new OsculatingOrbit(el), engine.world, engine.origin, loader);
+      rock.orbit!.opacity = PLANETS.orbit.minorOpacity;
+      this.register(rock, 'asteroid', PRIORITY_HELIOCENTRIC);
+      this.asteroids.push(rock);
     }
     for (const data of cometData.comets as unknown as HeliocentricBodyData[]) {
       const el = sb.get(data.id);
@@ -199,7 +210,8 @@ export class SolarSystem {
     for (const b of this.byId.values()) {
       if (b instanceof Moon) b.orbitsEnabled = v;
       else if (b.orbit) {
-        const minor = this.dwarfs.includes(b as Planet) || this.comets.includes(b as Comet);
+        const minor =
+          this.dwarfs.includes(b as Planet) || this.asteroids.includes(b as Planet) || this.comets.includes(b as Comet);
         b.orbit.line.visible = v && !this.galacticFrame && !this.playground && (!minor || relevant.has(b.id));
       }
     }

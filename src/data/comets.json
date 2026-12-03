@@ -1,17 +1,279 @@
 {
   "_sources": {
     "orbit": "Osculating elements from the JPL Small-Body Database (src/data/generated/small-bodies.json, 1P/Halley).",
-    "nucleus": "Nucleus ~15 x 8 km (Giotto/Vega; JPL SBDB extent 14.9 x 8.2 km), very dark (albedo ~0.04). Its spin is complex (~2.2 d and ~7.4 d periods); a simple 52.8 h rotation is used (approximation)."
+    "nucleus": "Nucleus ~15 x 8 km (Giotto/Vega; JPL SBDB extent 14.9 x 8.2 km), very dark (albedo ~0.04). Its spin is complex (~2.2 d and ~7.4 d periods); a simple 52.8 h rotation is used (approximation).",
+    "halebopp": "Nucleus ~60 km across (JPL SBDB), one of the largest seen; rotation 11.35 h (Licandro et al. 1998). Perihelion 1 April 1997.",
+    "churyumov": "Nucleus 4.34 x 2.60 x 2.12 km (Jorda et al. 2016, Rosetta), a two-lobed body drawn as one ellipsoid (approximation); rotation 12.76 h (JPL SBDB).",
+    "neowise": "Nucleus ~5 km across (NEOWISE, Bauer et al. 2020); rotation ~7.6 h (Drahus et al. 2020, ATel 13906). Perihelion 3 July 2020.",
+    "borisov": "2I/Borisov: nucleus radius 0.2-0.5 km (Jewitt et al. 2020, ApJL 888, L23); 0.4 km drawn. Spin not measured: none shown. Perihelion 8 December 2019.",
+    "atlas3i": "3I/ATLAS: nucleus radius at most ~2.8 km, likely much smaller (Jewitt et al. 2025, Hubble); 1 km drawn (approximation). Spin not measured: none shown. Perihelion 29 October 2025."
   },
   "comets": [
     {
-      "id": "halley", "name": "Halley Kuyruklu Yıldızı", "type": "comet",
-      "radiusKm": { "equatorial": 7.45, "polar": 4.1 }, "triaxialKm": [7.45, 4.1, 4.1],
-      "rotation": { "kind": "period", "periodHours": 52.8 },
+      "id": "halley",
+      "name": "Halley Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 7.45,
+        "polar": 4.1
+      },
+      "triaxialKm": [
+        7.45,
+        4.1,
+        4.1
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 52.8
+      },
       "render": {
-        "shader": "procedural", "style": "cratered", "orbitColor": [0.55, 0.75, 1.0], "markerColor": [0.75, 0.88, 1.0],
-        "colorA": [0.035, 0.032, 0.03], "colorB": [0.05, 0.045, 0.04],
-        "craterDensity": 0.3, "craterScale": 2.0, "relief": 1.2, "irregularity": 0.18, "seed": 71, "lommel": 0.8
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.55,
+          0.75,
+          1
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ],
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "seed": 71,
+        "lommel": 0.8
+      }
+    },
+    {
+      "id": "halebopp",
+      "name": "Hale-Bopp Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 30,
+        "polar": 30
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 11.35
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.1,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.6,
+          0.8,
+          1
+        ],
+        "markerColor": [
+          0.78,
+          0.9,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ],
+        "seed": 72
+      }
+    },
+    {
+      "id": "churyumov",
+      "name": "67P/Çuryumov-Gerasimenko",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 2.17,
+        "polar": 1.06
+      },
+      "triaxialKm": [
+        2.17,
+        1.3,
+        1.06
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 12.76129
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.5,
+        "irregularity": 0.22,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.55,
+          0.78,
+          0.95
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.03,
+          0.028,
+          0.027
+        ],
+        "colorB": [
+          0.05,
+          0.047,
+          0.045
+        ],
+        "seed": 73
+      }
+    },
+    {
+      "id": "neowise",
+      "name": "NEOWISE Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 2.5,
+        "polar": 2.5
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 7.58,
+        "_note": "~7.58 h (Drahus et al. 2020, ATel 13906)."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.62,
+          0.82,
+          1
+        ],
+        "markerColor": [
+          0.8,
+          0.9,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ],
+        "seed": 74
+      }
+    },
+    {
+      "id": "borisov",
+      "name": "2I/Borisov",
+      "type": "interstellar",
+      "radiusKm": {
+        "equatorial": 0.4,
+        "polar": 0.4
+      },
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.95,
+          0.6,
+          0.45
+        ],
+        "markerColor": [
+          1,
+          0.75,
+          0.6
+        ],
+        "colorA": [
+          0.04,
+          0.035,
+          0.03
+        ],
+        "colorB": [
+          0.06,
+          0.05,
+          0.045
+        ],
+        "seed": 75
+      }
+    },
+    {
+      "id": "atlas3i",
+      "name": "3I/ATLAS",
+      "type": "interstellar",
+      "radiusKm": {
+        "equatorial": 1,
+        "polar": 1
+      },
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.95,
+          0.5,
+          0.55
+        ],
+        "markerColor": [
+          1,
+          0.68,
+          0.7
+        ],
+        "colorA": [
+          0.04,
+          0.035,
+          0.03
+        ],
+        "colorB": [
+          0.06,
+          0.05,
+          0.045
+        ],
+        "seed": 76
       }
     }
   ]

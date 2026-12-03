@@ -235,18 +235,18 @@ export class SurfaceHud {
       <div class="sf-checks">
         ${(
           [
-            ['lines', 'Takımyıldız çizgileri', 'C'],
-            ['names', 'Takımyıldız adları', 'N'],
-            ['bounds', 'Takımyıldız sınırları (IAU)', 'S'],
-            ['labels', 'Gezegen ve yıldız adları', 'E'],
-            ['altaz', 'Yükseklik–azimut ızgarası', 'Z'],
-            ['equatorial', 'Ekvatoral ızgara ve gök ekvatoru', 'Q'],
+            ['lines', tx('Takımyıldız çizgileri'), 'C'],
+            ['names', tx('Takımyıldız adları'), 'N'],
+            ['bounds', tx('Takımyıldız sınırları (IAU)'), 'S'],
+            ['labels', tx('Gezegen ve yıldız adları'), 'E'],
+            ['altaz', tx('Yükseklik–azimut ızgarası'), 'Z'],
+            ['equatorial', tx('Ekvatoral ızgara ve gök ekvatoru'), 'Q'],
             ['ecliptic', 'Ekliptik', 'K'],
             ['meridian', 'Meridyen', 'M'],
             ['galactic', 'Galaktik ekvator', 'W'],
-            ['deepsky', 'Derin gökyüzü: bulutsular, galaksiler, kümeler', 'X'],
-            ['atmosphere', 'Atmosfer (gün ışığı, kırılma, sönümleme)', 'A'],
-            ['ground', 'Zemin (ufkun altını gizle)', 'G'],
+            ['deepsky', tx('Derin gökyüzü: bulutsular, galaksiler, kümeler'), 'X'],
+            ['atmosphere', tx('Atmosfer (gün ışığı, kırılma, sönümleme)'), 'A'],
+            ['ground', tx('Zemin (ufkun altını gizle)'), 'G'],
           ] as const
         )
           .map(([k, label, key]) => `<label class="sf-check"><input type="checkbox" data-check="${k}" /><span>${label}</span><kbd>${key}</kbd></label>`)

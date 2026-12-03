@@ -6,12 +6,14 @@ import { uiScale } from './UiScale';
 
 /** Labels hide once a body's disk is this many px in radius (the body speaks for itself). */
 const MAX_RADIUS_PX = 48;
+/** An asteroid is named when the camera is this much closer to it than to the Sun. */
+const ASTEROID_NEAR = 0.5;
 /** Approximate glyph advance for collision boxes (px per character at 11px caps). */
 const CHAR_PX = 8.2;
 const LABEL_H = 18;
 const PAD = 6;
 
-const PRIORITY: Record<FocusEntry['kind'], number> = { star: 0, planet: 1, dwarf: 2, comet: 3, moon: 4, craft: 5 };
+const PRIORITY: Record<FocusEntry['kind'], number> = { star: 0, planet: 1, dwarf: 2, comet: 3, asteroid: 3.5, moon: 4, craft: 5 };
 
 /** A spacecraft: colour swatch and, for voyages, where its path carries the name. */
 interface PathNamed {
@@ -130,6 +132,7 @@ export class Labels {
     // Big, near disks that can hide labels behind them.
     const blockers: { x: number; y: number; r: number; depth: number }[] = [];
     const projected = new Map<string, { x: number; y: number; r: number; depth: number }>();
+    let sunDist = Infinity;
     for (const it of this.items) {
       const body = it.entry.body;
       // Destroyed in the playground: no label.
@@ -142,6 +145,7 @@ export class Labels {
       } else engine.origin.toRender(body.getAbsolutePosition(this.p), this.p);
       this.q.copy(this.p).applyMatrix4(cam.matrixWorldInverse);
       const depth = -this.q.z;
+      if (it.entry.id === 'sun') sunDist = this.q.length();
       if (depth <= 0) continue;
       const ndc = this.p.project(cam);
       const sx = (ndc.x * 0.5 + 0.5) * w;
@@ -153,11 +157,14 @@ export class Labels {
 
     // Selected first, then by kind priority (items are pre-sorted).
     const order = [...this.items].sort((a, b) => Number(b.entry.id === sel) - Number(a.entry.id === sel));
+    const hov = this.ctx.selection.hovered?.id;
     for (const it of order) {
       const pr = projected.get(it.key);
       let show = !!pr && pr.r < MAX_RADIUS_PX;
       const body = it.entry.body;
       if (show && body instanceof Moon && body.relevanceWeight < 0.35) show = false;
+      // Asteroids crowd the inner system: named only up close, or when picked.
+      if (show && pr && it.entry.kind === 'asteroid' && it.entry.id !== sel && it.entry.id !== hov && pr.depth > ASTEROID_NEAR * sunDist) show = false;
       // Spacecraft mode: only the craft (and whatever is selected) are named.
       if (show && craftOnly && it.entry.kind !== 'craft' && it.entry.id !== sel) show = false;
       if (show && pr) {
