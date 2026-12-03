@@ -151,7 +151,16 @@ export class NBody {
 
   constructor(init: SimBodyInit[], jd: number) {
     this.jd = jd;
-    for (const b of init) this.bodies.push({ ...b, pos: [...b.pos], vel: [...b.vel], alive: true, bound: !b.added, host: b.id === 'sun' ? undefined : 'sun' });
+    const sun = init.find((b) => b.id === 'sun');
+    // Real bodies start out round the Sun, except those already on open orbits (interstellar visitors).
+    const boundToSun = (b: SimBodyInit) => {
+      if (!sun) return true;
+      const r = Math.hypot(b.pos[0] - sun.pos[0], b.pos[1] - sun.pos[1], b.pos[2] - sun.pos[2]);
+      const vv = (b.vel[0] - sun.vel[0]) ** 2 + (b.vel[1] - sun.vel[1]) ** 2 + (b.vel[2] - sun.vel[2]) ** 2;
+      return vv / 2 - (sun.mu + b.mu) / r < 0;
+    };
+    for (const b of init)
+      this.bodies.push({ ...b, pos: [...b.pos], vel: [...b.vel], alive: true, bound: !b.added, host: b.id === 'sun' || !boundToSun(b) ? undefined : 'sun' });
     this.computeAcc();
   }
 

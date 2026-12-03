@@ -33,7 +33,23 @@ const M_JUP_IN_SUN = 9.5458e-4;
 const M_EARTH_IN_SUN = 3.003e-6;
 const R_SUN_KM = 695_700;
 
-export type AddKind = 'bh' | 'quasar' | 'ns' | 'wd' | 'rd' | 'sunlike' | 'bluegiant' | 'jupiter' | 'earth' | 'neptune' | 'moonlike';
+export type AddKind =
+  | 'bh'
+  | 'quasar'
+  | 'ns'
+  | 'magnetar'
+  | 'wd'
+  | 'browndwarf'
+  | 'rd'
+  | 'sunlike'
+  | 'bluegiant'
+  | 'wolfrayet'
+  | 'jupiter'
+  | 'earth'
+  | 'neptune'
+  | 'planet9'
+  | 'moonlike'
+  | 'interstellar';
 export type MassUnit = 'sun' | 'jup' | 'earth';
 
 export interface AddPreset {
@@ -54,6 +70,8 @@ export interface AddPreset {
   color: RGB;
   /** Quick mass choices (value in `unit`, label). */
   masses?: readonly (readonly [number, string])[];
+  /** Pulsars: high-energy output relative to a Vela-like pulsar (magnetars ~10x, steady emission only). */
+  heScale?: number;
 }
 
 /** Eddington luminosity per solar mass, L☉. */
@@ -71,14 +89,19 @@ export const ADD_PRESETS: readonly AddPreset[] = [
     masses: [[1e8, tx('100 milyon M☉')], [2.6e8, '3C 273'], [6.5e9, 'M87*'], [4.07e10, 'TON 618']],
   },
   { kind: 'ns', name: tx('Nötron yıldızı (pulsar)'), hint: tx('1,4 Güneş kütlesi, 24 km çap'), mass: 1.4, unit: 'sun', radiusKm: 12, look: 'pulsar', color: [0.6, 0.78, 1], masses: [[1.2, '1,2 M☉'], [1.4, '1,4 M☉'], [2, '2 M☉']] },
+  { kind: 'magnetar', name: tx('Magnetar'), hint: tx('Manyetik alanı en güçlü nötron yıldızı'), mass: 1.4, unit: 'sun', radiusKm: 12, look: 'pulsar', color: [0.85, 0.6, 1], heScale: 10 },
   { kind: 'wd', name: tx('Beyaz cüce'), hint: tx("Dünya boyunda, Güneş'in yarısı kütlede"), mass: 0.6, unit: 'sun', radiusKm: 8700, tempK: 25_000, look: 'star', color: [0.8, 0.88, 1] },
+  { kind: 'browndwarf', name: tx('Kahverengi cüce'), hint: tx('Yıldız olamamış dev: 40 Jüpiter kütlesi'), mass: 40, unit: 'jup', radiusKm: 64_000, tempK: 1500, look: 'star', color: [0.75, 0.35, 0.25], masses: [[13, '13 M♃'], [40, '40 M♃'], [75, '75 M♃']] },
   { kind: 'rd', name: tx('Kırmızı cüce'), hint: tx('Galaksideki en yaygın yıldız'), mass: 0.2, unit: 'sun', radiusKm: 0.22 * R_SUN_KM, tempK: 3200, look: 'star', color: [1, 0.5, 0.3] },
   { kind: 'sunlike', name: tx('Güneş benzeri yıldız'), hint: tx("Güneş'in ikizi"), mass: 1, unit: 'sun', radiusKm: R_SUN_KM, tempK: 5772, look: 'star', color: [1, 0.85, 0.6], masses: [[0.5, '0,5 M☉'], [1, '1 M☉'], [2, '2 M☉']] },
   { kind: 'bluegiant', name: tx('Mavi dev'), hint: tx('20 Güneş kütlesi, 36.000 kat parlak'), mass: 20, unit: 'sun', radiusKm: 7 * R_SUN_KM, tempK: 30_000, look: 'star', color: [0.65, 0.78, 1] },
+  { kind: 'wolfrayet', name: tx('Wolf-Rayet yıldızı'), hint: tx('Dış katmanlarını savuran, 70.000 K sıcaklıkta dev'), mass: 20, unit: 'sun', radiusKm: 2 * R_SUN_KM, tempK: 70_000, look: 'star', color: [0.7, 0.75, 1] },
   { kind: 'jupiter', name: tx('Jüpiter benzeri gezegen'), hint: tx('Gaz devi'), mass: 1, unit: 'jup', radiusKm: 71_492, look: 'planet', texture: 'textures/jupiter/2k_jupiter.jpg', color: [0.85, 0.7, 0.55], masses: [[0.3, '0,3 M♃'], [1, '1 M♃'], [5, '5 M♃'], [13, '13 M♃']] },
   { kind: 'earth', name: tx('Dünya benzeri gezegen'), hint: tx('İkinci bir Dünya'), mass: 1, unit: 'earth', radiusKm: 6371, look: 'planet', texture: 'textures/earth/2k_earth_daymap.jpg', color: [0.4, 0.55, 0.8], masses: [[0.1, '0,1 M⊕'], [1, '1 M⊕'], [5, '5 M⊕']] },
   { kind: 'neptune', name: tx('Haydut gezegen'), hint: tx('Yıldızsız dolaşan, Neptün kütleli'), mass: 17.1, unit: 'earth', radiusKm: 24_622, look: 'planet', texture: 'textures/neptune/2k_neptune.jpg', color: [0.4, 0.55, 1] },
+  { kind: 'planet9', name: tx('Dokuzuncu Gezegen (varsayımsal)'), hint: tx('Henüz bulunamamış, ~6 Dünya kütleli'), mass: 6.2, unit: 'earth', radiusKm: 15_000, look: 'planet', texture: 'textures/neptune/2k_neptune.jpg', color: [0.55, 0.65, 0.85] },
   { kind: 'moonlike', name: tx('Ay büyüklüğünde cisim'), hint: tx('Çarpışma için ideal'), mass: 0.0123, unit: 'earth', radiusKm: 1737, look: 'planet', texture: 'textures/moon/2k_moon.jpg', color: [0.6, 0.6, 0.6] },
+  { kind: 'interstellar', name: tx('Yıldızlararası cisim'), hint: tx("'Oumuamua gibi, başka bir yıldızdan gelen kaya"), mass: 1e-14, unit: 'earth', radiusKm: 0.12, look: 'planet', texture: 'textures/moon/2k_moon.jpg', color: [0.85, 0.55, 0.4] },
 ];
 
 export function massInSun(mass: number, unit: MassUnit): number {
@@ -207,5 +230,30 @@ export const SCENARIOS: readonly Scenario[] = [
     text: tx("36.000 kat parlak bir mavi dev Jüpiter'in yerine yakın konuyor: Dünya ne kadar ısınır?"),
     bodies: [{ kind: 'bluegiant', ref: 'sun', distanceAu: 6, angleDeg: 180, speedKmS: 'circular' }],
     rateDays: 30.44,
+  },
+  {
+    id: 'binary-bh',
+    name: tx('İkili kara delik geliyor'),
+    text: tx('Birbirinin çevresinde 1 AU arayla dönen iki kara delik (10’ar Güneş kütlesi) 60 AU uzaktan iç sisteme doğru ilerliyor. Kütle çekim dalgalarıyla birleşmeleri burada modellenmez.'),
+    bodies: [
+      // Centre at 60 AU, moving in at 15 km/s; each hole ±66.6 km/s round it (v_rel = √(G·20 M☉ / 1 AU)).
+      { kind: 'bh', mass: 10, ref: 'sun', distanceAu: 60.5, angleDeg: 30, speedKmS: 68.27, dirDeg: 132.7, velFrame: 'sun', name: tx('Kara delik A') },
+      { kind: 'bh', mass: 10, ref: 'sun', distanceAu: 59.5, angleDeg: 30, speedKmS: 68.27, dirDeg: 287.3, velFrame: 'sun', name: tx('Kara delik B') },
+    ],
+    rateDays: 365.25,
+  },
+  {
+    id: 'planet9',
+    name: tx('Dokuzuncu Gezegen'),
+    text: tx('Kuiper Kuşağı’nın ötesindeki bazı cisimlerin yörüngelerini açıklamak için önerilen, ~6 Dünya kütleli varsayımsal gezegen 380 AU’da dolanıyor. Varlığı henüz kanıtlanmadı.'),
+    bodies: [{ kind: 'planet9', ref: 'sun', distanceAu: 380, angleDeg: 60, heightAu: 100, speedKmS: 'circular' }],
+    rateDays: 36_525,
+  },
+  {
+    id: 'magnetar',
+    name: tx('Magnetar 1 ışık yılı uzakta'),
+    text: tx('Manyetik alanı Dünya’nınkinin bin trilyon katı olan bir nötron yıldızı Oort Bulutu’nun içinde. Sürekli X-ışını yayar; burada ani dev patlamaları modellenmez.'),
+    bodies: [{ kind: 'magnetar', ref: 'sun', distanceAu: 63_241, angleDeg: 0, speedKmS: 20, dirDeg: 180 }],
+    rateDays: 36_525,
   },
 ];

@@ -125,7 +125,7 @@ export class Climate {
   }
 
   /** Luminous / radiating bodies right now. `tempOf` gives an added star's temperature. */
-  sources(meta: BodyMeta[], alive: Uint8Array, pos: Float64Array, jd: number, pulsarIds: Set<string>, tempOf: (id: string) => number): Source[] {
+  sources(meta: BodyMeta[], alive: Uint8Array, pos: Float64Array, jd: number, pulsarIds: Map<string, number>, tempOf: (id: string) => number): Source[] {
     const out: Source[] = [];
     meta.forEach((m, i) => {
       // A body that is gone keeps shining outward from where and when it
@@ -156,7 +156,7 @@ export class Climate {
   }
 
   /** The light a body gives (null: none), positioned at `p`. */
-  private sourceOf(m: BodyMeta, i: number, p: [number, number, number], pulsarIds: Set<string>, tempOf: (id: string) => number): Source | null {
+  private sourceOf(m: BodyMeta, i: number, p: [number, number, number], pulsarIds: Map<string, number>, tempOf: (id: string) => number): Source | null {
     const start = m.addJd ?? -Infinity;
     const at = m.addPos;
     if (m.id === 'sun') return { id: m.id, name: m.name, lumAt: () => 1, xFrac: XUV_SUN_FRACTION, pulsarWm2: 0, startJd: -Infinity, startPos: null, index: i };
@@ -177,7 +177,7 @@ export class Climate {
       const fresh = steady <= 0;
       return { id: m.id, name: m.name, lumAt, xFrac: 0.1, pulsarWm2: 0, startJd: fresh ? feedJd : start, startPos: fresh ? p : at, index: i };
     }
-    if (pulsarIds.has(m.id)) return { id: m.id, name: m.name, lumAt: () => 0, xFrac: 0, pulsarWm2: PULSAR_HE_WM2_AT_1AU, startJd: start, startPos: at, index: i };
+    if (pulsarIds.has(m.id)) return { id: m.id, name: m.name, lumAt: () => 0, xFrac: 0, pulsarWm2: PULSAR_HE_WM2_AT_1AU * (pulsarIds.get(m.id) ?? 1), startJd: start, startPos: at, index: i };
     return null;
   }
 
@@ -215,6 +215,8 @@ export class Climate {
     const heavy = meta.map((m, i) => ({ m, i })).filter(({ m, i }) => alive[i] && m.mu > GM_SUN * 1e-3);
     meta.forEach((m, i) => {
       if (!alive[i] || (m.kind !== 'planet' && m.kind !== 'dwarf')) return;
+      // Test particles (small bodies without a measured mass): no self-gravity to stress, no climate.
+      if (!(m.mu > 0)) return;
       let st = this.planets.get(m.id);
       if (!st) {
         st = { id: m.id, name: m.name, T: 0, S: 0, X: 0, tau: 0, tideFrom: -1, mdot: 0, windFrom: null, atm: HAS_AIR.has(m.id) ? 1 : null, integrity: 1, heat: 0, flags: new Set() };

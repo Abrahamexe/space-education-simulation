@@ -504,7 +504,7 @@ export class Playground {
     const sp = s >= 0 && this.alive[s] ? new Vector3(this.pos[s * 3], this.pos[s * 3 + 1], this.pos[s * 3 + 2]) : this.sunAu.clone();
     const sv = s >= 0 && this.alive[s] ? new Vector3(this.vel[s * 3], this.vel[s * 3 + 1], this.vel[s * 3 + 2]) : new Vector3();
     const v = spec.velKmS.clone().divideScalar(AU_DAY_TO_KM_S).add(sv);
-    const kind = p.look === 'hole' ? 'bh' : p.kind === 'ns' ? 'ns' : p.kind === 'wd' ? 'wd' : p.look === 'star' ? 'star' : 'planet';
+    const kind = p.look === 'hole' ? 'bh' : p.look === 'pulsar' ? 'ns' : p.kind === 'wd' ? 'wd' : p.look === 'star' ? 'star' : 'planet';
     const lum = p.kind === 'quasar' ? quasarLuminosity(spec.massSun, QUASAR_EDDINGTON) : p.look === 'star' ? luminosityOf(radiusKm, p.tempK ?? 5772) : 0;
     this.send({
       t: 'add',
@@ -1088,7 +1088,7 @@ export class Playground {
   /** Light, radiation and tides on the planets; damage and its visuals. */
   private stepClimate(): void {
     if (!this.meta.length) return;
-    const pulsars = new Set([...this.views.values()].filter((v) => v.preset.look === 'pulsar').map((v) => v.id));
+    const pulsars = new Map([...this.views.values()].filter((v) => v.preset.look === 'pulsar').map((v) => [v.id, v.preset.heScale ?? 1]));
     const tempOf = (id: string) => this.views.get(id)?.preset.tempK ?? 5772;
     const sources = this.climate.sources(this.meta, this.alive, this.pos, this.simJd, pulsars, tempOf);
     const { events, gone } = this.climate.step(this.meta, this.alive, this.pos, this.simJd, sources);
