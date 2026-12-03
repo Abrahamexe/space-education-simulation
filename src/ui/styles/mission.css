@@ -384,6 +384,13 @@ body.mode-universe .vignette {
   text-transform: none;
 }
 
+/* The open playground panel takes the left column's place; collapsing it brings the column back. */
+.mode-playground:not(.pg-collapsed) .hud-left {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Galaxy / universe: the solar left column and scale path step aside. */
 .mode-galaxy .hud-left,
 .mode-galaxy .hud-id .readout,

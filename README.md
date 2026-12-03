@@ -1,6 +1,6 @@
 # Kosmos
 
-Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Güneş'in yüzeyinden başlayıp gezegenlere, Samanyolu'nun merkezindeki kara deliğe ve milyarlarca ışık yılı uzaktaki kuasarlara kadar kesintisiz gezinebilirsiniz. Güneş Sistemi'ne kara delik, pulsar ya da yıldız ekleyip sonucu gerçek fizikle izleyebilirsiniz. Her şey gerçek verilere dayanır; görüntüler oyuncak gibi değil, belgesel gibi görünsün diye tasarlandı.
+Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Dünya'nın yüzeyinden gökyüzüne bakmaktan başlayıp gezegenlere, Samanyolu'nun merkezindeki kara deliğe, Yerel Grup'a ve kozmik ağa kadar kesintisiz gezinebilirsiniz. Güneş Sistemi'ne kara delik, pulsar ya da yıldız ekleyip sonucu gerçek fizikle izleyebilirsiniz. Her şey gerçek verilere dayanır; görüntüler oyuncak gibi değil, belgesel gibi görünsün diye tasarlandı.
 
 ![Samanyolu](docs/screenshots/samanyolu.jpg)
 
@@ -18,12 +18,33 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Gü
     <td><img src="docs/screenshots/andromeda.jpg" alt="Andromeda Galaksisi"></td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/gokyuzu.jpg" alt="Gökyüzü görünümü: Samanyolu ve takımyıldızlar"></td>
+    <td><img src="docs/screenshots/gokyuzu-olaylar.jpg" alt="Gökyüzü olayları: tutulmalar"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/kozmik-ag.jpg" alt="Kozmik ağ ve boşluklar"></td>
+    <td><img src="docs/screenshots/yerel-grup.jpg" alt="Yerel Grup kanıtları"></td>
+  </tr>
+  <tr>
     <td><img src="docs/screenshots/galaktik-hareket.jpg" alt="Galaktik hareket izleri"></td>
     <td><img src="docs/screenshots/oyun-alani.jpg" alt="Fizik oyun alanı"></td>
   </tr>
 </table>
 
 ## Öne çıkanlar
+
+### Gökyüzü (planetaryum)
+Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gökyüzü. Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da alttaki ölçek yolundan **Gökyüzü** ile açılır.
+- **Hassas konumlar**: Güneş, Ay ve gezegenler [astronomy-engine](https://github.com/cosinekitty/astronomy) ile hesaplanır (VSOP87, ELP, IAU 2006 presesyonu, nütasyon, aberasyon, topo-merkezli paralaks; ~1 yay dakikası).
+- **Yıldızlar**: HYG v4.1 kataloğundan V = 8 kadirine kadar 41 487 yıldız, öz hareketleriyle. Takımyıldız çizgileri, IAU sınırları ve adları.
+- **Atmosfer**: Rayleigh, Mie ve ozon saçılmasıyla gündüz, alacakaranlık ve ay ışıklı gök. Göz uyumu, kırılma, sönümleme, yıldız titreşimi, Bortle ışık kirliliği.
+- **Gerçek görünür boyutlar**: Güneş, Ay ve gezegenler IAU dönme modelleriyle yönlenir, evreleri ve librasyonları görünür.
+- **Samanyolu**: ESO/S. Brunier tüm gök panoramasından, yıldızları ayıklanmış parıltı. Bulutsu, galaksi ve kümeler gökte yerlerinde.
+- **Ufuk**: ışık kirliliğine göre tepeler, ormanlar ya da ışıklı pencereli şehir siluetleri; uzak şehirlerin ışık kubbeleri.
+- **Şu an gökte** (`T`): Ay'ın evresi ve doğuşu, görünen gezegenler ve nereye bakılacağı, yüksekteki takımyıldızlar, en parlak yıldızlar.
+- **Olaylar** (`O`): gözlem yerinden Güneş ve Ay tutulmaları, Merkür ve Venüs geçişleri, karşı konumlar, en büyük uzanımlar, ekinoks ve gündönümleri; 12 yıl ileriye kadar. Satıra tıklayınca saat olaydan hemen önceye alınır ve kamera izler. Tutulmalar gerçekçi çizilir: tam tutulmada korona, Ay tutulmasında bakır rengi gölge.
+- **Dersler** (`D`): günlük hareket ve yıldız izleri, mevsimler ve analemma, gezegenlerin geri hareketi, presesyon (−12000 ile 14000 yılları arası), koordinat sistemleri, Ay evreleri ve tutulma mevsimleri. Her ders bir denklem, gözlem yeri için çözülmüş örnek ve gökyüzünü hazırlayan **Göster** düğmesi içerir.
+- **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz).
 
 ### Güneş Sistemi
 - **Canlı Güneş**: hareketli plazma yüzeyi, diferansiyel dönme, güneş lekeleri, korona, fışkırmalar ve patlamalar. Tamamı prosedürel shader'larla üretilir.
@@ -38,10 +59,11 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Gü
 - **Bilgi kartları**: her cisim için Dünya ile kıyas, uzaklık, ışığın yol süresi, uydular ve "Biliyor muydunuz?" notları.
 
 ### Samanyolu
-- **3D galaksi**: çubuk, şişkinlik, 16 katmanlı disk ve toz şeritleri. Etiketli sarmal kollar, yakın yıldızlar, 150 küresel küme, Macellan Bulutları ve Yay Cüce Gökadası.
+- **3D galaksi**: çubuk, şişkinlik, 16 katmanlı disk ve toz şeritleri. Diskin ölçülmüş S biçimli bükülmesi. Etiketli sarmal kollar, yakın yıldızlar, 150 küresel küme, Macellan Bulutları ve Yay Cüce Gökadası.
+- **Ölçülmüş sarmal kollar** (`L`): Reid ve diğ. (2019) maser paralakslarından kolların gerçek konumları.
 - **Kesintisiz geçiş**: Güneş Sistemi'nden fare tekerleğiyle uzaklaşınca galaksi görünümü açılır. Güneş'e dalınca geri dönülür.
 - **Keşfet menüsü** (`K`): galaksi içinde ve dışında toplam ~60 hedef, her biri için zengin bilgi kartı.
-  - **Kara delikler**: Sgr A* ve çevresindeki S yıldızları (gerçek yörüngeler), Cygnus X-1, Gaia BH3.
+  - **Kara delikler**: Sgr A* ve çevresindeki S yıldızları (gerçek yörüngeler; S2 tayfsal çözümünden, diğerleri parlaklıklarından tahminle yakından çizilir), Cygnus X-1, Gaia BH3.
   - **Bulutsular**: Yengeç, Orion, Yaratılış Sütunları, Kozmik Uçurumlar, Lagün, Trifid, Atbaşı, Halka, Kedi Gözü, Kelebek, Eta Karina, Cassiopeia A ve daha fazlası. Hubble ve Webb görüntülerinden derinlik katmanlarıyla oluşturulmuş hacimli modeller.
   - **Yıldız sistemleri**: Alfa Centauri, Proxima Centauri ve gezegenleri, Sirius, TRAPPIST-1'in yedi gezegeni, Betelgeuse. Yıldızlar Güneş ile aynı canlı yüzey shader'larıyla çizilir.
   - **Pulsarlar**: Vela, ilk keşfedilen pulsar, Çift Pulsar ve bir magnetar. Dönen ışınlarıyla.
@@ -51,7 +73,9 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Gü
 - **Gerçek uzaklıklarda 17 nesne**: Andromeda, Üçgen, Girdap, Fırıldak, Sombrero, M87, Erboğa A, Puro, NGC 1300, Antenler, Stephan Beşlisi, Araba Tekerleği, Hoag Nesnesi, 3C 273 kuasarı ve Webb'in İlk Derin Alanı.
 - **Dev kara delikler**: M87*, M31*, Sombrero*, Erboğa A*, 3C 273, Holmberg 15A* ve 5,6 milyar parsek uzaktaki TON 618.
 - **Interstellar tarzı kara delikler**: Schwarzschild jeodeziklerini ışın izleme ile çözen kütleçekimsel merceklenme, ince yığılma diski ve foton halkası.
-- **Karanlık madde filmi ve 3D laboratuvar**: evren haritasındaki "Film" düğmesi, Mermi Kümesi çarpışmasını sinematik olarak anlatır. Gaz çarpışıp yavaşlar, karanlık madde içinden geçer, yeri kütleçekimsel mercekle bulunur. Laboratuvardaki sahne aynı çarpışmayı 3D olarak canlı simüle eder.
+- **Evren haritası**: her nokta gerçek bir galaksi. Yakın evren 2MRS (44 bin galaksi, bütün gök), uzak ağ SDSS (260 bin galaksi). Galaksilerden hesaplanan karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), ünlü kozmik boşluklar (`V`) ve dış kürede WMAP'in mikrodalga arka plan haritası.
+- **Yerel Grup kanıtları**: evren haritasından girilen sahne, karanlık maddeyi hareketlerden ölçer. Cüce galaksilerin kinematiği, Yay akıntısı, Macellan Akıntısı, M31'in yörünge topluluğu ve N-cisim simülasyonuyla Samanyolu–Andromeda birleşmesi (~9,4 milyar yıl sonra). Hacimli haleler ve X-ışını merceği (`X`), alıştırmalar.
+- **Karanlık madde filmi ve 3D laboratuvar**: evren haritasındaki "Film" düğmesi, Mermi Kümesi çarpışmasını sinematik olarak anlatır. Gaz çarpışıp yavaşlar, karanlık madde içinden geçer, yeri kütleçekimsel mercekle bulunur. Laboratuvardaki sahne (`T`) aynı çarpışmayı 3D olarak canlı simüle eder.
 
 ### Fizik oyun alanı (`P`)
 Güneş Sistemi'ne yeni cisimler ekleyip ne olacağını gerçek fizikle izleyin.
@@ -98,6 +122,13 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 | `npm run hires` | Bulutsu ve galaksilerin orijinal (16K'ya kadar) görüntülerini indirip karolara böler (`public/tiles/`, ~170 MB, repoda hazır gelir; yalnız yeniden üretmek için) |
 | `npm run spacecraft` | Teleskop ve sondaların yörüngelerini JPL Horizons'tan yeniden indirir |
 | `npm run spacecraft:models` | NASA 3D modellerini sadeleştirip `public/models/spacecraft/` altına yazar |
+| `npm test` | Birim testleri (`tests/`) |
+| `npm run stars` | Gökyüzü görünümünün yıldız kataloğunu (HYG, takımyıldızlar) üretir |
+| `npm run milkyway` | Gökyüzündeki Samanyolu panoramasını (ESO) hazırlar |
+| `npm run deepsky`, `npm run extragalactic` | Derin uzay ve galaksi dışı nesne verilerini indirir |
+| `npm run universe` | Evren haritasının galaksi verilerini (2MRS, SDSS) üretir |
+| `npm run lg:data`, `npm run bake:lg` | Yerel Grup verilerini ve M31 N-cisim simülasyonunu hazırlar |
+| `npm run bake:dm` | Karanlık madde laboratuvarının simülasyonunu önceden hesaplar |
 
 Ham kaynak dosyaları (`assets-src/`) depoya dahil değildir. Uygulamanın çalışması için gereken her şey `public/` altındadır. Kaynakları yeniden üretmek için `scripts/` altındaki indirme betiklerini kullanın.
 
@@ -123,6 +154,10 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 | `B` | Yaşanabilir bölgeler |
 | `P` | Fizik oyun alanı |
 | `K` (galakside) | Keşfet menüsü |
+| `L` (galakside) | Ölçülmüş sarmal kollar |
+| `T` `O` `D` (gökyüzünde) | Şu an gökte, olaylar, dersler |
+| `L` (gökyüzünde) | Ayar paneli |
+| `D` `A` `L` `V` (evrende) | Karanlık madde, akış, Laniakea, boşluklar |
 | `?` | Yardım |
 | `Esc` | Geri |
 
