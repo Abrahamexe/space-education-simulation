@@ -8,6 +8,9 @@ import { tx } from '../i18n/core.ts';
 /** Local model axis (unit, one component ±1). */
 export type Axis = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 
+/** Spacecraft without a free 3D model, built in code (spacecraft/schematic.ts). */
+export type SchematicKind = 'gaia' | 'euclid' | 'clipper' | 'juice' | 'lucy' | 'dart' | 'hera';
+
 export interface CraftDef {
   id: string;
   name: string;
@@ -17,7 +20,7 @@ export interface CraftDef {
   /** public/models/spacecraft/<glb>.glb, or a model built in code. */
   /** hide: node-name prefixes dropped on load (stray parts in the source model). */
   /** neutral: bluish palette colours become grey (models exported with flat false colours). */
-  model: { glb: string; hide?: string[]; neutral?: boolean } | { schematic: 'gaia' | 'euclid' | 'clipper' | 'juice' };
+  model: { glb: string; hide?: string[]; neutral?: boolean } | { schematic: SchematicKind };
   /** Largest dimension (m), the model is scaled to it. */
   sizeM: number;
   /** Which model axis points where (Sun, away from it, or Earth), optionally tipped by tiltDeg (Gaia keeps its shield 45° off the Sun). */
@@ -522,5 +525,62 @@ export const SPACECRAFT: CraftDef[] = [
     ],
     fact: tx('67P’ye ulaşmak için on yılda Dünya’nın yanından üç, Mars’ın yanından bir kez geçti.'),
     color: [0.6, 0.8, 0.95],
+  },
+  {
+    id: 'lucy',
+    name: 'Lucy',
+    kind: 'probe',
+    track: 'lucy',
+    model: { schematic: 'lucy' },
+    sizeM: 14.3,
+    attitude: { axis: '+y', to: 'earth' },
+    agency: 'NASA',
+    launch: '2021-10-16',
+    status: tx('Truva asteroitlerine gidiyor · Eurybates 2027, Patroclus 2033'),
+    massKg: 1550,
+    text: [
+      tx('Jüpiter’in Truva asteroitlerine giden ilk araç. 12 yıllık yolculuğunda Dünya’nın çekiminden üç kez hız alarak iki Truva sürüsüne de uğruyor.'),
+      tx('2023’te ana kuşaktaki Dinkinesh’in yanından geçerken onun bir uydusu olduğunu, uydunun da iki parçanın birleşmesinden oluştuğunu keşfetti. Adını, insan evriminin anlaşılmasını değiştiren 3,2 milyon yıllık Lucy fosilinden alıyor.'),
+    ],
+    fact: tx('Her biri 7,3 m çapındaki iki yuvarlak güneş paneli, Jüpiter’in uzaklığında bile araca yaklaşık 500 watt güç sağlıyor. Şematik model.'),
+    color: [1, 0.78, 0.45],
+  },
+  {
+    id: 'dart',
+    name: 'DART',
+    kind: 'probe',
+    track: 'dart',
+    model: { schematic: 'dart' },
+    sizeM: 19,
+    attitude: { axis: '+y', to: 'earth' },
+    agency: 'NASA / APL',
+    launch: '2021-11-24',
+    status: tx('Görevi bitti · 26 Eylül 2022’de Dimorphos’a çarptı'),
+    massKg: 610,
+    text: [
+      tx('Gezegen savunması için yapılan ilk deney: bir aracın asteroide çarparak yörüngesini değiştirip değiştiremeyeceğini sınadı.'),
+      tx('Saniyede 6,1 km hızla Dimorphos’a çarptı; uydunun Didymos çevresindeki dolanma süresi 33 dakika kısaldı. Çarpmayı yanındaki İtalyan küp uydusu LICIACube görüntüledi.'),
+    ],
+    fact: tx('Son görüntüsü çarpmadan 2 saniye önce çekildi; aracın kamerası DRACO son ana kadar hedefi kendi kendine izledi. Şematik model.'),
+    color: [1, 0.5, 0.42],
+  },
+  {
+    id: 'hera',
+    name: 'Hera',
+    kind: 'probe',
+    track: 'hera',
+    model: { schematic: 'hera' },
+    sizeM: 11.3,
+    attitude: { axis: '+y', to: 'earth' },
+    agency: 'ESA',
+    launch: '2024-10-07',
+    status: tx('Didymos’a varıyor · DART’ın çarpma izini inceleyecek'),
+    massKg: 1128,
+    text: [
+      tx('ESA’nın gezegen savunması aracı: DART’ın çarptığı Didymos–Dimorphos ikilisinin yanında kalıp çarpmanın sonuçlarını ölçecek.'),
+      tx('Yanında taşıdığı iki küp uydu, Milani ve Juventas, asteroitlerin yakınına inerek yapılarını inceleyecek; Juventas radarıyla Dimorphos’un içini görmeye çalışacak.'),
+    ],
+    fact: tx('2025’te Mars’ın yanından geçerken onun küçük uydusu Deimos’un uzak yüzünü görüntüledi. Şematik model.'),
+    color: [0.62, 0.85, 1],
   },
 ];

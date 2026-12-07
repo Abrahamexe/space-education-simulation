@@ -214,8 +214,11 @@ export class Hud {
     } else if (entry) {
       text = `<b>${r.focus}</b>${entry.name}`;
     } else if (!focus) {
-      text = `<b>${r.free}</b>${this.ctx.engine.rig.mapMode ? r.mapKeys : r.freeKeys}`;
+      // The keys are long: they go in the tooltip (and the notice), not cut off on the line.
+      text = `<b>${r.free}</b>`;
     }
+    const tip = !focus && !entry ? (this.ctx.engine.rig.mapMode ? r.mapKeys : r.freeKeys) : '';
+    if (this.readout.title !== tip) this.readout.title = tip;
     if (this.readout.innerHTML !== text) this.readout.innerHTML = text;
   }
 }

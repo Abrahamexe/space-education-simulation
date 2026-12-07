@@ -1,3 +1,4 @@
+import { labelFloor, onMenu } from './labelFloor';
 import { Vector3 } from 'three';
 import data from '../data/generated/universe.json';
 import lgPhotos from '../data/generated/localgroup.json';
@@ -120,42 +121,48 @@ export class UniverseHud {
     this.bar.className = 'galaxy-bar universe-bar cluster';
     this.bar.setAttribute('role', 'group');
     this.bar.setAttribute('aria-label', tx('Evren haritası'));
-    this.bar.innerHTML = tx`
-      <button type="button" class="pill" data-back>${icon('galaxy')}<span>Galaksiye dön</span></button>
-      <div class="segmented universe-scales" role="radiogroup" aria-label="Ölçek">
+    // Each string goes through tx() on its own: a translation keyed on the whole template breaks
+    // with any change to the markup.
+    const t = (s: string) => esc(tx(s));
+    this.bar.innerHTML = `
+      <button type="button" class="pill" data-back>${icon('galaxy')}<span>${t('Galaksiye dön')}</span></button>
+      <div class="segmented universe-scales" role="radiogroup" aria-label="${t('Ölçek')}">
         ${SCALES.map((s, i) => `<button type="button" role="radio" data-scale="${s.id}" title="${esc(s.name)} (${i + 1})">${esc(s.name)}</button>`).join('')}
       </div>
       <p class="galaxy-readout" aria-live="off"></p>
-      <div class="segmented" role="radiogroup" aria-label="Görünüm">
-        <button type="button" role="radio" data-look="cinematic">Sinematik</button>
-        <button type="button" role="radio" data-look="science">Bilimsel</button>
+      <div class="segmented" role="radiogroup" aria-label="${t('Görünüm')}">
+        <button type="button" role="radio" data-look="cinematic">${t('Sinematik')}</button>
+        <button type="button" role="radio" data-look="science">${t('Bilimsel')}</button>
       </div>
       <div class="universe-layers">
-        <button type="button" class="pill" data-layers aria-haspopup="true" aria-expanded="false">Katmanlar</button>
-        <div class="universe-layers-pop" role="group" aria-label="Katmanlar" data-open="false">
-          <button type="button" class="ul-row" data-layer="galaxies" aria-pressed="true"><span class="ul-sw" style="--sw:#fff"></span>Galaksiler (yıldızlar)<kbd>G</kbd></button>
-          <button type="button" class="ul-row" data-layer="darkMatter" aria-pressed="true"><span class="ul-sw" style="--sw:#3d7bff"></span>Karanlık madde<kbd>D</kbd></button>
-          <button type="button" class="ul-row" data-layer="gas" aria-pressed="false"><span class="ul-sw" style="--sw:#ff6fc8"></span>Sıcak gaz (X-ışını)<kbd>X</kbd></button>
-          <button type="button" class="ul-row" data-layer="flow" aria-pressed="true"><span class="ul-sw" style="--sw:#ffc46b"></span>Galaksi akışı<kbd>A</kbd></button>
-          <button type="button" class="ul-row" data-layer="basin" aria-pressed="true"><span class="ul-sw" style="--sw:#f2b35e"></span>Laniakea sınırı<kbd>L</kbd></button>
-          <button type="button" class="ul-row" data-layer="voidsOn" aria-pressed="true"><span class="ul-sw" style="--sw:#c7d6ff"></span>Boşluklar<kbd>V</kbd></button>
+        <button type="button" class="pill" data-layers aria-haspopup="true" aria-expanded="false">${t('Katmanlar')}</button>
+        <div class="universe-layers-pop" role="group" aria-label="${t('Katmanlar')}" data-open="false">
+          <button type="button" class="ul-row" data-layer="galaxies" aria-pressed="true"><span class="ul-sw" style="--sw:#fff"></span>${t('Galaksiler (yıldızlar)')}<kbd>G</kbd></button>
+          <button type="button" class="ul-row" data-layer="gas" aria-pressed="false"><span class="ul-sw" style="--sw:#ff6fc8"></span>${t('Sıcak gaz (X-ışını)')}<kbd>X</kbd></button>
+          <button type="button" class="ul-row" data-layer="darkMatter" aria-pressed="true"><span class="ul-sw" style="--sw:#3d7bff"></span>${t('Karanlık madde')}<kbd>D</kbd></button>
+          <button type="button" class="ul-row" data-layer="voidsOn" aria-pressed="true"><span class="ul-sw" style="--sw:#c7d6ff"></span>${t('Boşluklar')}<kbd>V</kbd></button>
+          <button type="button" class="ul-row" data-layer="basin" aria-pressed="true"><span class="ul-sw" style="--sw:#f2b35e"></span>${t('Laniakea sınırı')}<kbd>L</kbd></button>
+          <button type="button" class="ul-row" data-layer="flow" aria-pressed="true"><span class="ul-sw" style="--sw:#ffc46b"></span>${t('Galaksi akışı')}<kbd>A</kbd></button>
         </div>
       </div>
-      <button type="button" class="pill" data-composition title="Evren neyden yapılmış?">Bileşim</button>
-      <button type="button" class="pill pill-accent" data-sim title="Kozmik ağ nasıl oluştu? (O)">Oluşum</button>
-      <button type="button" class="pill pill-lab" data-lab title="Laboratuvar: denklemler, deneyler, grafikler, veri (T)">Laboratuvar</button>
-      <button type="button" class="pill" data-film title="Film: karanlık madde ile normal madde nerede etkileşir?">Film</button>
-      <button type="button" class="pill pill-accent" data-lg title="Yerel Grup: karanlık maddeyi hareketlerden ölç">Yerel Grup kanıtları</button>
-      <div class="universe-layers">
-        <button type="button" class="pill" data-evidence-btn aria-haspopup="true" aria-expanded="false" title="Karanlık maddeyi nereden biliyoruz?">Kanıtlar</button>
-        <div class="universe-layers-pop" role="group" aria-label="Karanlık madde kanıtları" data-open="false" data-evidence-pop>
-          ${EVIDENCE.map((e, i) => `<button type="button" class="ul-row" data-evidence="${e.id}"><span class="ev-n">${i + 1}</span>${esc(e.name)}<kbd>${esc(e.year.split(',').pop()!.trim().slice(0, 9))}</kbd></button>`).join('')}
-          <p class="ux-head ul-sub">Yerel Grup: hareketten ölç</p>
+      <button type="button" class="pill" data-composition title="${t('Bugün, evren 380 bin yaşındayken ve normal madde nerede')}">${t('Evren neyden yapılmış?')}</button>
+      <button type="button" class="pill pill-accent" data-sim title="${t('Oluşum benzetimi (O)')}">${t('Kozmik ağ nasıl oluştu?')}</button>
+      <button type="button" class="pill pill-lab" data-lab title="${t('Laboratuvar: denklemler, deneyler, grafikler, veri (T)')}">${t('Laboratuvar')}</button>
+      <button type="button" class="pill" data-film title="${t('Film: karanlık madde ile normal madde nerede etkileşir?')}">${t('Karanlık madde filmi')}</button>
+      <div class="universe-layers" data-lg-group>
+        <button type="button" class="pill" data-lg-btn aria-haspopup="true" aria-expanded="false" title="${t('Yerel Grup: karanlık maddeyi hareketlerden ölç')}">${t('Kütleyi hareketten ölç')}</button>
+        <div class="universe-layers-pop" role="group" aria-label="${t('Kütleyi hareketten ölç')}" data-open="false" data-lg-pop>
           ${LG_STOP_TITLES.map((s, i) => `<button type="button" class="ul-row" data-lg-stop="${s.id}"><span class="ev-n">${i + 1}</span>${esc(s.title)}</button>`).join('')}
         </div>
       </div>
-      <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="Etiketler" title="Etiketler (E)">${icon('labels')}</button>
-      <button type="button" class="btn-icon" data-info aria-label="Bu harita nedir?" title="Bu harita nedir?">${icon('help')}</button>`;
+      <div class="universe-layers">
+        <button type="button" class="pill" data-evidence-btn aria-haspopup="true" aria-expanded="false" title="${t('Karanlık maddeyi nereden biliyoruz?')}">${t('Karanlık madde kanıtları')}</button>
+        <div class="universe-layers-pop" role="group" aria-label="${t('Karanlık madde kanıtları')}" data-open="false" data-evidence-pop>
+          ${EVIDENCE.map((e, i) => `<button type="button" class="ul-row" data-evidence="${e.id}"><span class="ev-n">${i + 1}</span>${esc(e.name)}<kbd>${esc(e.year.split(',').pop()!.trim().slice(0, 9))}</kbd></button>`).join('')}
+        </div>
+      </div>
+      <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="${t('Etiketler')}" title="${t('Etiketler (E)')}">${icon('labels')}</button>
+      <button type="button" class="btn-icon" data-info aria-label="${t('Bu harita nedir?')}" title="${t('Bu harita nedir?')}">${icon('help')}</button>`;
     this.readout = this.bar.querySelector('.galaxy-readout') as HTMLElement;
     const q = <T extends HTMLElement>(s: string) => this.bar.querySelector(s) as T;
     q('[data-back]').addEventListener('click', () => void view.returnHome());
@@ -215,6 +222,20 @@ export class UniverseHud {
       if (evPop.dataset.open === 'true' && !(e.target as HTMLElement).closest('.universe-layers')) {
         evPop.dataset.open = 'false';
         evBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    const lgBtn = q<HTMLButtonElement>('[data-lg-btn]');
+    const lgPop = q<HTMLElement>('[data-lg-pop]');
+    lgBtn.addEventListener('click', () => {
+      const open = lgPop.dataset.open !== 'true';
+      lgPop.dataset.open = String(open);
+      lgBtn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (inline()) return;
+      if (lgPop.dataset.open === 'true' && !(e.target as HTMLElement).closest('.universe-layers')) {
+        lgPop.dataset.open = 'false';
+        lgBtn.setAttribute('aria-expanded', 'false');
       }
     });
     evPop.querySelectorAll<HTMLButtonElement>('[data-evidence]').forEach((b) =>
@@ -324,7 +345,6 @@ export class UniverseHud {
     this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml(tx('Seçilen galaksi'), tx('2MRS kataloğu'), html));
     this.q('[data-lab]').addEventListener('click', () => this.lab.toggle());
     this.q('[data-film]').addEventListener('click', () => void this.lab.openFilm());
-    this.q('[data-lg]').addEventListener('click', () => void this.openLocalGroup());
     for (const b of this.bar.querySelectorAll<HTMLButtonElement>('[data-lg-stop]')) b.addEventListener('click', () => void this.openLocalGroup(b.dataset.lgStop as StopId));
     // Mission layout: readout and map toggles on the top line; the scales and the learning
     // doors in the left column; the scale path and the look in the bottom band.
@@ -352,22 +372,43 @@ export class UniverseHud {
       h.textContent = text;
       return h;
     };
+    // Order: how the map looks; what it shows (only the layers seen from here); the lesson of
+    // this scale (the Local Group's own); then the topics, in the order they build on each other.
+    const lgHead = head(tx('Yerel Grup'));
+    const lgGroup = this.q('[data-lg-group]');
     left.append(
       this.q('[data-back]'),
       this.q('.universe-scales'),
       head(tx('Görünüm')),
       this.q('[data-look]').parentElement as HTMLElement,
-      this.q('[data-layers]').parentElement as HTMLElement,
       worded(this.q('[data-labels]'), tx('Etiketler')),
+      this.q('[data-layers]').parentElement as HTMLElement,
+      lgHead,
+      lgGroup,
       head(tx('Öğren')),
       worded(this.q('[data-info]'), tx('Bu harita nedir?')),
       this.q('[data-composition]'),
       this.q('[data-evidence-btn]').parentElement as HTMLElement,
       this.q('[data-sim]'),
       this.q('[data-film]'),
-      this.q('[data-lg]'),
       this.q('[data-lab]'),
     );
+    // The menu follows the camera: layers that cannot be seen from here, and the Local Group
+    // lesson away from the Local Group, are hidden.
+    const layersGroup = layersBtn.parentElement as HTMLElement;
+    this.syncMenu = () => {
+      let any = false;
+      for (const b of layerRows) {
+        const seen = view.layerSeen(b.dataset.layer as LayerKey);
+        b.hidden = !seen;
+        any ||= seen;
+      }
+      layersGroup.hidden = !any;
+      const local = view.currentScale().id === 'local';
+      lgHead.hidden = !local;
+      lgGroup.hidden = !local;
+    };
+    this.syncMenu();
     this.path = new ScalePathBar((level) => onPath?.(level));
     this.path.el.classList.add('gx-path');
     this.path.set(view.currentScale().id as UniverseScale);
@@ -412,6 +453,7 @@ export class UniverseHud {
   }
 
   private readonly syncScale: () => void;
+  private readonly syncMenu: () => void;
   private readonly simPanel: HTMLElement;
   private readonly lab: Lab;
 
@@ -577,6 +619,7 @@ export class UniverseHud {
     if (!view.active) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const floor = labelFloor(h);
     const d = view.distance;
     if (view.simActive) {
       for (const it of this.items) this.setVisible(it, false);
@@ -601,12 +644,12 @@ export class UniverseHud {
         const pos = t.def.kind === 'edge' ? this.tmp.set(0, 0, -1).applyQuaternion(view.camera.quaternion).multiplyScalar(t.distMpc) : t.position;
         p = view.project(pos, w, h);
       }
-      if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > h + 20) show = false;
+      if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > floor) show = false;
       if (show && p) {
         const x = p.x + 8;
         const y = p.y - LABEL_H / 2;
         const hit = placed.some((o) => x < o.x + o.w && x + it.w > o.x && Math.abs(y - o.y) < LABEL_H);
-        if (hit && t.def.id !== this.selected) show = false;
+        if ((hit || onMenu(x, y, it.w, LABEL_H)) && t.def.id !== this.selected) show = false;
         else {
           placed.push({ x, y, w: it.w });
           if (Math.abs(x - it.x) > 0.25 || Math.abs(y - it.y) > 0.25) {
@@ -623,6 +666,7 @@ export class UniverseHud {
       this.lastReadout = now;
       this.readout.textContent = tx`Samanyolu’na ${lightYears(Math.max(d, 0.001))}`;
       this.syncScale();
+      this.syncMenu();
       this.path.set(this.view.currentScale().id as UniverseScale);
     }
   }

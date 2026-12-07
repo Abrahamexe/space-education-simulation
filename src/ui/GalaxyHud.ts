@@ -1,3 +1,4 @@
+import { labelFloor, onMenu } from './labelFloor';
 import { strings } from '../i18n';
 import { PC_PER_LY } from '../config/galaxy';
 import { DEEP_SKY, MILKY_WAY_FACTS, type Category, type Facts } from '../config/deepsky';
@@ -11,6 +12,7 @@ import type { Level } from './scalePath';
 import { science } from '../core/Science';
 import { StarSystem, type SystemMember } from '../galaxy/objects/StarSystem';
 import { tx, locale } from '../i18n/core.ts';
+import { SUN_TURN_MYR } from '../galaxy/sunOrbit';
 
 const CHAR_PX = 6.4;
 const LABEL_H = 18;
@@ -116,6 +118,7 @@ export class GalaxyHud {
         <button type="button" role="radio" data-cam="free" title="${strings().tools.cameraFree} (M)">${icon('hand')}${strings().tools.cameraFree}</button>
       </div>
       <button type="button" class="btn-icon" data-hz aria-pressed="false" aria-label="${strings().tools.habitable}" title="${strings().tools.habitable} (B)">${icon('habitable')}<span class="layer-label">${strings().tools.habitable}</span></button>
+      <button type="button" class="btn-icon" data-sunpath aria-pressed="false" title="Güneş'in galaksideki yolu: zaman milyon yıllarla akar (G)">${icon('path')}<span class="layer-label">Güneş'in yolu</span></button>
       <button type="button" class="btn-icon" data-arms aria-pressed="false" aria-label="${strings().tools.arms}" title="${strings().tools.arms} (L)">${icon("galaxy")}</button>
       <button type="button" class="btn-icon" data-info aria-label="${g.aboutMilkyWay}" title="${g.aboutMilkyWay}">${icon('help')}</button>
       <button type="button" class="btn-icon" data-overview aria-label="${g.overview}" title="${g.overview} (H)">${icon('home')}</button>`;
@@ -143,6 +146,9 @@ export class GalaxyHud {
     };
     view.onTimeChange(syncTime);
     syncTime();
+    const sunBtn = this.bar.querySelector('[data-sunpath]') as HTMLButtonElement;
+    sunBtn.addEventListener('click', () => view.setSunPath(!view.sunPath));
+    view.onTimeChange(() => sunBtn.setAttribute('aria-pressed', String(view.sunPath)));
     const hzBtn = this.bar.querySelector('[data-hz]') as HTMLButtonElement;
     const armsBtn = this.bar.querySelector('[data-arms]') as HTMLButtonElement;
     const syncArms = () => armsBtn.setAttribute('aria-pressed', String(science.spiralArms));
@@ -224,12 +230,17 @@ export class GalaxyHud {
     const deep = (cat: Category): Row[] => DEEP_SKY.filter((d) => d.category === cat && inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }));
     const holes = deep('blackhole');
     holes.unshift({ id: 'sgr-a', name: 'Sgr A*' }, { id: 'sstars', name: tx('Sgr A* ve S yıldızları'), type: tx('Kara deliğin çevresinde dolanan yıldızlar') });
+    // A star's life, from the clouds it forms in to what it leaves behind; each list near to far.
     const inside = [
-      section('in', tx('Yıldız sistemleri'), tx('Yakın yıldızlar ve gezegenleri'), deep('system')),
+      section('in', tx('Yıldız doğum bölgeleri'), tx('Yeni yıldızların doğduğu gaz ve toz bulutları'), deep('birth')),
       section('in', tx('Yıldız kümeleri'), tx('Birlikte doğmuş binlerce yıldız'), deep('cluster')),
-      section('in', tx('Bulutsular'), tx('Yıldızların doğduğu ve öldüğü gaz bulutları'), deep('nebula')),
-      section('in', tx('Pulsarlar ve nötron yıldızları'), tx('Hızla dönen yıldız ölüleri'), deep('pulsar')),
+      section('in', tx('Yıldız sistemleri'), tx('Yakın yıldızlar ve gezegenleri'), deep('system')),
+      section('in', tx('Değişen yıldızlar'), tx('Zonklayan, örtülen, sönüp parlayan yıldızlar'), deep('variable')),
+      section('in', tx('Kaçak yıldızlar'), tx('Doğdukları yerden fırlatılmış yıldızlar'), deep('runaway')),
       section('in', tx('Dev yıldızlar'), tx('Bilinen en büyük yıldızlar'), deep('giant')),
+      section('in', tx('Ölen yıldızların bulutsuları'), tx('Gezegenimsi bulutsular ve süpernova kalıntıları'), deep('nebula')),
+      section('in', tx('Beyaz ve kahverengi cüceler'), tx('Sönmüş yıldız çekirdekleri ve hiç tutuşmamış yıldızlar'), deep('dwarf')),
+      section('in', tx('Nötron yıldızları'), tx('Pulsarlar ve magnetarlar: hızla dönen yıldız ölüleri'), deep('pulsar')),
       section('in', tx('Kara delikler'), tx('Işığın bile kaçamadığı çökmüş kütleler'), holes),
     ];
     const gal = (m: string) => EXTRAGALACTIC.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
@@ -237,17 +248,18 @@ export class GalaxyHud {
     const outside = [
       section('out', tx('Macellan Bulutu yıldızları'), tx('Komşu cüce galaksideki devler'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
       section('out', tx('Galaksiler'), tx('Komşular ve ünlü sarmallar'), gal('galaxy')),
-      section('out', tx('Çarpışan ve tuhaf galaksiler'), tx('Birleşen, halka ve tekerlek biçimli galaksiler'), gal('interacting')),
+      section('out', tx('Çarpışmalar ve tuhaf galaksiler'), tx('Birleşen galaksiler, halkalar, çarpışan nötron yıldızları'), gal('interacting')),
+      section('out', tx('Galaksi kümeleri'), tx('Yüzlerce, binlerce galaksinin çekimle bir arada durduğu yapılar'), gal('cluster')),
       section('out', tx('Süper kütleli kara delikler'), tx('Galaksilerin kalbindeki devler'), smbh),
-      section('out', tx('Kuasarlar ve derin evren'), tx('Evrenin en uzak ışıkları'), gal('deep')),
+      section('out', tx('Kuasarlar ve rekor uzak cisimler'), tx('Evrenin en uzak ışıkları'), gal('deep')),
     ];
     const count = (html: string[]) => html.join('').split('class="xp-item"').length - 1;
     this.explore.dataset.tab = 'in';
     this.explore.innerHTML = tx`<div class="galaxy-explore-head"><h2>${g.explore}<span class="xp-total">${count(inside) + count(outside)} hedef</span></h2><button type="button" class="btn-icon" data-close aria-label="${g.closeCard}">${icon('close')}</button></div>
       <label class="xp-search">${icon('search')}<input type="search" data-xp-search placeholder="Ara: ad ya da tür (ör. bulutsu, kuasar)" aria-label="Keşfet içinde ara" autocomplete="off" spellcheck="false"></label>
       <div class="segmented galaxy-tabs" role="tablist">
-        <button type="button" role="tab" data-tab-btn="in" aria-selected="true" aria-checked="true">Samanyolu içinde <span class="xp-count">${count(inside)}</span></button>
-        <button type="button" role="tab" data-tab-btn="out" aria-selected="false" aria-checked="false">Samanyolu dışında <span class="xp-count">${count(outside)}</span></button>
+        <button type="button" role="tab" data-tab-btn="in" aria-selected="true" aria-checked="true">Samanyolu’nda <span class="xp-count">${count(inside)}</span></button>
+        <button type="button" role="tab" data-tab-btn="out" aria-selected="false" aria-checked="false">Ötesinde <span class="xp-count">${count(outside)}</span></button>
       </div>
       <p class="xp-order">Yakından uzağa sıralı</p>
       <div class="xp-body">${inside.join('')}${outside.join('')}<p class="xp-empty" hidden>Eşleşen yer yok.</p></div>`;
@@ -326,7 +338,7 @@ export class GalaxyHud {
     top.className = 'gx-top';
     const toggles = document.createElement('div');
     toggles.className = 'gx-toggles';
-    toggles.append(...(['[data-orbits]', '[data-labels]', '[data-hz]', '[data-arms]'] as const).map((q) => this.bar.querySelector(q) as HTMLElement));
+    toggles.append(...(['[data-orbits]', '[data-labels]', '[data-sunpath]', '[data-hz]', '[data-arms]'] as const).map((q) => this.bar.querySelector(q) as HTMLElement));
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
@@ -357,6 +369,7 @@ export class GalaxyHud {
       }
       else if (e.code === 'KeyB') science.habitableZones = !science.habitableZones;
       else if (e.code === 'KeyL') science.spiralArms = !science.spiralArms;
+      else if (e.code === 'KeyG') view.setSunPath(!view.sunPath);
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         view.deepPaused = !view.deepPaused;
@@ -524,6 +537,7 @@ export class GalaxyHud {
     if (!view.active) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const floor = labelFloor(h);
     const zoom = view.zoom;
     const placed: { x: number; y: number; w: number }[] = [];
     const order = [...this.items].sort((a, b) => Number(b.t.id === this.selected) - Number(a.t.id === this.selected));
@@ -534,12 +548,12 @@ export class GalaxyHud {
       const near = (t.maxDistPc === undefined || d < t.maxDistPc) && !(t.category && d > Math.max(zoom * 20_000, 30));
       let show = (zoom >= t.range[0] && zoom <= t.range[1] && near) || t.id === this.selected;
       const p = show ? view.project(t.position, w, h) : null;
-      if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > h + 20) show = false;
+      if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > floor) show = false;
       if (show && p) {
         const x = p.x + 8;
         const y = p.y - LABEL_H / 2;
         const hit = placed.some((o) => x < o.x + o.w && x + it.w > o.x && Math.abs(y - o.y) < LABEL_H);
-        if (hit && t.id !== this.selected) show = false;
+        if ((hit || onMenu(x, y, it.w, LABEL_H)) && t.id !== this.selected) show = false;
         else {
           placed.push({ x, y, w: it.w });
           if (Math.abs(x - it.x) > 0.25 || Math.abs(y - it.y) > 0.25) {
@@ -559,7 +573,22 @@ export class GalaxyHud {
     }
     if (now - this.lastReadout > 200) {
       this.lastReadout = now;
-      this.readout.textContent = `${strings().galaxy.toSun} ${lightYears(view.sunDistance)}`;
+      let text = `${strings().galaxy.toSun} ${lightYears(view.sunDistance)}`;
+      if (view.sunPath) {
+        // The galactic clock: how far along its turn the Sun has come.
+        const myr = view.galacticMyr;
+        const pct = Math.round(((myr / SUN_TURN_MYR) * 100) % 100);
+        const when = myr.toLocaleString(locale, { maximumFractionDigits: myr < 10 ? 1 : 0 });
+        text = tx`Güneş'in yolu · +${when} milyon yıl · turun %${pct}'i`;
+      }
+      this.readout.textContent = text;
+      this.readout.title = tx`Güneş galaksinin çevresinde bir turu yaklaşık ${Math.round(SUN_TURN_MYR)} milyon yılda atar.`;
+      // The Sun's label: "you are here" today, the time on its path otherwise.
+      const sun = this.items.find((i) => i.t.id === 'sun');
+      if (sun) {
+        const name = view.sunPath ? tx`Güneş · +${view.galacticMyr.toLocaleString(locale, { maximumFractionDigits: 0 })} milyon yıl` : sun.t.name;
+        if (sun.el.textContent !== name) sun.el.textContent = name;
+      }
     }
   }
 }

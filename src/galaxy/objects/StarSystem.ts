@@ -82,6 +82,9 @@ function planetTexture(path: string): Texture {
   return t;
 }
 
+/** Seconds per pulsation cycle on screen (Mira's 332 days and Delta Cephei's 5.4 days alike). */
+const PULSE_SHOWN_S = 6;
+
 /** Days per real second for a system: its fastest orbit takes ~14 s. */
 function rateFor(def: SystemDef): number {
   const periods: number[] = [];
@@ -276,11 +279,14 @@ export class StarSystem implements DeepObject {
       const color = temperatureColor(s.tempK);
       const giant = !!this.def.supergiant;
       // Animated like the Sun: granulation, spots, flares, corona, loops.
-      const star = new AnimatedStar(R, 1 / AU_PER_PC, s.tempK, starKind(s.tempK, s.radiusSun, giant), this.def.id.length * 131 + index * 17);
+      const kind = starKind(s.tempK, s.radiusSun, giant);
+      const star = new AnimatedStar(R, 1 / AU_PER_PC, s.tempK, kind, this.def.id.length * 131 + index * 17);
       body.star = star;
       body.group.add(star.group);
-      const glow = makeGlow(color, R * (giant ? 1.8 : 2.6), giant ? 0.45 : 2.2, 16, giant ? 0.02 : 0.12);
-      glow.userData.base = giant ? 0.45 : 2.2;
+      // A brown dwarf glows faintly (mostly in the infrared).
+      const glowBase = giant ? 0.45 : kind === 'brown' ? 0.5 : 2.2;
+      const glow = makeGlow(color, R * (giant ? 1.8 : 2.6), glowBase, 16, giant ? 0.02 : 0.12);
+      glow.userData.base = glowBase;
       glow.userData.radiusAu = R;
       body.glow = glow;
       body.group.add(glow);
@@ -662,6 +668,14 @@ export class StarSystem implements DeepObject {
     const nearHole = !!hole && cam.distanceTo(hole.position) < (this.extent * 0.04) / AU_PER_PC;
     for (const l of this.orbitLines) l.visible = !nearHole && this.showOrbits;
     for (const l of this.planetLines) l.visible = this.showOrbits;
+    this.bodies.forEach((b, i) => {
+      // Pulsating variables: one cycle every PULSE_SHOWN_S (light peaks a little before the size does).
+      const pl = this.def.stars[i]?.pulse;
+      if (pl && b.star) {
+        const ph = ((ctx.elapsed / PULSE_SHOWN_S) % 1) * Math.PI * 2;
+        b.star.pulse(1 + pl.radius * Math.sin(ph), 1 + pl.light * Math.sin(ph + 0.6));
+      }
+    });
     for (const b of this.bodies) {
       b.star?.update(ctx.dt, ctx.elapsed, ctx.camera);
       // The point-of-light glow guides from afar; once the disc is resolved

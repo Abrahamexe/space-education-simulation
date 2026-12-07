@@ -702,6 +702,8 @@
   position: absolute;
   top: var(--s-2);
   right: var(--s-2);
+  /* Above the scroller, which comes later and (masked) stacks on top. */
+  z-index: 2;
 }
 
 /* Content staggers in on first open; switching bodies while open is a

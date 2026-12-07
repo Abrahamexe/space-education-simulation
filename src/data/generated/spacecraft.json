@@ -741,6 +741,54 @@
      "interp": "kepler"
     }
    ]
+  },
+  "lucy": {
+   "horizons": "-49",
+   "startJd": 2459504,
+   "endJd": 2463658,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2459504,
+     "step": 1,
+     "n": 4155,
+     "offset": 0,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "dart": {
+   "horizons": "-135",
+   "startJd": 2459542.833333,
+   "endJd": 2459849.333333,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2459542.833333,
+     "step": 0.5,
+     "n": 614,
+     "offset": 0,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "hera": {
+   "horizons": "-91",
+   "startJd": 2460591.208333,
+   "endJd": 2461417.208333,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2460591.208333,
+     "step": 1,
+     "n": 827,
+     "offset": 0,
+     "interp": "kepler"
+    }
+   ]
   }
  }
 }

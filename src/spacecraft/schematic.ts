@@ -10,12 +10,14 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
+import type { SchematicKind } from '../config/spacecraft';
 
 /**
  * Simple models (metres) for spacecraft without a free 3D model, built from
  * their published layouts: Gaia's 10 m sunshield skirt, Euclid's telescope
  * behind its solar panel, Europa Clipper's 30 m solar wings and 3 m dish,
- * JUICE's two long wings and magnetometer boom.
+ * JUICE's two long wings and magnetometer boom, Lucy's two round 7.3 m
+ * arrays, DART's roll-out arrays, Hera's twin wings.
  */
 const mats = () => ({
   gold: new MeshStandardMaterial({ color: 0xc89a3c, metalness: 1, roughness: 0.38 }),
@@ -50,7 +52,7 @@ function wing(g: Group, m: ReturnType<typeof mats>, x0: number, n: number, w: nu
   for (let i = 0; i < n; i++) add(g, new BoxGeometry(w * 0.97, 0.04, h), m.cells, dir * (x0 + w * (i + 0.5)), y, z);
 }
 
-export function buildSchematic(kind: 'gaia' | 'euclid' | 'clipper' | 'juice'): Group {
+export function buildSchematic(kind: SchematicKind): Group {
   const m = mats();
   const g = new Group();
   if (kind === 'gaia') {
@@ -75,6 +77,34 @@ export function buildSchematic(kind: 'gaia' | 'euclid' | 'clipper' | 'juice'): G
     wing(g, m, 1.0, 5, 2.85, 4.1, 1);
     wing(g, m, 1.0, 5, 2.85, 4.1, -1);
     add(g, new CylinderGeometry(0.03, 0.03, 8.5, 6), m.silver, 0, -1.3, 4.3, Math.PI / 2);
+  } else if (kind === 'lucy') {
+    // Box body, 2 m dish (+y), two round UltraFlex arrays (Ø 7.3 m) on short booms: 14.3 m tip to tip.
+    add(g, new BoxGeometry(1.6, 2.2, 1.6), m.gold, 0, 0, 0);
+    add(g, dish(1.0, 0.3), m.dish, 0, 1.1, 0);
+    for (const dir of [1, -1] as const) {
+      add(g, new BoxGeometry(0.75, 0.08, 0.08), m.silver, dir * 1.18, 0, 0);
+      add(g, new CylinderGeometry(3.65, 3.65, 0.04, 10), m.cells, dir * 5.2, 0, 0);
+      add(g, new CylinderGeometry(3.6, 3.6, 0.02, 10), m.white, dir * 5.2, -0.04, 0);
+    }
+    add(g, new CylinderGeometry(0.35, 0.35, 0.5, 12), m.dark, 0, 0.3, 1.0, Math.PI / 2);
+  } else if (kind === 'dart') {
+    // Small box body, flat antenna on top (+y), two ROSA roll-out arrays 8.5 × 2.4 m: 19 m span.
+    add(g, new BoxGeometry(1.2, 1.3, 1.3), m.gold, 0, 0, 0);
+    add(g, new CylinderGeometry(0.4, 0.4, 0.05, 16), m.white, 0, 0.68, 0);
+    for (const dir of [1, -1] as const) {
+      add(g, new BoxGeometry(0.6, 0.08, 0.08), m.silver, dir * 0.9, 0, 0);
+      add(g, new BoxGeometry(8.5, 0.03, 2.4), m.cells, dir * 5.45, 0, 0);
+      add(g, new CylinderGeometry(0.06, 0.06, 2.4, 8), m.silver, dir * 9.7, 0, 0, Math.PI / 2);
+    }
+    add(g, new CylinderGeometry(0.12, 0.12, 0.4, 12), m.dark, 0, 0, 0.85, Math.PI / 2);
+  } else if (kind === 'hera') {
+    // Box body, 1.1 m dish (+y), two wings of two panels (11.3 m span); two CubeSats on the side.
+    add(g, new BoxGeometry(1.6, 1.7, 1.6), m.gold, 0, 0, 0);
+    add(g, dish(0.56, 0.18), m.dish, 0, 0.85, 0);
+    wing(g, m, 0.9, 2, 2.2, 1.9, 1);
+    wing(g, m, 0.9, 2, 2.2, 1.9, -1);
+    add(g, new BoxGeometry(0.22, 0.34, 0.1), m.silver, 0.4, 0.3, 0.85);
+    add(g, new BoxGeometry(0.22, 0.34, 0.1), m.silver, -0.4, 0.3, 0.85);
   } else {
     // JUICE: box body, 2.5 m dish (+y), two five-panel wings, 10.6 m magnetometer boom.
     add(g, new BoxGeometry(2.5, 3.8, 2.5), m.gold, 0, 0, 0);

@@ -1284,6 +1284,60 @@
         "seed": 51,
         "lommel": 0.5
       }
+    },
+    {
+      "id": "dimorphos",
+      "name": "Dimorphos",
+      "jplName": "Dimorphos",
+      "parent": "didymos",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 0.0885,
+        "polar": 0.058
+      },
+      "triaxialKm": [
+        0.0885,
+        0.087,
+        0.058
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.6
+        ],
+        "markerColor": [
+          0.92,
+          0.85,
+          0.74
+        ],
+        "colorA": [
+          0.22,
+          0.2,
+          0.16
+        ],
+        "colorB": [
+          0.3,
+          0.26,
+          0.21
+        ],
+        "colorC": [
+          0.37,
+          0.33,
+          0.27
+        ],
+        "craterDensity": 0.2,
+        "craterScale": 2,
+        "relief": 1.1,
+        "irregularity": 0.1,
+        "seed": 99,
+        "lommel": 0.6
+      }
     }
   ]
 }

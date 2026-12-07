@@ -189,7 +189,7 @@ export const tr = {
     overview: tx('Genel görünüm'),
     toSun: tx("Güneş'e"),
     enterNotice: tx("Samanyolu. Kara delikler, bulutsular, yıldız sistemleri için 'Keşfet'e (K) bas ya da bir etikete tıkla. Esc: Güneş Sistemi'ne dön."),
-    credit: tx('Görseller: NASA, ESA, CSA (Hubble, Webb), ESO · M31: A. Evans (CC BY 2.0) · M33: Popcorn4life (CC BY 4.0) · Disk: NASA/JPL-Caltech/ESO/R. Hurt'),
+    credit: tx('Görseller: NASA, ESA, CSA (Hubble, Webb, Euclid), ESO, NOIRLab · M31: A. Evans (CC BY 2.0) · M33: Popcorn4life (CC BY 4.0) · Perseus: ESA/Euclid (CC BY-SA 3.0 IGO) · Malin 1: Legacy Surveys/D. Lang (CC BY-SA 4.0) · Disk: NASA/JPL-Caltech/ESO/R. Hurt'),
     closeCard: tx('Kartı kapat'),
     explore: tx('Keşfet'),
     pause: tx('Zamanı durdur'),

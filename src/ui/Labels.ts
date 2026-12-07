@@ -1,3 +1,4 @@
+import { labelFloor, onMenu } from './labelFloor';
 import { Vector3 } from 'three';
 import { Moon } from '../bodies/Moon';
 import type { FocusEntry } from '../bodies/SolarSystem';
@@ -124,6 +125,7 @@ export class Labels {
     const cam = engine.camera;
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const floor = labelFloor(h);
     const focal = h / 2 / Math.tan((cam.fov * Math.PI) / 360);
     const sel = this.ctx.selection.selected?.id;
     const craftOnly = !!this.ctx.spacecraft?.active;
@@ -169,7 +171,7 @@ export class Labels {
       if (show && craftOnly && it.entry.kind !== 'craft' && it.entry.id !== sel) show = false;
       if (show && pr) {
         // Off screen?
-        if (pr.x < -40 || pr.x > w + 40 || pr.y < -20 || pr.y > h + 20) show = false;
+        if (pr.x < -40 || pr.x > w + 40 || pr.y < -20 || pr.y > floor) show = false;
         // Behind a nearer, bigger disk?
         for (const b of blockers) {
           if (b.depth >= pr.depth) continue;
@@ -187,7 +189,7 @@ export class Labels {
         const y = pr.y - lh / 2;
         const box = { x, y, w: (it.name.length * CHAR_PX + 22) * z };
         const hit = this.placed.some((o) => x < o.x + o.w && x + box.w > o.x && Math.abs(y - o.y) < lh);
-        if (hit && it.entry.id !== sel) show = false;
+        if ((hit || onMenu(x, y, box.w, lh)) && it.entry.id !== sel) show = false;
         else {
           this.placed.push(box);
           if (Math.abs(x - it.x) > 0.25 || Math.abs(y - it.y) > 0.25) {

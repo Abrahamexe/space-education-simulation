@@ -1,10 +1,23 @@
-import { Group, MathUtils, Matrix3, PerspectiveCamera, Vector3, type ShaderMaterial, type Texture } from 'three';
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  Line,
+  LineBasicMaterial,
+  MathUtils,
+  Matrix3,
+  PerspectiveCamera,
+  Vector3,
+  type ShaderMaterial,
+  type Texture,
+} from 'three';
 import { DEEP_SKY, type Category } from '../config/deepsky';
 import { EXTRAGALACTIC } from '../config/extragalactic';
 import { ExtraObject } from './objects/ExtraObject';
 import type { BlackHoleView } from '../core/effects/BlackHoleEffect';
 import type { Loader } from '../core/Loader';
-import { SCENE_TO_GALACTIC } from '../physics/frames';
+import { SCENE_TO_GALACTIC, equatorialToScene } from '../physics/frames';
 import { makePoints } from './GalaxyModel';
 import { Cluster } from './objects/Cluster';
 import { PulsarObject } from './objects/PulsarObject';
@@ -22,9 +35,35 @@ const CATEGORY_COLOR: Record<Category, [number, number, number]> = {
   giant: [1.0, 0.5, 0.3],
   pulsar: [0.55, 0.75, 1.0],
   nebula: [1.0, 0.45, 0.7],
+  birth: [1.0, 0.36, 0.42],
   system: [1.0, 0.9, 0.6],
+  variable: [1.0, 0.75, 0.35],
+  dwarf: [0.78, 0.82, 1.0],
+  runaway: [0.55, 1.0, 0.8],
   cluster: [0.8, 0.9, 1.0],
 };
+
+/** A runaway's path: brightest at the star, fading back to where it was flung from. */
+function flightLine(from: Vector3, to: Vector3): Line<BufferGeometry, LineBasicMaterial> {
+  const N = 48;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  const c = new Vector3(0.55, 1.0, 0.8);
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const p = new Vector3().lerpVectors(from, to, t);
+    pos.set([p.x, p.y, p.z], i * 3);
+    const k = 0.08 + 0.92 * t * t;
+    col.set([c.x * k, c.y * k, c.z * k], i * 3);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setAttribute('color', new BufferAttribute(col, 3));
+  const line = new Line(g, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false }));
+  line.frustumCulled = false;
+  line.renderOrder = 6;
+  return line;
+}
 
 /**
  * Every deep-sky destination, placed in the galaxy scene (pc): volumetric
@@ -53,6 +92,16 @@ export class DeepSky {
     for (const o of this.objects) {
       this.group.add(o.group);
       this.targets.push(...o.targets);
+    }
+
+    // Runaway stars: the line back to where they were flung from.
+    for (const def of DEEP_SKY) {
+      if (!def.flight) continue;
+      const from = equatorialToScene(def.flight.ra, def.flight.dec).multiplyScalar(def.flight.distPc);
+      const to = equatorialToScene(def.ra, def.dec).multiplyScalar(def.distPc);
+      const line = flightLine(from, to);
+      line.name = `flight-${def.id}`;
+      this.group.add(line);
     }
 
     // Map markers: one point per destination, coloured by category.

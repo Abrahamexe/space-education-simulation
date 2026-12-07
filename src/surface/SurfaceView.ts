@@ -15,17 +15,15 @@ import {
   type SkyState,
   type Vec3,
 } from './astro';
-import { luminance, moonLightFactor, skyRadiance, transmittance } from './atmosphere';
+import { luminance, moonLightFactor, skyRadiance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { DeepSkyLayer } from './DeepSkyLayer';
 import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
-import { LessonLayers } from './LessonLayers';
 import { LookControls } from './LookControls';
 import { SkyDome } from './SkyDome';
 import { circlePoints, gridPoints, pushRaDecSegment, SkyLines } from './SkyLines';
 import { earthShadow, SolarBodies } from './SolarBodies';
-import { discOverlap } from './events';
 import { StarLayer, STAR_STRIDE } from './StarLayer';
 
 /**
@@ -33,6 +31,8 @@ import { StarLayer, STAR_STRIDE } from './StarLayer';
  * scene and camera, entered from the Solar System view like the galaxy view; the simulation clock
  * (engine.time) is shared, so time runs on in both. Positions come from astronomy-engine (astro.ts),
  * never from the solar scene (whose cinematic scale would make the Moon and planets the wrong size).
+ * It is always shown as the night sky: the Sun is left out (its light, its disc), so at any hour the
+ * stars and planets above the place are seen as on a dark night; only the Moon still brightens it.
  */
 
 export interface StarMeta {
@@ -156,13 +156,8 @@ export class SurfaceView implements Updatable {
   limit = 6;
   /** Eye adaptation: zenith brightness on a clear day, and how fully the eye adapts (0…1). */
   tune = { key: KEY, p: ADAPT_P, mw: 1.0 };
-  /** 0 at night … 1 in daylight (fades figures and names). */
-  dayness = 0;
-  /** Fraction of the Sun hidden by the Moon, and how deep the Moon's centre is in Earth's shadow (0…1). */
-  eclipsed = 0;
+  /** How deep the Moon's centre is in Earth's shadow (0…1). */
   moonShadow = 0;
-  /** Looking at the Sun through a filter (set each frame). */
-  solarFilter = false;
   /**
    * Equatorial mount: screen-up is the celestial pole, and with `skyLock` the camera stays on one
    * J2000 direction, so stars stand still while the clock races (a planet's loop, the Moon's month).
@@ -177,8 +172,6 @@ export class SurfaceView implements Updatable {
   private readonly milkyWay = new MilkyWayBand();
   /** Nebulae, galaxies and clusters (glow and pictures). */
   readonly dso: DeepSkyLayer;
-  /** What the lessons draw (trails, analemma, planet paths, the pole's circle). */
-  readonly lessons = new LessonLayers();
   private readonly bodies: SolarBodies;
   private readonly grid: Record<'lines' | 'bounds' | 'altaz' | 'equatorial' | 'ecliptic' | 'meridian' | 'galactic' | 'equator', SkyLines>;
   private readonly fns = new Set<(on: boolean) => void>();
@@ -195,7 +188,7 @@ export class SurfaceView implements Updatable {
     this.look.onUserInput(() => (this.tracking = false));
     this.bodies = new SolarBodies(loader);
     this.dso = new DeepSkyLayer(loader);
-    this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.lessons.group, this.ground.mesh, this.camera);
+    this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.ground.mesh, this.camera);
     void loader
       .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
       .then((t) => this.milkyWay.setTexture(t))
@@ -259,7 +252,6 @@ export class SurfaceView implements Updatable {
       ]);
       this.stars = new StarLayer(new Float32Array(bin));
       this.scene.add(this.stars.points);
-      this.lessons.initTrails(this.stars);
       for (const [i, name, designation, hip, distPc, spect, con] of meta.meta) this.starMeta.set(i, { i, name, designation, hip, distPc, spect, con });
       this.constellations = cons;
       const lines: number[] = [];
@@ -360,13 +352,9 @@ export class SurfaceView implements Updatable {
     const s = this.sky;
     if (s) {
       const pick = (['Moon', 'Jupiter', 'Venus', 'Saturn', 'Mars'] as const).find((id) => s.bodies[id].alt > 8 && s.bodies[id].alt < 70);
-      if (pick && s.bodies.Sun.alt < -6) {
+      if (pick) {
         this.look.az = s.bodies[pick].az;
         this.look.alt = Math.min(45, s.bodies[pick].alt + 10);
-      } else if (s.bodies.Sun.alt > 0) {
-        // Day: look away from the Sun (no glare), up a little.
-        this.look.az = (s.bodies.Sun.az + 180) % 360;
-        this.look.alt = 25;
       } else {
         this.look.az = this.site.latDeg >= 0 ? 180 : 0;
         this.look.alt = 30;
@@ -448,6 +436,7 @@ export class SurfaceView implements Updatable {
       }
     };
     for (const id of Object.keys(s.bodies) as SkyBodyId[]) {
+      if (id === 'Sun') continue;
       const b = s.bodies[id];
       if (this.layers.ground && b.alt < -1) continue;
       consider({ kind: 'body', id }, this.layers.atmosphere ? b.dir : b.geomDir, b.radius / radPerPx + 4);
@@ -529,23 +518,14 @@ export class SurfaceView implements Updatable {
     const pxPerRad = 1 / this.look.radPerPx;
     const pr = this.engine.renderer.getPixelRatio();
 
-    // Solar eclipse: the part of the Sun still showing lights the sky. Lunar eclipse: the Moon dims.
-    const sep = Math.acos(Math.min(1, sun.geomDir[0] * moon.geomDir[0] + sun.geomDir[1] * moon.geomDir[1] + sun.geomDir[2] * moon.geomDir[2]));
-    this.eclipsed = discOverlap(sun.radius, moon.radius, sep);
-    const sunLeft = Math.max(1 - this.eclipsed, 2e-6);
-    const sunE = SUN_E * sunLeft;
+    // Always night: no sunlight in the sky. A lunar eclipse dims the Moon and its light.
     const moonVis = earthShadow(sky).sunVis;
     this.moonShadow = 1 - moonVis;
-    // Eye adaptation from the zenith brightness of sunlit and moonlit sky.
+    // Eye adaptation from the zenith brightness of the moonlit sky.
     const moonE = SUN_E * moonLightFactor(moon.phase) * Math.max(moonVis, 1e-3) * (moon.alt > -2 ? 1 : 0);
     const zen: Vec3 = [0, 1, 0];
-    const Lsun = sun.alt > -20 ? luminance(skyRadiance(zen, sun.geomDir, this.site.heightM)) * sunE : 0;
     const Lmoon = moon.alt > -2 ? luminance(skyRadiance(zen, moon.geomDir, this.site.heightM)) * moonE : 0;
-    // The eye adapts to the bright part of the scene too: in twilight the horizon under the Sun is
-    // a hundred times the zenith, so weigh it in (otherwise the afterglow burns out).
-    const sunAzDir: Vec3 = [Math.sin(sun.az * DEG) * 0.995, 0.1, -Math.cos(sun.az * DEG) * 0.995];
-    const Lhor = sun.alt > -18 && sun.alt < 10 ? luminance(skyRadiance(sunAzDir, sun.geomDir, this.site.heightM)) * sunE : 0;
-    const Ladapt = Math.max(Lsun + Lmoon, 0.08 * Lhor, L_FLOOR);
+    const Ladapt = Math.max(Lmoon, L_FLOOR);
     const k = this.tune.key / (Math.pow(Ladapt, this.tune.p) * Math.pow(L_DAY, 1 - this.tune.p));
 
     const lp = Math.pow((this.bortle - 1) / 8, 1.6);
@@ -553,17 +533,10 @@ export class SurfaceView implements Updatable {
     du.uSun.value.set(sun.geomDir[0], sun.geomDir[1], sun.geomDir[2]);
     du.uMoon.value.set(moon.geomDir[0], moon.geomDir[1], moon.geomDir[2]);
     du.uHeight.value = Math.min(this.site.heightM, 5000);
-    du.uSunE.value = sunE;
-    // In an eclipse the air along the line of sight near the Sun lies in the Moon's shadow: no aureole.
-    du.uMieK.value = sunLeft;
+    du.uSunE.value = 0;
+    du.uMieK.value = 1;
     du.uMoonE.value = moonE;
-    // Solar filter: a big, uneclipsed Sun in view is looked at through a filter (as it must be):
-    // the disc shows its limb darkening and spots of passing planets, the sky goes dark.
-    const sunPx = sun.radius * pxPerRad;
-    const camDir = new Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-    const sunOff = Math.acos(Math.min(1, camDir.x * sun.dir[0] + camDir.y * sun.dir[1] + camDir.z * sun.dir[2]));
-    this.solarFilter = sunPx > 18 && sun.alt > -1 && this.eclipsed < 0.98 && sunOff < (this.look.fov * DEG) * 0.9;
-    du.uK.value = this.solarFilter ? k * 0.002 : k;
+    du.uK.value = k;
     du.uNight.value.set(0.0025 + 0.012 * lp, 0.003 + 0.011 * lp, 0.006 + 0.01 * lp);
     du.uGlow.value.set(0.004 + 0.06 * lp, 0.004 + 0.045 * lp, 0.006 + 0.028 * lp);
     du.uNightK.value = 1;
@@ -574,17 +547,15 @@ export class SurfaceView implements Updatable {
     gu0.uSeed.value = seed * 100;
     gu0.uCity.value = city;
     gu0.uTrees.value = this.bortle <= 6 ? 1 - city * 0.8 : 0.25;
-    gu0.uNight.value = 1 - Math.min(1, Math.max(0, (sun.alt + 4) / 8));
+    gu0.uNight.value = 1;
     const domeK = this.bortle <= 2 ? 0 : 0.012 * Math.pow(this.bortle - 2, 1.3);
     du.uDomeAz.value.set(seed * 6.2832, seed * 6.2832 + 2.2, seed * 6.2832 + 4.1);
     du.uDomeK.value.set(domeK, this.bortle >= 5 ? domeK * 0.7 : domeK * 0.3, this.bortle >= 7 ? domeK * 0.8 : 0);
 
-    // What the eye can see.
+    // What the eye can see (a dark night: the Sun well below the horizon).
     const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov)) * 0.55;
-    let naked = atm ? limitingMagnitude(sun.alt, this.bortle, moon.alt, moon.phase * moonVis) : 7.6;
-    // The eclipsed Sun dims the sky by its uncovered fraction (2.5 mag per factor 10 of light, a bit less).
-    if (atm && this.eclipsed > 0) naked = Math.min(limitingMagnitude(-30, this.bortle, -10, 0), naked + 2.5 * Math.log10(1 / sunLeft) * 0.85);
-    this.limit = this.solarFilter ? -6 : Math.min(8.4, naked + zoomGain);
+    const naked = atm ? limitingMagnitude(-30, this.bortle, moon.alt, moon.phase * moonVis) : 7.6;
+    this.limit = Math.min(8.4, naked + zoomGain);
 
     const eq = sky.eqjToView;
     // The Milky Way's glow: only under a dark sky (fades out by a naked-eye limit of ≈ 4.8).
@@ -603,7 +574,7 @@ export class SurfaceView implements Updatable {
       radPerPx: this.look.radPerPx,
       atm,
       ground: this.layers.ground,
-      gain: this.solarFilter ? 0 : 1,
+      gain: 1,
     });
     if (this.stars) {
       const u = this.stars.uniforms;
@@ -625,39 +596,31 @@ export class SurfaceView implements Updatable {
     pu.uScintill.value = atm ? 0.4 : 0;
     pu.uSpikes.value = 0;
 
-    const dayness = Math.min(1, Math.max(0, (sun.alt + 6) / 12)) * Math.min(1, sunLeft * 4);
     // Surfaces lit by the Sun shown in the same units as the sky: radiance = E·albedo·cos i / π.
     // The Moon's map averages ≈ 0.15 in linear units for a true mean albedo of 0.12.
     const kSun = (atm ? k : KEY * 40) * SUN_E / Math.PI;
     this.bodies.update(sky, pxPerRad, {
-      sunI: this.solarFilter ? 0.72 : 40, // under the bloom threshold: spots and transiting planets stay black
-      // Aureole (sunlight scattered round the disc) goes with the uncovered Sun; the corona shows in totality.
-      sunGlow: this.solarFilter ? 0 : sunLeft,
-      corona: Math.max(0, Math.min(1, (this.eclipsed - 0.985) / 0.015)) * 1.6,
+      sunI: 0,
+      sunGlow: 0,
+      corona: 0,
       moonBright: Math.min(3, kSun * (0.12 / 0.15)),
       planetBright: (id) => Math.min(3, (kSun * 0.4) / Math.max(0.3, sky.bodies[id].distKm > 0 ? helioAu(sky, id) ** 2 : 1)),
       ground: this.layers.ground,
     });
-    this.bodies.sunMesh.quaternion.copy(cam.quaternion);
+    this.bodies.sunMesh.visible = false;
 
-    // Ground (albedo ≈ 0.1): direct sunlight plus sky light, the same units as the sky; a little night glow.
-    const sunTr = transmittance(sun.geomDir);
-    const direct = Math.max(0, Math.sin(sun.alt * DEG)) * luminance(sunTr) * sunLeft;
-    const diffuse = (2.2 * (Lsun + Lmoon)) / SUN_E;
-    const amb = (atm ? k : 0) * SUN_E * 0.05 / Math.PI * (direct + diffuse) + 0.003 + 0.008 * lp;
-    const horDir: Vec3 = [Math.cos((sun.az + 90) * DEG), 0.03, Math.sin((sun.az + 90) * DEG)];
-    const haze = skyRadiance(horDir, sun.geomDir, this.site.heightM);
+    // Ground (albedo ≈ 0.1): moonlight and the night glow of the place.
+    const diffuse = (2.2 * Lmoon) / SUN_E;
+    const amb = (atm ? k : 0) * SUN_E * 0.05 / Math.PI * diffuse + 0.003 + 0.008 * lp;
     const gu = this.ground.uniforms;
     gu.uAmbient.value.set(Math.min(0.6, amb * 0.9), Math.min(0.6, amb * 0.85), Math.min(0.6, amb * 0.6));
-    const hk = atm && !this.solarFilter ? k * sunE * 0.6 : 0;
     gu.uHaze.value.set(
-      Math.min(1, haze[0] * hk + du.uNight.value.x + du.uGlow.value.x),
-      Math.min(1, haze[1] * hk + du.uNight.value.y + du.uGlow.value.y),
-      Math.min(1, haze[2] * hk + du.uNight.value.z + du.uGlow.value.z),
+      Math.min(1, du.uNight.value.x + du.uGlow.value.x),
+      Math.min(1, du.uNight.value.y + du.uGlow.value.y),
+      Math.min(1, du.uNight.value.z + du.uGlow.value.z),
     );
     gu.uPxPerRad.value = pxPerRad;
 
-    this.lessons.update(eq, this.site.latDeg, atm);
     // Lines follow the sky.
     toThree(eq, this.grid.lines.uniforms.uFrame.value);
     toThree(eq, this.grid.bounds.uniforms.uFrame.value);
@@ -668,10 +631,7 @@ export class SurfaceView implements Updatable {
     for (const l of [this.grid.lines, this.grid.bounds, this.grid.equatorial, this.grid.equator, this.grid.ecliptic, this.grid.galactic]) {
       l.uniforms.uRefract.value = atm ? 1 : 0;
     }
-    // Figures fade out in daylight.
-    const night = 1 - dayness * (atm ? 0.97 : 0);
-    this.dayness = atm ? dayness : 0;
-    this.grid.lines.uniforms.uOpacity.value = 0.6 * night;
-    this.grid.bounds.uniforms.uOpacity.value = 0.4 * night;
+    this.grid.lines.uniforms.uOpacity.value = 0.75;
+    this.grid.bounds.uniforms.uOpacity.value = 0.4;
   }
 }

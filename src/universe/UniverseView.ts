@@ -299,6 +299,22 @@ export class UniverseView implements Updatable {
     return this.camera.position.length();
   }
 
+  /**
+   * Whether a map layer clearly shows from the current camera distance: the fade ranges of
+   * `update`, trimmed to where the layer is more than a trace. The menu lists only these.
+   */
+  layerSeen(k: 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn'): boolean {
+    const d = this.distance;
+    const range: [number, number] =
+      k === 'galaxies' ? [UV.twoMrsFade[1], 15_000]
+      : k === 'darkMatter' ? [10, 4000]
+      : k === 'gas' ? [8, 20_000]
+      : k === 'flow' ? [UV.flowFade[0] * 1.5, 2500]
+      : k === 'basin' ? [30, 5000]
+      : this.voids.span();
+    return d > range[0] && d < range[1];
+  }
+
   /** Camera distance to the pivot (Mpc). */
   get zoom(): number {
     return this.camera.position.distanceTo(this.controls.target);

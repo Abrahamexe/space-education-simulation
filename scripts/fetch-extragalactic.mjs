@@ -6,7 +6,8 @@
 import sharp from 'sharp';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 
-const UA = { 'User-Agent': 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
+// FETCH_UA overrides the client name sent to Wikimedia / ESA.
+const UA = { 'User-Agent': process.env.FETCH_UA ?? 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
 const SRC = 'assets-src/extragalactic';
 const OUT = 'public/textures/extragalactic';
 mkdirSync(SRC, { recursive: true });
@@ -28,6 +29,9 @@ const FILES = {
   hoag: "File:Hoag's object.jpg",
   smacs: "File:Webb's First Deep Field.jpg",
   q3c273: 'File:Best image of bright quasar 3C 273 (10953173335).jpg',
+  // 2026-12-07 additions.
+  perseus: 'File:Euclid’s view of the Perseus cluster of galaxies ESA25170535.jpg',
+  malin1: 'File:Malin 1 Legacy Survey DR10.png',
 };
 
 /** Straight from ESA/Hubble (CC BY 4.0, credit ESA/Hubble & NASA): id → esahubble.org image id. */
@@ -38,6 +42,22 @@ const ESA_HUBBLE = {
   abell2744: 'heic1401a',
   abell370: 'heic1711a',
   horseshoe: 'potw1151a',
+  // 2026-12-07 additions.
+  m81: 'heic0710a',
+  earendel: 'heic2203a',
+  gw170817: 'heic1717c',
+};
+
+/**
+ * Straight from the observatories' archives (CC BY 4.0 unless noted, docs/CREDITS.md): id → full
+ * image URL. ESA/Webb, ESO, NOIRLab and ESA (Euclid: CC BY-SA 3.0 IGO).
+ */
+const DIRECT = {
+  ngc1365: 'https://cdn.esawebb.org/archives/images/large/weic2403f.jpg',
+  momz14: 'https://cdn.esawebb.org/archives/images/large/weic2603c.jpg',
+  sculptor: 'https://cdn.eso.org/images/large/eso1007b.jpg',
+  virgo: 'https://noirlab.edu/public/media/archives/images/large/noao-02346.jpg',
+  elgordo: 'https://cdn.esawebb.org/archives/images/large/elgordo1.jpg',
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -64,12 +84,19 @@ async function download(url) {
 
 const sizes = {};
 const only = process.argv.slice(2);
-for (const [id, title] of [...Object.entries(FILES), ...Object.entries(ESA_HUBBLE).map(([k, v]) => [k, `esahubble:${v}`])]) {
+for (const [id, title] of [
+  ...Object.entries(FILES),
+  ...Object.entries(ESA_HUBBLE).map(([k, v]) => [k, `esahubble:${v}`]),
+  ...Object.entries(DIRECT).map(([k, v]) => [k, `url:${v}`]),
+]) {
   if (only.length && !only.includes(id)) continue;
   const src = `${SRC}/${id}_src.jpg`;
-  if (!existsSync(src) && title.startsWith('esahubble:')) {
+  if (!existsSync(src) && title.startsWith('url:')) {
+    const buf = await download(title.slice(4));
+    await sharp(buf, { limitInputPixels: false }).resize({ width: 8192, height: 8192, fit: 'inside', withoutEnlargement: true }).flatten().jpeg({ quality: 95 }).toFile(src);
+  } else if (!existsSync(src) && title.startsWith('esahubble:')) {
     const buf = await download(`https://cdn.esahubble.org/archives/images/large/${title.slice(10)}.jpg`);
-    await sharp(buf, { limitInputPixels: false }).flatten().jpeg({ quality: 95 }).toFile(src);
+    await sharp(buf, { limitInputPixels: false }).resize({ width: 8192, height: 8192, fit: 'inside', withoutEnlargement: true }).flatten().jpeg({ quality: 95 }).toFile(src);
   } else if (!existsSync(src)) {
     const d = await api({ titles: title, prop: 'imageinfo', iiprop: 'url|size' });
     const { width, height } = Object.values(d.query.pages)[0].imageinfo[0];
@@ -78,7 +105,7 @@ for (const [id, title] of [...Object.entries(FILES), ...Object.entries(ESA_HUBBL
     const t = await api({ titles: title, prop: 'imageinfo', iiprop: 'url', iiurlwidth: String(w) });
     const info = Object.values(t.query.pages)[0].imageinfo[0];
     const buf = await download(w < width ? info.thumburl : info.url);
-    await sharp(buf, { limitInputPixels: false }).flatten().jpeg({ quality: 95 }).toFile(src);
+    await sharp(buf, { limitInputPixels: false }).resize({ width: 8192, height: 8192, fit: 'inside', withoutEnlargement: true }).flatten().jpeg({ quality: 95 }).toFile(src);
     await sleep(1500);
   }
   const meta = await sharp(src).metadata();

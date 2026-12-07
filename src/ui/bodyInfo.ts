@@ -240,6 +240,30 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
     return info;
   }
 
+  if (e.kind === 'region' && e.id.startsWith('trojans')) {
+    // Jupiter Trojans: ~15,000 known (MPC, 2025); L4 holds about 1.6 times as many as L5.
+    info.region = true;
+    info.typeLabel = TEXT.types.region ?? '';
+    stats.push(
+      { label: tx('Konum'), value: e.id === 'trojans-l4' ? tx('Jüpiter’in 60° önünde (L4)') : tx('Jüpiter’in 60° arkasında (L5)') },
+      { label: tx('Güneş’e uzaklık'), value: tx('~5,2 AU (Jüpiter’le aynı)') },
+      { label: tx('Bilinen asteroit'), value: tx('~15.000 (iki sürü birlikte)') },
+      { label: tx('Dolanma süresi'), value: tx('11,9 yıl') },
+    );
+    info.source = tx('Veriler: Minor Planet Center, NASA Lucy');
+    return info;
+  }
+  if (e.kind === 'region' && e.id === 'oort') {
+    info.region = true;
+    stats.push(
+      { label: tx('İç kenar (Hills bulutu)'), value: tx('~2.000 AU') },
+      { label: tx('Dış kenar'), value: tx('~100.000 AU (1,6 ışık yılı)') },
+      { label: tx('Cisim sayısı'), value: tx('1 km’den büyük yüz milyarlarca (tahmin)') },
+      { label: tx('Toplam kütle'), value: tx('Birkaç Dünya kütlesi (tahmin)') },
+    );
+    info.source = tx('Tahminler: Oort 1950; Dones ve ark. 2004. Doğrudan gözlenmedi.');
+    return info;
+  }
   if (e.kind === 'region') {
     // Voyager crossings: Stone et al. 2005, 2008, 2013; Burlaga et al. 2019.
     info.region = true;

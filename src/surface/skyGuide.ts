@@ -77,3 +77,41 @@ export function skyPhase(sunAlt: number): string {
   if (sunAlt > -18) return tx('Astronomik alacakaranlık');
   return tx('Gece');
 }
+
+const STAR_COLOR: Record<string, string> = {
+  O: tx('mavi'),
+  B: tx('mavi-beyaz'),
+  A: tx('beyaz'),
+  F: tx('sarımsı beyaz'),
+  G: tx('sarı'),
+  K: tx('turuncu'),
+  M: tx('kırmızı'),
+};
+/** Catalogue spectra that are known to be wrong or empty for famous stars. */
+const SPECT_FIX: Record<string, string> = { Capella: 'G8III', Sirius: 'A1V', Polaris: 'F7Ib' };
+
+/**
+ * What kind of star a spectrum says it is, in plain words: "kırmızı süperdev", "sarı cüce",
+ * "mavi-beyaz anakol yıldızı". Colour from the temperature class (O…M), size from the
+ * luminosity class (I…V); "yıldız" when the spectrum says too little.
+ */
+export function starKind(spect: string, name = ''): string {
+  const s = (SPECT_FIX[name] ?? spect ?? '').trim();
+  if (!s) return tx('yıldız');
+  if (/^D[ABOQZCX]?/.test(s) && !/^D[a-z]/.test(s)) return tx('beyaz cüce');
+  if (/^W[NCRO]?/.test(s)) return tx('Wolf-Rayet yıldızı');
+  if (/^(C|R|N)\d|^S\d/.test(s)) return tx('karbon yıldızı');
+  const letter = s.match(/[OBAFGKM]/)?.[0];
+  const color = letter ? STAR_COLOR[letter] : '';
+  // The luminosity class: longest numerals first (III before II before I).
+  const lc = s.match(/(Ia\+|Iab|Ia|Ib|III|II|IV|VI|V|I)(?![IV])/)?.[1] ?? '';
+  let size = '';
+  if (lc.startsWith('I') && !lc.startsWith('II') && !lc.startsWith('IV')) size = tx('süperdev');
+  else if (lc === 'II') size = tx('parlak dev');
+  else if (lc === 'III') size = tx('dev');
+  else if (lc === 'IV') size = tx('altdev');
+  else if (lc === 'VI') size = tx('altcüce');
+  else if (lc === 'V') size = letter && 'GKM'.includes(letter) ? tx('cüce') : tx('anakol yıldızı');
+  if (!color) return size || tx('yıldız');
+  return size ? `${color} ${size}` : tx`${color} yıldız`;
+}

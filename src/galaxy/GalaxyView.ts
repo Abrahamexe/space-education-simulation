@@ -1,4 +1,4 @@
-import { MathUtils, Mesh, MOUSE, PerspectiveCamera, Points, Quaternion, Scene, TOUCH, Vector3, type Texture } from 'three';
+import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Mesh, MOUSE, Object3D, PerspectiveCamera, Points, Quaternion, Scene, TOUCH, Vector3, type Texture } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { ARM_LABELS, DISC_IMAGE, GALAXY_VIEW as GV, NEIGHBOURHOOD, SATELLITES, type GalaxyMarker } from '../config/galaxy';
@@ -12,6 +12,7 @@ import type { Starfield } from '../bodies/Starfield';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
 import { ArmsOverlay } from './ArmsOverlay';
+import { sunAt, SUN_TURN_MYR } from './sunOrbit';
 import { science } from '../core/Science';
 import { tx } from '../i18n/core.ts';
 
@@ -163,6 +164,17 @@ export class GalaxyView implements Updatable {
 
     this.buildTargets();
     this.targets.push(...this.deep.targets);
+    // The Sun's route round the Galaxy (one turn), drawn while its path is on.
+    const pts: Vector3[] = [];
+    for (let i = 0; i <= 1440; i++) pts.push(sunAt((i / 1440) * SUN_TURN_MYR));
+    this.sunRoute = new Line(
+      new BufferGeometry().setFromPoints(pts),
+      new LineBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }),
+    );
+    this.sunRoute.frustumCulled = false;
+    this.sunRoute.visible = false;
+    this.sunRoute.renderOrder = 4;
+    this.scene.add(this.sunRoute);
     engine.addLate(this, 20);
   }
 
@@ -234,6 +246,43 @@ export class GalaxyView implements Updatable {
 
   /** Zoom level: camera → pivot distance (pc). */
   // ---- Galaxy time: orbits, spins and discs of the destinations ----------------------
+
+  /**
+   * The Sun's path round the Galaxy: while on, a galactic clock runs (million years from now,
+   * MYR_PER_SECOND at 1×, with the speed button and pause) and the Sun's marker and label move
+   * along the route. Off (and on the way home) the Sun is back where it is today.
+   */
+  private sunPathOn = false;
+  private galMyr = 0;
+  private readonly sunRoute: Line;
+  static readonly MYR_PER_SECOND = 0.5;
+
+  get sunPath(): boolean {
+    return this.sunPathOn;
+  }
+
+  /** Million years from now on the galactic clock (0 while the path is off). */
+  get galacticMyr(): number {
+    return this.galMyr;
+  }
+
+  setSunPath(on: boolean): void {
+    this.sunPathOn = on;
+    this.sunRoute.visible = on;
+    if (!on) this.galMyr = 0;
+    if (on) this.deepPausedFlag = false;
+    this.placeSun();
+    this.timeFns.forEach((fn) => fn());
+  }
+
+  private sunMarker: Object3D | null = null;
+
+  private placeSun(): void {
+    const t = this.targets.find((x) => x.id === 'sun');
+    if (t) sunAt(this.galMyr, t.position);
+    this.sunMarker ??= this.model.group.getObjectByName('galaxy-sun') ?? null;
+    if (this.sunMarker && t) this.sunMarker.position.copy(t.position);
+  }
 
   private deepPausedFlag = false;
   private deepSpeedValue = 1;
@@ -377,6 +426,7 @@ export class GalaxyView implements Updatable {
   suspend(): void {
     if (!this.activeFlag) return;
     this.activeFlag = false;
+    if (this.sunPathOn) this.setSunPath(false);
     this.dropTween();
     this.controls.enabled = false;
     this.engine.postfx.setBlackHole(null);
@@ -552,6 +602,7 @@ export class GalaxyView implements Updatable {
   returnToSun(): Promise<void> {
     if (this.returning) return Promise.resolve();
     this.returning = true;
+    if (this.sunPathOn) this.setSunPath(false);
     this.follow = null;
     this.controls.enabled = false;
     const p0 = this.camera.position.clone();
@@ -665,6 +716,10 @@ export class GalaxyView implements Updatable {
     // The outer disc's warp and wave move with the time multiplier (1×/10×/100×), stop when paused.
     if (running) DISC_WAVE.uWaveT.value += ctx.time.delta * this.deepSpeedValue;
     this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
+    if (this.sunPathOn && running) {
+      this.galMyr += ctx.time.delta * this.deepSpeedValue * GalaxyView.MYR_PER_SECOND;
+      this.placeSun();
+    }
 
     const tw = this.tween;
     if (tw) {

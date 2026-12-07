@@ -1,3 +1,4 @@
+import { MoonPhase } from 'astronomy-engine';
 import type { Engine } from '../core/Engine';
 import { dateToJulian, TIME_RATE_PRESETS } from '../core/Time';
 import { SECONDS_PER_DAY } from '../config/astro';
@@ -7,10 +8,8 @@ import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/Surfa
 import { STAR_STRIDE } from '../surface/StarLayer';
 import type { DsoKind } from '../surface/deepSkyCatalog';
 import { icon } from './icons';
-import { SurfaceEvents } from './SurfaceEvents';
-import { SurfaceLessons } from './SurfaceLessons';
 import { SurfaceTonight } from './SurfaceTonight';
-import { directionShort } from '../surface/skyGuide';
+import { directionShort, moonPhaseName, starKind } from '../surface/skyGuide';
 import { isTypingOrChord } from './Toolbar';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
@@ -122,6 +121,7 @@ interface LabelItem {
   key: string;
   el: HTMLButtonElement;
   w: number;
+  sub: string;
 }
 
 export class SurfaceHud {
@@ -136,8 +136,6 @@ export class SurfaceHud {
   private lastReadout = 0;
   private city: City | undefined = CITIES.find((c) => c.name === 'Ankara');
   private conNames = new Map<string, string>();
-  private readonly events: SurfaceEvents;
-  private readonly lessons: SurfaceLessons;
   private readonly tonight: SurfaceTonight;
   private readonly tip: HTMLElement;
   private tipAt = 0;
@@ -173,8 +171,6 @@ export class SurfaceHud {
       <button type="button" class="pill" data-exit title="Güneş Sistemi'ne dön (Esc)">${icon('back')}<span>Uzaya çık</span></button>
       <button type="button" class="pill" data-tonight aria-expanded="false" title="Şu an gökte ne var (T)">${icon('constellation')}<span>Şu an gökte</span></button>
       <button type="button" class="pill" data-panel aria-expanded="false" title="Konum, ışık kirliliği ve katmanlar (L)">${icon('mapPin')}<span>Konum</span></button>
-      <button type="button" class="pill" data-events aria-expanded="false" title="Tutulmalar, geçişler, karşı konumlar, mevsimler (O)">${icon('events')}<span>Olaylar</span></button>
-      <button type="button" class="pill" data-lessons aria-expanded="false" title="Gök mekaniği dersleri (D)">${icon('atom')}<span>Dersler</span></button>
       <div class="sf-time" role="group" aria-label="Zaman">
         <button type="button" class="btn-icon" data-pause title="Durdur / oynat (Boşluk)">${icon('pause')}</button>
         <select class="sf-rate" data-rate aria-label="Zaman hızı">
@@ -245,7 +241,7 @@ export class SurfaceHud {
             ['meridian', 'Meridyen', 'M'],
             ['galactic', 'Galaktik ekvator', 'W'],
             ['deepsky', tx('Derin gökyüzü: bulutsular, galaksiler, kümeler'), 'X'],
-            ['atmosphere', tx('Atmosfer (gün ışığı, kırılma, sönümleme)'), 'A'],
+            ['atmosphere', tx('Atmosfer (kırılma, sönümleme, Ay ışığı)'), 'A'],
             ['ground', tx('Zemin (ufkun altını gizle)'), 'G'],
           ] as const
         )
@@ -260,13 +256,6 @@ export class SurfaceHud {
 
     this.root = document.createElement('div');
     this.root.className = 'galaxy-hud surface-hud';
-    this.events = new SurfaceEvents(engine, view, (d) => {
-      const off = this.offsetMin(d);
-      return new Date(d.getTime() + off * 60000).toLocaleString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    });
-    this.events.el.querySelector('[data-close]')?.addEventListener('click', () => this.setEvents(false));
-    this.lessons = new SurfaceLessons(engine, view);
-    this.lessons.el.querySelector('[data-close]')?.addEventListener('click', () => this.setLessons(false));
     this.tonight = new SurfaceTonight(engine, view, (d) => {
       const off = this.offsetMin(d);
       return new Date(d.getTime() + off * 60000).toLocaleString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -275,7 +264,7 @@ export class SurfaceHud {
     this.tip = document.createElement('div');
     this.tip.className = 'sf-tip';
     this.tip.setAttribute('aria-hidden', 'true');
-    this.root.append(top, bar, this.panel, this.events.el, this.lessons.el, this.tonight.el, this.card);
+    this.root.append(top, bar, this.panel, this.tonight.el, this.card);
     // Outside the zoomed HUD root: positioned in window pixels, like the cursor.
     document.body.append(this.tip);
     document.body.append(this.labelsEl, this.root);
@@ -285,8 +274,6 @@ export class SurfaceHud {
     q<HTMLButtonElement>(bar, '[data-exit]').addEventListener('click', () => view.leave());
     const panelBtn = q<HTMLButtonElement>(bar, '[data-panel]');
     panelBtn.addEventListener('click', () => this.setPanel(this.panel.dataset.open !== 'true'));
-    q<HTMLButtonElement>(bar, '[data-events]').addEventListener('click', () => this.setEvents(!this.events.open));
-    q<HTMLButtonElement>(bar, '[data-lessons]').addEventListener('click', () => this.setLessons(!this.lessons.open));
     q<HTMLButtonElement>(bar, '[data-tonight]').addEventListener('click', () => this.setLeft(this.tonight.open ? null : 'tonight'));
     // Hover: name and one line under the cursor (Stellarium-like), not while dragging.
     engine.canvas.addEventListener('pointermove', (e) => {
@@ -422,8 +409,6 @@ export class SurfaceHud {
       };
       if (e.key === 'Escape') {
         if (this.tonight.open) this.setLeft(null);
-        else if (this.lessons.open) this.setLessons(false);
-        else if (this.events.open) this.setEvents(false);
         else if (this.panel.dataset.open === 'true') this.setPanel(false);
         else if (view.selected) view.select(null);
         else view.leave();
@@ -433,22 +418,15 @@ export class SurfaceHud {
         time.togglePause();
         this.syncTime();
       } else if (e.code === 'KeyL') this.setPanel(this.panel.dataset.open !== 'true');
-      else if (e.code === 'KeyO') this.setEvents(!this.events.open);
-      else if (e.code === 'KeyD') this.setLessons(!this.lessons.open);
       else if (e.code === 'KeyT') this.setLeft(this.tonight.open ? null : 'tonight');
       else if (keys[e.code]) view.setLayer(keys[e.code], !view.layers[keys[e.code]]);
       else return;
     });
 
-    view.onChange(() => {
-      this.sync();
-      if (this.events.open) this.events.refresh();
-    });
+    view.onChange(() => this.sync());
     view.onActiveChange((on) => {
       if (!on) {
         this.setPanel(false);
-        this.setEvents(false);
-        this.setLessons(false);
         this.setLeft(null);
         this.hideTip();
         this.labelsEl.replaceChildren();
@@ -465,11 +443,7 @@ export class SurfaceHud {
 
   /** The left column holds one panel at a time; 'tonight' is the guide card. */
   private setLeft(which: 'tonight' | null): void {
-    if (which === 'tonight') {
-      this.setPanel(false);
-      this.setEvents(false);
-      this.setLessons(false);
-    }
+    if (which === 'tonight') this.setPanel(false);
     this.tonight.setOpen(which === 'tonight');
     this.root.querySelector('[data-tonight]')?.setAttribute('aria-expanded', String(which === 'tonight'));
   }
@@ -507,26 +481,13 @@ export class SurfaceHud {
 
   private setPanel(open: boolean): void {
     if (open && this.tonight?.open) this.setLeft(null);
-    if (open && this.events?.open) this.setEvents(false);
-    if (open && this.lessons?.open) this.setLessons(false);
     this.panel.dataset.open = String(open);
     this.root.querySelector('[data-panel]')?.setAttribute('aria-expanded', String(open));
   }
 
-  private setLessons(open: boolean): void {
-    if (open && this.tonight.open) this.setLeft(null);
-    if (open && this.panel.dataset.open === 'true') this.setPanel(false);
-    if (open && this.events.open) this.setEvents(false);
-    this.lessons.setOpen(open);
-    this.root.querySelector('[data-lessons]')?.setAttribute('aria-expanded', String(open));
-  }
-
-  private setEvents(open: boolean): void {
-    if (open && this.tonight?.open) this.setLeft(null);
-    if (open && this.lessons?.open) this.setLessons(false);
-    if (open && this.panel.dataset.open === 'true') this.setPanel(false);
-    this.events.setOpen(open);
-    this.root.querySelector('[data-events]')?.setAttribute('aria-expanded', String(open));
+  /** Moon waxing (between new and full), from the Sun–Moon elongation's sign. */
+  private waxing(d: Date): boolean {
+    return MoonPhase(d) < 180;
   }
 
   private offsetMin(d: Date): number {
@@ -607,18 +568,9 @@ export class SurfaceHud {
     const offH = Math.abs(off) / 60;
     const approx = tzFor(this.city) ? '' : '≈';
     this.timeEl.textContent = `${date} · ${clock} (${approx}UTC${sign}${Number.isInteger(offH) ? offH : num(offH, 1)})`;
-    const sun = s.bodies.Sun.alt;
-    const phase =
-      v.eclipsed > 0.999
-        ? tx('Tam Güneş tutulması')
-        : v.eclipsed > 0.02
-          ? tx('Güneş tutulması') + ` · %${Math.round(v.eclipsed * 100)}`
-          : v.moonShadow > 0.98
-            ? tx('Tam Ay tutulması') + ' · ' + (sun > 0 ? tx('Gündüz') : tx('Gece'))
-            : sun > 0 ? tx('Gündüz') : sun > -6 ? tx('Sivil alacakaranlık') : sun > -12 ? tx('Denizcilik alacakaranlığı') : sun > -18 ? tx('Astronomik alacakaranlık') : tx('Gece');
     const fov = v.look.fov;
     this.readout.title = `${num(Math.abs(v.site.latDeg), 2)}°${v.site.latDeg >= 0 ? tx('K') : tx('G')} ${num(Math.abs(v.site.lonDeg), 2)}°${v.site.lonDeg >= 0 ? tx('D') : tx('B')}`;
-    this.readout.textContent = `${v.siteName} · ${v.solarFilter ? tx('güneş filtresiyle') + ' · ' : ''}${v.mount === 'equatorial' ? tx('ekvatoral kurgu') + ' · ' : ''}${phase} · ${tx('bakış')} ${directionShort(v.look.az)} ${Math.round(v.look.alt)}° · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
+    this.readout.textContent = `${v.siteName} · ${v.mount === 'equatorial' ? tx('ekvatoral kurgu') + ' · ' : ''}${tx('bakış')} ${directionShort(v.look.az)} ${Math.round(v.look.alt)}° · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
     const dateIn = this.root.querySelector('[data-date]') as HTMLInputElement;
     if (document.activeElement !== dateIn) dateIn.value = local.toISOString().slice(0, 16);
   }
@@ -629,7 +581,7 @@ export class SurfaceHud {
     const s = v.sky!;
     const W = this.engine.canvas.clientWidth;
     const H = this.engine.canvas.clientHeight;
-    const want: { key: string; text: string; kind: string; x: number; y: number; prio: number; target?: string }[] = [];
+    const want: { key: string; text: string; sub?: string; kind: string; x: number; y: number; prio: number; target?: string }[] = [];
     const tmp = { x: 0, y: 0 };
     const place = (d: Vec3, off = 0) => {
       const p = v.project(d);
@@ -648,17 +600,20 @@ export class SurfaceHud {
     }
     if (v.layers.labels) {
       for (const id of Object.keys(s.bodies) as SkyBodyId[]) {
+        if (id === 'Sun') continue;
         const b = s.bodies[id];
         if (ground && b.alt < -1) continue;
-        if (atm && id !== 'Sun' && id !== 'Moon' && b.mag > v.limit && !v.solarFilter) continue;
+        if (atm && id !== 'Moon' && b.mag > v.limit) continue;
         const rpx = b.radius / v.look.radPerPx;
-        const p = place(atm ? b.dir : b.geomDir, Math.max(8, rpx + 6));
-        if (p) want.push({ key: `b:${id}`, text: BODY_NAMES[id], kind: 'body', x: p.x, y: p.y, prio: 1, target: `body:${id}` });
+        const p = place(atm ? b.dir : b.geomDir, Math.max(10, rpx + 8));
+        const sub = id === 'Moon' ? `${moonPhaseName(b.phase, this.waxing(s.date))} · %${Math.round(b.phase * 100)}` : `${tx('gezegen')} · ${num(b.mag, 1)} ${tx('kadir')}`;
+        if (p) want.push({ key: `b:${id}`, text: BODY_NAMES[id], sub, kind: 'body', x: p.x, y: p.y, prio: 1, target: `body:${id}` });
       }
       const st = v.stars;
       if (st) {
-        // More names as you zoom in.
-        const nameLimit = Math.min(v.limit, 1.6 + Math.max(0, Math.log2(60 / v.look.fov)) * 1.1);
+        // More names as you zoom in; each says what kind of star it is.
+        const zoom = Math.max(0, Math.log2(60 / v.look.fov));
+        const nameLimit = Math.min(v.limit, 2.6 + zoom * 1.2);
         for (const m of v.starMeta.values()) {
           if (!m.name) continue;
           const mag = st.data[m.i * STAR_STRIDE + 2];
@@ -666,8 +621,9 @@ export class SurfaceHud {
           const d = mulMat3Vec(s.eqjToView, st.dirEqj(m.i));
           if (ground && d[1] < 0) continue;
           if (atm) refract(d);
-          const p = place(d, 7);
-          if (p) want.push({ key: `s:${m.i}`, text: m.name, kind: 'star', x: p.x, y: p.y, prio: 2 + mag, target: `star:${m.i}` });
+          const p = place(d, 8);
+          const sub = starKind(m.spect, m.name);
+          if (p) want.push({ key: `s:${m.i}`, text: m.name, sub, kind: 'star', x: p.x, y: p.y, prio: 2 + mag, target: `star:${m.i}` });
         }
       }
     }
@@ -685,16 +641,15 @@ export class SurfaceHud {
         if (p) want.push({ key: `d:${o.id}`, text: o.name, kind: 'dso', x: p.x, y: p.y, prio: 2.5, target: `dso:${o.id}` });
       }
     }
-    for (const l of v.lessons.labels(s.eqjToView)) {
-      const p = place(l.dir, 6);
-      if (p) want.push({ key: `l:${l.key}`, text: l.text, kind: 'lesson', x: p.x, y: p.y, prio: 1.5 });
-    }
-    if (v.layers.names && v.dayness < 0.6) {
+    if (v.layers.names) {
       for (const c of v.constellations) {
         const d = mulMat3Vec(s.eqjToView, radecToVec(c.label[0] * DEG, c.label[1] * DEG));
         if (ground && d[1] < 0.02) continue;
         const p = place(d);
-        if (p) want.push({ key: `k:${c.id}`, text: (lang === 'tr' ? c.tr : c.la).toLocaleUpperCase(locale), kind: 'constellation', x: p.x, y: p.y, prio: 10 + c.rank });
+        const name = lang === 'tr' ? c.tr : c.la;
+        // The Latin name under the Turkish one (the one star atlases use).
+        const sub = lang === 'tr' && c.la !== c.tr ? c.la : undefined;
+        if (p) want.push({ key: `k:${c.id}`, text: name.toLocaleUpperCase(locale), sub, kind: 'constellation', x: p.x, y: p.y, prio: 10 + c.rank });
       }
     }
     // Greedy overlap removal by priority.
@@ -703,9 +658,9 @@ export class SurfaceHud {
     const shown = new Set<string>();
     const sel = v.selected ? (v.selected.kind === 'body' ? `b:${v.selected.id}` : v.selected.kind === 'dso' ? `d:${v.selected.id}` : `s:${v.selected.i}`) : '';
     for (const w of want) {
-      const wpx = w.text.length * (w.kind === 'constellation' ? 7.2 : 6.6) + 8;
+      const wpx = Math.max(w.text.length * (w.kind === 'constellation' ? 8 : 7.2), (w.sub?.length ?? 0) * 6) + 8;
       const x0 = w.kind === 'cardinal' || w.kind === 'constellation' ? w.x - wpx / 2 : w.x;
-      const box: [number, number, number, number] = [x0, w.y - 9, x0 + wpx, w.y + 9];
+      const box: [number, number, number, number] = [x0, w.y - 10, x0 + wpx, w.y + (w.sub ? 22 : 10)];
       if (w.key !== sel && boxes.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
       boxes.push(box);
       shown.add(w.key);
@@ -716,15 +671,22 @@ export class SurfaceHud {
         el.className = 'label sf-label';
         el.tabIndex = -1;
         el.dataset.kind = w.kind;
-        el.textContent = w.text;
+        el.innerHTML = '<span class="sf-l-name"></span><span class="sf-l-sub"></span>';
+        (el.firstElementChild as HTMLElement).textContent = w.text;
         if (w.target) el.dataset.target = w.target;
         this.labelsEl.append(el);
-        item = { key: w.key, el, w: wpx };
+        item = { key: w.key, el, w: wpx, sub: '' };
         this.pool.set(w.key, item);
+      }
+      const sub = w.sub ?? '';
+      if (item.sub !== sub) {
+        item.sub = sub;
+        (item.el.lastElementChild as HTMLElement).textContent = sub;
+        item.el.dataset.sub = String(!!sub);
       }
       item.el.dataset.visible = 'true';
       item.el.dataset.state = w.key === sel ? 'selected' : '';
-      item.el.style.transform = `translate3d(${Math.round(x0)}px, ${Math.round(w.y - 9)}px, 0)`;
+      item.el.style.transform = `translate3d(${Math.round(x0)}px, ${Math.round(w.y - 10)}px, 0)`;
     }
     for (const [k, item] of this.pool) {
       if (!shown.has(k)) item.el.dataset.visible = 'false';

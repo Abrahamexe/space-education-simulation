@@ -164,9 +164,39 @@
   color: #ffb27a !important;
 }
 
-/* Labels on the sky. */
+/* Labels on the sky: a name, and under it what the thing is (a smaller line). */
 .surface-labels .sf-label {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 6px;
+  row-gap: 1px;
+  align-items: center;
+  justify-items: start;
   white-space: nowrap;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.6);
+}
+.surface-labels .sf-label::before {
+  grid-row: 1;
+}
+.surface-labels .sf-l-sub {
+  grid-column: 2;
+  font-size: calc(9.5px * var(--ui-zoom, 1));
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--c-ink-3);
+}
+.surface-labels .sf-label[data-sub='false'] .sf-l-sub,
+.surface-labels .sf-l-sub:empty {
+  display: none;
+}
+.surface-labels .sf-label[data-kind='cardinal'],
+.surface-labels .sf-label[data-kind='constellation'] {
+  grid-template-columns: auto;
+  justify-items: center;
+}
+.surface-labels .sf-label[data-kind='cardinal'] .sf-l-sub,
+.surface-labels .sf-label[data-kind='constellation'] .sf-l-sub {
+  grid-column: 1;
 }
 .surface-labels .sf-label[data-kind='cardinal'] {
   color: #e7c27a;
@@ -179,14 +209,29 @@
   display: none;
 }
 .surface-labels .sf-label[data-kind='constellation'] {
-  color: rgba(140, 175, 230, 0.75);
-  font-size: calc(10px * var(--ui-zoom, 1));
-  letter-spacing: 0.14em;
+  color: rgba(150, 185, 240, 0.92);
+  font-size: calc(11px * var(--ui-zoom, 1));
+  letter-spacing: 0.16em;
   pointer-events: none !important;
 }
+.surface-labels .sf-label[data-kind='constellation'] .sf-l-sub {
+  color: rgba(150, 185, 240, 0.6);
+  font-style: italic;
+  letter-spacing: 0.06em;
+}
 .surface-labels .sf-label[data-kind='star'] {
-  color: var(--c-ink-2);
-  font-size: calc(11px * var(--ui-zoom, 1));
+  color: var(--c-ink);
+  font-size: calc(11.5px * var(--ui-zoom, 1));
+}
+/* Planets and the Moon stand out from the stars: warm, a little larger. */
+.surface-labels .sf-label[data-kind='body'] {
+  color: #ffd68a;
+  font-size: calc(12.5px * var(--ui-zoom, 1));
+  font-weight: 600;
+}
+.surface-labels .sf-label[data-kind='body'] .sf-l-sub {
+  color: rgba(255, 214, 138, 0.7);
+  font-weight: 400;
 }
 .surface-labels .sf-label[data-kind='dso'] {
   color: rgba(200, 170, 230, 0.85);
@@ -195,6 +240,10 @@
 }
 .surface-labels .sf-label[data-state='selected'] {
   color: var(--c-accent);
+}
+
+.sf-panel {
+  overflow-x: hidden;
 }
 
 .mode-surface .top-right {
@@ -231,138 +280,6 @@
 }
 :root.vw-760 .surface-hud .sf-panel {
   background: var(--c-pop);
-}
-
-/* Events list. */
-.sf-tabs {
-  display: flex;
-  margin-top: var(--s-2);
-}
-.sf-tabs button {
-  flex: 1;
-}
-.sf-tabs button[aria-selected='true'] {
-  background: var(--c-ink);
-  color: var(--c-bg);
-}
-.sf-events-list {
-  list-style: none;
-  margin: var(--s-2) 0 0;
-  padding: 0;
-}
-.sf-ev-year {
-  margin: var(--s-3) 0 4px;
-  color: var(--c-ink-3);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-}
-.sf-ev {
-  border-top: 1px solid var(--c-hairline);
-}
-.sf-ev-main {
-  display: grid;
-  width: 100%;
-  gap: 2px;
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  color: var(--c-ink);
-  text-align: left;
-  cursor: pointer;
-}
-.sf-ev-main:hover .sf-ev-title {
-  color: var(--c-accent);
-}
-.sf-ev-date {
-  color: var(--c-ink-3);
-  font: var(--t-cap-xs);
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
-}
-.sf-ev-title {
-  font: 600 14px/1.25 var(--f-display);
-}
-.sf-ev-detail {
-  color: var(--c-ink-2);
-  font: var(--t-body-sm);
-}
-.sf-ev[data-seen='false'] .sf-ev-title {
-  color: var(--c-ink-2);
-}
-.sf-ev-go {
-  margin: 0 0 8px;
-}
-.sf-panel {
-  overflow-x: hidden;
-}
-.sf-tabs button {
-  min-width: 0;
-  padding: 0 6px;
-  font: var(--t-cap-xs);
-  letter-spacing: 0.08em;
-}
-
-/* Lessons. */
-.sf-lesson {
-  border-top: 1px solid var(--c-hairline);
-}
-.sf-lesson-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 0;
-  border: 0;
-  background: none;
-  color: var(--c-ink);
-  font: 600 14px/1.25 var(--f-display);
-  text-align: left;
-  cursor: pointer;
-}
-.sf-lesson-head:hover,
-.sf-lesson[data-open='true'] .sf-lesson-head {
-  color: var(--c-accent);
-}
-.sf-lesson-n {
-  color: var(--c-ink-3);
-  font: var(--t-cap-xs);
-}
-.sf-lesson-body {
-  padding-bottom: var(--s-3);
-}
-.sf-lesson-body p,
-.sf-lesson-body li {
-  color: var(--c-ink-2);
-  font: var(--t-body-sm);
-}
-.sf-lesson-body .sf-list {
-  margin: var(--s-2) 0;
-  padding-left: 18px;
-}
-.sf-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-ink-3);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-}
-.sf-inline select {
-  height: 32px;
-  padding: 0 6px;
-  border: 1px solid var(--c-hairline-strong);
-  background: transparent;
-  color: var(--c-ink);
-  color-scheme: dark;
-}
-.surface-labels .sf-label[data-kind='lesson'] {
-  color: #ffc46b;
-  font-size: calc(10px * var(--ui-zoom, 1));
-  pointer-events: none !important;
-}
-:root:not(.vw-760) .surface-hud .sf-lessons {
-  width: min(400px, calc(var(--vw) - 88px));
 }
 
 /* A bright day sky behind thin controls: a soft scrim along the top and bottom bands. */

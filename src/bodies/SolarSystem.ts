@@ -20,6 +20,7 @@ import { Apophis } from './Apophis';
 import { Comet } from './Comet';
 import { Earth } from './Earth';
 import { Heliosphere } from './Heliosphere';
+import { OortCloud, TrojanSwarm } from './Regions';
 import { Moon, type MoonData, type SatelliteRecord } from './Moon';
 import { orbitFocusUniforms } from './OrbitLine';
 import { Planet, type HeliocentricBodyData } from './Planet';
@@ -57,6 +58,10 @@ export class SolarSystem {
   readonly asteroidBelt: Belt;
   /** Termination shock and heliopause; shown with the belts. */
   readonly heliosphere = new Heliosphere();
+  /** The Sun's outermost shell of comets; shown with the belts, from far away. */
+  readonly oort = new OortCloud();
+  /** Jupiter's L4 / L5 Trojan swarms (places to fly to; their rocks are in the main belt layer). */
+  readonly trojans: TrojanSwarm[] = [];
   readonly kuiperBelt: Belt;
   private readonly byId = new Map<string, CelestialBody>();
   private readonly entries: FocusEntry[] = [];
@@ -152,7 +157,19 @@ export class SolarSystem {
     engine.add(this.asteroidBelt);
     engine.add(this.kuiperBelt);
     engine.world.add(this.heliosphere.group);
-    this.entries.push({ id: 'heliosphere', name: tx('Heliosfer'), kind: 'region', body: this.heliosphere });
+    engine.world.add(this.oort.points);
+    const jupiter = this.byId.get('jupiter');
+    if (jupiter) {
+      this.trojans.push(new TrojanSwarm(jupiter, sun, 1), new TrojanSwarm(jupiter, sun, -1));
+      this.entries.push(
+        { id: 'trojans-l4', name: tx('Truva sürüsü L4 (Yunanlılar)'), kind: 'region', body: this.trojans[0] },
+        { id: 'trojans-l5', name: tx('Truva sürüsü L5 (Truvalılar)'), kind: 'region', body: this.trojans[1] },
+      );
+    }
+    this.entries.push(
+      { id: 'heliosphere', name: tx('Heliosfer'), kind: 'region', body: this.heliosphere },
+      { id: 'oort', name: tx('Oort bulutu'), kind: 'region', body: this.oort },
+    );
 
     engine.addLate({ update: (ctx) => this.updateView(ctx) });
     this.applyOrbitVisibility();
@@ -256,6 +273,8 @@ export class SolarSystem {
     this.asteroidBelt.visible = v;
     this.kuiperBelt.visible = v;
     this.heliosphere.visible = v;
+    this.oort.visible = v;
+    for (const t of this.trojans) t.visible = v;
   }
 
   private selectedId: string | null = null;
@@ -284,6 +303,7 @@ export class SolarSystem {
     // The Sun is the heliocentric origin; in render space it sits at -origin.
     this.sun.getRenderPosition(this.sunRender);
     sunUniforms.uSunPosW.value.copy(this.sunRender);
+    this.oort.update(ctx, this.sunRender);
 
     const rig = this.engine.rig;
     const fadeNear = rig.focusRadius * PLANETS.orbit.fadeNearRadii;

@@ -130,6 +130,18 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Andromeda M31 (`m31`, "Andromeda Galaxy (with h-alpha)") | Adam Evans (Flickr) | CC BY 2.0 |
 | Üçgen M33 (`m33`, "M33 - The Triangulum Galaxy") | Wikimedia Commons kullanıcısı Popcorn4life | CC BY 4.0 |
 | 3C 273 (`q3c273`) | ESA/Hubble & NASA | CC BY 2.0 |
+| Derin uzay görselleri, 2026-12 eklemeleri — Wikimedia Commons | RS Puppis (`rspup`; NASA, ESA, Hubble Heritage, Hubble/Europe Collab.), Zeta Ophiuchi yay şoku (`zetaoph`; NASA/JPL-Caltech, Spitzer), Rho Ophiuchi (`rhooph`; NASA, ESA, CSA, STScI, K. Pontoppidan, Webb) | Kamu malı |
+| Alevli Yıldız Bulutsusu IC 405 (`aeaur`) | Chuck Ayoub | CC0 |
+| Karina Bulutsusu (`carinaneb`, VST) | ESO; teşekkür: VPHAS+ Consortium/Cambridge Astronomical Survey Unit | CC BY 4.0 |
+| Kartal Bulutsusu M16 (`eagle`, WFI mozaiği) | ESO | CC BY 4.0 |
+| Boğa karanlık bulutu B211/B213 (`taurus`, eso1209ec) | ESO/APEX (MPIfR/ESO/OSO)/A. Hacar ve ark./Digitized Sky Survey 2 | CC BY 4.0 |
+| Galaksi dışı, 2026-12 eklemeleri — ESA/Hubble (doğrudan) | ESA/Hubble & NASA: Bode M81 (heic0710a), Earendel ve Gündoğumu Yayı (heic2203a; B. Welch, D. Coe), NGC 4993 / GW170817 (heic1717c) | CC BY 4.0 |
+| Galaksi dışı, 2026-12 eklemeleri — ESA/Webb (doğrudan) | ESA/Webb, NASA & CSA: NGC 1365 (weic2403f, PHANGS, J. Lee), MoM-z14 alanı (weic2603c, COSMOS), El Gordo (elgordo1; J. Diego, B. Frye ve ark.) | CC BY 4.0 |
+| Heykeltıraş Cüce Galaksisi (`sculptor`, eso1007b) | ESO | CC BY 4.0 |
+| Başak Kümesi merkezi / Markarian Zinciri (`virgo`, noao-02346) | NOIRLab/NSF/AURA | CC BY 4.0 |
+| Perseus Kümesi (`perseus`, Euclid) | ESA/Euclid/Euclid Consortium/NASA, görüntü işleme J.-C. Cuillandre (CEA Paris-Saclay), G. Anselmi | CC BY-SA 3.0 IGO |
+| Malin 1 (`malin1`, DESI Legacy Survey DR10) | Legacy Surveys / D. Lang (Perimeter Institute) | CC BY-SA 4.0 |
+| Yeni yıldız ve galaksi verileri | Algol: Baron ve ark. 2012 · Mira: Perrin ve ark. 2004 · δ Cep: Mérand ve ark. 2005, Anderson ve ark. 2016 · RS Pup: Kervella ve ark. 2014 · 40 Eri BC: Mason ve ark. 2017 · Luhman 16: Garcia ve ark. 2017, Lazorenko & Sahlmann 2018 · WISE 0855: Luhman 2014, Webb (2024) · S5-HVS1: Koposov ve ark. 2020 · AE Aur / μ Col: Hoogerwerf ve ark. 2001 · ζ Oph: Neuhäuser ve ark. 2020 · Uzak cisimlerin eş hareketli uzaklıkları: Planck 2018 ΛCDM | — |
 | Yıldız sistemleri | Alfa Cen: Pourbaix & Boffin 2016 · Sirius: Bond ve ark. 2017 · TRAPPIST-1: Agol ve ark. 2021 · Proxima: Anglada-Escudé 2016, Faria 2022 · Cygnus X-1: Miller-Jones ve ark. 2021 · Gaia BH3: Gaia Collaboration 2024 · Betelgeuse: Joyce ve ark. 2020 · Çift Pulsar: Kramer ve ark. 2021 · Omega Cen: Baumgardt & Vasiliev 2021, Häberle ve ark. 2024 | — |
 | Sgr A* kütlesi 4,3 milyon M☉ | GRAVITY Collaboration 2019 | — |
 | S yıldızlarının yörünge öğeleri | Gillessen ve ark. 2017, ApJ 837, 30; S2: GRAVITY 2018 | — |
@@ -147,7 +159,7 @@ Galaksinin uzak yarısı toz yüzünden doğrudan haritalanamamıştır; görsel
 | Konum ve hızlar (`public/data/spacecraft/*.bin`, `src/data/generated/spacecraft.json`) | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (`scripts/fetch-spacecraft.mjs`) | Kamu malı (NASA/JPL) | Ekliptik J2000 durum vektörleri; Güneş merkezli yolculuk, gezegen merkezli geçiş ve turlar, Dünya merkezli yörüngeler. Örnekler arasında Kepler (iki cisim) ya da Hermite ara değerlemesi. Hubble ve ISS verisi Aralık / Kasım 2026'da, Chandra Mart 2027'de biter; sonrasında araç gizlenir. |
 | Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, ISS, Voyager, Pioneer 10, Parker, Juno, Cassini, MESSENGER, Galileo, Ulysses, Dawn, OSIRIS-REx, Rosetta modelleri (`public/models/spacecraft/*.glb`) | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) | NASA: telif yok, serbest kullanım | `scripts/prepare-spacecraft-models.mjs` ile sadeleştirildi (meshopt, WebP ≤ 2048 px). Pioneer 11 için Pioneer 10, Voyager 2 için Voyager modeli kullanılır. |
 | New Horizons modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/?p=140363) | NASA: telif yok | |
-| Gaia, Euclid, Europa Clipper, JUICE | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
+| Gaia, Euclid, Europa Clipper, JUICE, Lucy, DART, Hera | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
 
 ## Metinler
 

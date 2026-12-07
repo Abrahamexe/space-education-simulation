@@ -418,18 +418,8 @@ export interface Evidence {
   space?: { ra: number; dec: number; z?: number; distMpc?: number; widthMpc: number; aspect: number };
 }
 
+/** Dark-matter evidence in the order it was found. */
 export const EVIDENCE: readonly Evidence[] = [
-  {
-    id: 'rotation',
-    name: tx('Galaksilerin dönüşü'),
-    target: 'lg-Üçgen (M33)',
-    type: tx('Dönme eğrisi · Üçgen Galaksisi (M33)'),
-    year: tx('Vera Rubin ve Kent Ford, 1970’ler'),
-    see: tx('Galaksinin kenarındaki yıldızlar ve gaz, merkeze yakın olanlar kadar hızlı dönüyor (beyaz çizgi, ölçülen).'),
-    means:
-      tx('Görünen madde merkezde toplandığı için kenardaki hızların, Güneş’ten uzak gezegenler gibi azalması gerekirdi (turuncu çizgi, yalnızca yıldız ve gazın çekimi). Hız düşmüyor: galaksiyi, görünenin birkaç katı kütlede görünmez bir hale sarıyor.'),
-    chart: 'rotation',
-  },
   {
     id: 'coma',
     name: tx('Fazla hızlı galaksiler'),
@@ -441,6 +431,17 @@ export const EVIDENCE: readonly Evidence[] = [
       tx('Bu hızda galaksiler kümeden çoktan dağılmış olmalıydı. Onları bir arada tutacak çekim için, görünen yıldızlar ve gazın toplamının 5–10 katı kütle gerekiyor. Zwicky bu görünmez kütleye “dunkle Materie”, yani karanlık madde dedi.'),
     image: { file: 'coma.webp', credit: 'CTIO/NOIRLab/DOE/NSF/AURA (CC BY 4.0)' },
     space: { ra: 194.95, dec: 27.98, distMpc: 99, widthMpc: 2.6, aspect: 1024 / 650 },
+  },
+  {
+    id: 'rotation',
+    name: tx('Galaksilerin dönüşü'),
+    target: 'lg-Üçgen (M33)',
+    type: tx('Dönme eğrisi · Üçgen Galaksisi (M33)'),
+    year: tx('Vera Rubin ve Kent Ford, 1970’ler'),
+    see: tx('Galaksinin kenarındaki yıldızlar ve gaz, merkeze yakın olanlar kadar hızlı dönüyor (beyaz çizgi, ölçülen).'),
+    means:
+      tx('Görünen madde merkezde toplandığı için kenardaki hızların, Güneş’ten uzak gezegenler gibi azalması gerekirdi (turuncu çizgi, yalnızca yıldız ve gazın çekimi). Hız düşmüyor: galaksiyi, görünenin birkaç katı kütlede görünmez bir hale sarıyor.'),
+    chart: 'rotation',
   },
   {
     id: 'lensing',

@@ -66,7 +66,7 @@ export interface ExtraDef {
   /** Menu group: a galaxy, or a black hole on its own (no picture). */
   category: 'galaxy' | 'blackhole';
   /** Sub-group in the "Samanyolu dışında" menu (galaxies). */
-  menu?: 'galaxy' | 'interacting' | 'deep';
+  menu?: 'galaxy' | 'interacting' | 'cluster' | 'deep';
   ra: number;
   dec: number;
   distPc: number;
@@ -552,7 +552,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     name: tx('Pandora Kümesi (Abell 2744)'),
     short: tx('Pandora Kümesi'),
     category: 'galaxy',
-    menu: 'deep',
+    menu: 'cluster',
     ra: 3.5862,
     dec: -30.4002,
     distPc: 1_240_000_000,
@@ -573,7 +573,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     name: 'Abell 370',
     short: 'Abell 370',
     category: 'galaxy',
-    menu: 'deep',
+    menu: 'cluster',
     ra: 39.9713,
     dec: -1.5822,
     distPc: 1_480_000_000,
@@ -677,6 +677,255 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     },
     facts: {
       type: tx('Kuasar'),
+      stats: [],
+      text: '',
+    },
+  },
+  // ---- 2026-12-07: famous neighbours ---------------------------------------------------------------
+  {
+    id: 'm81',
+    name: tx('Bode Galaksisi (M81)'),
+    short: tx('Bode (M81)'),
+    category: 'galaxy',
+    ra: 148.8882,
+    dec: 69.0653,
+    distPc: 3_630_000,
+    framePc: 40_000,
+    // Hubble mosaic (heic0710a), ~30′ across.
+    image: { file: 'm81', aspect: 4096 / 2753, widthPc: 32_000, anchor: [0.5, 0.5], depth: { model: 'disc', incDeg: 59, majorDeg: 12, bulge: 0.05, thick: 0.005, extent: 0.42 }, brightness: 1.0 },
+    facts: {
+      type: tx('Sarmal galaksi · M81 grubu'),
+      stats: [
+        [tx('Çap'), tx('~90.000 ışık yılı')],
+      ],
+      text: tx('Büyük Ayı yönünde, dürbünle bile görülebilen parlak ve düzgün bir sarmal. Yakın komşusu Puro Galaksisi (M82) ile yüz milyonlarca yıl önce yakın geçtiler; bu karşılaşma M82’de yıldız oluşumunu ateşledi, M81’in kollarını belirginleştirdi.'),
+      didYouKnow: tx('Adını 1774’te onu bulan Johann Elert Bode’dan alıyor; aynı gece komşusu M82’yi de keşfetti.'),
+    },
+  },
+  {
+    id: 'ngc1365',
+    name: tx('Büyük Çubuklu Sarmal (NGC 1365)'),
+    short: 'NGC 1365',
+    category: 'galaxy',
+    ra: 53.4016,
+    dec: -36.1404,
+    distPc: 17_200_000,
+    framePc: 34_000,
+    // Webb MIRI + NIRCam (PHANGS, weic2403f): the inner galaxy.
+    image: { file: 'ngc1365', aspect: 2617 / 2085, widthPc: 30_000, anchor: [0.5, 0.48], depth: { model: 'disc', incDeg: 55, majorDeg: 40, bulge: 0.03, thick: 0.006, extent: 0.5 }, brightness: 1.0 },
+    facts: {
+      type: tx('Çubuklu sarmal galaksi · Fırın kümesi'),
+      stats: [
+        [tx('Çap'), tx('~200.000 ışık yılı (Samanyolu’nun iki katı)')],
+      ],
+      text: tx('Ortasından geçen dev yıldız çubuğuyla bilinen en büyük çubuklu sarmallardan biri. Webb’in kızılötesi gözüyle tozlu kollar turuncu, yaşlı yıldızlar mavi görünüyor; çubuk gazı merkeze taşıyor ve orada yoğun yıldız oluşumunu besliyor.'),
+      didYouKnow: tx('Merkezindeki kara delik ışık hızının yaklaşık %84’üyle dönüyor; bu, bir kara deliğin dönüş hızının ölçüldüğü ilk örneklerden.'),
+    },
+  },
+  {
+    id: 'malin1',
+    name: tx('Malin 1'),
+    short: 'Malin 1',
+    category: 'galaxy',
+    ra: 189.2471,
+    dec: 14.3303,
+    distPc: 366_000_000,
+    framePc: 1_300_000,
+    // DESI Legacy Survey DR10 (D. Lang), ~11′ across.
+    image: { file: 'malin1', aspect: 1, widthPc: 1_150_000, anchor: [0.5, 0.5], depth: { model: 'disc', incDeg: 38, majorDeg: 0, bulge: 0.02, thick: 0.003, extent: 0.48 }, brightness: 1.3 },
+    facts: {
+      type: tx('Dev düşük yüzey parlaklıklı sarmal'),
+      stats: [
+        [tx('Çap'), tx('~650.000 ışık yılı (Samanyolu’nun 6 katından fazla)')],
+      ],
+      text: tx('Bilinen en büyük disk galaksilerinden biri, ama neredeyse görünmez: dev diski gökyüzünden bile sönük, bu yüzden yalnızca ortadaki parlak çekirdeği kolayca seçilir. Çevresindeki soluk mavi kolları ancak çok derin görüntüler ortaya çıkardı.'),
+      didYouKnow: tx('1986’da David Malin, fotoğraf plakalarındaki sönük ayrıntıları güçlendirmek için geliştirdiği bir yöntemle rastlantı sonucu buldu.'),
+    },
+  },
+  {
+    id: 'sculptor',
+    name: tx('Heykeltıraş Cüce Galaksisi'),
+    short: tx('Heykeltıraş Cücesi'),
+    category: 'galaxy',
+    ra: 15.0392,
+    dec: -33.7092,
+    distPc: 86_000,
+    framePc: 1_200,
+    // ESO WFI (eso1007b), ~34′ across.
+    image: { file: 'sculptor', aspect: 1, widthPc: 900, anchor: [0.5, 0.52], depth: { model: 'ellipsoid', radius: 0.3, depth: 0.3, extent: 0.48 }, brightness: 1.2 },
+    facts: {
+      type: tx('Cüce küresel galaksi · Samanyolu’nun uydusu'),
+      stats: [
+        [tx('Yıldız'), tx('birkaç milyon, çoğu çok yaşlı')],
+      ],
+      text: tx('Samanyolu’nun çevresinde dolanan, gaz ve tozdan yoksun sönük bir yıldız topluluğu. Yıldızlarının hareketleri, görünür kütlesinin onlarca katı karanlık madde içerdiğini gösteriyor: karanlık maddenin en çok baskın olduğu yerlerden biri.'),
+      didYouKnow: tx('1937’de Harlow Shapley’in bulduğu ilk cüce küresel galaksi; o zaman yıldızların bu kadar seyrek dağıldığı bir galaksi şaşırtıcıydı.'),
+    },
+  },
+  // ---- Galaxy clusters -------------------------------------------------------------------------
+  {
+    id: 'virgo',
+    name: tx('Başak Kümesi (Markarian Zinciri)'),
+    short: tx('Başak Kümesi'),
+    category: 'galaxy',
+    menu: 'cluster',
+    ra: 186.9,
+    dec: 13.1,
+    distPc: 16_500_000,
+    framePc: 520_000,
+    // NOIRLab plate (noao-02346): the core with Markarian's Chain, ~1.4° across.
+    image: { file: 'virgo', aspect: 2000 / 2500, widthPc: 400_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.12 }, brightness: 1.1 },
+    facts: {
+      type: tx('Galaksi kümesi · Yerel Üstküme’nin merkezi'),
+      stats: [
+        [tx('Galaksi'), tx('~1.300–2.000')],
+      ],
+      text: tx('Bize en yakın büyük galaksi kümesi; Yerel Grup da onun çekimiyle ona doğru çekiliyor. Burada görünen, kümenin kalbindeki Markarian Zinciri: kavis çizen bir galaksi sırası. Kümenin en büyük üyesi, ilk fotoğraflanan kara deliğe ev sahipliği yapan dev eliptik M87.'),
+      didYouKnow: tx('Küme gökyüzünde dolunayın 16 katı genişliğe yayılır; buradaki görüntü yalnızca merkezini gösteriyor.'),
+    },
+  },
+  {
+    id: 'perseuscl',
+    name: tx('Perseus Kümesi (Abell 426)'),
+    short: tx('Perseus Kümesi'),
+    category: 'galaxy',
+    menu: 'cluster',
+    ra: 49.9504,
+    dec: 41.5117,
+    distPc: 73_000_000,
+    framePc: 1_150_000,
+    // Euclid VIS + NISP (ESA, 2023), ~0.7° across.
+    image: { file: 'perseus', aspect: 1, widthPc: 900_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.12 }, brightness: 1.0 },
+    facts: {
+      type: tx('Galaksi kümesi'),
+      stats: [
+        [tx('Galaksi'), tx('binlerce; Euclid bu karede 1.000’den fazlasını gördü')],
+      ],
+      text: tx('Evrendeki en ağır yapılardan biri. Euclid’in tek karesinde kümenin 1.000’den fazla galaksisi ve arkada 100.000’den fazla uzak galaksi seçiliyor. Galaksilerin arasını milyonlarca derecelik, X-ışınında parlayan sıcak gaz dolduruyor.'),
+      didYouKnow: tx('Merkezindeki kara delik sıcak gazda ses dalgaları yaratıyor; bu dalgalar orta do notasından 57 oktav pes bir “sese” karşılık geliyor.'),
+    },
+  },
+  {
+    id: 'elgordo',
+    name: tx('El Gordo (ACT-CL J0102−4915)'),
+    short: 'El Gordo',
+    category: 'galaxy',
+    menu: 'cluster',
+    ra: 15.7405,
+    dec: -49.2719,
+    distPc: 3_060_000_000,
+    framePc: 1_800_000,
+    // Webb NIRCam (elgordo1), ~3′ across.
+    image: { file: 'elgordo', aspect: 1, widthPc: 1_400_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
+    facts: {
+      type: tx('Çarpışan dev galaksi kümesi'),
+      stats: [
+        [tx('Kütle'), tx('~2 milyon milyar Güneş')],
+        [tx('Işığın yola çıkışı'), tx('~7,4 milyar yıl önce')],
+      ],
+      text: tx('“Şişko” anlamına gelen El Gordo, evren henüz yarı yaşındayken bilinen en ağır galaksi kümesi. Aslında çarpışan iki kümeden oluşuyor. Webb görüntüsünde arkadaki galaksilerin ışığı kümenin kütlesiyle bükülüp yaylara dönüşüyor.'),
+      didYouKnow: tx('Bu kadar erken bir çağda bu kadar ağır bir kümenin bulunması, yapıların ne hızla büyüdüğünü sınayan bir testtir.'),
+    },
+  },
+  // ---- A collision of neutron stars ---------------------------------------------------------------
+  {
+    id: 'gw170817',
+    name: tx('GW170817 ve NGC 4993'),
+    short: 'GW170817',
+    category: 'galaxy',
+    menu: 'interacting',
+    ra: 197.4487,
+    dec: -23.3839,
+    distPc: 40_000_000,
+    framePc: 42_000,
+    // Hubble (heic1717c), ~3′ across; the kilonova sat ~10″ north-east of the centre.
+    image: { file: 'gw170817', aspect: 1365 / 1458, widthPc: 35_000, anchor: [0.5, 0.5], depth: { model: 'ellipsoid', radius: 0.22, depth: 0.25, extent: 0.48 }, brightness: 1.0 },
+    facts: {
+      type: tx('Çarpışan nötron yıldızları · kütleçekim dalgası + kilonova'),
+      stats: [
+        [tx('Tarih'), tx('17 Ağustos 2017')],
+        [tx('Gözlem'), tx('LIGO–Virgo ve 70 teleskop')],
+      ],
+      text: tx('İki nötron yıldızının çarpışması, hem kütleçekim dalgaları hem ışıkla görülen ilk kozmik olay. LIGO ve Virgo uzay-zamandaki titreşimi yakaladı; 1,7 saniye sonra bir gama ışını patlaması geldi ve saatler içinde teleskoplar NGC 4993 galaksisinde yeni bir ışık noktası, bir kilonova buldu.'),
+      didYouKnow: tx('Kilonovanın ışığı, çarpışmada altın ve platin gibi ağır elementlerin oluştuğunu gösterdi: tahminen Dünya kütlesinin birkaç katı kadar altın.'),
+    },
+  },
+  // ---- Record-breakers ------------------------------------------------------------------------
+  {
+    id: 'earendel',
+    name: tx('Earendel ve Gündoğumu Yayı'),
+    short: 'Earendel',
+    category: 'galaxy',
+    menu: 'deep',
+    ra: 24.3549,
+    dec: -8.4572,
+    distPc: 8_512_000_000,
+    framePc: 7_000_000,
+    // Hubble (heic2203a): the lensing cluster WHL0137−08 (z = 0.57) with the Sunrise Arc (z = 6.2) along
+    // the bottom; placed at the star's own distance, the picture spans its angle there (~2.3′).
+    image: { file: 'earendel', aspect: 3286 / 4096, widthPc: 5_700_000, anchor: [0.48, 0.83], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
+    facts: {
+      type: tx('Tek tek görülebilen en uzak yıldız'),
+      stats: [
+        [tx('Işığın yola çıkışı'), tx('~12,9 milyar yıl önce (z = 6,2)')],
+        [tx('Büyütme'), tx('önündeki kümenin merceğiyle binlerce kat')],
+      ],
+      text: tx('Evren 900 milyon yaşındayken parlayan tek bir yıldız. Normalde bu uzaklıktan bir yıldız asla seçilemez; ama önündeki galaksi kümesi bir mercek gibi davranıp galaksinin ışığını uzun bir yaya (Gündoğumu Yayı) çekiyor ve yıldızın ışığını binlerce kat büyütüyor.'),
+      didYouKnow: tx('Adı Eski İngilizcede “sabah yıldızı” anlamına geliyor; Webb sonradan onun çok sıcak, Güneş’in en az iki katı sıcaklıkta bir yıldız olduğunu gösterdi.'),
+    },
+  },
+  {
+    id: 'momz14',
+    name: tx('MoM-z14'),
+    short: 'MoM-z14',
+    category: 'galaxy',
+    menu: 'deep',
+    ra: 150.0933,
+    dec: 2.2735,
+    distPc: 10_388_000_000,
+    framePc: 22_000_000,
+    // Webb NIRCam COSMOS field (weic2603c), ~5′ wide; the galaxy is a speck in it (position approximate).
+    image: { file: 'momz14', aspect: 4096 / 1707, widthPc: 15_000_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.04 }, brightness: 1.0 },
+    nebula: { color: [1.0, 0.55, 0.4], radiusPc: 120_000, intensity: 0.5 },
+    facts: {
+      type: tx('Bilinen en uzak galaksi (2025)'),
+      stats: [
+        [tx('Işığın yola çıkışı'), tx('~13,5 milyar yıl önce (z = 14,44)')],
+        [tx('Evrenin yaşı o zaman'), tx('~280 milyon yıl')],
+      ],
+      text: tx('Webb’in tayfla uzaklığını doğruladığı en uzak galaksi: Büyük Patlama’dan yalnızca 280 milyon yıl sonraki hâliyle görüyoruz. Samanyolu’ndan yüz kat küçük ama şaşırtıcı derecede parlak; evrenin ilk galaksilerinin beklenenden hızlı büyüdüğünü gösteren örneklerden.'),
+      didYouKnow: tx('Görüntüde yalnızca bir nokta: Webb’in en keskin gözüyle bile birkaç piksel genişliğinde.'),
+    },
+  },
+  {
+    id: 'uhz1',
+    name: 'UHZ1',
+    short: tx('UHZ1 (en eski kara delik)'),
+    category: 'blackhole',
+    ra: 3.567,
+    dec: -30.3772,
+    distPc: 9_657_000_000,
+    framePc: 0,
+    nebula: { color: [0.85, 0.6, 1.0], radiusPc: 40_000, intensity: 0.3 },
+    hole: {
+      name: 'UHZ1',
+      short: tx('UHZ1 (en eski kara delik)'),
+      massSun: 4e7,
+      look: 'quasar',
+      beacon: { color: [0.9, 0.8, 1.0], intensity: 1.6 },
+      facts: {
+        type: tx('Bilinen en eski kara deliklerden'),
+        stats: [
+          [tx('Kütle'), tx('~40 milyon Güneş')],
+          [tx('Işığın yola çıkışı'), tx('~13,2 milyar yıl önce (z = 10,1)')],
+          [tx('Bulunuşu'), tx('Chandra (X-ışını) + Webb, Pandora Kümesi’nin merceğiyle')],
+        ],
+        text: tx('Evren 470 milyon yaşındayken var olan, Chandra’nın X-ışınında yakaladığı bir kara delik. Bu kadar erken bu kadar ağır olması, bir yıldızın çöküşüyle değil, dev bir gaz bulutunun doğrudan çökmesiyle “ağır tohum” olarak doğduğunu düşündürüyor.'),
+        didYouKnow: tx('Önündeki Pandora Kümesi (Abell 2744) mercek görevi görüp ışığını büyütmeseydi görülemezdi.'),
+      },
+    },
+    facts: {
+      type: tx('Kara delikli erken galaksi'),
       stats: [],
       text: '',
     },

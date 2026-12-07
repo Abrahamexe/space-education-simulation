@@ -4,6 +4,8 @@ import { CelestialBody } from '../bodies/CelestialBody';
 import { Moon } from '../bodies/Moon';
 import { MAIN_BODIES } from '../core/Navigator';
 import { CraftMenu } from './CraftMenu';
+import { BodyMenu } from './BodyMenu';
+import { tx } from '../i18n/core.ts';
 import type { UiContext } from './context';
 
 const SUN_SWATCH = '#f2b35e';
@@ -46,12 +48,27 @@ export class NavBar {
       el.appendChild(b);
     }
 
-    const craft = new CraftMenu(ctx, ensureCraftMode);
+    // Sections that open a list beside them: the smaller bodies, then the spacecraft.
     const sep = document.createElement('span');
     sep.className = 'nav-sep';
     sep.setAttribute('aria-hidden', 'true');
+    el.append(sep);
+    const menus = [
+      new BodyMenu(ctx, { kinds: ['moon'], label: tx('Uydular'), icon: 'moon' }),
+      new BodyMenu(ctx, { kinds: ['dwarf'], label: tx('Cüce gezegenler'), icon: 'planet' }),
+      new BodyMenu(ctx, { kinds: ['asteroid'], label: tx('Asteroitler'), icon: 'asteroid' }),
+      new BodyMenu(ctx, { kinds: ['comet'], label: tx('Kuyruklu yıldızlar'), icon: 'comet' }),
+      new BodyMenu(ctx, { kinds: ['region'], label: tx('Bölgeler'), icon: 'region' }),
+    ];
+    for (const m of menus) {
+      this.items.set(`menu:${m.def.kinds[0]}`, m.button);
+      el.append(m.button);
+      // One list open at a time.
+      m.button.addEventListener('click', () => menus.forEach((o) => o !== m && o.close(false)), { capture: true });
+    }
+    const craft = new CraftMenu(ctx, ensureCraftMode);
     this.items.set(CRAFT_ID, craft.button);
-    el.append(sep, craft.button);
+    el.append(craft.button);
 
     this.indicator = document.createElement('span');
     this.indicator.className = 'nav-indicator';
@@ -63,6 +80,7 @@ export class NavBar {
       let id = e?.id ?? null;
       if (e?.body instanceof Moon) id = (e.body.parent as CelestialBody).id;
       else if (e?.kind === 'craft') id = CRAFT_ID;
+      else if (e && !this.items.has(e.id) && this.items.has(`menu:${e.kind}`)) id = `menu:${e.kind}`;
       this.setActive(id);
     });
     window.addEventListener('resize', () => this.setActive(this.activeId));

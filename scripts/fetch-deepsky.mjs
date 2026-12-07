@@ -4,7 +4,8 @@
 import sharp from 'sharp';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 
-const UA = { 'User-Agent': 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
+// FETCH_UA overrides the client name sent to Wikimedia / ESA.
+const UA = { 'User-Agent': process.env.FETCH_UA ?? 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
 const SRC = 'assets-src/deepsky';
 const OUT = 'public/textures/deepsky';
 mkdirSync(SRC, { recursive: true });
@@ -38,6 +39,14 @@ const FILES = {
   northamerica: 'File:NGC 7000- The North America Nebula and the Pelican Nebula (noao-n7000mosblock).jpg',
   tycho: 'File:Tycho-supernova-xray.jpg',
   kepler: "File:Kepler's Supernova Remnant- A Star's Death Comes to Life (2007-kepler - kepler).tiff",
+  // 2026-12-07 additions: variable, runaway and star-forming (public domain, CC0 or CC BY 4.0).
+  rspup: 'File:RS Puppis.jpg',
+  zetaoph: 'File:Zeta Oph Runaway Star.jpg',
+  aeaur: 'File:Flaming Star Nebula, IC 405.png',
+  carinaneb: 'File:The spectacular star-forming Carina Nebula imaged by the VLT Survey Telescope.jpg',
+  eagle: 'File:Eagle Nebula from ESO.jpg',
+  rhooph: 'File:Rho Ophiuchi (NIRCam Image) (2023-128).png',
+  taurus: 'File:Taurus molecular cloud (eso1209ec).jpg',
 };
 
 /** Straight from ESA/Hubble (CC BY 4.0, credit ESA/Hubble & NASA): id → esahubble.org image id. */

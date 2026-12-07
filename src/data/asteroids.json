@@ -10,7 +10,15 @@
     "apophis": "Mean diameter 340 m (JPL SBDB); elongated, roughly 1:0.6 (radar, Brozović et al. 2018); tumbling with a ~30.6 h period (JPL SBDB) shown as a simple spin (approximation). Orbit: JPL Horizons osculating elements before and after the 13 April 2029 Earth encounter, and Horizons geocentric positions for ±6 days around it (src/data/generated/apophis.json, scripts/fetch-apophis.mjs); closest approach 38,042 km from Earth's centre.",
     "arrokoth": "Size 36 x 20 x 10 km (Stern et al. 2019, Science 364, eaaw9771, New Horizons); rotation 15.92 h (JPL SBDB). A contact binary of two flattened lobes, drawn here as one ellipsoid (approximation).",
     "oumuamua": "Size from its light curve: roughly 115 x 111 x 19 m (disc) or ~230 x 35 m (cigar) (Mashchenko 2019); a cigar shape is drawn (approximation); rotation 7.94 h (JPL SBDB), tumbling.",
-    "render": "Colours and styles are art direction from published descriptions; no licensed global maps are used."
+    "render": "Colours and styles are art direction from published descriptions; no licensed global maps are used.",
+    "itokawa": "Shape 535 x 294 x 209 m (JPL SBDB, Hayabusa); rotation 12.132 h (JPL SBDB). A rubble pile; pole unknown here (approximation).",
+    "didymos": "Shape 797 x 783 x 761 m (JPL SBDB, DART/LICIACube); rotation 2.2593 h (JPL SBDB). Moon Dimorphos: see satellites.json.",
+    "hektor": "Equivalent diameter 225 km (JPL SBDB); a bilobed body ~400 km long (Marchis et al. 2014), drawn as one elongated ellipsoid (approximation); rotation 6.924 h.",
+    "eurybates": "Diameter 63.9 km (JPL SBDB); rotation 8.711 h. Has a ~1 km moon, Queta (not drawn). Lucy flyby 2027.",
+    "leucus": "Diameter 34.2 km (JPL SBDB); elongated (Buie et al. 2021); rotation 445.9 h. Lucy flyby 2028.",
+    "patroclus": "Diameter 140 km for the pair (JPL SBDB): Patroclus and Menoetius (~113 and ~104 km) orbit each other every 4.28 d; drawn as one body (approximation). Lucy flyby 2033.",
+    "chiron": "Diameter 166 km (JPL SBDB); rotation 5.918 h; shows comet-like outbursts (also 95P/Chiron).",
+    "chariklo": "Size ~250 km (Leiva et al. 2017; JPL SBDB 302 km), drawn 280 × 240 km (approximation); rotation 7.004 h; rings: see render.rings."
   },
   "bodies": [
     {
@@ -72,7 +80,8 @@
         "irregularity": 0.04,
         "seed": 81,
         "lommel": 0.6
-      }
+      },
+      "group": "main"
     },
     {
       "id": "pallas",
@@ -120,7 +129,8 @@
         "irregularity": 0.07,
         "seed": 82,
         "lommel": 0.6
-      }
+      },
+      "group": "main"
     },
     {
       "id": "psyche",
@@ -173,7 +183,8 @@
         "irregularity": 0.1,
         "seed": 83,
         "lommel": 0.5
-      }
+      },
+      "group": "main"
     },
     {
       "id": "eros",
@@ -229,7 +240,8 @@
         "irregularity": 0.2,
         "seed": 84,
         "lommel": 0.6
-      }
+      },
+      "group": "nea"
     },
     {
       "id": "bennu",
@@ -278,7 +290,8 @@
         "irregularity": 0.12,
         "seed": 85,
         "lommel": 0.7
-      }
+      },
+      "group": "nea"
     },
     {
       "id": "ryugu",
@@ -326,7 +339,8 @@
         "irregularity": 0.12,
         "seed": 86,
         "lommel": 0.7
-      }
+      },
+      "group": "nea"
     },
     {
       "id": "apophis",
@@ -375,7 +389,8 @@
         "irregularity": 0.22,
         "seed": 87,
         "lommel": 0.6
-      }
+      },
+      "group": "nea"
     },
     {
       "id": "arrokoth",
@@ -423,7 +438,8 @@
         "irregularity": 0.12,
         "seed": 88,
         "lommel": 0.4
-      }
+      },
+      "group": "kuiper"
     },
     {
       "id": "oumuamua",
@@ -472,6 +488,481 @@
         "irregularity": 0.15,
         "seed": 89,
         "lommel": 0.5
+      },
+      "group": "interstellar"
+    },
+    {
+      "id": "itokawa",
+      "name": "Itokawa",
+      "type": "asteroid",
+      "group": "nea",
+      "radiusKm": {
+        "equatorial": 0.2675,
+        "polar": 0.1045
+      },
+      "triaxialKm": [
+        0.2675,
+        0.147,
+        0.1045
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 12.132
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.78,
+          0.7,
+          0.6
+        ],
+        "markerColor": [
+          0.9,
+          0.84,
+          0.74
+        ],
+        "colorA": [
+          0.25,
+          0.22,
+          0.18
+        ],
+        "colorB": [
+          0.33,
+          0.29,
+          0.24
+        ],
+        "colorC": [
+          0.42,
+          0.38,
+          0.32
+        ],
+        "craterDensity": 0.2,
+        "craterScale": 2,
+        "relief": 0.9,
+        "irregularity": 0.16,
+        "seed": 91,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "didymos",
+      "name": "Didymos",
+      "type": "asteroid",
+      "group": "nea",
+      "radiusKm": {
+        "equatorial": 0.3985,
+        "polar": 0.3805
+      },
+      "triaxialKm": [
+        0.3985,
+        0.3915,
+        0.3805
+      ],
+      "rotation": {
+        "poleRaDeg": [
+          78.2,
+          0
+        ],
+        "poleDecDeg": [
+          -70.8,
+          0
+        ],
+        "w0Deg": 0,
+        "wDotDegPerDay": 3824.4,
+        "_note": "2.2593 h (JPL SBDB); pole = the binary orbit pole, ecliptic λ 310°, β −84° (Scheirich & Pravec 2022)."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.6
+        ],
+        "markerColor": [
+          0.92,
+          0.85,
+          0.74
+        ],
+        "colorA": [
+          0.24,
+          0.21,
+          0.17
+        ],
+        "colorB": [
+          0.31,
+          0.27,
+          0.22
+        ],
+        "colorC": [
+          0.38,
+          0.34,
+          0.28
+        ],
+        "craterDensity": 0.5,
+        "craterScale": 2.2,
+        "relief": 0.7,
+        "irregularity": 0.05,
+        "seed": 92,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "hektor",
+      "name": "Hektor",
+      "type": "asteroid",
+      "group": "trojan",
+      "radiusKm": {
+        "equatorial": 190,
+        "polar": 90
+      },
+      "triaxialKm": [
+        190,
+        100,
+        90
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 6.924
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.78,
+          0.56,
+          0.46
+        ],
+        "markerColor": [
+          0.9,
+          0.68,
+          0.58
+        ],
+        "colorA": [
+          0.09,
+          0.065,
+          0.05
+        ],
+        "colorB": [
+          0.12,
+          0.085,
+          0.065
+        ],
+        "colorC": [
+          0.15,
+          0.105,
+          0.08
+        ],
+        "craterDensity": 0.7,
+        "craterScale": 2.6,
+        "relief": 0.8,
+        "irregularity": 0.18,
+        "seed": 93,
+        "lommel": 0.4
+      }
+    },
+    {
+      "id": "eurybates",
+      "name": "Eurybates",
+      "type": "asteroid",
+      "group": "trojan",
+      "radiusKm": {
+        "equatorial": 32,
+        "polar": 29
+      },
+      "triaxialKm": [
+        32,
+        31,
+        29
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 8.711
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.74,
+          0.6,
+          0.52
+        ],
+        "markerColor": [
+          0.88,
+          0.72,
+          0.64
+        ],
+        "colorA": [
+          0.1,
+          0.09,
+          0.08
+        ],
+        "colorB": [
+          0.13,
+          0.115,
+          0.1
+        ],
+        "colorC": [
+          0.16,
+          0.14,
+          0.12
+        ],
+        "craterDensity": 0.9,
+        "craterScale": 2.6,
+        "relief": 0.8,
+        "irregularity": 0.06,
+        "seed": 94,
+        "lommel": 0.4
+      }
+    },
+    {
+      "id": "leucus",
+      "name": "Leucus",
+      "type": "asteroid",
+      "group": "trojan",
+      "radiusKm": {
+        "equatorial": 17,
+        "polar": 10
+      },
+      "triaxialKm": [
+        17,
+        13,
+        10
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 445.924
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.8,
+          0.56,
+          0.44
+        ],
+        "markerColor": [
+          0.92,
+          0.68,
+          0.56
+        ],
+        "colorA": [
+          0.1,
+          0.07,
+          0.05
+        ],
+        "colorB": [
+          0.13,
+          0.09,
+          0.065
+        ],
+        "colorC": [
+          0.16,
+          0.11,
+          0.08
+        ],
+        "craterDensity": 0.8,
+        "craterScale": 2.4,
+        "relief": 0.8,
+        "irregularity": 0.14,
+        "seed": 95,
+        "lommel": 0.4
+      }
+    },
+    {
+      "id": "patroclus",
+      "name": "Patroclus",
+      "type": "asteroid",
+      "group": "trojan",
+      "radiusKm": {
+        "equatorial": 57,
+        "polar": 52
+      },
+      "triaxialKm": [
+        57,
+        55,
+        52
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 102.8
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.76,
+          0.58,
+          0.5
+        ],
+        "markerColor": [
+          0.9,
+          0.7,
+          0.62
+        ],
+        "colorA": [
+          0.085,
+          0.07,
+          0.06
+        ],
+        "colorB": [
+          0.11,
+          0.09,
+          0.075
+        ],
+        "colorC": [
+          0.14,
+          0.115,
+          0.095
+        ],
+        "craterDensity": 0.8,
+        "craterScale": 2.6,
+        "relief": 0.7,
+        "irregularity": 0.06,
+        "seed": 96,
+        "lommel": 0.4
+      }
+    },
+    {
+      "id": "chiron",
+      "name": "Chiron",
+      "type": "centaur",
+      "group": "centaur",
+      "radiusKm": {
+        "equatorial": 90,
+        "polar": 80
+      },
+      "triaxialKm": [
+        90,
+        85,
+        80
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 5.918
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.62,
+          0.7,
+          0.78
+        ],
+        "markerColor": [
+          0.76,
+          0.84,
+          0.92
+        ],
+        "colorA": [
+          0.12,
+          0.12,
+          0.12
+        ],
+        "colorB": [
+          0.16,
+          0.16,
+          0.16
+        ],
+        "colorC": [
+          0.2,
+          0.2,
+          0.2
+        ],
+        "craterDensity": 0.6,
+        "craterScale": 2.6,
+        "relief": 0.6,
+        "irregularity": 0.06,
+        "seed": 97,
+        "lommel": 0.4
+      }
+    },
+    {
+      "id": "chariklo",
+      "name": "Chariklo",
+      "type": "centaur",
+      "group": "centaur",
+      "radiusKm": {
+        "equatorial": 140,
+        "polar": 120
+      },
+      "triaxialKm": [
+        140,
+        132,
+        120
+      ],
+      "rotation": {
+        "poleRaDeg": [
+          151.3,
+          0
+        ],
+        "poleDecDeg": [
+          41.48,
+          0
+        ],
+        "w0Deg": 0,
+        "wDotDegPerDay": 1233.6,
+        "_note": "7.004 h (JPL SBDB); pole = the ring pole (Braga-Ribas et al. 2014)."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.78,
+          0.6,
+          0.5
+        ],
+        "markerColor": [
+          0.9,
+          0.72,
+          0.62
+        ],
+        "colorA": [
+          0.05,
+          0.04,
+          0.035
+        ],
+        "colorB": [
+          0.07,
+          0.055,
+          0.045
+        ],
+        "colorC": [
+          0.09,
+          0.07,
+          0.055
+        ],
+        "craterDensity": 0.7,
+        "craterScale": 2.6,
+        "relief": 0.6,
+        "irregularity": 0.07,
+        "seed": 98,
+        "lommel": 0.4,
+        "rings": {
+          "_radii": "Two narrow rings found in a 2013 stellar occultation: 2013C1R at 390.6 km (6.9 km wide) and 2013C2R at 404.8 km (0.12 km, drawn wider) (Braga-Ribas et al. 2014, Nature 508, 72).",
+          "innerKm": 385,
+          "outerKm": 410,
+          "procedural": [
+            [
+              390.6,
+              6.9,
+              0.5
+            ],
+            [
+              404.8,
+              1.2,
+              0.3
+            ]
+          ],
+          "color": [
+            0.6,
+            0.56,
+            0.52
+          ],
+          "opacity": 0.9,
+          "brightness": 0.6
+        }
       }
     }
   ]

@@ -11,7 +11,8 @@
     "asteroid": "Asteroit",
     "dwarf-candidate": "Cüce gezegen adayı",
     "interstellar": "Yıldızlararası cisim",
-    "region": "Bölge"
+    "region": "Bölge",
+    "centaur": "Kentaur"
   },
   "bodies": {
     "sun": {
@@ -423,6 +424,101 @@
         "Güneş Sistemi yıldızlararası gazın içinde ilerlediği için kabarcık önde basık, arkada uzun bir kuyruk gibidir. Burada önü IBEX'in ölçtüğü akış yönüne göre, kuyruğun uzunluğu ise şematik çizilir."
       ],
       "fact": "Voyager 1, 25 Ağustos 2012'de heliyopozu geçerek yıldızlararası uzaya giren ilk insan yapımı cisim oldu; Voyager 2 onu 5 Kasım 2018'de izledi."
+    },
+    "itokawa": {
+      "subtitle": "Dünya’ya yakın asteroit · moloz yığını",
+      "text": [
+        "Yaklaşık 535 metre boyunda, iki parçanın yapışmasıyla oluşmuş fıstık biçimli bir asteroit. Japon Hayabusa aracı 2005’te yanına indi ve 2010’da yüzeyinden toz taneleri getirdi: bir asteroitten Dünya’ya getirilen ilk örnek.",
+        "İçi boşluklu bir moloz yığını; kayalar ve çakıllar kendi zayıf çekimiyle bir arada duruyor."
+      ],
+      "fact": "Yüzeyindeki çekim o kadar zayıf ki orada atılan bir top, yavaş yürüyen birinin hızıyla asteroitten kaçıp gidebilir."
+    },
+    "didymos": {
+      "subtitle": "Dünya’ya yakın ikili asteroit",
+      "text": [
+        "Yaklaşık 780 metre çapında, topaç biçimli bir asteroit; çevresinde 150 metrelik uydusu Dimorphos dolanıyor.",
+        "NASA’nın DART aracı 26 Eylül 2022’de Dimorphos’a saniyede 6,1 km hızla çarptı. Uydunun dolanma süresi 33 dakika kısaldı: insanlığın bir gök cisminin yörüngesini ilk kez değiştirdiği gezegen savunması deneyi. ESA’nın Hera aracı 2026 sonunda sistemi inceleyecek."
+      ],
+      "fact": "Didymos kendi çevresinde 2 saat 16 dakikada bir dönüyor; daha hızlı dönse yüzeyindeki moloz ekvatordan savrulup giderdi."
+    },
+    "dimorphos": {
+      "text": [
+        "Didymos’un çevresinde 1,2 km uzaklıkta dolanan, yaklaşık 170 metrelik uydu.",
+        "DART’ın çarpması dolanma süresini 11 saat 55 dakikadan 11 saat 22 dakikaya indirdi; çarpışmanın savurduğu molozun itmesi, aracın kendisinden daha etkili oldu ve uydunun biçimi bile değişti. Burada çarpma sonrası yörünge gösteriliyor."
+      ],
+      "fact": "Çarpmadan sonra Dimorphos’un arkasında binlerce kilometre uzunlukta bir toz kuyruğu oluştu; asteroit kısa süre için kuyruklu yıldıza benzedi."
+    },
+    "hektor": {
+      "subtitle": "Jüpiter Truva asteroidi · L4 (Yunan kampı)",
+      "text": [
+        "Jüpiter’in Truva asteroitlerinin en büyüğü: yaklaşık 400 km uzunluğunda, iki loblu bir cisim. Küçük bir uydusu da var (Skamandrios).",
+        "Truva asteroitleri Jüpiter’in yörüngesinde, gezegenin 60° önünde (L4) ve 60° arkasında (L5) dengede kalan iki büyük sürü oluşturur; sayılarının ana kuşaktakilere yakın olduğu düşünülüyor."
+      ],
+      "fact": "L4’teki asteroitlere Truva Savaşı’nın Yunan kahramanlarının, L5’tekilere Truvalıların adı verilir; Hektor ve Patroclus kural konmadan önce adlandırıldığı için “yanlış” kamptadır."
+    },
+    "eurybates": {
+      "subtitle": "Jüpiter Truva asteroidi · L4 (Yunan kampı)",
+      "text": [
+        "Yaklaşık 64 km çapında, Lucy aracının 2027’de yanından geçeceği Truva asteroidi. Çok eski bir çarpışmanın parçalarından oluşan bir ailenin en büyük üyesi.",
+        "Lucy, Eurybates’in yaklaşık 1 km’lik bir uydusu (Queta) olduğunu fırlatılmadan önce Hubble görüntülerinden öğrendi."
+      ],
+      "fact": "Truva asteroitleri Güneş Sistemi’nin oluştuğu dönemden kalma “fosiller” sayılır; Jüpiter onları 4 milyar yıldır yerinde tutuyor."
+    },
+    "leucus": {
+      "subtitle": "Jüpiter Truva asteroidi · L4 (Yunan kampı)",
+      "text": [
+        "Yaklaşık 34 km boyunda, uzun biçimli bir Truva asteroidi. Lucy aracı 2028’de yanından geçecek.",
+        "Kendi ekseni çevresinde çok yavaş, yaklaşık 446 saatte (18,5 günde) bir dönüyor."
+      ],
+      "fact": "Lucy, tek görevde on asteroidin yanından geçecek ilk araç: üçü ana kuşakta, yedisi Truva sürülerinde (uydular da sayılınca)."
+    },
+    "patroclus": {
+      "subtitle": "Jüpiter Truva asteroidi · L5 (Truva kampı)",
+      "text": [
+        "Aslında birbirine çok yakın dolanan iki cisim: yaklaşık 113 km’lik Patroclus ve 104 km’lik Menoetius, birbirlerinin çevresinde 4,3 günde bir dönüyor. Burada ikisi tek bir cisim olarak çiziliyor.",
+        "Lucy aracı yolculuğunu 2033’te bu ikiliyle bitirecek."
+      ],
+      "fact": "İki eşit büyüklükte cismin böyle yavaşça birbirinin çevresinde dönmesi, ikisinin de Güneş Sistemi’nin ilk günlerinden beri bozulmadan kaldığını gösteriyor."
+    },
+    "chiron": {
+      "subtitle": "Satürn ile Uranüs arasında",
+      "text": [
+        "Yaklaşık 200 km çapında; yörüngesi Satürn ile Uranüs arasında uzanan ilk keşfedilen kentaur (1977).",
+        "Hem asteroit hem kuyruklu yıldız olarak kataloglanır (95P/Chiron): zaman zaman çevresinde gaz ve toz bulutu (koma) oluşur. Halkası ya da enkaz diski olabileceği de düşünülüyor."
+      ],
+      "fact": "Kentaurların yörüngeleri dev gezegenlerin çekimi yüzünden kararsızdır; birkaç milyon yıl içinde çoğu ya Güneş Sistemi’nden atılır ya da iç bölgelere düşüp kuyruklu yıldıza dönüşür."
+    },
+    "chariklo": {
+      "subtitle": "Satürn ile Uranüs arasında · halkalı",
+      "text": [
+        "Bilinen en büyük kentaur, yaklaşık 250 km çapında. 2013’te bir yıldızın önünden geçerken yıldızın ışığının iki kez kısa süre kesildiği görüldü: Chariklo’nun iki ince halkası vardı.",
+        "Halkası olduğu bulunan ilk küçük cisim; halkalar yaklaşık 391 ve 405 km yarıçapta, 7 km ve birkaç yüz metre genişliğinde."
+      ],
+      "fact": "Halkalarına Brezilya’nın iki ırmağının adı verildi: Oiapoque ve Chuí."
+    },
+    "trojans-l4": {
+      "subtitle": "Jüpiter Truva asteroitleri · Yunan kampı",
+      "text": [
+        "Jüpiter’in yörüngesinde, gezegenin 60° önündeki Lagrange noktası (L4) çevresinde toplanan asteroit sürüsü. Güneş’in ve Jüpiter’in çekimi burada dengelenir; asteroitler noktanın çevresinde yavaşça salınarak Jüpiter’le birlikte dolanır.",
+        "Bu kamptaki asteroitlere Truva Savaşı’nın Yunan kahramanlarının adları verilir (Hektor gibi birkaç istisna dışında). NASA’nın Lucy aracı 2027–2028’de Eurybates, Polymele, Leucus ve Orus’un yanından geçecek."
+      ],
+      "fact": "L4 sürüsünde L5’tekinin yaklaşık 1,6 katı asteroit var; bu farkın nedeni hâlâ tartışılıyor."
+    },
+    "trojans-l5": {
+      "subtitle": "Jüpiter Truva asteroitleri · Truva kampı",
+      "text": [
+        "Jüpiter’in 60° arkasındaki Lagrange noktası (L5) çevresinde toplanan ikinci sürü. Asteroitlere Truvalı kahramanların adları verilir.",
+        "Lucy aracı 2033’te bu sürüdeki Patroclus–Menoetius ikilisini ziyaret ederek görevini bitirecek."
+      ],
+      "fact": "Truva asteroitleri yalnızca Jüpiter’de değil, Mars, Neptün ve hatta Dünya’nın yörüngesinde de bulundu; Dünya’nın bilinen iki Truva asteroidi var."
+    },
+    "oort": {
+      "subtitle": "Uzun dönemli kuyruklu yıldızların kaynağı",
+      "text": [
+        "Güneş Sistemi’ni dışarıdan saran, buzlu cisimlerden oluşan dev bir kabuk. İç kenarı yaklaşık 2.000 AU’da başlar; dış kenarı 100.000 AU’ya, en yakın yıldızlara olan uzaklığın üçte birine kadar uzanır.",
+        "Hiçbir zaman doğrudan görülmedi: varlığı, Güneş’e her yönden gelen uzun dönemli kuyruklu yıldızların yörüngelerinden çıkarılıyor. Geçen yıldızların ve Samanyolu’nun çekimi buradaki cisimleri arada bir iç bölgelere iter. Burada noktalar temsilîdir."
+      ],
+      "fact": "Voyager 1 saniyede 17 km hızla gidiyor; yine de Oort bulutunun iç kenarına varması yaklaşık 300 yıl, dış kenarını geçmesi 30.000 yıl sürecek."
     }
   },
   "dwarfMoons": {

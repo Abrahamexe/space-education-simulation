@@ -1,8 +1,7 @@
 import * as A from 'astronomy-engine';
 import type { Engine } from '../core/Engine';
-import { dateToJulian } from '../core/Time';
 import { mulMat3Vec, observer, radecToVec, refract, riseTransitSet, altAz, type SkyBodyId, type Vec3 } from '../surface/astro';
-import { moonPhaseName, planetLook, skyPhase, whereInSky } from '../surface/skyGuide';
+import { moonPhaseName, planetLook, whereInSky } from '../surface/skyGuide';
 import type { SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
 import { icon } from './icons';
@@ -11,7 +10,7 @@ import { lang, locale, tx } from '../i18n/core.ts';
 /**
  * "Bu gece gökte": what is up right now from this site, in plain words, the way a planetarium
  * guide would start: the planets and the Moon with where to look, the constellations and the
- * brightest stars above the horizon, and in daylight when it gets dark (with a jump there).
+ * brightest stars above the horizon (the sky is always shown as at night; by day a note says so).
  * Every row turns the camera to it. Opens on entering the sky view; refreshed as the clock runs.
  */
 
@@ -49,7 +48,7 @@ export class SurfaceTonight {
   private brightestByCon: Map<string, number> | null = null;
 
   constructor(
-    private readonly engine: Engine,
+    engine: Engine,
     private readonly view: SurfaceView,
     private readonly localTime: (d: Date) => string,
   ) {
@@ -64,9 +63,7 @@ export class SurfaceTonight {
     this.body.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const row = t.closest<HTMLElement>('[data-target]');
-      if (row) return this.go(row.dataset.target!);
-      const act = t.closest<HTMLElement>('[data-act]');
-      if (act?.dataset.act === 'dusk') this.toDusk();
+      if (row) this.go(row.dataset.target!);
     });
     engine.onFrame(() => {
       if (!this.open || !view.active) return;
@@ -98,21 +95,6 @@ export class SurfaceTonight {
     }
   }
 
-  /** Jump to when the sky is dark (Sun 12° below the horizon) this evening. */
-  private toDusk(): void {
-    const obs = observer(this.view.site);
-    const t = A.SearchAltitude(A.Body.Sun, obs, -1, this.engine.time.date, 1.2, -12);
-    if (!t) return;
-    const time = this.engine.time;
-    time.setJd(dateToJulian(new Date(t.date.getTime() + 30 * 60e3)));
-    time.setRate(1 / 1440);
-    if (time.paused) time.togglePause();
-    const off = this.engine.onFrame(() => {
-      off();
-      this.render();
-    });
-  }
-
   private conBrightest(): Map<string, number> {
     if (this.brightestByCon) return this.brightestByCon;
     const st = this.view.stars;
@@ -141,20 +123,17 @@ export class SurfaceTonight {
     const lookAlt = v.look.alt;
 
     // Where and when.
-    const sunT = riseTransitSet('Sun', date, v.site);
-    parts.push(`<p class="sf-tn-lead">${esc(v.siteName)} · ${esc(this.localTime(date))}<br>${esc(skyPhase(sun.alt))} · ${tx('bakış')}: ${esc(whereInSky(lookAz, lookAlt))}</p>`);
+    parts.push(`<p class="sf-tn-lead">${esc(v.siteName)} · ${esc(this.localTime(date))}<br>${tx('bakış')}: ${esc(whereInSky(lookAz, lookAlt))}</p>`);
 
-    if (sun.alt > -6 && v.layers.atmosphere) {
+    if (sun.alt > -6) {
+      // The sky is shown as at night whatever the hour; say so when it is really light out.
       const obs = observer(v.site);
       const dark = A.SearchAltitude(A.Body.Sun, obs, -1, date, 1.2, -12);
       parts.push(
-        `<p class="sf-note">${tx('Güneş ışığı gökyüzünü aydınlatıyor; yıldızlar görünmez, yalnızca Ay ve en parlak gezegenler seçilebilir.')}${
+        `<p class="sf-note">${tx('Şu an gerçekte hava aydınlık; gökyüzü, Güneş yokmuş gibi gece hâliyle gösteriliyor.')}${
           dark ? ' ' + tx`Hava ${this.localTime(dark.date).split(' ').pop()} sularında kararıyor.` : ''
         }</p>`,
       );
-      if (dark) parts.push(`<div class="sf-actions"><button type="button" class="pill" data-act="dusk">${icon('now')}${tx('Hava kararınca göster')}</button></div>`);
-    } else if (sunT.rise) {
-      parts.push(`<p class="sf-note">${tx`Güneş ${this.localTime(sunT.rise).split(' ').pop()} sularında doğacak.`}</p>`);
     }
 
     // Moon.
@@ -235,10 +214,8 @@ export class SurfaceTonight {
       }`;
     parts.push(section(tx('Ay'), moonRows, ''));
     parts.push(section(tx('Gezegenler'), planetRows, tx('Şu an ufkun üstünde gözle görülen gezegen yok.')));
-    if (sun.alt < -6 || !v.layers.atmosphere) {
-      parts.push(section(tx('Takımyıldızlar'), conRows, tx('Yüksekte belirgin bir takımyıldız yok.')));
-      parts.push(section(tx('En parlak yıldızlar'), starRows, tx('Bu ışık kirliliğinde parlak yıldız seçilmiyor.')));
-    }
+    parts.push(section(tx('Takımyıldızlar'), conRows, tx('Yüksekte belirgin bir takımyıldız yok.')));
+    parts.push(section(tx('En parlak yıldızlar'), starRows, tx('Bu ışık kirliliğinde parlak yıldız seçilmiyor.')));
     parts.push(`<p class="sf-note">${tx('Bir satıra tıklayın: kamera oraya döner. Bir cismin üzerine gelince adı çıkar, tıklayınca kartı açılır.')}</p>`);
     const html = parts.join('');
     if (html !== this.body.innerHTML) this.body.innerHTML = html;

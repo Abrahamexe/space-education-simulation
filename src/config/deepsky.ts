@@ -9,7 +9,23 @@ import { tx } from '../i18n/core.ts';
  * stellar parameters.
  */
 
-export type Category = 'blackhole' | 'galaxy' | 'giant' | 'pulsar' | 'nebula' | 'system' | 'cluster';
+/**
+ * Menu sections and map-marker colours. 'birth' and 'nebula' are both drawn as nebulae: star-forming
+ * regions, and the clouds dying stars leave ('nebula'). 'variable', 'dwarf' and 'runaway' stars are
+ * star systems (or, with a picture, nebulae round their star).
+ */
+export type Category =
+  | 'blackhole'
+  | 'galaxy'
+  | 'giant'
+  | 'pulsar'
+  | 'nebula'
+  | 'birth'
+  | 'system'
+  | 'variable'
+  | 'dwarf'
+  | 'runaway'
+  | 'cluster';
 
 export interface Facts {
   /** Short type line, e.g. "Süpernova kalıntısı". */
@@ -32,6 +48,11 @@ interface Base {
   /** Framing distance when flown to (pc). */
   framePc: number;
   facts: Facts;
+  /**
+   * A runaway star's way here: where it was flung from (drawn as a fading line from there to the
+   * star, J2000 RA/Dec + pc); the card's stats say when and why.
+   */
+  flight?: { ra: number; dec: number; distPc: number };
 }
 
 /**
@@ -122,6 +143,11 @@ export interface StarDef {
   blackHole?: boolean;
   /** Neutron star (pulsar) with beams. */
   pulsar?: PulsarSpin;
+  /**
+   * A pulsating variable: radius and light swing by these fractions over the period (shown sped up,
+   * one cycle every few seconds).
+   */
+  pulse?: { periodDays: number; radius: number; light: number };
 }
 
 /** Relative orbit of star 2 around star 1 (visual-binary elements). */
@@ -440,7 +466,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'orion',
     name: tx('Orion Bulutsusu (M42)'),
     short: tx('Orion Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 83.822,
     dec: -5.391,
     distPc: 412,
@@ -465,7 +491,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'pillars',
     name: tx('Yaratılış Sütunları (M16)'),
     short: tx('Yaratılış Sütunları'),
-    category: 'nebula',
+    category: 'birth',
     ra: 274.7,
     dec: -13.8,
     distPc: 1740,
@@ -490,7 +516,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'carina',
     name: tx('Kozmik Uçurumlar (Karina, NGC 3324)'),
     short: tx('Kozmik Uçurumlar'),
-    category: 'nebula',
+    category: 'birth',
     ra: 159.33,
     dec: -58.633,
     distPc: 2350,
@@ -514,7 +540,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'lagoon',
     name: tx('Lagün Bulutsusu (M8)'),
     short: tx('Lagün Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 270.904,
     dec: -24.383,
     distPc: 1250,
@@ -538,7 +564,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'trifid',
     name: tx('Üç Boğumlu Bulutsu (M20)'),
     short: tx('Trifid Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 270.596,
     dec: -23.03,
     distPc: 1260,
@@ -559,7 +585,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'horsehead',
     name: tx('Atbaşı Bulutsusu'),
     short: tx('Atbaşı Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 85.245,
     dec: -2.458,
     distPc: 420,
@@ -583,7 +609,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'westerlund2',
     name: 'Westerlund 2',
     short: 'Westerlund 2',
-    category: 'nebula',
+    category: 'birth',
     ra: 156.0042,
     dec: -57.7639,
     distPc: 4200,
@@ -744,7 +770,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     widthPc: 0.3,
     depth: { model: 'bipolar', axisDeg: 35, waist: 0.02, flare: 0.5 },
     brightness: 0.9,
-    core: { at: [0.53, 0.47], color: [1, 0.95, 0.85], label: tx('Eta Karina A+B') },
+    core: { at: [0.53, 0.47], color: [1, 0.95, 0.85] },
     facts: {
       type: tx('Patlamaya hazır dev yıldız çifti'),
       stats: [
@@ -769,7 +795,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     widthPc: 5.5,
     depth: { model: 'shell', a: 0.34, b: 0.34, angleDeg: 0, depth: 0.32 },
     brightness: 1,
-    core: { at: [0.5, 0.5], color: [0.7, 0.8, 1], label: tx('Nötron yıldızı') },
+    core: { at: [0.5, 0.5], color: [0.7, 0.8, 1] },
     facts: {
       type: tx('Süpernova kalıntısı'),
       stats: [
@@ -1144,7 +1170,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'polaris',
     name: tx('Kutup Yıldızı (Polaris, α UMi)'),
     short: tx('Kutup Yıldızı'),
-    category: 'system',
+    category: 'variable',
     ra: 37.9545,
     dec: 89.2641,
     distPc: 133,
@@ -1653,7 +1679,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'tabby',
     name: tx('Tabby’nin yıldızı (KIC 8462852)'),
     short: tx('Tabby’nin yıldızı'),
-    category: 'system',
+    category: 'variable',
     ra: 301.5644,
     dec: 44.4569,
     distPc: 450,
@@ -1826,7 +1852,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'rosette',
     name: tx('Rozet Bulutsusu (NGC 2237)'),
     short: tx('Rozet Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 97.98,
     dec: 4.95,
     distPc: 1600,
@@ -1877,7 +1903,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'bubble',
     name: tx('Kabarcık Bulutsusu (NGC 7635)'),
     short: tx('Kabarcık Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 350.2,
     dec: 61.2,
     distPc: 2400,
@@ -1979,7 +2005,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'heart',
     name: tx('Kalp Bulutsusu (IC 1805)'),
     short: tx('Kalp Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 38.2,
     dec: 61.45,
     distPc: 2000,
@@ -2003,7 +2029,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     id: 'northamerica',
     name: tx('Kuzey Amerika ve Pelikan Bulutsuları (NGC 7000, IC 5070)'),
     short: tx('Kuzey Amerika Bulutsusu'),
-    category: 'nebula',
+    category: 'birth',
     ra: 314.75,
     dec: 44.33,
     distPc: 795,
@@ -2276,6 +2302,391 @@ export const DEEP_SKY: readonly DeepDef[] = [
         [tx('Ünlü üyesi'), tx('Tabanca Yıldızı')],
       ],
       text: tx("Adını ilk görülen beş parlak kızılötesi yıldızından alır. Bilinen en parlak yıldızlardan Tabanca Yıldızı burada; Güneş'in milyonlarca katı ışık saçar ama galaksi merkezindeki toz yüzünden görünür ışıkta göremeyiz."),
+    },
+  },
+  // ---- 2026-12-07: variable stars ------------------------------------------------------------------
+  {
+    kind: 'system',
+    id: 'mira',
+    name: tx('Mira (ο Ceti)'),
+    short: 'Mira',
+    category: 'variable',
+    ra: 34.8366,
+    dec: -2.9776,
+    distPc: 92,
+    framePc: 9 * AU,
+    // Radius 332 R☉ at mean light, varying ~±10 % (Perrin et al. 2004; Woodruff et al. 2004).
+    stars: [{ name: 'Mira A', radiusSun: 332, tempK: 3000, massSun: 1.2, pulse: { periodDays: 332, radius: 0.1, light: 0.6 } }],
+    supergiant: true,
+    facts: {
+      type: tx('Uzun dönemli değişen kırmızı dev (Mira türü)'),
+      stats: [
+        [tx('Dönem'), tx('332 gün')],
+        [tx('Parlaklık'), tx('kadir 2’den 10’a (yaklaşık 1500 kat)')],
+        [tx('Yarıçap'), tx('~330 Güneş, ±%10 zonklar')],
+      ],
+      text: tx('Ömrünün sonuna yaklaşmış, şişip soğumuş bir kırmızı dev. Yaklaşık 11 ayda bir şişip büzülüyor; en parlak anında çıplak gözle kolayca görülür, en sönük anında gözden kaybolur. Bu yüzden adı “harika” demek. Burada zonklama hızlandırılmış gösteriliyor.'),
+      didYouKnow: tx('Mira saniyede 130 km hızla ilerlerken arkasında 13 ışık yılı uzunluğunda bir gaz kuyruğu bırakıyor; GALEX morötesi teleskobu 2007’de bu kuyruğu keşfetti.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'algol',
+    name: tx('Algol (β Persei)'),
+    short: 'Algol',
+    category: 'variable',
+    ra: 47.0422,
+    dec: 40.9556,
+    distPc: 28.5,
+    framePc: 0.35 * AU,
+    stars: [
+      { name: 'Algol A', radiusSun: 2.73, tempK: 12_550, massSun: 3.17 },
+      { name: 'Algol B', radiusSun: 3.48, tempK: 4500, massSun: 0.7 },
+    ],
+    // Baron et al. 2012 (CHARA): P = 2.867 d, i = 98.7°, Ω = 47.4°; circular. Phase approximate.
+    orbit: { aAu: 0.0626, e: 0, iDeg: 98.7, OmegaDeg: 47.4, omegaDeg: 90, periodYears: 2.867328 / 365.25, tP: 2000 },
+    facts: {
+      type: tx('Örten çift yıldız'),
+      stats: [
+        [tx('Dönem'), tx('2 gün 20 saat 49 dakika')],
+        [tx('Kararma'), tx('~10 saatte 3,4 kadir azalıp geri döner')],
+        [tx('Yörünge'), tx('neredeyse kenardan görülüyor')],
+      ],
+      text: tx('Biri sıcak ve mavi, öteki daha soğuk ve turuncu iki yıldız birbirinin çevresinde dolanıyor. Yörüngeyi kenardan gördüğümüz için soluk yıldız her turda parlak olanın önünden geçip ışığını kesiyor: Algol birkaç saatliğine üçte birine sönüyor. Dünya’nın yönünden bakınca örtülme görülür.'),
+      didYouKnow: tx('Adı Arapça “ra’s al-ghūl”, yani “şeytanın başı” sözünden geliyor; yanıp sönmesi çok eskiden fark edilmiş olabilir.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'deltacep',
+    name: tx('Delta Cephei (δ Cep)'),
+    short: 'Delta Cephei',
+    category: 'variable',
+    ra: 337.2928,
+    dec: 58.4152,
+    distPc: 272,
+    framePc: 1.6 * AU,
+    // Mean radius 44.5 R☉, ±~8 % over the cycle (Mérand et al. 2005; Anderson et al. 2016).
+    stars: [{ name: 'Delta Cephei', radiusSun: 44.5, tempK: 6000, massSun: 4.5, pulse: { periodDays: 5.366, radius: 0.08, light: 0.45 } }],
+    facts: {
+      type: tx('Sefeid değişeni (sarı süperdev)'),
+      stats: [
+        [tx('Dönem'), tx('5 gün 8 saat 48 dakika')],
+        [tx('Parlaklık'), tx('kadir 3,5 ile 4,4 arasında')],
+        [tx('Yarıçap'), tx('~45 Güneş, ±%8 zonklar')],
+      ],
+      text: tx('Sefeid değişenlerinin adını verdiği yıldız. Dış katmanları düzenli olarak şişip büzülüyor; zonklama süresi yıldızın gerçek parlaklığını ele veriyor. Henrietta Leavitt’in 1912’de bulduğu bu ilişki sayesinde galaksilerin uzaklıkları ölçüldü: Hubble, Andromeda’nın ayrı bir galaksi olduğunu bir sefeidle gösterdi.'),
+      didYouKnow: tx('Değişkenliğini 1784’te 19 yaşındaki John Goodricke keşfetti; işitme engelli bu genç astronom Algol’ün örtülme kuramını da ilk o önerdi.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'rspup',
+    name: tx('RS Puppis ve ışık yankısı'),
+    short: 'RS Puppis',
+    category: 'variable',
+    ra: 123.5713,
+    dec: -34.5785,
+    distPc: 1910,
+    framePc: 2.6,
+    image: 'rspup',
+    aspect: 3840 / 3585,
+    // Hubble ACS, ~3.3′ across (Kervella et al. 2014 distance).
+    widthPc: 1.8,
+    depth: { model: 'shell', a: 0.42, b: 0.42, angleDeg: 0, depth: 0.4 },
+    brightness: 1,
+    core: { at: [0.5, 0.48], color: [1, 0.9, 0.72], label: 'RS Puppis' },
+    facts: {
+      type: tx('Sefeid değişeni + ışık yankısı'),
+      stats: [
+        [tx('Dönem'), tx('41,5 gün')],
+        [tx('Parlaklık'), tx('Güneş’in ~15.000 katı')],
+      ],
+      text: tx('Güneş’ten on kat ağır bir sefeid değişeni, kendi yaydığı toz bulutunun içinde. Yıldızın her parlayıp sönüşü toz bulutunda dalga dalga yayılan bir ışık yankısı oluşturuyor; yankının gecikmesinden yıldızın uzaklığı çok doğru ölçüldü.'),
+      didYouKnow: tx('Işık yankısı, sesin bir vadide yankılanmasına benzer: aynı parlama, tozun farklı uzaklıktaki katmanlarından bize haftalar sonra ulaşır.'),
+    },
+  },
+  // ---- White and brown dwarfs --------------------------------------------------------------------
+  {
+    kind: 'system',
+    id: 'vanmaanen',
+    name: tx('Van Maanen’ın Yıldızı'),
+    short: tx('Van Maanen’ın Yıldızı'),
+    category: 'dwarf',
+    ra: 12.2913,
+    dec: 5.3886,
+    distPc: 4.31,
+    framePc: 0.0006 * AU,
+    stars: [{ name: tx('Van Maanen’ın Yıldızı (beyaz cüce)'), radiusSun: 0.011, tempK: 6220, massSun: 0.68 }],
+    facts: {
+      type: tx('Beyaz cüce'),
+      stats: [
+        [tx('Boyut'), tx('Dünya’dan biraz küçük')],
+        [tx('Kütle'), tx('Güneş’in %68’i')],
+        [tx('Sıcaklık'), '6.220 K'],
+      ],
+      text: tx('Tek başına dolanan en yakın beyaz cüce: bir zamanlar Güneş gibi bir yıldızın geriye kalan sıcak, sıkışık çekirdeği. Bir çay kaşığı maddesi tonlarca gelir. Yüzeyinde ağır elementler var: yakın zamanda parçalayıp yuttuğu bir gezegenin ya da asteroidin kalıntıları.'),
+      didYouKnow: tx('1917’de Adriaan van Maanen fotoğraflarında bulduğunda, gezegen yutmuş bir beyaz cücenin ilk kanıtı da elinde olduğunu bilmiyordu; bu, 2016’da eski tayf plakalarından anlaşıldı.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'eri40',
+    name: tx('40 Eridani B ve C'),
+    short: '40 Eridani',
+    category: 'dwarf',
+    ra: 63.818,
+    dec: -7.6529,
+    distPc: 5.01,
+    framePc: 90 * AU,
+    stars: [
+      { name: tx('40 Eridani B (beyaz cüce)'), radiusSun: 0.0136, tempK: 16_500, massSun: 0.573 },
+      { name: tx('40 Eridani C (kırmızı cüce)'), radiusSun: 0.31, tempK: 3100, massSun: 0.204 },
+    ],
+    // Mason et al. 2017 (P = 230.1 yr, a = 6.93″, e = 0.430, i = 107.6°, Ω = 151.4°, ω = 318.2°, T = 1847.7).
+    orbit: { aAu: 34.7, e: 0.43, iDeg: 107.56, OmegaDeg: 151.44, omegaDeg: 318.2, periodYears: 230.09, tP: 1847.7 },
+    facts: {
+      type: tx('Beyaz cüce + kırmızı cüce (üçlü sistemin ikilisi)'),
+      stats: [
+        [tx('Yörünge'), tx('230 yıl')],
+        [tx('Beyaz cüce'), tx('Dünya’nın 1,5 katı boyunda, Güneş’in %57’si kütlede')],
+      ],
+      text: tx('Bir beyaz cüce ile bir kırmızı cüce birbirinin çevresinde dolanıyor; üçüncü üye, turuncu 40 Eridani A, yaklaşık 400 AU uzakta. 40 Eridani B, keşfedilen ilk beyaz cüce: 1910’da bu kadar sönük bir yıldızın bu kadar sıcak olması astronomları şaşırttı.'),
+      didYouKnow: tx('Star Trek evreninde Vulkan gezegeni 40 Eridani A’nın çevresine yerleştirilir.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'luhman16',
+    name: tx('Luhman 16 A ve B'),
+    short: 'Luhman 16',
+    category: 'dwarf',
+    ra: 162.3285,
+    dec: -53.3194,
+    distPc: 1.996,
+    framePc: 9 * AU,
+    stars: [
+      { name: 'Luhman 16 A', radiusSun: 0.087, tempK: 1350, massSun: 0.0338 },
+      { name: 'Luhman 16 B', radiusSun: 0.087, tempK: 1210, massSun: 0.0281 },
+    ],
+    // Garcia et al. 2017; Lazorenko & Sahlmann 2018 (P ≈ 27.5 yr, a ≈ 3.5 AU, e ≈ 0.34, i ≈ 79.5°). Angles approximate.
+    orbit: { aAu: 3.54, e: 0.343, iDeg: 79.5, OmegaDeg: 130.1, omegaDeg: 128.1, periodYears: 27.5, tP: 2017.8 },
+    facts: {
+      type: tx('Çift kahverengi cüce'),
+      stats: [
+        [tx('Kütle'), tx('Jüpiter’in 34 ve 28 katı')],
+        [tx('Yörünge'), tx('~27 yıl')],
+      ],
+      text: tx('Kahverengi cüceler yıldızla gezegen arasında kalır: çekirdeklerinde hidrojen yakacak kadar ağır değiller, doğduklarındaki ısıyı yavaşça kaybederek söner giderler. Luhman 16’nın ikisi de Jüpiter boyunda; atmosferlerinde demir ve kum taneciklerinden bulutlar var, bu bulutlar fırtınalarla dalgalanıyor.'),
+      didYouKnow: tx('Ancak 2013’te keşfedildiler: Güneş’e Alfa Centauri ve Barnard Yıldızı’ndan sonra en yakın üçüncü sistem.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'wise0855',
+    name: 'WISE 0855−0714',
+    short: 'WISE 0855',
+    category: 'dwarf',
+    ra: 133.7867,
+    dec: -7.2444,
+    distPc: 2.28,
+    framePc: 0.004 * AU,
+    stars: [{ name: 'WISE 0855−0714', radiusSun: 0.1, tempK: 285, massSun: 0.005 }],
+    facts: {
+      type: tx('En soğuk kahverengi cüce'),
+      stats: [
+        [tx('Sıcaklık'), tx('~285 K (12 °C)')],
+        [tx('Kütle'), tx('Jüpiter’in 3–10 katı')],
+      ],
+      text: tx('Bilinen en soğuk kahverengi cüce: yüzeyi Dünya’daki bir sonbahar günü kadar serin. Görünür ışık neredeyse hiç yaymıyor; yalnızca kızılötesinde parlıyor. Webb, atmosferinde su buharı, metan ve amonyak buldu; su buzundan bulutları olabilir. Burada kızılötesi ışığı temsilî bir renkle gösteriliyor.'),
+      didYouKnow: tx('Kütlesi o kadar küçük ki bir yıldız gibi doğmuş “başıboş bir gezegen” de sayılabilir; ikisi arasındaki sınır hâlâ tartışılıyor.'),
+    },
+  },
+  // ---- Runaway and hypervelocity stars -----------------------------------------------------------
+  {
+    kind: 'nebula',
+    id: 'zetaoph',
+    name: tx('Zeta Ophiuchi ve yay şoku'),
+    short: 'Zeta Ophiuchi',
+    category: 'runaway',
+    ra: 249.2897,
+    dec: -10.5671,
+    distPc: 112,
+    framePc: 3.6,
+    image: 'zetaoph',
+    aspect: 3840 / 3478,
+    // Spitzer IRAC/MIPS mosaic (NASA/JPL-Caltech, 2012), ~1.3° across.
+    widthPc: 2.5,
+    depth: { model: 'sheet' },
+    brightness: 1,
+    core: { at: [0.515, 0.47], color: [0.75, 0.85, 1], label: 'Zeta Ophiuchi' },
+    // Ejected from the Upper Centaurus–Lupus / Upper Scorpius region ~1.8 Myr ago (Neuhäuser et al. 2020).
+    flight: { ra: 243, dec: -23.5, distPc: 145 },
+    facts: {
+      type: tx('Kaçak yıldız (O9.5 V) + yay şoku'),
+      stats: [
+        [tx('Hız'), tx('~30 km/s, çevresindeki gaza göre')],
+        [tx('Geldiği yer'), tx('Yukarı Akrep yıldız topluluğu, ~2 milyon yıl önce')],
+        [tx('Kütle'), tx('~20 Güneş')],
+      ],
+      text: tx('Sıcak, ağır bir yıldız, uzayda bir teknenin pruva dalgası gibi önünde kırmızı bir yay şoku iterek ilerliyor: yıldız rüzgârı önündeki tozu sıkıştırıp ısıtıyor. Yaklaşık 2 milyon yıl önce çift yıldız eşi süpernova olarak patlayınca fırlatılmış; o patlamadan kalan pulsar bugün de bulunabiliyor.'),
+      didYouKnow: tx('Spitzer’in kızılötesi gözüyle görülen bu yay şoku, gözümüz göremediği için normal ışıkta neredeyse hiç seçilmez.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'aeaur',
+    name: tx('AE Aurigae ve Alevli Yıldız Bulutsusu'),
+    short: 'AE Aurigae',
+    category: 'runaway',
+    ra: 79.0758,
+    dec: 34.3125,
+    distPc: 410,
+    framePc: 10,
+    image: 'aeaur',
+    aspect: 3840 / 3141,
+    // IC 405, ~37′ (amateur mosaic, CC0), drawn ~1.1° across.
+    widthPc: 7.5,
+    depth: { model: 'sheet' },
+    brightness: 0.9,
+    core: { at: [0.44, 0.4], color: [0.72, 0.82, 1], label: 'AE Aurigae' },
+    // Ejected from the Orion Trapezium with μ Columbae ~2.5 Myr ago (Hoogerwerf et al. 2001).
+    flight: { ra: 83.822, dec: -5.391, distPc: 412 },
+    facts: {
+      type: tx('Kaçak yıldız (O9.5 V) + bulutsu'),
+      stats: [
+        [tx('Hız'), tx('~100 km/s')],
+        [tx('Fırlatılma'), tx('~2,5 milyon yıl önce, Orion’dan')],
+      ],
+      text: tx('Orion Bulutsusu’ndaki genç yıldız kümesinde iki çift yıldızın yakın karşılaşmasıyla fırlatılan bir yıldız. Eşi μ Columbae ters yöne kaçtı. AE Aurigae bugün rastgele girdiği bir gaz bulutunu, Alevli Yıldız Bulutsusu’nu, ışığıyla aydınlatıp parlatıyor.'),
+      didYouKnow: tx('İki yıldızın yörüngeleri geriye doğru izlenince aynı noktada, Orion’daki Trapez kümesinde buluşuyor.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 's5hvs1',
+    name: 'S5-HVS1',
+    short: 'S5-HVS1',
+    category: 'runaway',
+    ra: 343.6534,
+    dec: -51.1903,
+    distPc: 8_800,
+    framePc: 0.06 * AU,
+    stars: [{ name: 'S5-HVS1', radiusSun: 2.4, tempK: 10_000, massSun: 2.35 }],
+    // Koposov et al. 2020: 1,755 km/s, back-traced to Sgr A* 4.8 Myr ago.
+    flight: { ra: 266.4168, dec: -29.0078, distPc: 8_178 },
+    facts: {
+      type: tx('Hiperhızlı yıldız'),
+      stats: [
+        [tx('Hız'), tx('1.755 km/s')],
+        [tx('Fırlatılma'), tx('4,8 milyon yıl önce, galaksinin merkezinden')],
+      ],
+      text: tx('Bilinen en hızlı yıldızlardan biri: Dünya’dan Ay’a 4 dakikada gidecek hızla galaksiden kaçıyor ve bir daha dönmeyecek. Yolu geriye izlenince Samanyolu’nun merkezindeki kara deliğe, Sgr A*’ya varıyor: bir çift yıldız kara deliğe fazla yaklaşınca biri yutulmuş, öteki sapan taşı gibi fırlatılmış.'),
+      didYouKnow: tx('Bu, Sgr A*’nın bir yıldızı fırlattığının ilk açık kanıtı; o sırada insanın atalarından ilk taş aletler bile henüz yapılmamıştı.'),
+    },
+  },
+  // ---- Star-forming regions ----------------------------------------------------------------------
+  {
+    kind: 'nebula',
+    id: 'carinaneb',
+    name: tx('Karina Bulutsusu (NGC 3372)'),
+    short: tx('Karina Bulutsusu'),
+    category: 'birth',
+    ra: 161.265,
+    dec: -59.867,
+    distPc: 2350,
+    framePc: 140,
+    image: 'carinaneb',
+    aspect: 3817 / 4096,
+    // ESO VST, ~2.3° × 2.5°.
+    widthPc: 95,
+    depth: { model: 'sheet' },
+    brightness: 0.85,
+    visibleWidths: 400,
+    facts: {
+      type: tx('Dev yıldız doğum bölgesi'),
+      stats: [
+        [tx('Boyut'), tx('~300 ışık yılı')],
+        [tx('Yıldız'), tx('çok sayıda O türü dev; Eta Carinae dahil')],
+      ],
+      text: tx('Galaksimizin en büyük ve en parlak yıldız doğum bölgelerinden biri; Orion Bulutsusu’nun dört katı büyüklükte. İçinde Güneş’ten yüz kat ağır, kısa ömürlü yıldızlar ve patlamaya hazır Eta Carinae var. Webb’in “Kozmik Uçurumlar” görüntüsü bu bulutsunun bir kenarı.'),
+      didYouKnow: tx('Güney yarımkürede çıplak gözle görülür; Samanyolu’nun parlak bandında bir bulut parçası gibi seçilir.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'eagle',
+    name: tx('Kartal Bulutsusu (M16)'),
+    short: tx('Kartal Bulutsusu'),
+    category: 'birth',
+    ra: 274.7,
+    dec: -13.8067,
+    distPc: 1740,
+    framePc: 22,
+    image: 'eagle',
+    aspect: 1,
+    // ESO WFI mosaic, ~0.5° across.
+    widthPc: 15,
+    depth: { model: 'bowl', cx: 0.04, cy: 0.06, deep: 0.05, curvature: 0.2 },
+    brightness: 0.9,
+    facts: {
+      type: tx('Yıldız doğum bölgesi + genç küme (NGC 6611)'),
+      stats: [
+        [tx('Boyut'), tx('~70 × 55 ışık yılı')],
+        [tx('Küme yaşı'), tx('~2 milyon yıl')],
+      ],
+      text: tx('Ortasındaki genç, sıcak yıldızların ışığıyla parlayan bir gaz bulutu. Yaratılış Sütunları bu bulutsunun içindeki toz sütunlarıdır; buradan bakınca sol alt bölgede küçük koyu parmaklar olarak görünürler.'),
+      didYouKnow: tx('Kümenin en ağır yıldızlarının ışığı sütunları yavaş yavaş aşındırıyor; birkaç yüz bin yıl içinde tamamen dağılacaklar.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'rhooph',
+    name: tx('Rho Ophiuchi bulut kompleksi'),
+    short: 'Rho Ophiuchi',
+    category: 'birth',
+    ra: 246.6,
+    dec: -24.42,
+    distPc: 139,
+    framePc: 0.24,
+    image: 'rhooph',
+    aspect: 3840 / 3597,
+    // Webb NIRCam (2023), ~0.5 light-year across.
+    widthPc: 0.16,
+    depth: { model: 'sheet' },
+    brightness: 1,
+    facts: {
+      type: tx('En yakın yıldız doğum bölgesi'),
+      stats: [
+        [tx('Bu görüntü'), tx('yarım ışık yılı genişliğinde; ~50 genç yıldız')],
+      ],
+      text: tx('Güneş’e en yakın yıldız doğum bölgesi. Webb’in görüntüsünde Güneş’ten küçük ya da ona benzer yaklaşık 50 yeni doğmuş yıldız var; kutuplarından fışkıran jetler (kırmızı) çevredeki gaza çarpıyor. Burası, Güneş’in de 4,6 milyar yıl önce benzer bir bulutta nasıl doğduğuna bir pencere.'),
+      didYouKnow: tx('Webb’in ilk yılını kutlamak için 12 Temmuz 2023’te yayımlandı.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'taurus',
+    name: tx('Boğa karanlık bulutu (Barnard 211/213)'),
+    short: tx('Boğa karanlık bulutu'),
+    category: 'birth',
+    ra: 64.5,
+    dec: 27.5,
+    distPc: 140,
+    framePc: 4,
+    image: 'taurus',
+    aspect: 2984 / 3377,
+    // ESO (APEX LABOCA + optical), ~1.2° across.
+    widthPc: 2.9,
+    depth: { model: 'sheet' },
+    brightness: 0.9,
+    facts: {
+      type: tx('Soğuk moleküler bulut (karanlık bulutsu)'),
+      stats: [
+        [tx('Sıcaklık'), tx('~10 K (−263 °C)')],
+      ],
+      text: tx('Boğa takımyıldızındaki moleküler bulutun bir ipliği: yıldızların önünde kara bir yılan gibi uzanıyor. Burası yıldızlar için ham madde deposu; gaz ve toz o kadar soğuk ki görünür ışıkta yalnızca arkadaki yıldızları örttüğü için seçilir. İplik boyunca yoğunlaşan çekirdeklerde Güneş benzeri yıldızlar doğuyor.'),
+      didYouKnow: tx('Turuncu ışıltı, APEX teleskobunun milimetre altı dalga boylarında gördüğü soğuk tozun yaydığı ışık; gözle görülmez.'),
     },
   },
 ];

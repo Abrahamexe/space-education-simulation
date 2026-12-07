@@ -55,15 +55,15 @@ void main() {
   float vis = smoothstep(-0.25, 0.5, delta) * (1.0 - below);
   // Twinkle: stronger low in the sky (scintillation grows with air mass).
   float tw = 1.0 + uScintill * min(X, 6.0) * 0.06 * sin(uTime * (7.0 + fract(aMag * 13.1) * 9.0) + aMag * 91.7);
-  vAlpha = vis * clamp(0.38 + 0.3 * log(flux), 0.0, 1.0) * tw;
-  float core = (1.8 + 1.4 * pow(flux, 0.22)) * uPixelRatio;
+  vAlpha = vis * clamp(0.5 + 0.32 * log(flux), 0.0, 1.0) * tw;
+  float core = (2.1 + 1.7 * pow(flux, 0.23)) * uPixelRatio;
   // The brightest stars glare: a wide halo and faint diffraction-like glints (stronger for brighter ones).
   vGlare = uSpikes * clamp((1.6 - m) / 2.4, 0.0, 1.0);
   float size = core + vGlare * 34.0 * uPixelRatio;
   size = min(size, 64.0 * uPixelRatio);
   vCore = clamp(min(core, 26.0 * uPixelRatio) / max(size, 1.0), 0.05, 1.0);
   gl_PointSize = vis > 0.0 ? size : 0.0;
-  vColor = aColor * (1.5 + 0.35 * max(0.0, log(flux) - 2.0));
+  vColor = aColor * (1.7 + 0.4 * max(0.0, log(flux) - 2.0));
   vec4 p = projectionMatrix * viewMatrix * vec4(d * 40.0, 1.0);
   gl_Position = p.xyww;
 }

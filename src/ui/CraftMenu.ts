@@ -8,6 +8,8 @@ import type { UiContext } from './context';
 
 /** Window pixels (at zoom 1) the top bar takes. */
 const TOP_CLEAR_PX = 72;
+/** Window pixels (at zoom 1) the bottom band takes. */
+const BOTTOM_CLEAR_PX = 100;
 /** Days inside the data a time jump lands (ended missions: their last days). */
 const JUMP_MARGIN_D = 2;
 
@@ -15,7 +17,7 @@ type Group = 'telescope' | 'near' | 'planetary' | 'small' | 'outer';
 
 const GROUP_ORDER: Group[] = ['telescope', 'near', 'planetary', 'small', 'outer'];
 const PLANETARY = new Set(['messenger', 'galileo', 'juno', 'cassini', 'clipper', 'juice']);
-const SMALL = new Set(['dawn', 'osirisrex', 'rosetta']);
+const SMALL = new Set(['dawn', 'osirisrex', 'rosetta', 'lucy', 'dart', 'hera']);
 const OUTER = new Set(['voyager1', 'voyager2', 'pioneer10', 'pioneer11', 'newhorizons']);
 
 function groupOf(def: CraftDef): Group {
@@ -24,6 +26,36 @@ function groupOf(def: CraftDef): Group {
   if (SMALL.has(def.id)) return 'small';
   if (OUTER.has(def.id)) return 'outer';
   return 'near';
+}
+
+/**
+ * Puts a list next to its button: beside it when the button sits in the left
+ * column (one body per line), centred above it in a bottom bar. Kept inside the
+ * viewport (window pixels in, zoomed interface pixels out).
+ */
+export function placeMenu(pop: HTMLElement, button: HTMLElement): void {
+  const z = uiScale.zoom;
+  const r = button.getBoundingClientRect();
+  const w = pop.getBoundingClientRect().width;
+  if (button.closest('.hud-left') && getComputedStyle(button.parentElement as HTMLElement).flexDirection === 'column') {
+    // Between the top bar and the bottom band.
+    const lo = window.innerHeight - BOTTOM_CLEAR_PX * z;
+    const maxH = Math.min(lo - TOP_CLEAR_PX * z, 560 * z);
+    const top = Math.min(Math.max(r.top - 12 * z, TOP_CLEAR_PX * z), lo - maxH);
+    pop.style.left = `${(r.right + 16 * z) / z}px`;
+    pop.style.top = `${top / z}px`;
+    pop.style.bottom = '';
+    pop.style.maxHeight = `${maxH / z}px`;
+    pop.style.transformOrigin = 'left center';
+    return;
+  }
+  const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, 8), window.innerWidth - w - 8);
+  pop.style.left = `${x / z}px`;
+  pop.style.top = '';
+  pop.style.bottom = `${(window.innerHeight - r.top + 10) / z}px`;
+  pop.style.transformOrigin = '';
+  // Not up into the top bar when the window is short.
+  pop.style.maxHeight = `${Math.min(Math.max(r.top - 10 - TOP_CLEAR_PX * z, 120) / z, 520)}px`;
 }
 
 /**
@@ -137,15 +169,8 @@ export class CraftMenu {
     return this.pop.dataset.open === 'true';
   }
 
-  /** Centred over the button, kept inside the viewport (window pixels in, zoomed interface pixels out). */
   private place(): void {
-    const r = this.button.getBoundingClientRect();
-    const w = this.pop.getBoundingClientRect().width;
-    const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, 8), window.innerWidth - w - 8);
-    this.pop.style.left = `${x / uiScale.zoom}px`;
-    this.pop.style.bottom = `${(window.innerHeight - r.top + 10) / uiScale.zoom}px`;
-    // Not up into the top bar when the window is short.
-    this.pop.style.maxHeight = `${Math.min(Math.max(r.top - 10 - TOP_CLEAR_PX * uiScale.zoom, 120) / uiScale.zoom, 520)}px`;
+    placeMenu(this.pop, this.button);
   }
 
   private open(): void {

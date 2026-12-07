@@ -18,8 +18,7 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Dü
     <td><img src="docs/screenshots/andromeda.jpg" alt="Andromeda Galaksisi"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/gokyuzu.jpg" alt="Gökyüzü görünümü: Samanyolu ve takımyıldızlar"></td>
-    <td><img src="docs/screenshots/gokyuzu-olaylar.jpg" alt="Gökyüzü olayları: tutulmalar"></td>
+    <td colspan="2"><img src="docs/screenshots/gokyuzu.jpg" alt="Gökyüzü görünümü: Samanyolu ve takımyıldızlar"></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/kozmik-ag.jpg" alt="Kozmik ağ ve boşluklar"></td>
@@ -34,16 +33,14 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Dü
 ## Öne çıkanlar
 
 ### Gökyüzü (planetaryum)
-Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gökyüzü. Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da alttaki ölçek yolundan **Gökyüzü** ile açılır.
+Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: konum ve tarih seçilir, o yerden çıplak gözle görülecek yıldızlar ve gezegenler gösterilir. Saat kaç olursa olsun gök gece hâliyle çizilir (Güneş'in ışığı katılmaz). Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da alttaki ölçek yolundan **Gökyüzü** ile açılır.
 - **Hassas konumlar**: Güneş, Ay ve gezegenler [astronomy-engine](https://github.com/cosinekitty/astronomy) ile hesaplanır (VSOP87, ELP, IAU 2006 presesyonu, nütasyon, aberasyon, topo-merkezli paralaks; ~1 yay dakikası).
-- **Yıldızlar**: HYG v4.1 kataloğundan V = 8 kadirine kadar 41 487 yıldız, öz hareketleriyle. Takımyıldız çizgileri, IAU sınırları ve adları.
-- **Atmosfer**: Rayleigh, Mie ve ozon saçılmasıyla gündüz, alacakaranlık ve ay ışıklı gök. Göz uyumu, kırılma, sönümleme, yıldız titreşimi, Bortle ışık kirliliği.
-- **Gerçek görünür boyutlar**: Güneş, Ay ve gezegenler IAU dönme modelleriyle yönlenir, evreleri ve librasyonları görünür.
+- **Yıldızlar**: HYG v4.1 kataloğundan V = 8 kadirine kadar 41 487 yıldız, öz hareketleriyle. Takımyıldız çizgileri, IAU sınırları ve adları (Türkçe ve Latince). Adı olan her yıldızın yanında ne tür bir yıldız olduğu yazar (ör. Betelgeuse · kırmızı süperdev); gezegenler ve Ay ayrı renkte, parlaklıklarıyla etiketlenir.
+- **Atmosfer**: ay ışıklı gök (Rayleigh, Mie ve ozon saçılması), göz uyumu, kırılma, sönümleme, yıldız titreşimi, Bortle ışık kirliliği.
+- **Gerçek görünür boyutlar**: Ay ve gezegenler IAU dönme modelleriyle yönlenir, evreleri ve librasyonları görünür.
 - **Samanyolu**: ESO/S. Brunier tüm gök panoramasından, yıldızları ayıklanmış parıltı. Bulutsu, galaksi ve kümeler gökte yerlerinde.
 - **Ufuk**: ışık kirliliğine göre tepeler, ormanlar ya da ışıklı pencereli şehir siluetleri; uzak şehirlerin ışık kubbeleri.
 - **Şu an gökte** (`T`): Ay'ın evresi ve doğuşu, görünen gezegenler ve nereye bakılacağı, yüksekteki takımyıldızlar, en parlak yıldızlar.
-- **Olaylar** (`O`): gözlem yerinden Güneş ve Ay tutulmaları, Merkür ve Venüs geçişleri, karşı konumlar, en büyük uzanımlar, ekinoks ve gündönümleri; 12 yıl ileriye kadar. Satıra tıklayınca saat olaydan hemen önceye alınır ve kamera izler. Tutulmalar gerçekçi çizilir: tam tutulmada korona, Ay tutulmasında bakır rengi gölge.
-- **Dersler** (`D`): günlük hareket ve yıldız izleri, mevsimler ve analemma, gezegenlerin geri hareketi, presesyon (−12000 ile 14000 yılları arası), koordinat sistemleri, Ay evreleri ve tutulma mevsimleri. Her ders bir denklem, gözlem yeri için çözülmüş örnek ve gökyüzünü hazırlayan **Göster** düğmesi içerir.
 - **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz).
 
 ### Güneş Sistemi

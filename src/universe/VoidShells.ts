@@ -71,6 +71,17 @@ export class VoidShells {
     }
   }
 
+  /** Camera distances (Mpc) between which some bubble clearly shows. */
+  span(): [number, number] {
+    let lo = Infinity;
+    let hi = 0;
+    for (const { def } of this.shells) {
+      lo = Math.min(lo, def.range[0] * 1.3);
+      hi = Math.max(hi, def.range[1] * 0.85);
+    }
+    return [lo, hi];
+  }
+
   /** `on`: the layer; `distMpc`: camera distance from the Milky Way; `cam`: camera position. */
   update(on: boolean, distMpc: number, cam: Vector3): void {
     for (const { def, mesh } of this.shells) {

@@ -109,6 +109,11 @@ const CRAFT = {
     ],
   },
   galileo: { cmd: '-77', start: '1989-10-19T02:00', end: '2003-09-21T18:50', cruise: '2 d', visits: [['jupiter', '1995-12-07', 'tour']] },
+  // Lucy: Jupiter Trojans (Earth flybys 2022, 2024, 2030 sampled daily from the Sun); DART to its
+  // impact on Dimorphos; Hera, ESA's follow-up, arriving at Didymos.
+  lucy: { cmd: '-49', start: '2021-10-16T12:00', end: '2033-03-02', cruise: '1 d' },
+  dart: { cmd: '-135', start: '2021-11-24T08:00', end: '2022-09-26T23:00', cruise: '12 h' },
+  hera: { cmd: '-91', start: '2024-10-07T17:00', end: '2027-01-12', cruise: '1 d' },
   ulysses: { cmd: '-55', start: '1990-10-06T20:00', end: '2009-06-30', cruise: '2 d', visits: [['jupiter', '1992-02-08']] },
 };
 

@@ -37,13 +37,17 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  *  - giant: red supergiant (Betelgeuse, UY Scuti): a few huge convection
  *    cells boiling slowly, no spots, faint loops;
  *  - hot: hot star (Sirius A, R136a1): radiative envelope, almost no
- *    granulation, no spots, a thin bluish corona.
+ *    granulation, no spots, a thin bluish corona;
+ *  - brown: brown dwarf (Luhman 16, WISE 0855): no fusion, dim, broad
+ *    slowly drifting cloud bands instead of granulation, no corona or loops.
  */
-export type StarKind = 'dwarf' | 'sunlike' | 'giant' | 'hot';
+export type StarKind = 'dwarf' | 'sunlike' | 'giant' | 'hot' | 'brown';
 
 export function starKind(tempK: number, radiusSun: number, supergiant: boolean): StarKind {
   if (supergiant) return 'giant';
   if (tempK >= 8000) return 'hot';
+  // Below ~2300 K (L and T types) nothing fuses: a brown dwarf.
+  if (tempK < 2300) return 'brown';
   if (tempK < 3900 && radiusSun < 0.7) return 'dwarf';
   return 'sunlike';
 }
@@ -88,6 +92,12 @@ const LOOKS: Record<StarKind, Look> = {
     spotThreshold: 9, flareEvery: [25, 60], flareIntensity: 1.2, flareSize: 0.18,
     prominences: 6, promIntensity: 0.5, corona: 0.35, coronaExtent: 3.2, spinS: 600,
   },
+  brown: {
+    brightness: 0.45, granScale: 4, granContrast: 0.5, granSpeed: 0.04,
+    plasmaScale: 2.2, plasmaStrength: 0.65, plasmaSpeed: 0.015, superStrength: 0.45,
+    spotThreshold: 9, flareEvery: [60, 120], flareIntensity: 0.4, flareSize: 0.08,
+    prominences: 0, promIntensity: 0, corona: 0.05, coronaExtent: 1.4, spinS: 25,
+  },
   hot: {
     brightness: 1.35, granScale: 140, granContrast: 0.06, granSpeed: 0.3,
     plasmaScale: 10, plasmaStrength: 0.1, plasmaSpeed: 0.08, superStrength: 0.05,
@@ -131,6 +141,9 @@ export class AnimatedStar {
   readonly group = new Group();
   readonly surface: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly spin = new Group();
+  /** Pulsating variables: current radius and light relative to the mean (see pulse()). */
+  private radiusFactor = 1;
+  private baseBrightness = 1;
   private readonly corona: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly prominences: Prominences | null = null;
   private readonly look: Look;
@@ -201,6 +214,7 @@ export class AnimatedStar {
       }),
     );
     this.surface.frustumCulled = false;
+    this.baseBrightness = this.surface.material.uniforms.uBrightness.value as number;
     this.spin.add(this.surface);
 
     if (L.prominences > 0) {
@@ -250,6 +264,13 @@ export class AnimatedStar {
 
   private lastElapsed = -1;
 
+  /** A pulsating variable's swing: radius and surface light as fractions of the mean. */
+  pulse(radiusFactor: number, lightFactor: number): void {
+    this.radiusFactor = radiusFactor;
+    this.spin.scale.setScalar(this.radiusAu * radiusFactor);
+    this.surface.material.uniforms.uBrightness.value = this.baseBrightness * lightFactor;
+  }
+
   /**
    * Per frame. `elapsed` is the galaxy view's animation clock (stops when
    * paused); the step is taken from it, not from the sped-up orbit time.
@@ -272,7 +293,7 @@ export class AnimatedStar {
     // View-dependent parts, camera-relative.
     this.group.updateMatrixWorld(true);
     const center = this.tmp.setFromMatrixPosition(this.group.matrixWorld);
-    const rView = this.radiusAu * this.auToView;
+    const rView = this.radiusAu * this.radiusFactor * this.auToView;
     const dist = center.distanceTo(camera.position);
     const k = Math.min(rView / Math.max(dist, 1e-30), 0.999);
     const cu = this.corona.material.uniforms;

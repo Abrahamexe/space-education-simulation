@@ -572,6 +572,28 @@
       "gm": 106.1,
       "meanRadiusKm": 606,
       "density": 1.853
+    },
+    {
+      "name": "Dimorphos",
+      "planet": "Didymos",
+      "code": 0,
+      "frame": "laplace",
+      "epoch": "2022-10-01",
+      "aKm": 1.152,
+      "e": 0.028,
+      "omegaDeg": 0,
+      "meanAnomalyDeg": 0,
+      "iDeg": 0,
+      "nodeDeg": 0,
+      "periodDays": 0.4736416666666667,
+      "apsisPeriodYears": null,
+      "nodePeriodYears": null,
+      "laplacePoleRaDeg": 78.2,
+      "laplacePoleDecDeg": -70.8,
+      "laplaceTiltDeg": 0,
+      "gm": null,
+      "meanRadiusKm": 0.0755,
+      "density": null
     }
   ]
 }

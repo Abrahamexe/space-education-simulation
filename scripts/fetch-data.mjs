@@ -106,6 +106,34 @@ for (const [planet, names] of Object.entries(WANTED)) {
   }
 }
 
+// Moons of small bodies are not in JPL's planetary tables: published elements, by hand.
+// Dimorphos round Didymos after DART's impact (26 Sep 2022): a = 1.152 km, P = 11.3674 h,
+// e ≈ 0.028 (Naidu et al. 2024, PSJ 5, 74); orbit in Didymos' equator, binary pole ecliptic
+// λ = 310°, β = −84° (Scheirich & Pravec 2022) = RA 78.2°, Dec −70.8°. Phase approximate.
+// Size 177 × 174 × 116 m (Daly et al. 2023).
+satellites.push({
+  name: 'Dimorphos',
+  planet: 'Didymos',
+  code: 0,
+  frame: 'laplace',
+  epoch: '2022-10-01',
+  aKm: 1.152,
+  e: 0.028,
+  omegaDeg: 0,
+  meanAnomalyDeg: 0,
+  iDeg: 0,
+  nodeDeg: 0,
+  periodDays: 11.3674 / 24,
+  apsisPeriodYears: null,
+  nodePeriodYears: null,
+  laplacePoleRaDeg: 78.2,
+  laplacePoleDecDeg: -70.8,
+  laplaceTiltDeg: 0,
+  gm: null,
+  meanRadiusKm: 0.0755,
+  density: null,
+});
+
 writeFileSync(
   `${OUT}/satellites.json`,
   JSON.stringify(
@@ -141,6 +169,16 @@ const SMALL = [
   { id: 'ryugu', sstr: '162173' },
   { id: 'apophis', sstr: '99942' },
   { id: 'arrokoth', sstr: '486958' },
+  { id: 'itokawa', sstr: '25143' },
+  { id: 'didymos', sstr: '65803' },
+  // Jupiter Trojans (L4 Greeks: Hektor, Eurybates, Leucus; L5 Trojans: Patroclus), Lucy's targets.
+  { id: 'hektor', sstr: '624' },
+  { id: 'eurybates', sstr: '3548' },
+  { id: 'leucus', sstr: '11351' },
+  { id: 'patroclus', sstr: '617' },
+  // Centaurs between Saturn and Neptune; Chariklo has two rings.
+  { id: 'chiron', sstr: '2060' },
+  { id: 'chariklo', sstr: '10199' },
   // Comets.
   { id: 'halebopp', sstr: 'C/1995 O1' },
   { id: 'churyumov', sstr: '67P' },
