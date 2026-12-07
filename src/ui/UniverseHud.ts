@@ -48,6 +48,21 @@ function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
+/** McConnachie 2012 morphology codes and subgroup, in words. */
+function lgType(code: string, group: string): string {
+  const c = code.trim();
+  const kind =
+    c === '????' || !c ? tx('tartışmalı cüce galaksi')
+    : /^S/.test(c) ? tx('sarmal galaksi')
+    : c === 'cE' ? tx('yoğun eliptik galaksi')
+    : c.startsWith('dE') || c.startsWith('dSph') ? tx('cüce eliptik galaksi')
+    : c === 'dIrr' ? tx('cüce düzensiz galaksi')
+    : c.includes('Irr') ? tx('düzensiz galaksi')
+    : tx('galaksi');
+  const of = group === 'MW' ? tx('Samanyolu’nun uydusu') : group === 'M31' ? tx('Andromeda’nın uydusu') : '';
+  return of ? `${kind} · ${of}` : kind;
+}
+
 interface Item {
   t: UniverseTarget;
   el: HTMLButtonElement;
@@ -94,7 +109,7 @@ export class UniverseHud {
           dec: g.dec,
           distMpc: g.dMpc,
           range: [0, 14],
-          type: tx`Yerel Grup üyesi · ${g.type.trim() || 'galaksi'}`,
+          type: tx`Yerel Grup üyesi · ${lgType(g.type, g.group)}`,
           text: tx`Yerel Grup’taki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
           // Close enough to fill the view with its photo (or a dwarf's few kpc).
           frameMpc: Math.max(((lgPhotos.galaxies.find((p) => p.name === g.name)?.widthPc ?? 6000) / 1e6) * 1.8, 0.006),
@@ -372,13 +387,21 @@ export class UniverseHud {
       h.textContent = text;
       return h;
     };
-    // Order: how the map looks; what it shows (only the layers seen from here); the lesson of
-    // this scale (the Local Group's own); then the topics, in the order they build on each other.
-    const lgHead = head(tx('Yerel Grup'));
+    // Order: places to go first (as in the Solar System and galaxy menus), near to far; how the
+    // map looks; what it shows (only the layers seen from here); the lesson of this scale (the
+    // Local Group's own); then the topics, in the order they build on each other.
+    const lgHead = head(tx('Yerel Grup dersi'));
     const lgGroup = this.q('[data-lg-group]');
+    const explore = this.buildExplore();
+    const exploreHead = head(tx('Keşfet'));
+    const total = document.createElement('small');
+    total.textContent = tx`${this.items.length} hedef`;
+    exploreHead.append(total);
     left.append(
       this.q('[data-back]'),
       this.q('.universe-scales'),
+      exploreHead,
+      ...explore,
       head(tx('Görünüm')),
       this.q('[data-look]').parentElement as HTMLElement,
       worded(this.q('[data-labels]'), tx('Etiketler')),
@@ -452,6 +475,70 @@ export class UniverseHud {
     engine.addLate({ update: () => this.update() }, 31);
   }
 
+  /**
+   * "Keşfet": the map's places in groups, near to far, each group a sub-list that opens in place
+   * (the galaxy's Explore in the universe menu's own rows). A row flies there and opens its card.
+   */
+  private buildExplore(): HTMLElement[] {
+    const groups: [string, (t: UniverseTarget) => boolean][] = [
+      [tx('Yerel Grup galaksileri'), (t) => t.def.kind === 'home' || t.def.id.startsWith('lg-')],
+      [tx('Kümeler ve üstkümeler'), (t) => ['cluster', 'supercluster', 'attractor', 'evidence'].includes(t.def.kind)],
+      [tx('Duvarlar ve boşluklar'), (t) => t.def.kind === 'wall' || t.def.kind === 'void'],
+      [tx('En uzak ışıklar'), (t) => ['quasar', 'edge'].includes(t.def.kind) || (t.def.kind === 'galaxy' && !t.def.id.startsWith('lg-'))],
+    ];
+    const out: HTMLElement[] = [];
+    for (const [title, pick] of groups) {
+      const list = this.items.filter((it) => pick(it.t)).sort((a, b) => a.t.distMpc - b.t.distMpc);
+      if (!list.length) continue;
+      const box = document.createElement('div');
+      box.className = 'universe-layers ux-explore';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = `<span class="ux-sec-name">${esc(title)}</span><span class="ux-n">${list.length}</span>`;
+      const pop = document.createElement('div');
+      pop.className = 'universe-layers-pop';
+      pop.setAttribute('role', 'group');
+      pop.setAttribute('aria-label', title);
+      pop.dataset.open = 'false';
+      for (const it of list) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'ul-row ux-go';
+        row.dataset.go = it.t.def.id;
+        // "Samanyolu · buradasınız" is the map label; the list wants the name.
+        const name = it.t.def.kind === 'home' ? tx('Samanyolu') : it.t.def.name;
+        row.title = it.t.def.type;
+        row.innerHTML = `<span class="ux-go-name">${esc(name)}</span>${it.t.distMpc > 0 && it.t.def.kind !== 'edge' && !(it.t.def.kind === 'void' && it.t.distMpc < 1) ? `<kbd>${esc(lightYears(it.t.distMpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly'))}</kbd>` : ''}`;
+        row.addEventListener('click', () => {
+          // Phones show sub-lists as pop-ups: close after the pick.
+          if (document.documentElement.classList.contains('vw-760')) {
+            pop.dataset.open = 'false';
+            btn.setAttribute('aria-expanded', 'false');
+          }
+          this.go(it.t);
+        });
+        pop.append(row);
+        this.goRows.set(it.t.def.id, row);
+      }
+      btn.addEventListener('click', () => {
+        const open = pop.dataset.open !== 'true';
+        pop.dataset.open = String(open);
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      box.append(btn, pop);
+      out.push(box);
+    }
+    return out;
+  }
+
+  private readonly goRows = new Map<string, HTMLButtonElement>();
+
+  private syncGoRows(): void {
+    for (const [id, b] of this.goRows) b.setAttribute('aria-current', String(id === this.selected));
+  }
+
   private readonly syncScale: () => void;
   private readonly syncMenu: () => void;
   private readonly simPanel: HTMLElement;
@@ -499,9 +586,10 @@ export class UniverseHud {
   private go(t: UniverseTarget): void {
     void this.view.goTarget(t);
     this.selected = t.def.id;
-    const stats = t.distMpc > 0 ? `${lightYears(t.distMpc)} uzakta` : '';
+    const stats = t.distMpc > 0 ? tx`${lightYears(t.distMpc)} uzakta` : '';
     this.showCard(t.def.name, [t.def.type, stats].filter(Boolean).join(' · '), t.def.text);
     for (const it of this.items) it.el.dataset.state = it.t.def.id === t.def.id ? 'selected' : '';
+    this.syncGoRows();
   }
 
   private showScaleCard(id: string): void {
@@ -528,6 +616,7 @@ export class UniverseHud {
       void this.view.goTarget(it.t);
       this.selected = it.t.def.id;
       for (const o of this.items) o.el.dataset.state = o === it ? 'selected' : '';
+      this.syncGoRows();
     }
     const n = EVIDENCE.indexOf(ev);
     const media = ev.chart === 'rotation'
@@ -604,6 +693,7 @@ export class UniverseHud {
     this.card.dataset.wide = 'false';
     this.card.dataset.open = 'false';
     for (const it of this.items) it.el.dataset.state = '';
+    this.syncGoRows();
   }
 
   private setVisible(it: Item, v: boolean): void {
