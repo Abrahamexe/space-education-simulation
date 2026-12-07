@@ -3,7 +3,8 @@
     "orbit_and_radius": "Orbital elements and mean radii come from src/data/generated/satellites.json (JPL SSD, fetched by scripts/fetch-data.mjs); radiusKm below repeats the JPL mean radius.",
     "shapes": "Tri-axial radii: Phobos 13.0 x 11.39 x 9.07 km, Deimos 7.8 x 6.0 x 5.1 km (Thomas 1989), Amalthea 125 x 73 x 64 km (Thomas et al. 1998). Hyperion 180 x 133 x 103 km (Thomas et al. 2007, Nature 448, 50), chaotic spin; Phoebe 109.4 x 108.5 x 101.8 km (Castillo-Rogez et al. 2012), rotation 9.274 h (Bauer et al. 2004); Proteus 218 x 208 x 201 km (Karkoschka 2003).",
     "features": "Herschel (Mimas) 1.7 S 111.8 W, ~139 km; Stickney (Phobos) 1 S 49 W, ~9 km; Mordor Macula at Charon's north pole.",
-    "render": "Colours and surface styles are art direction (no licensed global maps exist for most moons); the Moon uses the Solar System Scope map."
+    "render": "Colours and surface styles are art direction (no licensed global maps exist for most moons); the Moon uses the Solar System Scope map.",
+    "shapes2": "Small Saturnian moons: Thomas 2010 (Icarus 208, 395) / Thomas et al. 2013 (Pan, Daphnis); Pluto's small moons: Weaver et al. 2016 (Science 351, aae0030); Dactyl 1.6 x 1.4 x 1.2 km (Belton et al. 1996). Hiʻiaka and Namaka sizes are estimates from brightness (Ragozzine & Brown 2009); Dysnomia 615 km (Brown & Butler 2023)."
   },
   "moons": [
     {
@@ -151,6 +152,109 @@
         "irregularity": 0.1,
         "seed": 5,
         "lommel": 0.8
+      }
+    },
+    {
+      "id": "dimorphos",
+      "name": "Dimorphos",
+      "jplName": "Dimorphos",
+      "parent": "didymos",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 0.0885,
+        "polar": 0.058
+      },
+      "triaxialKm": [
+        0.0885,
+        0.087,
+        0.058
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.6
+        ],
+        "markerColor": [
+          0.92,
+          0.85,
+          0.74
+        ],
+        "colorA": [
+          0.22,
+          0.2,
+          0.16
+        ],
+        "colorB": [
+          0.3,
+          0.26,
+          0.21
+        ],
+        "colorC": [
+          0.37,
+          0.33,
+          0.27
+        ],
+        "craterDensity": 0.2,
+        "craterScale": 2,
+        "relief": 1.1,
+        "irregularity": 0.1,
+        "seed": 99,
+        "lommel": 0.6
+      }
+    },
+    {
+      "id": "dactyl",
+      "name": "Dactyl",
+      "jplName": "Dactyl",
+      "parent": "ida",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 0.8,
+        "polar": 0.6
+      },
+      "triaxialKm": [
+        0.8,
+        0.7,
+        0.6
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.8,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.15,
+        "seed": 213,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.8,
+          0.7,
+          0.55
+        ],
+        "markerColor": [
+          0.92,
+          0.84,
+          0.7
+        ],
+        "colorA": [
+          0.28,
+          0.25,
+          0.2
+        ],
+        "colorB": [
+          0.38,
+          0.34,
+          0.27
+        ]
       }
     },
     {
@@ -388,6 +492,300 @@
         "irregularity": 0.14,
         "seed": 15,
         "lommel": 0.6
+      }
+    },
+    {
+      "id": "pan",
+      "name": "Pan",
+      "jplName": "Pan",
+      "parent": "saturn",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 17.2,
+        "polar": 10.4
+      },
+      "triaxialKm": [
+        17.2,
+        15.7,
+        10.4
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.2,
+        "craterScale": 2,
+        "relief": 0.5,
+        "irregularity": 0.12,
+        "seed": 200,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.85,
+          0.78,
+          0.6
+        ],
+        "markerColor": [
+          0.95,
+          0.9,
+          0.78
+        ],
+        "colorA": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "colorB": [
+          0.78,
+          0.76,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "daphnis",
+      "name": "Daphnis",
+      "jplName": "Daphnis",
+      "parent": "saturn",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 4.6,
+        "polar": 2.8
+      },
+      "triaxialKm": [
+        4.6,
+        4.5,
+        2.8
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 0.6,
+        "irregularity": 0.12,
+        "seed": 201,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.85,
+          0.78,
+          0.6
+        ],
+        "markerColor": [
+          0.95,
+          0.9,
+          0.78
+        ],
+        "colorA": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "colorB": [
+          0.78,
+          0.76,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "prometheus",
+      "name": "Prometheus",
+      "jplName": "Prometheus",
+      "parent": "saturn",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 68.2,
+        "polar": 28.2
+      },
+      "triaxialKm": [
+        68.2,
+        41.6,
+        28.2
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.2,
+        "seed": 202,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.85,
+          0.78,
+          0.6
+        ],
+        "markerColor": [
+          0.95,
+          0.9,
+          0.78
+        ],
+        "colorA": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "colorB": [
+          0.78,
+          0.76,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "pandora",
+      "name": "Pandora",
+      "jplName": "Pandora",
+      "parent": "saturn",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 51.5,
+        "polar": 32
+      },
+      "triaxialKm": [
+        51.5,
+        40.5,
+        32
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.16,
+        "seed": 203,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.85,
+          0.78,
+          0.6
+        ],
+        "markerColor": [
+          0.95,
+          0.9,
+          0.78
+        ],
+        "colorA": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "colorB": [
+          0.78,
+          0.76,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "epimetheus",
+      "name": "Epimetheus",
+      "jplName": "Epimetheus",
+      "parent": "saturn",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 64.9,
+        "polar": 53
+      },
+      "triaxialKm": [
+        64.9,
+        57.3,
+        53
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.14,
+        "seed": 204,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.85,
+          0.78,
+          0.6
+        ],
+        "markerColor": [
+          0.95,
+          0.9,
+          0.78
+        ],
+        "colorA": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "colorB": [
+          0.78,
+          0.76,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "janus",
+      "name": "Janus",
+      "jplName": "Janus",
+      "parent": "saturn",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 101.7,
+        "polar": 76.3
+      },
+      "triaxialKm": [
+        101.7,
+        93,
+        76.3
+      ],
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.14,
+        "seed": 205,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.85,
+          0.78,
+          0.6
+        ],
+        "markerColor": [
+          0.95,
+          0.9,
+          0.78
+        ],
+        "colorA": [
+          0.62,
+          0.6,
+          0.56
+        ],
+        "colorB": [
+          0.78,
+          0.76,
+          0.72
+        ]
       }
     },
     {
@@ -1286,57 +1684,341 @@
       }
     },
     {
-      "id": "dimorphos",
-      "name": "Dimorphos",
-      "jplName": "Dimorphos",
-      "parent": "didymos",
+      "id": "styx",
+      "name": "Styx",
+      "jplName": "Styx",
+      "parent": "pluto",
       "type": "moon",
       "radiusKm": {
-        "equatorial": 0.0885,
-        "polar": 0.058
+        "equatorial": 8,
+        "polar": 4
       },
       "triaxialKm": [
-        0.0885,
-        0.087,
-        0.058
+        8,
+        4.5,
+        4
       ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 77.76,
+        "_note": "Chaotic rotation (Showalter & Hamilton 2015); period from New Horizons (Weaver et al. 2016), drawn as a simple spin."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.2,
+        "seed": 206,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.62
+        ],
+        "markerColor": [
+          0.92,
+          0.88,
+          0.82
+        ],
+        "colorA": [
+          0.68,
+          0.68,
+          0.68
+        ],
+        "colorB": [
+          0.84,
+          0.84,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "nix",
+      "name": "Nix",
+      "jplName": "Nix",
+      "parent": "pluto",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 25,
+        "polar": 16.5
+      },
+      "triaxialKm": [
+        25,
+        17.5,
+        16.5
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 43.9,
+        "_note": "Chaotic rotation (Showalter & Hamilton 2015); period from New Horizons (Weaver et al. 2016), drawn as a simple spin."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.15,
+        "seed": 207,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.62
+        ],
+        "markerColor": [
+          0.92,
+          0.88,
+          0.82
+        ],
+        "colorA": [
+          0.68,
+          0.68,
+          0.68
+        ],
+        "colorB": [
+          0.84,
+          0.84,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "kerberos",
+      "name": "Kerberos",
+      "jplName": "Kerberos",
+      "parent": "pluto",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 9.5,
+        "polar": 4.5
+      },
+      "triaxialKm": [
+        9.5,
+        5,
+        4.5
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 127.44,
+        "_note": "Chaotic rotation (Showalter & Hamilton 2015); period from New Horizons (Weaver et al. 2016), drawn as a simple spin."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.25,
+        "seed": 208,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.62
+        ],
+        "markerColor": [
+          0.92,
+          0.88,
+          0.82
+        ],
+        "colorA": [
+          0.68,
+          0.68,
+          0.68
+        ],
+        "colorB": [
+          0.84,
+          0.84,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "hydra",
+      "name": "Hydra",
+      "jplName": "Hydra",
+      "parent": "pluto",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 25.5,
+        "polar": 15.5
+      },
+      "triaxialKm": [
+        25.5,
+        18,
+        15.5
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 10.3,
+        "_note": "Chaotic rotation (Showalter & Hamilton 2015); period from New Horizons (Weaver et al. 2016), drawn as a simple spin."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.6,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.15,
+        "seed": 209,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.62
+        ],
+        "markerColor": [
+          0.92,
+          0.88,
+          0.82
+        ],
+        "colorA": [
+          0.68,
+          0.68,
+          0.68
+        ],
+        "colorB": [
+          0.84,
+          0.84,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "hiiaka",
+      "name": "Hiʻiaka",
+      "jplName": "Hiʻiaka",
+      "parent": "haumea",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 160,
+        "polar": 160
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 9.8,
+        "_note": "Hastings et al. 2016 (light curve)."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.4,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.15,
+        "seed": 210,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.8,
+          0.72,
+          0.62
+        ],
+        "markerColor": [
+          0.92,
+          0.88,
+          0.82
+        ],
+        "colorA": [
+          0.68,
+          0.68,
+          0.68
+        ],
+        "colorB": [
+          0.84,
+          0.84,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "namaka",
+      "name": "Namaka",
+      "jplName": "Namaka",
+      "parent": "haumea",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 85,
+        "polar": 85
+      },
       "rotation": {
         "kind": "synchronous"
       },
       "render": {
         "shader": "procedural",
         "style": "cratered",
+        "craterDensity": 0.4,
+        "craterScale": 2,
+        "relief": 1,
+        "irregularity": 0.15,
+        "seed": 211,
+        "lommel": 0.6,
         "orbitColor": [
           0.8,
           0.72,
-          0.6
+          0.62
         ],
         "markerColor": [
           0.92,
-          0.85,
-          0.74
+          0.88,
+          0.82
         ],
         "colorA": [
-          0.22,
-          0.2,
-          0.16
+          0.68,
+          0.68,
+          0.68
         ],
         "colorB": [
-          0.3,
-          0.26,
-          0.21
-        ],
-        "colorC": [
-          0.37,
-          0.33,
-          0.27
-        ],
-        "craterDensity": 0.2,
+          0.84,
+          0.84,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "dysnomia",
+      "name": "Dysnomia",
+      "jplName": "Dysnomia",
+      "parent": "eris",
+      "type": "moon",
+      "radiusKm": {
+        "equatorial": 307,
+        "polar": 307
+      },
+      "rotation": {
+        "kind": "synchronous"
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.5,
         "craterScale": 2,
-        "relief": 1.1,
-        "irregularity": 0.1,
-        "seed": 99,
-        "lommel": 0.6
+        "relief": 1,
+        "irregularity": 0.15,
+        "seed": 212,
+        "lommel": 0.6,
+        "orbitColor": [
+          0.6,
+          0.6,
+          0.65
+        ],
+        "markerColor": [
+          0.75,
+          0.75,
+          0.78
+        ],
+        "colorA": [
+          0.05,
+          0.05,
+          0.05
+        ],
+        "colorB": [
+          0.08,
+          0.08,
+          0.08
+        ]
       }
     }
   ]

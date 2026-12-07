@@ -930,4 +930,230 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
       text: '',
     },
   },
+  // ---- 2026-12-07, second round: dark-matter puzzles, record holders, oddities ----------------------
+  {
+    id: 'ngc253',
+    name: tx('Heykeltıraş Galaksisi (NGC 253)'),
+    short: tx('Heykeltıraş (NGC 253)'),
+    category: 'galaxy',
+    ra: 11.888,
+    dec: -25.2884,
+    // TRGB: Radburn-Smith et al. 2011 (3.5 Mpc).
+    distPc: 3_500_000,
+    framePc: 40_000,
+    // VLT Survey Telescope (eso1152a), ~ 30′ wide.
+    image: { file: 'ngc253', aspect: 4096 / 3239, widthPc: 42_000, anchor: [0.5, 0.485], depth: { model: 'disc', incDeg: 78, majorDeg: -37, bulge: 0.02, thick: 0.006, extent: 0.36 }, brightness: 1.0 },
+    facts: {
+      type: tx('Yıldız patlaması geçiren sarmal galaksi'),
+      stats: [
+        [tx('Çap'), tx('~90.000 ışık yılı')],
+        [tx('Yıldız oluşumu'), tx('Yılda ~5 Güneş kütlesi (Samanyolu’nun ~3 katı)')],
+      ],
+      text: tx('Güney gökyüzünün en parlak galaksilerinden; neredeyse yandan görüyoruz. Merkezinde yıldızlar o kadar hızlı doğuyor ki süpernovaların itişiyle gaz galaksiden dışarı püskürüyor (ALMA bu rüzgârı haritaladı).'),
+      didYouKnow: tx('Caroline Herschel 1783’te buldu: bir kadın gökbilimcinin keşfettiği ilk galaksilerden.'),
+    },
+  },
+  {
+    id: 'm64',
+    name: tx('Kara Göz Galaksisi (M64)'),
+    short: tx('Kara Göz (M64)'),
+    category: 'galaxy',
+    ra: 194.1821,
+    dec: 21.6829,
+    distPc: 5_300_000,
+    framePc: 22_000,
+    // Hubble (opo0404a): the central ~ 4′.
+    image: { file: 'm64', aspect: 897 / 1065, widthPc: 9000, anchor: [0.53, 0.46], depth: { model: 'disc', incDeg: 60, majorDeg: 51, bulge: 0.06, thick: 0.006, extent: 0.75 }, brightness: 1.0 },
+    facts: {
+      type: tx('Sarmal galaksi · ters dönen iki disk'),
+      stats: [
+        [tx('Çap'), tx('~54.000 ışık yılı')],
+      ],
+      text: tx('Çekirdeğinin önündeki koyu toz şeridi ona “kara göz” görünümü veriyor. Asıl tuhaflığı dönüşünde: iç diskteki yıldızlar ve gaz bir yöne, dış diskteki gaz ters yöne dönüyor. Büyük olasılıkla bir milyar yıldan uzun süre önce yuttuğu küçük bir galaksinin gazı, ters yönde dönmeye devam ediyor.'),
+      didYouKnow: tx('İki diskin sınırında gaz birbirine sürtünüyor; orada yeni yıldızlar doğuyor (resimdeki pembe bölgeler).'),
+    },
+  },
+  {
+    id: 'df2',
+    name: 'NGC 1052-DF2',
+    short: tx('DF2 (karanlık maddesiz?)'),
+    category: 'galaxy',
+    menu: 'interacting',
+    ra: 40.4455,
+    dec: -8.4031,
+    // TRGB: Danieli et al. 2020 (ApJL 895, L4), 22.1 Mpc.
+    distPc: 22_100_000,
+    framePc: 22_000,
+    image: { file: 'df2', aspect: 3000 / 2000, widthPc: 21_000, anchor: [0.475, 0.46], depth: { model: 'ellipsoid', radius: 0.22, depth: 0.5, extent: 0.4 }, brightness: 1.2 },
+    facts: {
+      type: tx('Çok sönük cüce galaksi · karanlık madde bulmacası'),
+      stats: [
+        [tx('Büyüklük'), tx('Samanyolu kadar geniş, 200 kat az yıldız')],
+        [tx('Karanlık madde'), tx('Ölçülemeyecek kadar az')],
+      ],
+      text: tx('Küresel kümelerinin hızları ölçüldüğünde, galaksinin içindeki yıldızların ağırlığından fazlasını gerektirmediği görüldü: karanlık maddesi yok gibi. Bu ters yönden bir kanıt: karanlık madde, yer çekimi yasasının bir hatası olsaydı her galakside görünmeliydi; ayrı bir madde olduğu için bazı galaksilerden sökülüp gidebiliyor.'),
+      didYouKnow: tx('Komşusu DF4 de karanlık maddesiz çıktı. Bir öneri: ikisi, iki galaksinin çarpışmasında karanlık maddeden ayrılan gazdan doğdu (van Dokkum ve ark. 2022).'),
+    },
+  },
+  {
+    id: 'df44',
+    name: 'Dragonfly 44',
+    short: tx('Dragonfly 44 (karanlık madde galaksisi)'),
+    category: 'galaxy',
+    menu: 'interacting',
+    ra: 195.2417,
+    dec: 26.9761,
+    // Coma cluster member (~100 Mpc); van Dokkum et al. 2016 (ApJL 828, L6), 2019.
+    distPc: 100_000_000,
+    framePc: 30_000,
+    halo: { scalePc: 4300, stars: 20_000, color: [0.85, 0.85, 0.95], flatten: 0.7, globulars: 74, globularScalePc: 7000 },
+    // Its faint, smooth light (no picture): a soft glow the size of its stars.
+    nebula: { color: [0.75, 0.78, 0.92], radiusPc: 9000, intensity: 0.13 },
+    facts: {
+      type: tx('Aşırı yaygın galaksi · Saç Kümesi'),
+      stats: [
+        [tx('Yıldız'), tx('Samanyolu’nun ~%1’i')],
+        [tx('Karanlık madde'), tx('Kütlenin ~%99’u')],
+      ],
+      text: tx('Samanyolu kadar geniş ama yıldızları o kadar az ki çıplak bir sis gibi görünüyor. Yıldızlarının hızları, görünen kütlenin taşıyamayacağı kadar yüksek: kütlesinin neredeyse tamamı karanlık madde. DF2’nin tam tersi.'),
+      didYouKnow: tx('Adını bulan teleskoptan alıyor: Dragonfly, sönük ışığı yakalamak için yan yana dizilmiş 48 fotoğraf objektifinden oluşuyor.'),
+    },
+  },
+  {
+    id: 'ic1101',
+    name: 'IC 1101',
+    short: 'IC 1101',
+    category: 'galaxy',
+    ra: 227.7334,
+    dec: 5.7445,
+    distPc: 338_000_000,
+    framePc: 400_000,
+    halo: { scalePc: 30_000, stars: 70_000, color: WARM, flatten: 0.75, globulars: 6000, globularScalePc: 120_000 },
+    nebula: { color: [1.0, 0.85, 0.62], radiusPc: 110_000, intensity: 0.3 },
+    facts: {
+      type: tx('Dev eliptik galaksi · Abell 2029 kümesinin merkezi'),
+      stats: [
+        [tx('Yıldız'), tx('~100 trilyon (tahmini)')],
+        [tx('Işığın yola çıkışı'), tx('~1,1 milyar yıl önce')],
+      ],
+      text: tx('Bilinen en büyük galaksilerden: sönük yıldız zarfı yüz binlerce ışık yılı uzanıyor. Kümenin merkezinde oturup yüzlerce galaksiyi yutarak büyüdü; yaşlı, sarı yıldızlarla dolu, yeni yıldız neredeyse hiç doğmuyor.'),
+      didYouKnow: tx('Sık duyulan “6 milyon ışık yılı çapında” ölçüsü, kümenin ortak ışığını da sayan eski bir tahmin; galaksinin kendisi bundan küçük.'),
+    },
+  },
+  {
+    id: 'voorwerp',
+    name: tx('Hanny’nin Voorwerp’i (IC 2497)'),
+    short: tx('Hanny’nin Voorwerp’i'),
+    category: 'galaxy',
+    menu: 'interacting',
+    ra: 146.0058,
+    dec: 34.8636,
+    distPc: 220_000_000,
+    framePc: 120_000,
+    // Hubble (heic1102a): IC 2497 at the top, the green cloud below.
+    image: { file: 'voorwerp', aspect: 1194 / 1674, widthPc: 80_000, anchor: [0.535, 0.25], depth: { model: 'flat', depth: 0.1 }, brightness: 1.1 },
+    facts: {
+      type: tx('Sönmüş bir kuasarın “yankısı”'),
+      stats: [
+        [tx('Keşif'), tx('2007, Hollandalı öğretmen Hanny van Arkel')],
+        [tx('Işığın yola çıkışı'), tx('~700 milyon yıl önce')],
+      ],
+      text: tx('Galaksi IC 2497’nin altındaki yeşil bulut, kendi ışığıyla değil, galaksinin merkezindeki kuasarın ışığıyla parlıyor. Ama kuasar bugün sönük: bulut, ışığın ona varması için geçen on binlerce yıl önceki parlamanın yankısını taşıyor.'),
+      didYouKnow: tx('Gönüllülerin galaksi sınıflandırdığı Galaxy Zoo projesinde bulundu; “voorwerp” Felemenkçe “nesne” demek.'),
+    },
+  },
+  {
+    id: 'herculesa',
+    name: tx('Herkül A (3C 348)'),
+    short: tx('Herkül A'),
+    category: 'galaxy',
+    menu: 'interacting',
+    ra: 252.7838,
+    dec: 4.9926,
+    distPc: 661_000_000,
+    framePc: 700_000,
+    // Hubble + VLA (opo1247a): the radio lobes in pink.
+    image: { file: 'herculesa', aspect: 4096 / 2910, widthPc: 560_000, anchor: [0.51, 0.49], depth: { model: 'flat', depth: 0.15 }, brightness: 1.1 },
+    hole: {
+      name: tx('Herkül A kara deliği'),
+      short: tx('Herkül A*'),
+      massSun: 2.5e9,
+      look: 'film',
+      jet: { angleDeg: 155, losDeg: 50, lengthPc: 230_000, openingDeg: 3, color: [1.0, 0.6, 0.75], intensity: 0.6, counter: 0.5 },
+      facts: {
+        type: tx('Süper kütleli kara delik · radyo jetleri'),
+        stats: [
+          [tx('Kütle'), tx('~2,5 milyar Güneş')],
+          [tx('Jet boyu'), tx('~1,5 milyon ışık yılı (uçtan uca)')],
+        ],
+        text: tx('Samanyolu’nun on beş katı uzunlukta iki jet fırlatıyor. Jetler görünür ışıkta değil, radyo dalgalarında parlıyor: hızlı elektronlar manyetik alanda dönerken ışıyor (resimde pembe).'),
+      },
+    },
+    facts: {
+      type: tx('Dev eliptik radyo galaksisi'),
+      stats: [
+        [tx('Işığın yola çıkışı'), tx('~2 milyar yıl önce')],
+      ],
+      text: tx('Görünür ışıkta sıradan bir eliptik galaksi; radyo teleskoplarında ise iki yanından fışkıran dev jetler ve halkalı loblar. Halkalar, kara deliğin aralıklarla yeniden canlanıp yeni patlamalar yaptığını gösteriyor.'),
+    },
+  },
+  {
+    id: 'alcyoneus',
+    name: 'Alcyoneus',
+    short: 'Alcyoneus',
+    category: 'galaxy',
+    menu: 'interacting',
+    ra: 125.8379,
+    dec: 52.5506,
+    // Oei et al. 2022 (A&A 660, A2): z = 0.2467, lobes 4.99 Mpc end to end. No picture: the galaxy's
+    // card is its black hole's (as UHZ1's), with the jets drawn to scale.
+    distPc: 1_028_000_000,
+    framePc: 4_000_000,
+    halo: { scalePc: 6000, stars: 30_000, color: WARM, flatten: 0.85 },
+    nebula: { color: [1.0, 0.85, 0.62], radiusPc: 25_000, intensity: 0.4 },
+    hole: {
+      name: tx('Alcyoneus radyo galaksisi'),
+      short: 'Alcyoneus',
+      massSun: 3.9e8,
+      look: 'film',
+      jet: { angleDeg: 30, losDeg: 85, lengthPc: 2_500_000, openingDeg: 2, color: [0.75, 0.6, 1.0], intensity: 0.5, counter: 0.9 },
+      facts: {
+        type: tx('Bilinen en büyük radyo galaksisi'),
+        stats: [
+          [tx('Loblar uçtan uca'), tx('~16 milyon ışık yılı')],
+          [tx('Kara delik'), tx('~400 milyon Güneş')],
+          [tx('Keşif'), tx('2022, LOFAR radyo teleskobu')],
+          [tx('Işığın yola çıkışı'), tx('~3 milyar yıl önce')],
+        ],
+        text: tx('Kendisi sıradan bir eliptik galaksi; ama merkezindeki, çok da ağır olmayan kara deliğin fırlattığı iki radyo lobu birlikte 16 milyon ışık yılı uzunluğunda: Samanyolu ile Andromeda arasındaki uzaklığın altı katı. Loblar yalnızca radyo dalgalarında görülür. Jetlerin neden bu kadar uzadığı açık değil; seyrek bir çevrede, önlerine çıkan gaz az olduğu için durmadan ilerleyebildikleri düşünülüyor.'),
+      },
+    },
+    facts: {
+      type: tx('Bilinen en büyük radyo galaksisi'),
+      stats: [],
+      text: '',
+    },
+  },
+  {
+    id: 'phoenix',
+    name: tx('Anka Kümesi (SPT-CLJ2344-4243)'),
+    short: tx('Anka Kümesi'),
+    category: 'galaxy',
+    menu: 'cluster',
+    ra: 356.1829,
+    dec: -42.7203,
+    distPc: 2_263_000_000,
+    framePc: 1_400_000,
+    // Hubble + Chandra (opo1944a): hot gas in purple, the central galaxy's filaments.
+    image: { file: 'phoenix', aspect: 1, widthPc: 800_000, anchor: [0.41, 0.49], depth: { model: 'flat', depth: 0.2 }, brightness: 1.1 },
+    facts: {
+      type: tx('Galaksi kümesi · rekor yıldız oluşumu'),
+      stats: [
+        [tx('Merkez galaksi'), tx('Yılda ~500-800 Güneş kütlesi yıldız')],
+        [tx('Işığın yola çıkışı'), tx('~5,9 milyar yıl önce')],
+      ],
+      text: tx('Kümelerin merkezindeki dev galaksiler genelde yıldız üretmez: kara delikleri gazı ısıtıp soğumasını engeller. Anka Kümesi’nde bu fren zayıflamış; soğuyan gaz merkez galaksiye yağıyor ve orada Samanyolu’ndan yüzlerce kat hızlı yıldız doğuyor.'),
+      didYouKnow: tx('Adını içinde bulunduğu Anka Kuşu takımyıldızından, bir de küllerinden yeniden doğan mitolojik kuştan alıyor.'),
+    },
+  },
 ];

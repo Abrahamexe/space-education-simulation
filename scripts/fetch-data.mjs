@@ -27,7 +27,8 @@ async function cached(url, file) {
 
 const strip = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
 const num = (cell) => {
-  const m = strip(cell).match(/-?\d+(\.\d*)?(e-?\d+)?/i);
+  // Reference tags like "[PLU060]" are not values.
+  const m = strip(cell).replace(/\[[^\]]*\]/g, '').match(/-?\d+(\.\d*)?(e-?\d+)?/i);
   return m ? Number(m[0]) : null;
 };
 
@@ -56,10 +57,12 @@ const WANTED = {
   Earth: ['Moon'],
   Mars: ['Phobos', 'Deimos'],
   Jupiter: ['Io', 'Europa', 'Ganymede', 'Callisto', 'Amalthea'],
-  Saturn: ['Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea', 'Titan', 'Hyperion', 'Iapetus', 'Phoebe'],
+  // Shepherds and co-orbitals: Pan and Daphnis in ring gaps, Prometheus and Pandora either side of
+  // the F ring, Janus and Epimetheus trading orbits every four years.
+  Saturn: ['Pan', 'Daphnis', 'Prometheus', 'Pandora', 'Epimetheus', 'Janus', 'Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea', 'Titan', 'Hyperion', 'Iapetus', 'Phoebe'],
   Uranus: ['Miranda', 'Ariel', 'Umbriel', 'Titania', 'Oberon'],
   Neptune: ['Proteus', 'Triton', 'Nereid'],
-  Pluto: ['Charon'],
+  Pluto: ['Charon', 'Styx', 'Nix', 'Kerberos', 'Hydra'],
 };
 
 const elemHtml = await cached('https://ssd.jpl.nasa.gov/sats/elem/', 'sats_elem_all.html');
@@ -134,6 +137,24 @@ satellites.push({
   density: null,
 });
 
+// Moons of dwarf planets, J2000 ecliptic elements (frame 'ecliptic'; phases approximate):
+// Hiʻiaka and Namaka round Haumea: Ragozzine & Brown 2009 (AJ 137, 4766).
+// Dysnomia round Eris: a, P, e from Holler et al. 2021 (Icarus 355, 114130); orientation from Brown
+// & Butler 2018 (AJ 156, 164), i ≈ 61° to the ecliptic, node approximate.
+// Dactyl round Ida: Belton et al. 1996 (Icarus 120, 1): a ≈ 108 km, P ≈ 1.54 d, orbit near Ida's
+// equator (pole RA 168.76°, Dec −2.88°: Archinal et al. 2018); approximate.
+const byHand = (name, planet, frame, aKm, e, iDeg, nodeDeg, periodDays, meanRadiusKm, pole = [null, null]) => ({
+  name, planet, code: 0, frame, epoch: '2000-01-01.5', aKm, e, omegaDeg: 0, meanAnomalyDeg: 0, iDeg, nodeDeg, periodDays,
+  apsisPeriodYears: null, nodePeriodYears: null, laplacePoleRaDeg: pole[0], laplacePoleDecDeg: pole[1], laplaceTiltDeg: 0,
+  gm: null, meanRadiusKm, density: null,
+});
+satellites.push(
+  byHand('Hiʻiaka', 'Haumea', 'ecliptic', 49_880, 0.0513, 126.356, 206.766, 49.462, 160),
+  byHand('Namaka', 'Haumea', 'ecliptic', 25_657, 0.249, 113.013, 205.016, 18.2783, 85),
+  byHand('Dysnomia', 'Eris', 'ecliptic', 37_273, 0.0062, 61.3, 139, 15.786, 307),
+  byHand('Dactyl', 'Ida', 'laplace', 108, 0.0, 0, 0, 1.54, 0.7, [168.76, -2.88]),
+);
+
 writeFileSync(
   `${OUT}/satellites.json`,
   JSON.stringify(
@@ -171,6 +192,15 @@ const SMALL = [
   { id: 'arrokoth', sstr: '486958' },
   { id: 'itokawa', sstr: '25143' },
   { id: 'didymos', sstr: '65803' },
+  // Galileo's (Ida, with its moon Dactyl), Rosetta's (Lutetia) and NEAR's (Mathilde) flybys; Earth's
+  // quasi-moon Kamoʻoalewa (Tianwen-2's target) and horseshoe companion Cruithne; 2024 YR4, the
+  // asteroid that briefly topped the impact-risk scale.
+  { id: 'ida', sstr: '243' },
+  { id: 'lutetia', sstr: '21' },
+  { id: 'mathilde', sstr: '253' },
+  { id: 'kamooalewa', sstr: '469219' },
+  { id: 'cruithne', sstr: '3753' },
+  { id: 'yr4', sstr: '2024 YR4' },
   // Jupiter Trojans (L4 Greeks: Hektor, Eurybates, Leucus; L5 Trojans: Patroclus), Lucy's targets.
   { id: 'hektor', sstr: '624' },
   { id: 'eurybates', sstr: '3548' },
@@ -181,6 +211,12 @@ const SMALL = [
   { id: 'chariklo', sstr: '10199' },
   // Comets.
   { id: 'halebopp', sstr: 'C/1995 O1' },
+  // Parent of the Perseids; the shortest-period comet; Deep Impact's and Stardust's targets; 2024's naked-eye comet.
+  { id: 'swifttuttle', sstr: '109P' },
+  { id: 'encke', sstr: '2P' },
+  { id: 'tempel1', sstr: '9P' },
+  { id: 'wild2', sstr: '81P' },
+  { id: 'tsuchinshan', sstr: 'C/2023 A3' },
   { id: 'churyumov', sstr: '67P' },
   { id: 'neowise', sstr: 'C/2020 F3' },
   // Interstellar visitors (hyperbolic orbits).

@@ -194,3 +194,58 @@ export class OortCloud implements Focusable {
     return this.outerUnits;
   }
 }
+
+/** Sun–Earth L1 and L2: ~1.5 million km from Earth along the Sun–Earth line. */
+const L12_KM = 1.5e6;
+
+/**
+ * A Sun–Earth Lagrange point: where a small body keeps its place relative to Sun and Earth.
+ * L1 (towards the Sun, SOHO) and L2 (away, Webb) ride ~1.5 million km from Earth; L3 sits
+ * opposite Earth beyond the Sun; L4 and L5 lead and trail Earth by 60°. Labels only, like
+ * the Trojan swarms; it moves with Earth.
+ */
+export class LagrangePoint implements Focusable {
+  private readonly rel = new Vector3();
+  private readonly sunAbs = new Vector3();
+  private shown = true;
+
+  constructor(
+    private readonly earth: CelestialBody,
+    private readonly sun: Focusable,
+    readonly n: 1 | 2 | 3 | 4 | 5,
+  ) {}
+
+  set visible(v: boolean) {
+    this.shown = v;
+  }
+
+  get hidden(): boolean {
+    return !this.shown;
+  }
+
+  private offset(): number {
+    return scale.satelliteDistance(L12_KM, this.earth.desc.radiusKm.equatorial);
+  }
+
+  getAbsolutePosition(out: Vector3): Vector3 {
+    this.sun.getAbsolutePosition(this.sunAbs);
+    this.earth.getAbsolutePosition(this.rel).sub(this.sunAbs);
+    const n = this.n;
+    if (n === 1 || n === 2) {
+      const d = this.rel.length();
+      this.rel.multiplyScalar((d + (n === 1 ? -1 : 1) * this.offset()) / d);
+    } else if (n === 3) this.rel.negate();
+    else this.rel.applyAxisAngle(UP, (n === 4 ? 1 : -1) * 60 * DEG);
+    return out.copy(this.sunAbs).add(this.rel);
+  }
+
+  getRadius(): number {
+    return this.earth.getRadius();
+  }
+
+  getViewRadius(): number {
+    if (this.n <= 2) return this.offset() * 1.6;
+    this.sun.getAbsolutePosition(this.sunAbs);
+    return this.earth.getAbsolutePosition(this.rel).sub(this.sunAbs).length() * 0.35;
+  }
+}

@@ -519,6 +519,237 @@
         "Hiçbir zaman doğrudan görülmedi: varlığı, Güneş’e her yönden gelen uzun dönemli kuyruklu yıldızların yörüngelerinden çıkarılıyor. Geçen yıldızların ve Samanyolu’nun çekimi buradaki cisimleri arada bir iç bölgelere iter. Burada noktalar temsilîdir."
       ],
       "fact": "Voyager 1 saniyede 17 km hızla gidiyor; yine de Oort bulutunun iç kenarına varması yaklaşık 300 yıl, dış kenarını geçmesi 30.000 yıl sürecek."
+    },
+    "pan": {
+      "subtitle": "Satürn · Encke boşluğunun çobanı",
+      "text": [
+        "A halkasındaki 325 km genişliğindeki Encke boşluğunun içinde dolanan 28 km’lik uydu. Çekimiyle boşluğu açık tutuyor.",
+        "Ekvatoru boyunca halka parçacıklarından biriken bir sırt var; Cassini’nin yakın çekimlerinde ceviz ya da mantı gibi görünür."
+      ],
+      "fact": "Halkanın içinden geçerken arkasında dalgalı izler bırakır; Pan bu izlerden 1990’da, görülmeden önce bulundu."
+    },
+    "daphnis": {
+      "subtitle": "Satürn · Keeler boşluğunun çobanı",
+      "text": [
+        "A halkasının dış kenarına yakın, 42 km genişliğindeki Keeler boşluğunda dolanan 8 km’lik uydu.",
+        "Yörüngesi hafifçe eğik ve basık olduğundan boşluğun kenarlarında birkaç kilometre yükselen dalgalar kaldırır; Satürn’ün ekinoksunda bu dalgaların gölgeleri halkaya düştü."
+      ],
+      "fact": "Halkayı kendi boyundan yüzlerce kat yükseğe dalgalandırabilen bilinen en küçük cisimlerden."
+    },
+    "prometheus": {
+      "subtitle": "Satürn · F halkasının iç çobanı",
+      "text": [
+        "İnce F halkasının hemen içinde dolanan uzun, patates biçimli uydu. Her yaklaştığında halkadan malzeme çekip içinde kanallar ve şeritler açar."
+      ],
+      "fact": "Pandora ile birlikte F halkasını iki yandan tutan “çoban uydular” fikrinin ilk örneği."
+    },
+    "pandora": {
+      "subtitle": "Satürn · F halkasının dış çobanı",
+      "text": [
+        "F halkasının dışında dolanan, kraterlerle kaplı ve ince tozla örtülü uydu. Prometheus ile birlikte halkanın dağılmasını önlediği düşünülür."
+      ],
+      "fact": "Prometheus ile arasında karmaşık, kaotik bir çekim etkileşimi var: ikisinin yörüngesi yıllar içinde öngörülemez biçimde değişir."
+    },
+    "epimetheus": {
+      "subtitle": "Satürn · Janus’un yörünge eşi",
+      "text": [
+        "Janus’la neredeyse aynı yörüngede dolanır; aradaki fark yalnızca 50 km. Dört yılda bir iç yörüngedeki uydu dıştakine yetişir, çekimle birbirlerini iterler ve yörüngelerini değiş tokuş ederler."
+      ],
+      "fact": "Güneş Sistemi’nde düzenli olarak yörünge değiştiren tek bilinen uydu çifti."
+    },
+    "janus": {
+      "subtitle": "Satürn · Epimetheus’un yörünge eşi",
+      "text": [
+        "Epimetheus ile yörüngesini paylaşan 180 km’lik uydu. İkisi aynı yörüngeyi kullandığı için 1966’da gözlemciler onları tek bir uydu sandı; 1978’de iki ayrı cisim olduğu anlaşıldı."
+      ],
+      "fact": "Janus ile Epimetheus, bir zamanlar tek bir uydunun iki parçası olabilir."
+    },
+    "styx": {
+      "subtitle": "Plüton’un en küçük uydusu",
+      "text": [
+        "2012’de Hubble ile bulunan, yaklaşık 16 km uzunluğunda küçük uydu. New Horizons onu yalnızca birkaç piksel olarak görebildi."
+      ],
+      "fact": "Plüton’un küçük uyduları birbirleriyle ve Charon’la uyumlu sürelerde dolanır: Styx, Nix, Kerberos ve Hydra’nın dönemleri yaklaşık 3:4:5:6 oranında."
+    },
+    "nix": {
+      "subtitle": "Plüton’un uydusu",
+      "text": [
+        "Yaklaşık 50 km uzunluğunda, parlak buz yüzeyli uydu. New Horizons, yüzeyinde kırmızımsı bir lekenin, belki de bir çarpma kraterinin izini gördü.",
+        "Plüton ile Charon’un çift çekimi yüzünden dönüşü kaotik: kendi ekseni çevresinde öngörülemez biçimde yalpalar."
+      ],
+      "fact": "Adını, Charon’un annesi olan gece tanrıçası Nyx’ten alır."
+    },
+    "kerberos": {
+      "subtitle": "Plüton’un uydusu",
+      "text": [
+        "İki küçük topun birleşmesinden oluşmuş gibi görünen, 19 km uzunluğunda uydu. Beklenenden parlak çıkması, yüzeyinin temiz buzla kaplı olduğunu gösterdi."
+      ],
+      "fact": "Adını yeraltı dünyasının kapısını bekleyen üç başlı köpekten alıyor."
+    },
+    "hydra": {
+      "subtitle": "Plüton’un en dıştaki uydusu",
+      "text": [
+        "Yaklaşık 51 km uzunluğunda, Plüton’un küçük uydularının en büyüğü. Yüzeyi neredeyse saf su buzu; 10 saatte bir döner."
+      ],
+      "fact": "Ad, Hubble ile keşfedilen iki uydunun baş harfleri (N ve H) New Horizons’u anacak biçimde seçildi."
+    },
+    "hiiaka": {
+      "subtitle": "Haumea’nın büyük uydusu",
+      "text": [
+        "Haumea’nın çevresinde 50 bin km uzaklıkta dolanan, yaklaşık 320 km çapında buzlu uydu. Yüzeyindeki kristal su buzu, Haumea’nın çarpışmayla kopan parçalarından oluştuğunu düşündürüyor."
+      ],
+      "fact": "Adı, Hawai’i doğurganlık tanrıçası Haumea’nın kızlarından birinden geliyor."
+    },
+    "namaka": {
+      "subtitle": "Haumea’nın iç uydusu",
+      "text": [
+        "Haumea’ya daha yakın ve daha küçük olan uydu, yaklaşık 170 km. Yörüngesi basık ve eğik; Hiʻiaka ile Haumea’nın basık biçimi onu sürekli sarsar."
+      ],
+      "fact": "Haumea sistemi, dev bir çarpışmanın ardından geride kalan buzlu bir aile: iki uydu ve bir halka."
+    },
+    "dysnomia": {
+      "subtitle": "Eris’in uydusu",
+      "text": [
+        "Eris’in tek bilinen uydusu, yaklaşık 615 km çapında. Kömür kadar karanlık; Eris ise neredeyse taze kar kadar parlak.",
+        "Dysnomia’nın yörüngesi Eris’in kütlesini ölçmeye yaradı: Eris, Plüton’dan biraz küçük ama %27 daha ağır."
+      ],
+      "fact": "Adı, Eris’in kızı olan kanunsuzluk tanrıçasından geliyor; bulunduğu sırada Eris’e “Xena” takma adı verildiği için Xena’nın arkadaşı Gabrielle’e de gönderme yapıyor."
+    },
+    "dactyl": {
+      "subtitle": "Ida’nın uydusu",
+      "text": [
+        "1993’te Galileo aracının Ida’nın yanından geçerken çektiği fotoğraflarda bulunan, 1,6 km’lik minik uydu.",
+        "Bir asteroidin çevresinde dolanan, kesin olarak görülen ilk uydu: asteroitlerin uydu edinebildiğini ilk kez gösterdi."
+      ],
+      "fact": "Adını, Yunan mitolojisinde Ida Dağı’nda yaşayan Daktil denen varlıklardan alıyor."
+    },
+    "ida": {
+      "subtitle": "Ana kuşak asteroidi · uydusu olan ilk asteroit",
+      "text": [
+        "60 km uzunluğunda, krater dolu S tipi (taşlı) bir asteroit. Galileo aracı Jüpiter’e giderken 1993’te yanından geçti.",
+        "Fotoğraflarda yanında 1,6 km’lik bir uydu, Dactyl göründü: asteroitlerin de uydusu olabildiği böyle anlaşıldı."
+      ],
+      "fact": "Ida, Koronis ailesinden: bir milyar yıl kadar önce parçalanan büyük bir cismin artıklarından biri."
+    },
+    "lutetia": {
+      "subtitle": "Ana kuşak asteroidi · Rosetta 2010",
+      "text": [
+        "Yaklaşık 100 km boyunda büyük bir asteroit; Rosetta aracı 2010’da yanından geçerken fotoğrafladı.",
+        "Yoğunluğu ve tayfı, Güneş Sistemi’nin ilk yapı taşlarından kalmış ilkel bir cisim olabileceğini gösteriyor; bir kısmı Dünya’nın oluştuğu bölgeden gelmiş olabilir."
+      ],
+      "fact": "Adı, Paris’in Roma dönemindeki adı Lutetia’dan geliyor."
+    },
+    "mathilde": {
+      "subtitle": "Ana kuşak asteroidi · NEAR 1997",
+      "text": [
+        "Kömürden karanlık, yaklaşık 50 km’lik C tipi asteroit. NEAR Shoemaker aracı 1997’de Eros’a giderken yanından geçti.",
+        "Kendi boyuna yakın dev kraterleri var; yoğunluğu sudan biraz fazla. İçi gevşek bir moloz yığını olduğundan çarpmalarda parçalanmak yerine darbeyi emiyor."
+      ],
+      "fact": "Çok yavaş döner: bir günü 17,4 Dünya günü sürer."
+    },
+    "kamooalewa": {
+      "subtitle": "Dünya’nın yarı-uydusu",
+      "text": [
+        "Güneş’in çevresinde Dünya ile neredeyse aynı yörüngede dolanan, yaklaşık 40-100 m’lik küçük bir asteroit. Dünya’dan bakınca bir yıl boyunca bizim çevremizde dönüyormuş gibi görünür: bu yüzden “yarı-uydu”.",
+        "Tayfı Ay kayalarına çok benziyor: Ay’dan bir çarpmayla kopmuş bir parça olabilir. Çin’in Tianwen-2 aracı ondan örnek getirmek için yola çıktı."
+      ],
+      "fact": "Adı Hawai dilinde “salınan gök cismi parçası” anlamına geliyor."
+    },
+    "cruithne": {
+      "subtitle": "Dünya ile yörünge rezonansında",
+      "text": [
+        "Yaklaşık 5 km’lik asteroit. Bir yılda Güneş’in çevresinde tam bir tur atar, Dünya gibi; ama yörüngesi çok basık olduğundan Dünya’dan bakınca at nalı biçiminde bir yol çizer.",
+        "Bazen “Dünya’nın ikinci uydusu” diye anılsa da Dünya’nın çevresinde dolanmaz; yalnızca yörüngesi Dünya’nınkiyle kilitlenmiştir."
+      ],
+      "fact": "Dünya’ya hiçbir zaman 12 milyon km’den fazla yaklaşmaz; çarpma tehlikesi yok."
+    },
+    "yr4": {
+      "subtitle": "Dünya’ya yakın asteroit · 2024’ün tehlike adayı",
+      "text": [
+        "Aralık 2024’te bulunan, 53-67 m’lik asteroit. İlk ölçümler 2032’de Dünya’ya çarpma olasılığını %3’e kadar çıkardı: bu, ölçeklerin o güne dek gördüğü en yüksek risk oldu.",
+        "Yeni gözlemler yörüngeyi daraltınca Dünya’ya çarpma olasılığı sıfıra indi; geriye Ay’a çarpma ihtimali (yaklaşık %4) kaldı. Webb onu ölçen ilk teleskoplardan biri oldu."
+      ],
+      "fact": "Böyle bir cisim bir şehri yıkabilecek kadar büyük ama Dünya’yı tehdit etmez: “şehir katili” sınıfındadır."
+    },
+    "swifttuttle": {
+      "subtitle": "Perseid meteorlarının kaynağı",
+      "text": [
+        "26 km’lik çekirdeğiyle Dünya’nın yörüngesini kesen en büyük cisimlerden biri. 133 yılda bir Güneş’e yaklaşır; son kez 1992’de geldi.",
+        "Her ağustosta Dünya, onun yörüngesi boyunca saçtığı toz şeridinden geçer: Perseid meteor yağmuru bu tozun atmosferde yanmasıdır."
+      ],
+      "fact": "4479 yılında Dünya’ya çok yakın geçecek; ama yörünge hesapları çarpma olmayacağını gösteriyor."
+    },
+    "encke": {
+      "subtitle": "En kısa dönemli büyük kuyruklu yıldız",
+      "text": [
+        "Güneş’in çevresini 3,3 yılda dolanır: bilinen en kısa dönemli kuyruklu yıldızlardan. 1786’dan beri 60’tan fazla dönüşü gözlendi.",
+        "Saçtığı toz, ekim-kasımdaki Taurid meteorlarını oluşturur."
+      ],
+      "fact": "Adını yörüngesini hesaplayan Johann Encke’den alır; bulan o değildi."
+    },
+    "tempel1": {
+      "subtitle": "Deep Impact’in hedefi",
+      "text": [
+        "2005’te NASA’nın Deep Impact aracı çekirdeğine 370 kiloluk bir bakır mermi çarptırdı. Saçılan malzeme, çekirdeğin çok ince tozdan oluşan, gevşek ve gözenekli bir yapı olduğunu gösterdi.",
+        "2011’de Stardust aracı da yanından geçip çarpma kraterini fotoğrafladı."
+      ],
+      "fact": "Çarpma, Dünya’daki teleskoplardan izlendi; kuyruklu yıldız birkaç kat parladı."
+    },
+    "wild2": {
+      "subtitle": "Stardust’ın toz topladığı kuyruklu yıldız",
+      "text": [
+        "NASA’nın Stardust aracı 2004’te yanından geçip saçtığı tozu aerojel adlı köpüğe benzer bir maddeyle topladı ve 2006’da Dünya’ya getirdi.",
+        "Tozda Güneş’e çok yakın, yüksek sıcaklıkta oluşmuş mineraller ve glisin aminoasidi bulundu: Güneş Sistemi’nin ilk malzemesi dışarıya kadar karışmış."
+      ],
+      "fact": "1974’te Jüpiter’e yakın geçince yörüngesi değişti ve iç Güneş Sistemi’ne girdi."
+    },
+    "tsuchinshan": {
+      "subtitle": "2024’ün çıplak gözle görülen kuyruklu yıldızı",
+      "text": [
+        "2023’te Çin’deki Purple Mountain Gözlemevi ve ATLAS taramasıyla bulundu. Ekim 2024’te akşam göğünde çıplak gözle görüldü; kuyruğu gökyüzünde 30°’den uzun uzandı.",
+        "Oort bulutundan gelen bir yörüngede; bir daha ancak on binlerce yıl sonra, belki hiç dönmeyecek."
+      ],
+      "fact": "Güneş’e en yakın geçişinde ters yönde bir “anti-kuyruk” da gösterdi: yörünge düzlemine yayılmış iri tozun perspektif etkisi."
+    },
+    "lagrange-l1": {
+      "subtitle": "Güneş–Dünya L1",
+      "text": [
+        "Dünya ile Güneş arasında, Dünya’dan 1,5 milyon km uzakta, iki cismin çekiminin bir aracı Dünya ile birlikte dolandıracak biçimde dengelendiği nokta.",
+        "Güneş’i hiç kesintisiz görür: SOHO, DSCOVR ve Hindistan’ın Aditya-L1 aracı oradan Güneş’i ve güneş rüzgârını izler; rüzgâr Dünya’ya varmadan bir saat önce uyarı verirler."
+      ],
+      "fact": "Noktaları ilk kez Euler (L1–L3, 1767) ve Lagrange (L4–L5, 1772) hesapladı."
+    },
+    "lagrange-l2": {
+      "subtitle": "Güneş–Dünya L2",
+      "text": [
+        "Dünya’nın arkasında, Güneş’e karşı 1,5 milyon km uzakta. Burada Güneş, Dünya ve Ay hep aynı yanda kalır: tek bir kalkanla üçünün de ısısı ve ışığı engellenebilir.",
+        "Bu yüzden kızılötesi ve hassas teleskopların yeri: Webb, Gaia, Euclid ve daha önce Planck ve Herschel."
+      ],
+      "fact": "Webb, L2 noktasının tam üstünde değil, onun çevresinde 6 ayda bir dolanan büyük bir “hale yörünge”de durur."
+    },
+    "lagrange-l3": {
+      "subtitle": "Güneş–Dünya L3",
+      "text": [
+        "Dünya’nın yörüngesinde, Güneş’in tam öbür yanında. Güneş araya girdiği için Dünya’dan hiç görülemez.",
+        "Kararsız bir denge noktası; burada uzun süre kalan doğal bir cisim bilinmiyor."
+      ],
+      "fact": "Bilimkurgunun eski “Güneş’in ardındaki gizli ikiz Dünya” fikri bu noktaya yerleştirilirdi; uzay araçları orada hiçbir şey olmadığını doğruladı."
+    },
+    "lagrange-l4": {
+      "subtitle": "Güneş–Dünya L4",
+      "text": [
+        "Dünya’nın yörüngede 60° önündeki kararlı nokta. Buraya düşen cisimler noktanın çevresinde salınarak Dünya ile birlikte dolanır.",
+        "Dünya’nın bilinen iki Truva asteroidi, 2010 TK7 ve 2020 XL5, bu noktanın çevresinde dolanıyor."
+      ],
+      "fact": "Bir kurama göre Ay’ı oluşturan çarpışmada Dünya’ya çarpan Theia gezegeni burada büyüdü."
+    },
+    "lagrange-l5": {
+      "subtitle": "Güneş–Dünya L5",
+      "text": [
+        "Dünya’nın yörüngede 60° arkasındaki kararlı nokta. Buradan bakınca Güneş’in Dünya’ya dönük yanından önce görünen yüzü izlenebilir: Güneş fırtınaları Dünya’ya dönmeden günler önce görülür.",
+        "ESA’nın Vigil aracı bu amaçla 2031’de L5’e gönderilecek."
+      ],
+      "fact": "L4 ve L5 noktaları, Güneş ile Dünya ile birlikte eşkenar bir üçgenin köşelerini oluşturur."
     }
   },
   "dwarfMoons": {

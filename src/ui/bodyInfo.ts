@@ -253,6 +253,33 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
     info.source = tx('Veriler: Minor Planet Center, NASA Lucy');
     return info;
   }
+  if (e.kind === 'region' && e.id.startsWith('lagrange-')) {
+    // Distances: L1/L2 ~1.5 million km (0.01 AU) from Earth; L3 ~1 AU beyond the Sun; L4/L5 60° along the orbit.
+    info.region = true;
+    info.typeLabel = TEXT.types.region ?? '';
+    const n = Number(e.id.slice(-1));
+    const where = [
+      tx('Dünya’dan Güneş’e doğru ~1,5 milyon km'),
+      tx('Dünya’nın arkasında, Güneş’e karşı ~1,5 milyon km'),
+      tx('Güneş’in öbür yanında, Dünya’nın yörüngesinde'),
+      tx('Dünya’nın yörüngede 60° önünde'),
+      tx('Dünya’nın yörüngede 60° arkasında'),
+    ][n - 1];
+    const who = [
+      tx('SOHO, DSCOVR, Aditya-L1 (Güneş’i kesintisiz izler)'),
+      tx('Webb, Gaia, Euclid (Güneş, Dünya ve Ay hep aynı yanda)'),
+      tx('Yok: Güneş’in ardında, Dünya’dan hiç görülmez'),
+      tx('2010 TK7 ve 2020 XL5: Dünya’nın Truva asteroitleri'),
+      tx('Bilinen bir Truva asteroidi yok; ESA’nın Vigil aracı 2031’de gidecek'),
+    ][n - 1];
+    stats.push(
+      { label: tx('Konum'), value: where },
+      { label: n <= 2 ? tx('Orada') : n === 4 ? tx('Orada bulunanlar') : tx('Durum'), value: who },
+      { label: tx('Denge'), value: n <= 3 ? tx('Kararsız: araçlar birkaç haftada bir yön düzeltir') : tx('Kararlı: cisimler noktanın çevresinde salınır') },
+    );
+    info.source = tx('Euler 1767, Lagrange 1772; görevler: NASA, ESA, ISRO');
+    return info;
+  }
   if (e.kind === 'region' && e.id === 'oort') {
     info.region = true;
     stats.push(

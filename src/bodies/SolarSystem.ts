@@ -20,7 +20,7 @@ import { Apophis } from './Apophis';
 import { Comet } from './Comet';
 import { Earth } from './Earth';
 import { Heliosphere } from './Heliosphere';
-import { OortCloud, TrojanSwarm } from './Regions';
+import { OortCloud, TrojanSwarm, LagrangePoint } from './Regions';
 import { Moon, type MoonData, type SatelliteRecord } from './Moon';
 import { orbitFocusUniforms } from './OrbitLine';
 import { Planet, type HeliocentricBodyData } from './Planet';
@@ -62,6 +62,7 @@ export class SolarSystem {
   readonly oort = new OortCloud();
   /** Jupiter's L4 / L5 Trojan swarms (places to fly to; their rocks are in the main belt layer). */
   readonly trojans: TrojanSwarm[] = [];
+  readonly lagrange: LagrangePoint[] = [];
   readonly kuiperBelt: Belt;
   private readonly byId = new Map<string, CelestialBody>();
   private readonly entries: FocusEntry[] = [];
@@ -158,6 +159,21 @@ export class SolarSystem {
     engine.add(this.kuiperBelt);
     engine.world.add(this.heliosphere.group);
     engine.world.add(this.oort.points);
+    const earth = this.byId.get('earth');
+    if (earth) {
+      const names: Record<1 | 2 | 3 | 4 | 5, string> = {
+        1: tx('Güneş–Dünya L1 (SOHO)'),
+        2: tx('Güneş–Dünya L2 (Webb)'),
+        3: tx('Güneş–Dünya L3'),
+        4: tx('Güneş–Dünya L4'),
+        5: tx('Güneş–Dünya L5'),
+      };
+      for (const n of [1, 2, 3, 4, 5] as const) {
+        const p = new LagrangePoint(earth, sun, n);
+        this.lagrange.push(p);
+        this.entries.push({ id: `lagrange-l${n}`, name: names[n], kind: 'region', body: p });
+      }
+    }
     const jupiter = this.byId.get('jupiter');
     if (jupiter) {
       this.trojans.push(new TrojanSwarm(jupiter, sun, 1), new TrojanSwarm(jupiter, sun, -1));
@@ -275,6 +291,7 @@ export class SolarSystem {
     this.heliosphere.visible = v;
     this.oort.visible = v;
     for (const t of this.trojans) t.visible = v;
+    for (const p of this.lagrange) p.visible = v;
   }
 
   private selectedId: string | null = null;

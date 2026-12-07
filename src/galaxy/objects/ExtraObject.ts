@@ -174,6 +174,26 @@ export class ExtraObject implements DeepObject {
       extent = Math.max(extent, def.nebula.radiusPc * 2);
     }
 
+    // A galaxy known only by its stars (no picture, no black hole of its own): its stars are the place.
+    if (!def.image && !def.hole && def.halo) {
+      this.targets.push({
+        id: def.id,
+        name: def.name,
+        fact: def.facts.text,
+        facts: def.facts,
+        kind: 'galaxy',
+        category: 'galaxy',
+        position: this.position,
+        range: [0, Infinity],
+        framePc: def.framePc,
+        priority: 6,
+        viewDir: toSun.clone().addScaledVector(north, 0.2).normalize(),
+        up: north,
+        maxDistPc: def.distPc * 2,
+        distPc: def.distPc,
+      });
+    }
+
     // ---- Black hole, disc, jets ---------------------------------------------------------
     const h = def.hole;
     if (h) {

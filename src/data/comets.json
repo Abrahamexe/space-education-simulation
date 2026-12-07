@@ -6,7 +6,8 @@
     "churyumov": "Nucleus 4.34 x 2.60 x 2.12 km (Jorda et al. 2016, Rosetta), a two-lobed body drawn as one ellipsoid (approximation); rotation 12.76 h (JPL SBDB).",
     "neowise": "Nucleus ~5 km across (NEOWISE, Bauer et al. 2020); rotation ~7.6 h (Drahus et al. 2020, ATel 13906). Perihelion 3 July 2020.",
     "borisov": "2I/Borisov: nucleus radius 0.2-0.5 km (Jewitt et al. 2020, ApJL 888, L23); 0.4 km drawn. Spin not measured: none shown. Perihelion 8 December 2019.",
-    "atlas3i": "3I/ATLAS: nucleus radius at most ~2.8 km, likely much smaller (Jewitt et al. 2025, Hubble); 1 km drawn (approximation). Spin not measured: none shown. Perihelion 29 October 2025."
+    "atlas3i": "3I/ATLAS: nucleus radius at most ~2.8 km, likely much smaller (Jewitt et al. 2025, Hubble); 1 km drawn (approximation). Spin not measured: none shown. Perihelion 29 October 2025.",
+    "round2": "Swift-Tuttle nucleus ~26 km; Encke 4.8 km, 11.1 h; Tempel 1 7.6 x 4.9 km, 40.7 h (A'Hearn et al. 2005, Deep Impact); Wild 2 5.5 x 4.0 x 3.3 km (Brownlee et al. 2004, Stardust)."
   },
   "comets": [
     {
@@ -149,6 +150,198 @@
       }
     },
     {
+      "id": "swifttuttle",
+      "name": "Swift-Tuttle Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 13,
+        "polar": 11
+      },
+      "triaxialKm": [
+        13,
+        12,
+        11
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 66.5
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "seed": 220,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.55,
+          0.75,
+          1
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ]
+      }
+    },
+    {
+      "id": "encke",
+      "name": "Encke Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 2.4,
+        "polar": 2
+      },
+      "triaxialKm": [
+        2.4,
+        2.2,
+        2
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 11.08
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "seed": 221,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.55,
+          0.75,
+          1
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ]
+      }
+    },
+    {
+      "id": "tempel1",
+      "name": "Tempel 1 Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 3.8,
+        "polar": 2.45
+      },
+      "triaxialKm": [
+        3.8,
+        2.45,
+        2.45
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 40.7
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "seed": 222,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.55,
+          0.75,
+          1
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ]
+      }
+    },
+    {
+      "id": "wild2",
+      "name": "Wild 2 Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 2.75,
+        "polar": 1.65
+      },
+      "triaxialKm": [
+        2.75,
+        2,
+        1.65
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 13.5
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "seed": 223,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.55,
+          0.75,
+          1
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ]
+      }
+    },
+    {
       "id": "neowise",
       "name": "NEOWISE Kuyruklu Yıldızı",
       "type": "comet",
@@ -190,6 +383,55 @@
           0.04
         ],
         "seed": 74
+      }
+    },
+    {
+      "id": "tsuchinshan",
+      "name": "Tsuchinshan-ATLAS Kuyruklu Yıldızı",
+      "type": "comet",
+      "radiusKm": {
+        "equatorial": 2.5,
+        "polar": 2.1
+      },
+      "triaxialKm": [
+        2.5,
+        2.3,
+        2.1
+      ],
+      "rotation": {
+        "kind": "period",
+        "periodHours": 12,
+        "_note": "Nucleus size and spin unknown: drawn at a few km."
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "craterDensity": 0.3,
+        "craterScale": 2,
+        "relief": 1.2,
+        "irregularity": 0.18,
+        "seed": 224,
+        "lommel": 0.8,
+        "orbitColor": [
+          0.55,
+          0.75,
+          1
+        ],
+        "markerColor": [
+          0.75,
+          0.88,
+          1
+        ],
+        "colorA": [
+          0.035,
+          0.032,
+          0.03
+        ],
+        "colorB": [
+          0.05,
+          0.045,
+          0.04
+        ]
       }
     },
     {

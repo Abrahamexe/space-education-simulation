@@ -1820,3 +1820,20 @@ body.mode-universe .vignette {
 :root:not(.vw-760) .ux-left .ux-go[aria-current='true']::before {
   background: var(--c-accent);
 }
+
+/* Galaxy Explore: a layer switch at the head of a section (the structures' "show on the map"); its
+   state is the dim word on the right, so the name keeps the column. */
+:root:not(.vw-760) .galaxy-explore .xp-toggle {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
+}
+
+:root:not(.vw-760) .galaxy-explore .xp-toggle .xp-meta {
+  display: block;
+  margin-left: auto;
+}
+
+:root:not(.vw-760) .galaxy-explore .xp-toggle[aria-pressed='false'] .xp-name {
+  color: var(--c-ink-3);
+}

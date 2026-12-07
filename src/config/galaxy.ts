@@ -76,9 +76,7 @@ export interface GalaxyMarker {
 // Stars that are full deep-sky systems (config/deepsky.ts: Vega, Polaris, Barnard, …) are not repeated here.
 export const NEIGHBOURHOOD: readonly GalaxyMarker[] = [
   { id: 'wolf359', name: 'Wolf 359', fact: tx('Bilinen en yakın yıldızlardan, 7,9 ışık yılı uzakta küçük bir kırmızı cüce.'), ra: 164.12, dec: 7.01, distPc: 2.41, star: [1, 0.5, 0.3], range: [0.05, 15], framePc: 3, priority: 2 },
-  { id: 'eps-eri', name: 'Epsilon Eridani', fact: tx('Toz diski ve gezegeni olan genç, Güneş benzeri bir yıldız; 10,5 ışık yılı.'), ra: 53.23, dec: -9.46, distPc: 3.22, star: [1, 0.78, 0.55], range: [0.05, 20], framePc: 3, priority: 3 },
   { id: 'procyon', name: 'Procyon', fact: tx('Küçük Köpek takımyıldızının en parlak yıldızı, 11,5 ışık yılı.'), ra: 114.83, dec: 5.22, distPc: 3.51, star: [1, 0.96, 0.88], range: [0.05, 40], framePc: 3, priority: 5 },
-  { id: 'tau-ceti', name: 'Tau Ceti', fact: tx("Güneş'e en çok benzeyen yakın yıldızlardan, 11,9 ışık yılı."), ra: 26.02, dec: -15.94, distPc: 3.65, star: [1, 0.86, 0.66], range: [0.05, 20], framePc: 3, priority: 3 },
   { id: 'altair', name: 'Altair', fact: tx('Çok hızlı döndüğü için basık bir yıldız, 16,7 ışık yılı.'), ra: 297.7, dec: 8.87, distPc: 5.13, star: [0.92, 0.94, 1], range: [0.3, 60], framePc: 5, priority: 6 },
 ];
 

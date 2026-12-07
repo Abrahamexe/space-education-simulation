@@ -26,6 +26,7 @@ const KIND_PRIORITY: Record<GalaxyTarget['kind'], number> = {
   system: 2,
   cluster: 2,
   arm: 3,
+  structure: 3,
   satellite: 4,
   star: 5,
   planet: 5,
@@ -165,6 +166,7 @@ export class GalaxyHud {
     science.onChange(syncHz);
     syncHz();
 
+
     // Layers and camera mode, shared with the solar toolbar's state.
     this.layerBtns = {
       labels: this.bar.querySelector('[data-labels]') as HTMLButtonElement,
@@ -242,11 +244,13 @@ export class GalaxyHud {
       section('in', tx('Beyaz ve kahverengi cüceler'), tx('Sönmüş yıldız çekirdekleri ve hiç tutuşmamış yıldızlar'), deep('dwarf')),
       section('in', tx('Nötron yıldızları'), tx('Pulsarlar ve magnetarlar: hızla dönen yıldız ölüleri'), deep('pulsar')),
       section('in', tx('Kara delikler'), tx('Işığın bile kaçamadığı çökmüş kütleler'), holes),
+      section('in', tx('Samanyolu’nun büyük yapıları'), tx('Kabarcıklar, dalgalar ve galaksiyi saran akıntılar'), view.structures.defs.map((d) => ({ id: d.id, name: d.short }))),
     ];
     const gal = (m: string) => EXTRAGALACTIC.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
-    const smbh = EXTRAGALACTIC.filter((d) => d.hole).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
+    // A galaxy with no picture is reached as its black hole: listed once, with the galaxies.
+    const smbh = EXTRAGALACTIC.filter((d) => d.hole && (d.image || d.category === 'blackhole')).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
     const outside = [
-      section('out', tx('Macellan Bulutu yıldızları'), tx('Komşu cüce galaksideki devler'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
+      section('out', tx('Macellan Bulutları’nda'), tx('Komşu cüce galaksilerdeki dev yıldızlar ve bulutsular'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
       section('out', tx('Galaksiler'), tx('Komşular ve ünlü sarmallar'), gal('galaxy')),
       section('out', tx('Çarpışmalar ve tuhaf galaksiler'), tx('Birleşen galaksiler, halkalar, çarpışan nötron yıldızları'), gal('interacting')),
       section('out', tx('Galaksi kümeleri'), tx('Yüzlerce, binlerce galaksinin çekimle bir arada durduğu yapılar'), gal('cluster')),
@@ -263,6 +267,23 @@ export class GalaxyHud {
       </div>
       <p class="xp-order">Yakından uzağa sıralı</p>
       <div class="xp-body">${inside.join('')}${outside.join('')}<p class="xp-empty" hidden>Eşleşen yer yok.</p></div>`;
+    // The structures' section opens with their layer switch (V), a row like the others.
+    const structBtn = document.createElement('button');
+    structBtn.type = 'button';
+    structBtn.className = 'xp-item xp-toggle';
+    structBtn.setAttribute('aria-pressed', 'true');
+    structBtn.dataset.search = tx('yapıları göster').toLocaleLowerCase(locale);
+    structBtn.innerHTML = `<span class="xp-name">${esc(tx('Yapıları haritada göster'))}</span><span class="xp-meta"></span>`;
+    const structState = structBtn.querySelector('.xp-meta') as HTMLElement;
+    const syncStructs = () => (structState.textContent = `${view.structures.on ? tx('açık') : tx('kapalı')} · V`);
+    syncStructs();
+    this.explore.querySelector('[data-go="localbubble"]')?.before(structBtn);
+    this.toggleStructs = () => {
+      view.structures.on = !view.structures.on;
+      structBtn.setAttribute('aria-pressed', String(view.structures.on));
+      syncStructs();
+    };
+    structBtn.addEventListener('click', () => this.toggleStructs());
     const tabBtns = [...this.explore.querySelectorAll<HTMLButtonElement>('[data-tab-btn]')];
     const setTab = (tab: string) => {
       this.explore.dataset.tab = tab;
@@ -370,6 +391,7 @@ export class GalaxyHud {
       else if (e.code === 'KeyB') science.habitableZones = !science.habitableZones;
       else if (e.code === 'KeyL') science.spiralArms = !science.spiralArms;
       else if (e.code === 'KeyG') view.setSunPath(!view.sunPath);
+      else if (e.code === 'KeyV') this.toggleStructs();
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         view.deepPaused = !view.deepPaused;
@@ -390,6 +412,8 @@ export class GalaxyHud {
     engine.addLate({ update: () => this.update() }, 30);
   }
 
+  private toggleStructs: () => void = () => {};
+
   private setExplore(open: boolean): void {
     this.explore.dataset.open = String(open);
     this.exploreBtn.setAttribute('aria-expanded', String(open));
@@ -402,6 +426,7 @@ export class GalaxyHud {
     void this.view.flyToTarget(t);
     if (t.kind === 'sun') return;
     this.selected = t.id;
+    this.view.structures.picked = t.kind === 'structure' ? t.id : null;
     const m = this.member(t.id);
     if (m) this.showCard(m.name, m.facts, undefined, null);
     else this.showCard(t.name, t.facts, t.distPc, t.fact);
@@ -521,6 +546,7 @@ export class GalaxyHud {
 
   private closeCard(): void {
     this.selected = null;
+    this.view.structures.picked = null;
     this.card.dataset.open = 'false';
     for (const it of this.items) it.el.dataset.state = '';
     this.syncSystemNav();

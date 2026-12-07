@@ -98,7 +98,7 @@ export const SCALES: readonly Scale[] = [
 export interface Landmark {
   id: string;
   name: string;
-  kind: 'cluster' | 'supercluster' | 'attractor' | 'void' | 'wall' | 'quasar' | 'galaxy' | 'home' | 'edge' | 'evidence';
+  kind: 'cluster' | 'supercluster' | 'attractor' | 'void' | 'wall' | 'quasar' | 'galaxy' | 'home' | 'edge' | 'evidence' | 'spot';
   ra: number;
   dec: number;
   /** Distance (Mpc), or a redshift (comoving distance). */
@@ -386,6 +386,141 @@ export const LANDMARKS: readonly Landmark[] = [
     type: tx('Bilinen en uzak galaksilerden biri (Webb)'),
     text: tx('James Webb’in bulduğu, Büyük Patlama’dan yaklaşık 290 milyon yıl sonraki galaksi.'),
     frameMpc: 4000,
+  },
+  // ---- 2026-12-07: superclusters and the largest structures --------------------------------------
+  {
+    // Ophiuchus cluster (z = 0.028): a radio fossil and a cavity edge 1.5 Mpc out, carved by the
+    // biggest AGN outburst known (Giacintucci et al. 2020, ApJ 891, 1).
+    id: 'ophiuchus',
+    name: tx('Yılancı Kümesi patlaması'),
+    kind: 'cluster',
+    ra: 258.11,
+    dec: -23.37,
+    z: 0.028,
+    range: [25, 1500],
+    type: tx('Galaksi kümesi · bilinen en büyük kara delik patlamasının izi'),
+    text: tx('Kümenin merkezindeki kara delik, sıcak gazın içinde 15 Samanyolu sığacak büyüklükte bir oyuk açmış. X-ışını (Chandra, XMM) ve radyo (MWA, GMRT) gözlemleri, bunun için gereken enerjinin bilinen her kara delik patlamasının beş katı olduğunu gösterdi.'),
+    frameMpc: 12,
+  },
+  {
+    // Dipole Repeller: Hoffman et al. 2017 (Nature Astronomy 1, 0036): sgl ~ 334°, sgb ~ 39°,
+    // cz ~ 14 000-16 000 km/s, opposite the Shapley attractor (converted to RA/Dec here).
+    id: 'repeller',
+    name: tx('Dipol İtici'),
+    kind: 'void',
+    ra: 336.0,
+    dec: 38.8,
+    distMpc: 200,
+    range: [40, 3000],
+    type: tx('Bizi iten boşluk · Hoffman ve ark. 2017'),
+    text: tx('Yerel Grup saniyede 630 km hızla hareket ediyor. Bu hızın bir kısmını Shapley Üstkümesi’nin çekimi veriyor; geri kalanını ise tam ters yönde, çevresinden seyrek bir bölge. Boşluk kendisi itmez; ama içinde madde az olduğu için çevresindeki madde onu bırakıp yoğun yerlere çekilir. Galaksi akışlarının haritası bu “itici”yi ortaya çıkardı.'),
+    frameMpc: 400,
+  },
+  {
+    // Vela supercluster: Kraan-Korteweg et al. 2017 (MNRAS 466, L29): l ≈ 272.5°, b ≈ 0°, cz ≈ 18 000 km/s.
+    id: 'vela',
+    name: tx('Yelken Üstkümesi'),
+    kind: 'supercluster',
+    ra: 140.7,
+    dec: -50.1,
+    z: 0.06,
+    range: [60, 3000],
+    type: tx('Üstküme · Samanyolu’nun tozunun ardında · 2016’da bulundu'),
+    text: tx('Samanyolu’nun diski, gökyüzünün bir şeridini tozuyla örter: “kaçınma bölgesi”. Yelken Üstkümesi bu şeridin tam arkasında saklanıyordu; tayf ölçümleri ve kızılötesi taramalar onu ancak 2016’da ortaya çıkardı. Kütlesi Shapley Üstkümesi’ne yakın olabilir.'),
+    frameMpc: 450,
+  },
+  {
+    // Pisces–Cetus Supercluster Complex: Tully 1987 (ApJ 323, 1); centre approximate.
+    id: 'piscescetus',
+    name: tx('Balıklar–Balina Üstküme Kompleksi'),
+    kind: 'supercluster',
+    ra: 15,
+    dec: -10,
+    z: 0.06,
+    range: [120, 4000],
+    type: tx('Üstküme ağı · ~1 milyar ışık yılı · yaklaşık konum'),
+    text: tx('Laniakea’yı da içine alan, birkaç üstkümeden oluşan dev bir iplik. Brent Tully 1987’de, üstkümelerin bile tek başına durmayıp daha büyük zincirlere dizildiğini bu yapıyla gösterdi.'),
+    frameMpc: 900,
+  },
+  {
+    // Quipu: Böhringer et al. 2025 (A&A 695, A59): z 0.03-0.06 (130-250 Mpc), > 400 Mpc long, 68
+    // clusters, ~2e17 suns; runs from Pictor and Carina north through Eridanus to Perseus. The
+    // label sits near its middle (approximate).
+    id: 'quipu',
+    name: 'Quipu',
+    kind: 'wall',
+    ra: 70,
+    dec: -15,
+    distMpc: 190,
+    range: [80, 3000],
+    type: tx('Yakın evrendeki en büyük yapı · 2025 · yaklaşık konum'),
+    text: tx('68 galaksi kümesinden oluşan, 1,3 milyar ışık yılından uzun bir zincir; kütlesi 200.000 trilyon Güneş kadar. Adını İnkaların düğümlü ip kayıtlarından alıyor. Güney gökyüzünde Ressam ve Karina takımyıldızlarından başlayıp Irmak, Boğa ve Perseus boyunca kuzeye uzanıyor.'),
+    frameMpc: 700,
+  },
+  {
+    // Saraswati: Bagchi et al. 2017 (ApJ 844, 25), SDSS Stripe 82, z ≈ 0.28.
+    id: 'saraswati',
+    name: tx('Saraswati Üstkümesi'),
+    kind: 'supercluster',
+    ra: 354.5,
+    dec: 0.4,
+    z: 0.28,
+    range: [300, 9000],
+    type: tx('Uzak dev üstküme · ~650 milyon ışık yılı · 2017'),
+    text: tx('Işığı bize yaklaşık 3 milyar yılda ulaşan, en az 43 galaksi kümesinden oluşan bir üstküme. Karanlık enerjinin yapıların büyümesini frenlemeye başlamasından önce bu kadar büyüyebilmiş olması, bulunduğunda şaşırttı.'),
+    frameMpc: 1100,
+  },
+  {
+    // Giant Arc and Big Ring: Lopez et al. 2022 (MNRAS 516, 1557), 2024 (JCAP 07, 055); MgII
+    // absorbers at z ≈ 0.8 in Boötes, 12° apart on the sky. Centres approximate.
+    id: 'giantarc',
+    name: tx('Dev Yay'),
+    kind: 'wall',
+    ra: 208,
+    dec: 23,
+    z: 0.8,
+    range: [1000, 30_000],
+    type: tx('3,3 milyar ışık yılı uzunluğunda bir yay · 2021 · yaklaşık konum'),
+    text: tx('Arkadaki kuasarların ışığında beliren magnezyum soğurma çizgileri, ışığın yolundaki galaksileri ele verir. Alexia Lopez bu izlerle, gökyüzünde 20 dolunay genişliğinde bir yay çizen galaksi dizisi buldu. Bu kadar büyük bir yapı, evrenin büyük ölçekte düzgün olduğu varsayımını zorluyor.'),
+    frameMpc: 3500,
+  },
+  {
+    id: 'bigring',
+    name: tx('Büyük Halka'),
+    kind: 'wall',
+    ra: 220,
+    dec: 27,
+    z: 0.8,
+    range: [1000, 30_000],
+    type: tx('1,3 milyar ışık yılı çapında bir halka · 2024 · yaklaşık konum'),
+    text: tx('Dev Yay’ı bulan ekip, aynı uzaklıkta ve gökyüzünde yalnızca 12° ötede neredeyse kusursuz bir galaksi halkası buldu. Halka gibi bir biçimi neyin oluşturduğu bilinmiyor; bir öneri, erken evrende ses dalgalarının bıraktığı izlerin (baryon akustik salınımları) büyütülmüş hâli olabileceği.'),
+    frameMpc: 3000,
+  },
+  {
+    // Huge-LQG: Clowes et al. 2013 (MNRAS 429, 2910), 73 quasars, mean z = 1.27; centre approximate.
+    id: 'hugelqg',
+    name: 'Huge-LQG',
+    kind: 'quasar',
+    ra: 162,
+    dec: 15,
+    z: 1.27,
+    range: [1500, 60_000],
+    type: tx('73 kuasarlık grup · ~4 milyar ışık yılı · yaklaşık konum'),
+    text: tx('Bir arada duran 73 kuasar: bulunduğu 2013’te bilinen en büyük yapıydı. Kuasarlar en yoğun bölgelerde yanar; bu grup, ışığı bize 9 milyar yılda gelen bir dev yapının iskeletini gösteriyor olabilir. Bazı istatistikçiler bunun rastlantı olabileceğini savunuyor.'),
+    frameMpc: 4000,
+  },
+  {
+    // CMB Cold Spot: Cruz et al. 2005; l = 209°, b = −57° (RA 03h15m, Dec −19.5°), ~10° across.
+    id: 'coldspot',
+    name: tx('CMB Soğuk Noktası'),
+    kind: 'spot',
+    ra: 48.75,
+    dec: -19.5,
+    z: 1090,
+    range: [3000, 60_000],
+    type: tx('Kozmik mikrodalga arka planda soğuk bir leke · WMAP 2004'),
+    text: tx('Evrenin ilk ışığında, 10° genişliğinde, beklenenden soğuk ve geniş bir leke. Önündeki Eridanus Süper Boşluğu ancak küçük bir kısmını açıklıyor. Rastlantı mı, yoksa yeni bir fizik mi, henüz bilinmiyor.'),
+    frameMpc: 9000,
   },
   {
     id: 'cmb',

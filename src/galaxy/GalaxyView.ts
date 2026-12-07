@@ -11,6 +11,7 @@ import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
+import { GalaxyStructures } from './Structures';
 import { ArmsOverlay } from './ArmsOverlay';
 import { sunAt, SUN_TURN_MYR } from './sunOrbit';
 import { science } from '../core/Science';
@@ -32,7 +33,7 @@ export interface GalaxyTarget {
   id: string;
   name: string;
   fact: string;
-  kind: 'sun' | 'centre' | 'arm' | 'star' | 'satellite' | 'nebula' | 'galaxy' | 'blackhole' | 'pulsar' | 'system' | 'cluster' | 'planet';
+  kind: 'sun' | 'centre' | 'arm' | 'star' | 'satellite' | 'nebula' | 'galaxy' | 'blackhole' | 'pulsar' | 'system' | 'cluster' | 'planet' | 'structure';
   /** Rich card content for destinations. */
   facts?: Facts;
   category?: Category;
@@ -102,6 +103,8 @@ export class GalaxyView implements Updatable {
   /** Most disc slices drawn (quality preset). */
   discSlices: 4 | 8 | 16 = 16;
   readonly deep: DeepSky;
+  /** Large structures: the Local Bubble, Radcliffe Wave, Fermi bubbles, streams (layer V). */
+  readonly structures = new GalaxyStructures();
   private saved = { sky: 1, stars: 1 };
   private lastWheelIn = 0;
   private readonly enterFns = new Set<(on: boolean) => void>();
@@ -164,6 +167,24 @@ export class GalaxyView implements Updatable {
 
     this.buildTargets();
     this.targets.push(...this.deep.targets);
+    this.scene.add(this.structures.group);
+    for (const d of this.structures.defs) {
+      // The halo structures and the bubbles over the centre read best from the side of the disc.
+      const side = ['fermibubbles', 'sgrstream', 'magstream', 'smithcloud'].includes(d.id);
+      this.targets.push({
+        id: d.id,
+        name: d.name,
+        fact: d.facts.text,
+        kind: 'structure',
+        facts: d.facts,
+        distPc: d.distPc,
+        position: d.label,
+        range: d.range,
+        framePc: d.framePc,
+        priority: 6,
+        viewDir: side ? GAL.ys.clone().multiplyScalar(-1).addScaledVector(GAL.n, 0.35).normalize() : undefined,
+      });
+    }
     // The Sun's route round the Galaxy (one turn), drawn while its path is on.
     const pts: Vector3[] = [];
     for (let i = 0; i <= 1440; i++) pts.push(sunAt((i / 1440) * SUN_TURN_MYR));
@@ -716,6 +737,7 @@ export class GalaxyView implements Updatable {
     // The outer disc's warp and wave move with the time multiplier (1×/10×/100×), stop when paused.
     if (running) DISC_WAVE.uWaveT.value += ctx.time.delta * this.deepSpeedValue;
     this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
+    this.structures.update(this.zoom);
     if (this.sunPathOn && running) {
       this.galMyr += ctx.time.delta * this.deepSpeedValue * GalaxyView.MYR_PER_SECOND;
       this.placeSun();

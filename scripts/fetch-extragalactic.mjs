@@ -46,6 +46,12 @@ const ESA_HUBBLE = {
   m81: 'heic0710a',
   earendel: 'heic2203a',
   gw170817: 'heic1717c',
+  // 2026-12-07 second round.
+  m64: 'opo0404a',
+  voorwerp: 'heic1102a',
+  herculesa: 'opo1247a',
+  phoenix: 'opo1944a',
+  df2: 'heic1806a',
 };
 
 /**
@@ -58,6 +64,7 @@ const DIRECT = {
   sculptor: 'https://cdn.eso.org/images/large/eso1007b.jpg',
   virgo: 'https://noirlab.edu/public/media/archives/images/large/noao-02346.jpg',
   elgordo: 'https://cdn.esawebb.org/archives/images/large/elgordo1.jpg',
+  ngc253: 'https://cdn.eso.org/images/large/eso1152a.jpg',
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

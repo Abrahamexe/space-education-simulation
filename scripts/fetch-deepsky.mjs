@@ -55,6 +55,15 @@ const ESA_HUBBLE = {
   redrectangle: 'potw1007a',
   sn1987a: 'heic1704a',
   egg: 'heic2604a',
+  // 2026-12-07 second round.
+  tarantula: 'heic1206a',
+};
+
+/** Straight from ESO's archive (CC BY 4.0, credit ESO): id → full image URL. */
+const DIRECT = {
+  barnard68: 'https://cdn.eso.org/images/large/eso0102b.jpg',
+  fomalhaut: 'https://cdn.esawebb.org/archives/images/large/weic2312a.jpg',
+  hltau: 'https://cdn.eso.org/images/large/eso1436a.jpg',
 };
 
 /** Source crops [left, top, width, height] in source pixels: drop captions and frames. */
@@ -79,13 +88,21 @@ async function thumb(title, width) {
 
 const sizes = {};
 const only = process.argv.slice(2);
-for (const [id, title] of [...Object.entries(FILES), ...Object.entries(ESA_HUBBLE).map(([k, v]) => [k, `esahubble:${v}`])]) {
+for (const [id, title] of [
+  ...Object.entries(FILES),
+  ...Object.entries(ESA_HUBBLE).map(([k, v]) => [k, `esahubble:${v}`]),
+  ...Object.entries(DIRECT).map(([k, v]) => [k, `url:${v}`]),
+]) {
   if (only.length && !only.includes(id)) continue;
   const src = `${SRC}/${id}_src.jpg`;
-  if (!existsSync(src) && title.startsWith('esahubble:')) {
+  if (!existsSync(src) && title.startsWith('url:')) {
+    const r = await fetch(title.slice(4), { headers: UA });
+    if (!r.ok) throw new Error(`${r.status} ${title}`);
+    await sharp(Buffer.from(await r.arrayBuffer()), { limitInputPixels: false }).resize({ width: 8192, height: 8192, fit: 'inside', withoutEnlargement: true }).flatten().jpeg({ quality: 95 }).toFile(src);
+  } else if (!existsSync(src) && title.startsWith('esahubble:')) {
     const r = await fetch(`https://cdn.esahubble.org/archives/images/large/${title.slice(10)}.jpg`, { headers: UA });
     if (!r.ok) throw new Error(`${r.status} ${title}`);
-    await sharp(Buffer.from(await r.arrayBuffer()), { limitInputPixels: false }).flatten().jpeg({ quality: 95 }).toFile(src);
+    await sharp(Buffer.from(await r.arrayBuffer()), { limitInputPixels: false }).resize({ width: 8192, height: 8192, fit: 'inside', withoutEnlargement: true }).flatten().jpeg({ quality: 95 }).toFile(src);
   } else if (!existsSync(src)) {
     await new Promise((r) => setTimeout(r, 2500)); // Commons API rate limit
     const { width, height } = await info(title);

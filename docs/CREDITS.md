@@ -138,6 +138,12 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Galaksi dışı, 2026-12 eklemeleri — ESA/Hubble (doğrudan) | ESA/Hubble & NASA: Bode M81 (heic0710a), Earendel ve Gündoğumu Yayı (heic2203a; B. Welch, D. Coe), NGC 4993 / GW170817 (heic1717c) | CC BY 4.0 |
 | Galaksi dışı, 2026-12 eklemeleri — ESA/Webb (doğrudan) | ESA/Webb, NASA & CSA: NGC 1365 (weic2403f, PHANGS, J. Lee), MoM-z14 alanı (weic2603c, COSMOS), El Gordo (elgordo1; J. Diego, B. Frye ve ark.) | CC BY 4.0 |
 | Heykeltıraş Cüce Galaksisi (`sculptor`, eso1007b) | ESO | CC BY 4.0 |
+| Galaksi dışı, 2026-12 ikinci tur — ESA/Hubble (doğrudan) | ESA/Hubble & NASA: Kara Göz M64 (opo0404a; NASA ve Hubble Miras Ekibi), Hanny’nin Voorwerp’i (heic1102a; W. Keel, Galaxy Zoo Ekibi), Herkül A (opo1247a; NASA, ESA, S. Baum, C. O’Dea, R. Perley, W. Cotton, Hubble Miras Ekibi, NRAO/AUI/NSF), Anka Kümesi (opo1944a; NASA, CXC, M. McDonald), NGC 1052-DF2 (heic1806a; P. van Dokkum) | CC BY 4.0 / kamu malı (NASA) |
+| Heykeltıraş Galaksisi NGC 253 (`ngc253`, eso1152a) | ESO / INAF-VST / OmegaCAM; A. Grado, L. Limatola | CC BY 4.0 |
+| Tarantula Bulutsusu (`tarantula`, heic1206a) | NASA, ESA, D. Lennon, E. Sabbi (ESA/STScI) ve ark. | CC BY 4.0 |
+| Fomalhaut toz kuşakları (`fomalhaut`, weic2312a) | NASA, ESA, CSA; A. Gáspár (Arizona Üniv.), A. Pagan (STScI) | CC BY 4.0 |
+| HL Boğa diski (`hltau`, eso1436a) | ALMA (ESO/NAOJ/NRAO) | CC BY 4.0 |
+| Barnard 68 (`barnard68`, eso0102b) | ESO | CC BY 4.0 |
 | Başak Kümesi merkezi / Markarian Zinciri (`virgo`, noao-02346) | NOIRLab/NSF/AURA | CC BY 4.0 |
 | Perseus Kümesi (`perseus`, Euclid) | ESA/Euclid/Euclid Consortium/NASA, görüntü işleme J.-C. Cuillandre (CEA Paris-Saclay), G. Anselmi | CC BY-SA 3.0 IGO |
 | Malin 1 (`malin1`, DESI Legacy Survey DR10) | Legacy Surveys / D. Lang (Perimeter Institute) | CC BY-SA 4.0 |

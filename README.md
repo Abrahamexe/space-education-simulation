@@ -49,8 +49,10 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: k
 - **Gölgeler**: Satürn halkaları gezegene, gezegen halkalara gölge düşürür. Uydu gölgeleri gerçek oranlardadır.
 - **Gerçek yörüngeler**: gezegen, uydu, cüce gezegen ve kuyruklu yıldız konumları JPL verileri ve Kepler elemanlarıyla hesaplanır. Zaman ileri, geri ve istenen hızda akar.
 - **Asteroit ve Kuiper kuşakları**: on binlerce bireysel kaya GPU üzerinde ilerletilir ve akıcı kalır.
-- **Kuyruklu yıldızlar**: Halley, Hale-Bopp, 67P ve NEOWISE; Güneş'e yaklaştıkça uzayan toz ve iyon kuyrukları. Geçişlerini tek tıkla izleyebilirsiniz.
-- **Asteroitler ve uzak cisimler**: Vesta, Pallas, Psyche, Eros, Bennu, Ryugu, Arrokoth; cüce gezegen adayları Sedna, Gonggong, Orcus ve halkalı Quaoar; Hyperion, Phoebe ve Proteus uyduları.
+- **Kuyruklu yıldızlar**: Halley, Hale-Bopp, 67P, NEOWISE, Perseid'lerin kaynağı Swift-Tuttle, Encke, Deep Impact'in Tempel 1'i, Stardust'ın Wild 2'si ve 2024'ün Tsuchinshan-ATLAS'ı; Güneş'e yaklaştıkça uzayan toz ve iyon kuyrukları. Geçişlerini tek tıkla izleyebilirsiniz.
+- **Asteroitler ve uzak cisimler**: Vesta, Pallas, Psyche, Eros, Bennu, Ryugu, Arrokoth, uydusu Dactyl ile Ida, Lutetia, Mathilde; Dünya'nın yarı-uydusu Kamoʻoalewa, Cruithne ve 2024 YR4; cüce gezegen adayları Sedna, Gonggong, Orcus ve halkalı Quaoar.
+- **Küçük uydular**: Satürn'ün halka çobanları Pan, Daphnis, Prometheus, Pandora ve yörünge değiştiren Janus–Epimetheus; Plüton'un Styx, Nix, Kerberos ve Hydra'sı; Haumea'nın Hiʻiaka ve Namaka'sı, Eris'in Dysnomia'sı; Hyperion, Phoebe ve Proteus.
+- **Lagrange noktaları**: Güneş–Dünya L1 (SOHO) ve L2 (Webb) ile L3, L4, L5; Dünya ile birlikte hareket eder.
 - **Yıldızlararası ziyaretçiler**: 'Oumuamua, 2I/Borisov ve 3I/ATLAS, JPL'nin hiperbolik yörüngeleriyle.
 - **Apophis 2029**: 13 Nisan 2029'da Dünya'nın 38.000 km yakınından geçişi, JPL Horizons verisiyle ve canlı Dünya uzaklığıyla.
 - **Heliosfer**: sonlanma şoku ve heliyopoz; Voyager'ların onları geçtiği yerlerle.
@@ -68,13 +70,15 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: k
   - **Bulutsular**: Yengeç, Orion, Yaratılış Sütunları, Kozmik Uçurumlar, Lagün, Trifid, Atbaşı, Halka, Kedi Gözü, Kelebek, Eta Karina, Cassiopeia A, evrenin en soğuk yeri Bumerang, Kırmızı Dikdörtgen, Yumurta Bulutsusu, SN 1987A ve daha fazlası. Hubble ve Webb görüntülerinden derinlik katmanlarıyla oluşturulmuş hacimli modeller.
   - **Yıldız sistemleri**: Alfa Centauri, Proxima Centauri ve gezegenleri, Sirius, TRAPPIST-1'in yedi gezegeni, Betelgeuse. Uç dünyalar: lav gezegeni 55 Cancri e, en sıcak gezegen KELT-9b, yıldızına yutulan WASP-12b, iki güneşli Kepler-16b, Beta Pictoris ve Tabby'nin yıldızı. Yıldızlar Güneş ile aynı canlı yüzey shader'larıyla çizilir.
   - **Pulsarlar**: Vela, ilk keşfedilen pulsar, Çift Pulsar ve bir magnetar. Dönen ışınlarıyla.
-  - **Dev yıldızlar ve kümeler**: UY Scuti, VY Canis Majoris, Stephenson 2-18, Omega Centauri, Ülker.
+  - **Dev yıldızlar ve kümeler**: UY Scuti, VY Canis Majoris, Stephenson 2-18, Tabanca Yıldızı, P Cygni, Omega Centauri, Ülker.
+  - **Yakın güneşler ve genç diskler**: Tau Ceti, Epsilon Eridani, Kepler-22, mavi sıcak Jüpiter HD 189733b, Fomalhaut'un toz kuşakları (Webb), HL Boğa'nın gezegen doğuran diski (ALMA), karanlık bulut Barnard 68, Tarantula Bulutsusu.
+  - **Büyük yapılar** (`V`): Güneş'i saran Yerel Kabarcık, Radcliffe Dalgası, Gould Kuşağı, Fermi kabarcıkları, galaksiye düşen Smith Bulutu, Yay ve Macellan akıntıları; gerçek konumlarında ışıyan nokta bulutları.
 
 ### Samanyolu'nun ötesi
-- **Gerçek uzaklıklarda 23 nesne**: Andromeda, Üçgen, Girdap, Fırıldak, Sombrero, M87, Erboğa A, Puro, NGC 1300, Antenler, Stephan Beşlisi, Araba Tekerleği, Hoag Nesnesi, İribaş, Fareler, Arp 220, 3C 273 kuasarı, Webb'in İlk Derin Alanı ve kütle çekimsel mercekler: Pandora Kümesi, Abell 370, Kozmik At Nalı.
+- **Gerçek uzaklıklarda 23 nesne**: Andromeda, Üçgen, Girdap, Fırıldak, Sombrero, M87, Erboğa A, Puro, NGC 1300, Antenler, Stephan Beşlisi, Araba Tekerleği, Hoag Nesnesi, İribaş, Fareler, Arp 220, 3C 273 kuasarı, Webb'in İlk Derin Alanı ve kütle çekimsel mercekler: Pandora Kümesi, Abell 370, Kozmik At Nalı. 2026'da eklenenler: Heykeltıraş (NGC 253), Kara Göz (M64), karanlık maddesiz DF2 ve neredeyse tamamı karanlık madde olan Dragonfly 44, dev IC 1101, Hanny'nin Voorwerp'i, Herkül A, en büyük radyo galaksisi Alcyoneus, Anka Kümesi.
 - **Dev kara delikler**: M87*, M31*, Sombrero*, Erboğa A*, 3C 273, Holmberg 15A* ve 5,6 milyar parsek uzaktaki TON 618.
 - **Interstellar tarzı kara delikler**: Schwarzschild jeodeziklerini ışın izleme ile çözen kütleçekimsel merceklenme, ince yığılma diski ve foton halkası.
-- **Evren haritası**: her nokta gerçek bir galaksi. Yakın evren 2MRS (44 bin galaksi, bütün gök), uzak ağ SDSS (260 bin galaksi). Galaksilerden hesaplanan karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), ünlü kozmik boşluklar (`V`) ve dış kürede WMAP'in mikrodalga arka plan haritası.
+- **Evren haritası**: her nokta gerçek bir galaksi. Yakın evren 2MRS (44 bin galaksi, bütün gök), uzak ağ SDSS (260 bin galaksi). Galaksilerden hesaplanan karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), ünlü kozmik boşluklar (`V`) ve dış kürede WMAP'in mikrodalga arka plan haritası. Sol menüdeki Keşfet listesi yakından uzağa: Yerel Grup galaksileri, kümeler ve üstkümeler (Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Quipu, Dipol İtici, Dev Yay, Büyük Halka), en uzak ışıklar (Huge-LQG, CMB Soğuk Noktası).
 - **Yerel Grup kanıtları**: evren haritasından girilen sahne, karanlık maddeyi hareketlerden ölçer. Cüce galaksilerin kinematiği, Yay akıntısı, Macellan Akıntısı, M31'in yörünge topluluğu ve N-cisim simülasyonuyla Samanyolu–Andromeda birleşmesi (~9,4 milyar yıl sonra). Hacimli haleler ve X-ışını merceği (`X`), alıştırmalar.
 - **Karanlık madde filmi ve 3D laboratuvar**: evren haritasındaki "Film" düğmesi, Mermi Kümesi çarpışmasını sinematik olarak anlatır. Gaz çarpışıp yavaşlar, karanlık madde içinden geçer, yeri kütleçekimsel mercekle bulunur. Laboratuvardaki sahne (`T`) aynı çarpışmayı 3D olarak canlı simüle eder.
 
@@ -156,6 +160,7 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 | `P` | Fizik oyun alanı |
 | `K` (galakside) | Keşfet menüsü |
 | `L` (galakside) | Ölçülmüş sarmal kollar |
+| `V` (galakside) | Büyük yapılar |
 | `T` `O` `D` (gökyüzünde) | Şu an gökte, olaylar, dersler |
 | `L` (gökyüzünde) | Ayar paneli |
 | `D` `A` `L` `V` (evrende) | Karanlık madde, akış, Laniakea, boşluklar |

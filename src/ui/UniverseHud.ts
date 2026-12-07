@@ -484,7 +484,7 @@ export class UniverseHud {
       [tx('Yerel Grup galaksileri'), (t) => t.def.kind === 'home' || t.def.id.startsWith('lg-')],
       [tx('Kümeler ve üstkümeler'), (t) => ['cluster', 'supercluster', 'attractor', 'evidence'].includes(t.def.kind)],
       [tx('Duvarlar ve boşluklar'), (t) => t.def.kind === 'wall' || t.def.kind === 'void'],
-      [tx('En uzak ışıklar'), (t) => ['quasar', 'edge'].includes(t.def.kind) || (t.def.kind === 'galaxy' && !t.def.id.startsWith('lg-'))],
+      [tx('En uzak ışıklar'), (t) => ['quasar', 'edge', 'spot'].includes(t.def.kind) || (t.def.kind === 'galaxy' && !t.def.id.startsWith('lg-'))],
     ];
     const out: HTMLElement[] = [];
     for (const [title, pick] of groups) {
