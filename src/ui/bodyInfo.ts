@@ -64,6 +64,8 @@ export interface BodyInfo {
   region?: boolean;
   /** Telescopes with a live-observation feed (Space Telescope Live). */
   live?: 'hubble' | 'webb';
+  /** Mars rover with a raw-image feed. */
+  rover?: 'curiosity' | 'perseverance';
   /** Source line when it differs from the default. */
   source?: string;
 }
@@ -167,6 +169,7 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
     info.craft = true;
     if (def.id === 'hubble') info.live = 'hubble';
     if (def.id === 'jwst') info.live = 'webb';
+    if (def.id === 'curiosity' || def.id === 'perseverance') info.rover = def.id;
     info.source = 'schematic' in def.model ? p.craftSourcesSchematic : p.craftSources;
     stats.push(
       { label: st.agency, value: def.agency },

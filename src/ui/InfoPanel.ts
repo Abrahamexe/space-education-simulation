@@ -4,6 +4,7 @@ import type { FocusEntry } from '../bodies/SolarSystem';
 import { Vector3 } from 'three';
 import { KM_PER_AU } from '../config/astro';
 import { equatorialToScene } from '../physics/frames';
+import { fetchRecentImages, fetchRoverImages, fetchTargetImages, type LiveImage, type Rover } from '../spacecraft/LiveImages';
 import { SKY_FOVS, fetchObservation, formatDec, formatRa, skyCutoutUrl, type Observation, type Telescope } from '../spacecraft/LiveObservation';
 import { TIME_RATE_PRESETS, julianToDate } from '../core/Time';
 import { buildInfo, type BodyInfo, type Comparison } from './bodyInfo';
@@ -23,6 +24,19 @@ const PASSAGE_RATE_ID = 'dayPerSecond';
 
 /** Live observation: refetched this often while on. */
 const LIVE_POLL_MS = 60_000;
+/** Rover raw images: the feeds update every few hours. */
+const ROVER_POLL_MS = 10 * 60_000;
+
+/** A list of real pictures shown one at a time. */
+interface Gallery {
+  items: LiveImage[] | null;
+  state: 'loading' | 'ready' | 'error';
+  index: number;
+  /** What the list was fetched for (target position), to refetch when it changes. */
+  key?: string;
+}
+const gallery = (): Gallery => ({ items: null, state: 'loading', index: 0 });
+type ObsView = 'recent' | 'target' | 'sky';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -55,7 +69,20 @@ export class InfoPanel {
   private lastLive = 0;
   /** Live observation of the shown telescope (Hubble, Webb), when switched on. */
   private info: BodyInfo | null = null;
-  private obs: { telescope: Telescope; craftId: string; data: Observation | null; state: 'loading' | 'ready' | 'error'; timer: number; token: number; fov: number } | null = null;
+  private obs: {
+    telescope: Telescope;
+    craftId: string;
+    data: Observation | null;
+    state: 'loading' | 'ready' | 'error';
+    timer: number;
+    token: number;
+    fov: number;
+    view: ObsView;
+    recent: Gallery;
+    target: Gallery;
+  } | null = null;
+  /** Newest raw frames of the shown Mars rover, when switched on. */
+  private rov: { rover: Rover; gallery: Gallery; timer: number; token: number } | null = null;
   private obsEl: HTMLElement | null = null;
   private obsToken = 0;
 
@@ -75,6 +102,15 @@ export class InfoPanel {
       if (t.closest('[data-live-toggle]')) return this.toggleObservation();
       if (t.closest('[data-live-retry]')) return this.pollObservation();
       if (t.closest('[data-live-look]')) return this.lookAtTarget();
+      if (t.closest('[data-rover-toggle]')) return this.toggleRover();
+      const view = t.closest<HTMLElement>('[data-live-view]');
+      if (view && this.obs) {
+        this.obs.view = view.dataset.liveView as ObsView;
+        return this.renderObservation();
+      }
+      const step = t.closest<HTMLElement>('[data-gallery-step]');
+      if (step) return this.stepGallery(Number(step.dataset.galleryStep));
+      if (t.closest('[data-gallery-retry]')) return this.retryGallery();
       const fov = t.closest<HTMLElement>('[data-live-fov]');
       if (fov && this.obs) {
         this.obs.fov = Number(fov.dataset.liveFov);
@@ -114,10 +150,12 @@ export class InfoPanel {
       this.el.dataset.open = 'false';
       this.current = null;
       this.stopObservation();
+      this.stopRover();
       return;
     }
     if (e.id === this.current?.id) return;
     this.stopObservation();
+    this.stopRover();
     const wasOpen = this.el.dataset.open === 'true';
     this.current = e;
     this.el.dataset.entering = String(!wasOpen);
@@ -191,6 +229,10 @@ export class InfoPanel {
             ? `<button type="button" class="pill pill-live" data-live-toggle aria-pressed="false"><span class="live-dot" aria-hidden="true"></span>${p.live.button}</button>`
             : ''
         }${
+          info.rover
+            ? `<button type="button" class="pill pill-live" data-rover-toggle aria-pressed="false"><span class="live-dot" aria-hidden="true"></span>${p.images.roverButton}</button>`
+            : ''
+        }${
           info.perihelionJd !== null
             ? `<button type="button" class="pill" data-passage="${info.perihelionJd}"${info.passageLeadDays !== undefined ? ` data-lead="${info.passageLeadDays}" data-rate="hourPerSecond"` : ''} title="${esc(info.passageNote ?? p.watchPassageNote)}">${icon('now')}${p.watchPassage(julianToDate(info.perihelionJd).getUTCFullYear())}</button>`
             : ''
@@ -201,7 +243,7 @@ export class InfoPanel {
         }</div>
         ${info.perihelionJd !== null ? `<p class="panel-note">${esc(info.passageNote ?? p.watchPassageNote)}</p>` : ''}
       </header>`);
-    if (info.live) parts.push('<section class="live-obs" aria-live="polite" hidden></section>');
+    if (info.live || info.rover) parts.push('<section class="live-obs" aria-live="polite" hidden></section>');
     if (info.moons.length) {
       parts.push(`
         <section class="moons" aria-labelledby="moons-title">
@@ -252,10 +294,189 @@ export class InfoPanel {
     const telescope = this.info?.live;
     const entry = this.current;
     if (!telescope || !entry) return;
-    this.obs = { telescope, craftId: entry.id, data: null, state: 'loading', timer: window.setInterval(() => this.pollObservation(), LIVE_POLL_MS), token: ++this.obsToken, fov: SKY_FOVS[1] };
+    this.obs = {
+      telescope,
+      craftId: entry.id,
+      data: null,
+      state: 'loading',
+      timer: window.setInterval(() => this.pollObservation(), LIVE_POLL_MS),
+      token: ++this.obsToken,
+      fov: SKY_FOVS[1],
+      view: 'recent',
+      recent: gallery(),
+      target: gallery(),
+    };
     this.scroll.querySelector('[data-live-toggle]')?.setAttribute('aria-pressed', 'true');
     this.renderObservation();
     this.pollObservation();
+    this.loadRecent();
+  }
+
+  /** The telescope's newest public images: fetched once per switch-on. */
+  private loadRecent(): void {
+    const o = this.obs;
+    if (!o) return;
+    const token = o.token;
+    o.recent = gallery();
+    void fetchRecentImages(o.telescope).then((items) => {
+      if (this.obs?.token !== token) return;
+      o.recent = { items, state: items ? 'ready' : 'error', index: 0 };
+      if (o.view === 'recent') this.renderGallery();
+    });
+  }
+
+  /** Earlier public images of the current target, fetched when it is first shown or the pointing changes. */
+  private loadTarget(): void {
+    const o = this.obs;
+    const d = o?.data;
+    if (!o || !d) return;
+    const key = `${d.raDeg.toFixed(3)},${d.decDeg.toFixed(3)}`;
+    if (o.target.key === key && o.target.state !== 'error') return;
+    const token = o.token;
+    o.target = { ...gallery(), key };
+    void fetchTargetImages(o.telescope, d.raDeg, d.decDeg).then((items) => {
+      if (this.obs?.token !== token || o.target.key !== key) return;
+      o.target = { items, state: items ? 'ready' : 'error', index: 0, key };
+      if (o.view === 'target') this.renderGallery();
+    });
+  }
+
+  // ---- Rover raw images (Curiosity, Perseverance) --------------------------------------
+
+  private toggleRover(): void {
+    if (this.rov) return this.stopRover();
+    const rover = this.info?.rover;
+    if (!rover) return;
+    this.rov = { rover, gallery: gallery(), timer: window.setInterval(() => this.pollRover(), ROVER_POLL_MS), token: ++this.obsToken };
+    this.scroll.querySelector('[data-rover-toggle]')?.setAttribute('aria-pressed', 'true');
+    this.renderRover();
+    this.pollRover();
+  }
+
+  private stopRover(): void {
+    const r = this.rov;
+    if (!r) return;
+    window.clearInterval(r.timer);
+    this.rov = null;
+    this.scroll.querySelector('[data-rover-toggle]')?.setAttribute('aria-pressed', 'false');
+    if (this.obsEl) this.obsEl.hidden = true;
+  }
+
+  private pollRover(): void {
+    const r = this.rov;
+    if (!r) return;
+    const token = r.token;
+    void fetchRoverImages(r.rover).then((items) => {
+      if (this.rov?.token !== token) return;
+      const g = r.gallery;
+      if (!items) {
+        if (!g.items) r.gallery = { items: null, state: 'error', index: 0 };
+      } else {
+        // Keep the shown frame when the list grows.
+        const shown = g.items?.[g.index]?.src;
+        const i = shown ? items.findIndex((x) => x.src === shown) : -1;
+        if (g.items && i >= 0 && items[0].src === g.items[0].src) return;
+        r.gallery = { items, state: 'ready', index: Math.max(0, i) };
+      }
+      this.renderRover();
+    });
+  }
+
+  private renderRover(): void {
+    const el = this.obsEl;
+    const r = this.rov;
+    if (!el || !r) return;
+    const I = strings().panel.images;
+    el.hidden = false;
+    const items = r.gallery.items ?? [];
+    const newest = items.reduce<LiveImage | null>((a, x) => (!a || +x.taken > +a.taken ? x : a), null);
+    const head = newest
+      ? `<p class="live-status" data-state="now"><span class="live-dot" aria-hidden="true"></span>${esc(I.sol(newest.sol ?? 0))} · ${esc(I.newest(this.ago(newest.taken)))}</p>`
+      : '';
+    el.innerHTML = `${head}<div class="live-gallery"></div><p class="panel-note">${I.roverNote}</p>`;
+    this.renderGallery();
+  }
+
+  // ---- Picture viewer shared by telescopes and rovers ----------------------------------
+
+  private activeGallery(): Gallery | null {
+    if (this.rov) return this.rov.gallery;
+    const o = this.obs;
+    if (!o || o.view === 'sky') return null;
+    return o.view === 'recent' ? o.recent : o.target;
+  }
+
+  private stepGallery(by: number): void {
+    const g = this.activeGallery();
+    if (!g?.items?.length) return;
+    g.index = (g.index + by + g.items.length) % g.items.length;
+    this.renderGallery();
+  }
+
+  private retryGallery(): void {
+    if (this.rov) {
+      this.rov.gallery = gallery();
+      this.renderRover();
+      return this.pollRover();
+    }
+    if (this.obs?.view === 'recent') this.loadRecent();
+    else if (this.obs) this.obs.target.state = 'error'; // forces loadTarget to refetch
+    this.renderObservation();
+  }
+
+  private ago(t: Date): string {
+    const A = strings().panel.images.ago;
+    const min = Math.max(0, Math.round((Date.now() - +t) / 60_000));
+    if (min < 90) return A.min(min);
+    const h = Math.round(min / 60);
+    return h < 48 ? A.hour(h) : A.day(Math.round(h / 24));
+  }
+
+  private renderGallery(): void {
+    const el = this.obsEl?.querySelector<HTMLElement>('.live-gallery');
+    const g = this.activeGallery();
+    if (!el || !g) return;
+    const I = strings().panel.images;
+    const L = strings().panel.live;
+    if (g.state === 'loading') {
+      el.innerHTML = `<p class="live-msg">${I.loading}</p>`;
+      return;
+    }
+    if (g.state === 'error' || !g.items) {
+      el.innerHTML = `<p class="live-msg">${I.error}</p><button type="button" class="pill" data-gallery-retry>${L.retry}</button>`;
+      return;
+    }
+    if (!g.items.length) {
+      el.innerHTML = `<p class="live-msg">${this.rov ? I.empty : this.obs?.view === 'target' ? L.noTarget : L.noRecent}</p>`;
+      return;
+    }
+    const it = g.items[g.index];
+    const when = (t: Date) => t.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const row = (k: string, v: string) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
+    const n = g.items.length;
+    el.innerHTML = `
+      <figure class="live-shot" data-state="loading">
+        <a href="${esc(it.href)}" target="_blank" rel="noopener" title="${esc(I.open)}"><img alt="${esc(it.title)}" src="${esc(it.src)}" decoding="async"></a>
+        <p class="live-sky-error">${I.imgError}</p>
+      </figure>
+      <div class="live-shot-nav">
+        <button type="button" class="btn-icon" data-gallery-step="-1" aria-label="${esc(I.prev)}"${n < 2 ? ' disabled' : ''}>${icon('back')}</button>
+        <span class="live-shot-count">${g.index + 1} / ${n}</span>
+        <button type="button" class="btn-icon" data-gallery-step="1" aria-label="${esc(I.next)}"${n < 2 ? ' disabled' : ''}>${icon('next')}</button>
+        <a class="btn-icon" href="${esc(it.href)}" target="_blank" rel="noopener" aria-label="${esc(I.open)}" title="${esc(I.open)}">${icon('external')}</a>
+      </div>
+      <h3 class="live-shot-title">${esc(it.title)}</h3>
+      <dl class="stats live-stats">
+        ${it.detail && it.detail !== it.title ? row(L.instrument, esc(it.detail)) : ''}
+        ${it.sol !== undefined ? row('Sol', String(it.sol)) : ''}
+        ${row(I.taken, `${esc(when(it.taken))}<br><span class="live-ago">${esc(this.ago(it.taken))}</span>`)}
+        ${it.arrived ? row(this.rov ? I.received : I.released, `${esc(when(it.arrived))}<br><span class="live-ago">${esc(this.ago(it.arrived))}</span>`) : ''}
+      </dl>
+      ${it.program ? `<p class="live-meta">${esc(it.program)}</p>` : ''}`;
+    const fig = el.querySelector('.live-shot') as HTMLElement;
+    const img = fig.querySelector('img') as HTMLImageElement;
+    img.addEventListener('load', () => (fig.dataset.state = img.naturalWidth > 8 ? 'ready' : 'error'));
+    img.addEventListener('error', () => (fig.dataset.state = 'error'));
   }
 
   private stopObservation(): void {
@@ -310,10 +531,13 @@ export class InfoPanel {
     const L = strings().panel.live;
     el.hidden = false;
     if (!o.data) {
+      // The schedule feed is down or slow: the newest released pictures still show.
+      o.view = 'recent';
       el.innerHTML =
-        o.state === 'error'
+        (o.state === 'error'
           ? `<p class="live-msg">${L.error}</p><button type="button" class="pill" data-live-retry>${L.retry}</button>`
-          : `<p class="live-msg">${L.loading}</p>`;
+          : `<p class="live-msg">${L.loading}</p>`) + `<h3 class="live-views-title">${L.views.recent}</h3><div class="live-gallery"></div>`;
+      this.renderGallery();
       return;
     }
     const d = o.data;
@@ -326,15 +550,6 @@ export class InfoPanel {
     el.innerHTML = `
       <p class="live-status" data-state="${status}"><span class="live-dot" aria-hidden="true"></span>${L.status[status]}</p>
       ${d.targetName ? `<h3 class="live-target">${esc(d.targetName)}</h3>` : ''}
-      <figure class="live-sky" data-state="loading">
-        <img alt="${esc(L.sky.alt)}" src="${skyCutoutUrl(d.raDeg, d.decDeg, o.fov)}" width="480" height="480" decoding="async">
-        <span class="live-reticle" aria-hidden="true"></span>
-        <p class="live-sky-error">${L.sky.error}</p>
-      </figure>
-      <div class="live-fov" role="group" aria-label="${esc(L.sky.fov)}">
-        <span>${L.sky.fov}</span>
-        ${SKY_FOVS.map((f) => `<button type="button" class="pill" data-live-fov="${f}" aria-pressed="${f === o.fov}">${f >= 1 ? `${f}°` : `${Math.round(f * 60)}′`}</button>`).join('')}
-      </div>
       <dl class="stats live-stats">
         ${kind ? row(L.kind, esc(kind)) : ''}
         ${d.instruments.length ? row(L.instrument, esc(d.instruments.join(', '))) : ''}
@@ -345,11 +560,33 @@ export class InfoPanel {
       ${d.title ? `<p class="live-title">${esc(d.title)}</p>` : ''}
       <p class="live-meta">${[d.programType, d.programId ? `#${d.programId}` : null, d.science, d.investigator].filter(Boolean).map((s) => esc(String(s))).join(' · ')}</p>
       <div class="panel-actions"><button type="button" class="pill" data-live-look>${icon('target')}${L.lookAt}</button></div>
+      <div class="live-pictures">
+      <div class="live-views" role="group">
+        ${(['recent', 'target', 'sky'] as const).map((v) => `<button type="button" class="pill" data-live-view="${v}" aria-pressed="${v === o.view}">${L.views[v]}</button>`).join('')}
+      </div>
+      ${
+        o.view === 'sky'
+          ? `<figure class="live-sky" data-state="loading">
+        <img alt="${esc(L.sky.alt)}" src="${skyCutoutUrl(d.raDeg, d.decDeg, o.fov)}" width="480" height="480" decoding="async">
+        <span class="live-reticle" aria-hidden="true"></span>
+        <p class="live-sky-error">${L.sky.error}</p>
+      </figure>
+      <div class="live-fov" role="group" aria-label="${esc(L.sky.fov)}">
+        <span>${L.sky.fov}</span>
+        ${SKY_FOVS.map((f) => `<button type="button" class="pill" data-live-fov="${f}" aria-pressed="${f === o.fov}">${f >= 1 ? `${f}°` : `${Math.round(f * 60)}′`}</button>`).join('')}
+      </div>`
+          : '<div class="live-gallery"></div>'
+      }
+      </div>
       <p class="panel-note">${L.note}</p>`;
-    const sky = el.querySelector('.live-sky') as HTMLElement;
-    const img = sky.querySelector('img') as HTMLImageElement;
-    img.addEventListener('load', () => (sky.dataset.state = 'ready'));
-    img.addEventListener('error', () => (sky.dataset.state = 'error'));
+    const sky = el.querySelector<HTMLElement>('.live-sky');
+    const img = sky?.querySelector('img');
+    if (sky && img) {
+      img.addEventListener('load', () => (sky.dataset.state = 'ready'));
+      img.addEventListener('error', () => (sky.dataset.state = 'error'));
+    }
+    if (o.view === 'target') this.loadTarget();
+    this.renderGallery();
     this.updateObservation();
   }
 

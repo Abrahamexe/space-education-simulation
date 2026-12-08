@@ -171,6 +171,9 @@ Galaksinin uzak yarısı toz yüzünden doğrudan haritalanamamıştır; görsel
 | Perseverance modeli | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) (Mars 2020 Perseverance Rover) | NASA: telif yok | |
 | Curiosity modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/resource/curiosity-rover-3d-model/) | NASA: telif yok | Ağ %40'a sadeleştirildi. |
 | Gaia, Euclid, Europa Clipper, JUICE, Lucy, DART, Hera, BepiColombo, Orion (Artemis I) | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
+| Hubble ve Webb'in şu anki hedefi (canlı, depolanmaz) | [Space Telescope Live](https://spacetelescopelive.org/) (STScI planlama verisi) | — | `src/spacecraft/LiveObservation.ts`; geliştirme / önizleme sunucusunun proxy'si üzerinden. |
+| Hubble ve Webb'in son açık görüntüleri ve hedef arşivi (canlı, depolanmaz) | [MAST](https://mast.stsci.edu/) (STScI) önizleme JPEG'leri | Kamu malı (NASA/STScI) | `src/spacecraft/LiveImages.ts`; yalnız `PUBLIC` veri hakkı olan 3. düzey kalibre görüntüler. |
+| Curiosity ve Perseverance ham görüntüleri (canlı, depolanmaz) | [NASA/JPL-Caltech raw images](https://mars.nasa.gov/) | NASA/JPL-Caltech: telif yok | İşlenmemiş kareler, yayımlandıkları gibi. |
 
 ## Metinler
 
