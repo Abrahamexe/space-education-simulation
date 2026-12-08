@@ -898,6 +898,30 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     },
   },
   {
+    id: 'macs0647jd',
+    name: 'MACS0647-JD',
+    short: 'MACS0647-JD',
+    category: 'galaxy',
+    menu: 'deep',
+    ra: 101.9822,
+    dec: 70.2433,
+    // z ≈ 10.17 (Hsiao et al. 2023, Webb NIRSpec): comoving distance.
+    distPc: 9_670_000_000,
+    framePc: 12_000,
+    // Smaller than 600 light years: a faint glow, no picture.
+    nebula: { color: [1.0, 0.6, 0.45], radiusPc: 1500, intensity: 0.45 },
+    facts: {
+      type: tx('Mercekle büyütülmüş çok erken galaksi'),
+      stats: [
+        [tx('Işığın yola çıkışı'), tx('~13,3 milyar yıl önce (z ≈ 10,2)')],
+        [tx('Evrenin yaşı o zaman'), tx('~430 milyon yıl')],
+        [tx('Boyut'), tx('600 ışık yılından küçük')],
+      ],
+      text: tx('Önündeki MACS J0647+7015 kümesinin kütleçekim merceği, bu küçük galaksinin ışığını büyütüp gökyüzünde üç ayrı görüntüsünü oluşturuyor. Hubble 2012’de bulduğunda bilinen en uzak galaksiydi. Webb 2022’de onun aslında iki parçadan oluştuğunu gördü: birbirine yaklaşan iki küçük galaksi olabilir.'),
+      didYouKnow: tx('Samanyolu’ndan yüzlerce kat hafif; bugünkü büyük galaksilerin, böyle küçük yapı taşlarının birleşmesiyle büyüdüğü düşünülüyor.'),
+    },
+  },
+  {
     id: 'uhz1',
     name: 'UHZ1',
     short: tx('UHZ1 (en eski kara delik)'),

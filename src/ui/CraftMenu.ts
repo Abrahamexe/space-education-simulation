@@ -13,15 +13,16 @@ const BOTTOM_CLEAR_PX = 100;
 /** Days inside the data a time jump lands (ended missions: their last days). */
 const JUMP_MARGIN_D = 2;
 
-type Group = 'telescope' | 'near' | 'planetary' | 'small' | 'outer';
+type Group = 'telescope' | 'near' | 'planetary' | 'surface' | 'small' | 'outer';
 
-const GROUP_ORDER: Group[] = ['telescope', 'near', 'planetary', 'small', 'outer'];
-const PLANETARY = new Set(['messenger', 'galileo', 'juno', 'cassini', 'clipper', 'juice']);
+const GROUP_ORDER: Group[] = ['telescope', 'near', 'planetary', 'surface', 'small', 'outer'];
+const PLANETARY = new Set(['messenger', 'bepicolombo', 'galileo', 'juno', 'cassini', 'clipper', 'juice']);
 const SMALL = new Set(['dawn', 'osirisrex', 'rosetta', 'lucy', 'dart', 'hera']);
 const OUTER = new Set(['voyager1', 'voyager2', 'pioneer10', 'pioneer11', 'newhorizons']);
 
 function groupOf(def: CraftDef): Group {
   if (def.kind === 'telescope') return 'telescope';
+  if (def.landed) return 'surface';
   if (PLANETARY.has(def.id)) return 'planetary';
   if (SMALL.has(def.id)) return 'small';
   if (OUTER.has(def.id)) return 'outer';
@@ -143,7 +144,8 @@ export class CraftMenu {
     const tr = craft.trajectory;
     await tr.ready();
     const time = this.ctx.engine.time;
-    if (tr.covers(time.jd)) return;
+    // Landers stay on the surface after their data: only before launch is there nothing to show.
+    if (tr.covers(time.jd) || craft.onSurface(time.jd)) return;
     const { startJd, endJd } = tr.track;
     time.setJd(time.jd > endJd ? endJd - JUMP_MARGIN_D : startJd + JUMP_MARGIN_D);
   }
@@ -158,9 +160,11 @@ export class CraftMenu {
       const tr = craft.trajectory;
       const label = o.children[2] as HTMLElement;
       const launch = craft.def.launch.slice(0, 4);
-      const ended = !tr.covers(jd) && jd > tr.track.endJd && !craft.def.norad;
+      const ended = !tr.covers(jd) && jd > tr.track.endJd && !craft.def.norad && !craft.def.landed;
       o.dataset.ended = String(ended);
-      label.textContent = ended ? `${launch}–${year(tr.track.endJd)}` : launch;
+      const end = String(year(tr.track.endJd));
+      // A mission that began and ended within one year (Artemis I) shows that year once.
+      label.textContent = ended && end !== launch ? `${launch}–${end}` : launch;
       o.title = ended ? strings().nav.craftEnded(year(tr.track.endJd)) : '';
     }
   }

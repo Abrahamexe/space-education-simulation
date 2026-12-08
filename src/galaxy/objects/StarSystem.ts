@@ -17,7 +17,9 @@ import {
   SRGBColorSpace,
   Texture,
   TextureLoader,
+  Vector2,
   Vector3,
+  Vector4,
   Quaternion,
   type PlaneGeometry,
 } from 'three';
@@ -25,7 +27,7 @@ import planetVert from '../../shaders/deepsky/planet.vert?raw';
 import planetFrag from '../../shaders/deepsky/planet.frag?raw';
 import diskVert from '../../shaders/deepsky/disk.vert?raw';
 import diskFrag from '../../shaders/deepsky/disk.frag?raw';
-import { AU_PER_PC, EARTH_RADIUS_AU, RS_KM_PER_SUN, SUN_RADIUS_AU, type Facts, type SystemDef } from '../../config/deepsky';
+import { AU_PER_PC, EARTH_RADIUS_AU, RS_KM_PER_SUN, SUN_RADIUS_AU, type Facts, type PlanetDef, type SystemDef } from '../../config/deepsky';
 import { KM_PER_AU } from '../../config/astro';
 import { equatorialToScene } from '../../physics/frames';
 import { makePoints } from '../GalaxyModel';
@@ -119,6 +121,63 @@ function period(days: number): string {
   if (days < 2) return tx`${num(days * 24, 1)} saat`;
   if (days < 800) return tx`${num(days, 1)} gün`;
   return tx`${num(days / 365.25, 1)} yıl`;
+}
+
+/**
+ * A ring system (J1407b) in planet radii, tilted to the orbit plane: dusty bands with clear gaps,
+ * lit evenly (the rings are far wider than the planet's shadow).
+ */
+function ringMesh(r: NonNullable<PlanetDef['rings']>, color: readonly [number, number, number]): Mesh {
+  const gaps = [...(r.gaps ?? []), -1, -1, -1, -1].slice(0, 4);
+  const m = new Mesh(
+    new RingGeometry(r.innerR, r.outerR, 256, 1),
+    new ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vP;
+        void main() {
+          vP = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform vec2 uR;
+        uniform vec4 uGaps;
+        varying vec2 vP;
+        float hash(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+        void main() {
+          float t = (length(vP) - uR.x) / (uR.y - uR.x);
+          // Dozens of bands of uneven density.
+          float k = t * 37.0;
+          float band = mix(hash(floor(k)), hash(floor(k) + 1.0), smoothstep(0.0, 1.0, fract(k)));
+          float a = 0.25 + 0.6 * band * band;
+          for (int i = 0; i < 4; i++) {
+            if (uGaps[i] < 0.0) continue;
+            a *= smoothstep(0.012, 0.03, abs(t - uGaps[i]));
+          }
+          a *= smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.9, 1.0, t));
+          gl_FragColor = vec4(uColor * (0.7 + 0.5 * band), a * 0.7);
+        }`,
+      uniforms: {
+        uColor: { value: new Color(color[0], color[1], color[2]) },
+        uR: { value: new Vector2(r.innerR, r.outerR) },
+        uGaps: { value: new Vector4(gaps[0], gaps[1], gaps[2], gaps[3]) },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+    }),
+  );
+  m.rotation.x = MathUtils.degToRad(r.tiltDeg);
+  m.frustumCulled = false;
+  return m;
+}
+
+/** Arrival direction for a ringed planet (world, unit): 40° from the ring pole. */
+function ringView(tiltDeg: number, frame: Matrix4): Vector3 {
+  const t = MathUtils.degToRad(tiltDeg);
+  const a = MathUtils.degToRad(40);
+  // Ring plane: local XY turned about X by the tilt, so its pole is (0, −sin t, cos t).
+  return new Vector3(Math.sin(a), -Math.sin(t) * Math.cos(a), Math.cos(t) * Math.cos(a)).transformDirection(frame);
 }
 
 function hex(c: Color): string {
@@ -390,6 +449,7 @@ export class StarSystem implements DeepObject {
       this.planetLooks.set(p.name, look);
       mesh.scale.setScalar(R);
       mesh.frustumCulled = false;
+      if (p.rings) mesh.add(ringMesh(p.rings, p.color));
       this.group.add(mesh);
       this.planets.push({ mesh, def: p, phase: (i * 2.399) % (Math.PI * 2) });
       pos.push(0, 0, 0);
@@ -422,7 +482,9 @@ export class StarSystem implements DeepObject {
         kind: 'planet',
         position: new Vector3(),
         range: [0, (this.extent * 3) / AU_PER_PC],
-        framePc: (R * 8) / AU_PER_PC,
+        // A ringed planet is framed by its rings, seen 40° off their pole (edge-on they are a line).
+        framePc: (R * Math.max(8, (p.rings?.outerR ?? 0) * 2.6)) / AU_PER_PC,
+        viewDir: p.rings ? ringView(p.rings.tiltDeg, this.frame) : undefined,
         priority: hab ? 4 : 3,
         minPc: (R * 1.4) / AU_PER_PC,
         maxDistPc: (this.extent * 8) / AU_PER_PC,

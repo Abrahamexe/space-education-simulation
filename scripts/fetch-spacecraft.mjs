@@ -114,6 +114,13 @@ const CRAFT = {
   lucy: { cmd: '-49', start: '2021-10-16T12:00', end: '2033-03-02', cruise: '1 d' },
   dart: { cmd: '-135', start: '2021-11-24T08:00', end: '2022-09-26T23:00', cruise: '12 h' },
   hera: { cmd: '-91', start: '2024-10-07T17:00', end: '2027-01-12', cruise: '1 d' },
+  // BepiColombo: cruise (flybys of Earth, Venus and Mercury sampled daily from the Sun), Mercury orbit
+  // from 21 Nov 2026. Artemis I: Orion's 25-day flight round the Moon, about the Earth. Curiosity and
+  // Perseverance: cruise to Mars up to entry; on the surface the app keeps them at their landing sites.
+  bepicolombo: { cmd: '-121', start: '2018-10-20T03:00', end: '2027-04-10', cruise: '1 d', visits: [['mercury', '2026-11-21', 'tour']] },
+  artemis1: { cmd: '-1023', start: '2022-11-16T09:00', end: '2022-12-11T17:00', home: 'earth', step: '20 m', interp: 'hermite' },
+  curiosity: { cmd: '-76', start: '2011-11-26T16:00', end: '2012-08-06T05:00', cruise: '6 h' },
+  perseverance: { cmd: '-168', start: '2020-07-30T13:00', end: '2021-02-18T20:30', cruise: '6 h' },
   ulysses: { cmd: '-55', start: '1990-10-06T20:00', end: '2009-06-30', cruise: '2 d', visits: [['jupiter', '1992-02-08']] },
 };
 

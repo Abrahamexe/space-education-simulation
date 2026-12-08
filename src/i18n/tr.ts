@@ -25,6 +25,7 @@ export const tr = {
       telescope: tx('Uzay teleskopları'),
       near: tx('Dünya ve Güneş yakını'),
       planetary: tx('Gezegen görevleri'),
+      surface: tx('Mars yüzeyinde'),
       small: tx('Asteroit ve kuyruklu yıldız görevleri'),
       outer: tx('Dış Güneş Sistemi'),
     },
@@ -138,7 +139,7 @@ export const tr = {
       agency: tx('Ajans'),
       launch: tx('Fırlatma'),
     },
-    craftTypes: { telescope: tx('Uzay teleskobu'), probe: tx('Uzay sondası'), station: tx('Uzay istasyonu') },
+    craftTypes: { telescope: tx('Uzay teleskobu'), probe: tx('Uzay sondası'), station: tx('Uzay istasyonu'), rover: tx('Mars gezgini') },
     live: {
       button: tx('Canlı gözlem'),
       lookAt: tx('Hedefe bak'),

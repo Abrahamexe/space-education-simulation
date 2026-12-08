@@ -174,6 +174,11 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
       { label: st.mass, value: `${num(def.massKg, 0)} kg` },
       { label: st.size, value: `${num(def.sizeM, Number.isInteger(def.sizeM) ? 0 : 1)} m` },
     );
+    if (def.landed) {
+      const l = def.landed;
+      const deg = (v: number, pos: string, neg: string) => `${num(Math.abs(v), 2)}°${v >= 0 ? pos : neg}`;
+      stats.push({ label: tx('İniş yeri'), value: `${l.site} · ${deg(l.latDeg, tx('K'), tx('G'))}, ${deg(l.lonDeg, tx('D'), tx('B'))}` });
+    }
     return info;
   }
   const f = FACTS[e.id] as Record<string, number> | undefined;

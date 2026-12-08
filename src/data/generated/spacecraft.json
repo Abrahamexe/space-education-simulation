@@ -789,6 +789,79 @@
      "interp": "kepler"
     }
    ]
+  },
+  "bepicolombo": {
+   "horizons": "-121",
+   "startJd": 2458411.625,
+   "endJd": 2461505.5,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2458411.625,
+     "step": 1,
+     "n": 2927,
+     "offset": 0,
+     "interp": "kepler"
+    },
+    {
+     "center": "mercury",
+     "gm": 22031.87,
+     "t0": 2461338.5,
+     "step": 0.125,
+     "n": 1337,
+     "offset": 2927,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "artemis1": {
+   "horizons": "-1023",
+   "startJd": 2459899.875,
+   "endJd": 2459925.1944444445,
+   "segments": [
+    {
+     "center": "earth",
+     "gm": 398600.435,
+     "t0": 2459899.875,
+     "step": 0.01388888888888889,
+     "n": 1824,
+     "offset": 0,
+     "interp": "hermite"
+    }
+   ]
+  },
+  "curiosity": {
+   "horizons": "-76",
+   "startJd": 2455892.166667,
+   "endJd": 2456145.666667,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2455892.166667,
+     "step": 0.25,
+     "n": 1015,
+     "offset": 0,
+     "interp": "kepler"
+    }
+   ]
+  },
+  "perseverance": {
+   "horizons": "-168",
+   "startJd": 2459061.041667,
+   "endJd": 2459264.291667,
+   "segments": [
+    {
+     "center": "sun",
+     "gm": 132712440041.9,
+     "t0": 2459061.041667,
+     "step": 0.25,
+     "n": 814,
+     "offset": 0,
+     "interp": "kepler"
+    }
+   ]
   }
  }
 }

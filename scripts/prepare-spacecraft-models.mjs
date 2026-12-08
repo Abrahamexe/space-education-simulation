@@ -34,6 +34,8 @@ const MODELS = {
   messenger: ['MErcury Surface, Space ENvironment, GEochemistry, and Ranging (MESSENGER).glb', 1],
   galileo: ['Galileo.glb', 1],
   ulysses: ['Ulysses.glb', 1],
+  perseverance: ['Mars 2020 Perseverance Rover.glb', 1],
+  curiosity: ['Curiosity_static.glb', 0.4],
 };
 
 const cli = (args) => execFileSync(process.execPath, ['node_modules/@gltf-transform/cli/bin/cli.js', ...args], { stdio: 'pipe' });

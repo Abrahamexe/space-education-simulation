@@ -9,12 +9,12 @@ import { tx } from '../i18n/core.ts';
 export type Axis = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 
 /** Spacecraft without a free 3D model, built in code (spacecraft/schematic.ts). */
-export type SchematicKind = 'gaia' | 'euclid' | 'clipper' | 'juice' | 'lucy' | 'dart' | 'hera';
+export type SchematicKind = 'gaia' | 'euclid' | 'clipper' | 'juice' | 'lucy' | 'dart' | 'hera' | 'bepi' | 'orion';
 
 export interface CraftDef {
   id: string;
   name: string;
-  kind: 'telescope' | 'probe' | 'station';
+  kind: 'telescope' | 'probe' | 'station' | 'rover';
   /** Trajectory file (public/data/spacecraft/<track>.bin). */
   track: string;
   /** public/models/spacecraft/<glb>.glb, or a model built in code. */
@@ -40,6 +40,11 @@ export interface CraftDef {
   norad?: number;
   /** Path shown only this many years either side of now (craft that circle the Sun near Earth for decades). */
   trailYears?: number;
+  /**
+   * A lander: after its cruise data ends it stays on the body's surface at this planetocentric
+   * latitude / east longitude (deg), turning with it.
+   */
+  landed?: { body: 'mars'; latDeg: number; lonDeg: number; site: string };
 }
 
 export const SPACECRAFT: CraftDef[] = [
@@ -220,6 +225,25 @@ export const SPACECRAFT: CraftDef[] = [
     ],
     fact: tx('Günde yaklaşık 16 kez Dünya’nın çevresini dolanıyor; mürettebat her gün 16 gün doğumu görüyor.'),
     color: [0.95, 0.95, 1],
+  },
+  {
+    id: 'artemis1',
+    name: tx('Artemis I · Orion'),
+    kind: 'probe',
+    track: 'artemis1',
+    model: { schematic: 'orion' },
+    sizeM: 19,
+    attitude: { axis: '-y', to: 'sun' },
+    agency: 'NASA / ESA',
+    launch: '2022-11-16',
+    status: tx('Görevi bitti · 11 Aralık 2022’de Pasifik’e indi'),
+    massKg: 26520,
+    text: [
+      tx('Artemis programının ilk uçuşu: insansız Orion kapsülü, Ay’ın çevresinde geniş ve ters yönlü bir yörüngede dolaşıp 25,5 günde Dünya’ya döndü. Kapsülü ESA’nın yaptığı Avrupa Servis Modülü itti.'),
+      tx('Ay yüzeyinin 130 km yakınından iki kez geçti ve Dünya’dan 432 000 km uzaklaşarak insan taşımak için yapılmış bir aracın en uzak rekorunu kırdı. Dönüşte atmosfere saatte yaklaşık 40 000 km hızla girdi.'),
+    ],
+    fact: tx('Koltukta astronot yerine sensörlerle donatılmış bir manken vardı: “Komutan Moonikin Campos”, uçuşun insan bedenine etkisini ölçtü. Şematik model.'),
+    color: [0.95, 0.62, 0.38],
   },
   {
     id: 'voyager1',
@@ -432,6 +456,25 @@ export const SPACECRAFT: CraftDef[] = [
     color: [1, 0.78, 0.45],
   },
   {
+    id: 'bepicolombo',
+    name: 'BepiColombo',
+    kind: 'probe',
+    track: 'bepicolombo',
+    model: { schematic: 'bepi' },
+    sizeM: 30,
+    attitude: { axis: '+y', to: 'earth' },
+    agency: 'ESA / JAXA',
+    launch: '2018-10-20',
+    status: tx('Merkür yörüngesinde · 21 Kasım 2026’dan beri; bilim evresi Nisan 2027’de'),
+    massKg: 4100,
+    text: [
+      tx('Avrupa ile Japonya’nın ortak Merkür görevi: üst üste dizilmiş iki yörünge aracını, ESA’nın MPO’sunu ve JAXA’nın Mio’sunu, iyon motorlu bir aktarım modülüyle Merkür’e taşıdı.'),
+      tx('Güneş’e doğru düşmek kaçmaktan zordur: araç hızını kesmek için Dünya’nın yanından bir, Venüs’ün yanından iki ve Merkür’ün yanından altı kez geçti. 2024’teki bir itki sorunu varışı bir yıl geciktirdi.'),
+    ],
+    fact: tx('Merkür’e giden ikinci yörünge görevi; ilki NASA’nın MESSENGER’ıydı. MPO’nun ısı kalkanı ve radyatörü, Güneş’in Dünya’dakinin 10 katı yakıcı olduğu bu yörüngede aletleri soğuk tutuyor. Şematik model.'),
+    color: [0.55, 0.75, 1],
+  },
+  {
     id: 'galileo',
     name: 'Galileo',
     kind: 'probe',
@@ -468,6 +511,46 @@ export const SPACECRAFT: CraftDef[] = [
     ],
     fact: tx('Ulysses, Güneş’in kutuplarından esen rüzgârın ekvatordakinin neredeyse iki katı hızlı olduğunu gösterdi.'),
     color: [0.9, 0.95, 0.6],
+  },
+  {
+    id: 'curiosity',
+    name: 'Curiosity',
+    kind: 'rover',
+    track: 'curiosity',
+    model: { glb: 'curiosity' },
+    sizeM: 3,
+    attitude: { axis: '+y', to: 'sun' },
+    agency: 'NASA / JPL',
+    launch: '2011-11-26',
+    status: tx('Çalışıyor · Mars’ta Gale Krateri’nde, Sharp Dağı’nın yamacında'),
+    massKg: 899,
+    text: [
+      tx('6 Ağustos 2012’de “gökyüzü vinci” ile ipler ucunda yüzeye indirildi. Bir araba büyüklüğünde; gücünü güneş panelinden değil, plütonyumun bozunma ısısından alıyor.'),
+      tx('Gale Krateri’nin bir zamanlar milyonlarca yıl duran bir göl olduğunu, kayalarda organik moleküller bulunduğunu ve atmosferdeki metanın mevsimle değiştiğini gösterdi. Hâlâ 5 km yüksekliğindeki Sharp Dağı’nın katmanlarına tırmanıyor.'),
+    ],
+    fact: tx('İnişinin birinci yıldönümünde, toprak örnek aletinin titreşimiyle kendine “İyi ki doğdun” şarkısını çaldı: Mars’ta çalınan ilk şarkı.'),
+    color: [0.95, 0.55, 0.4],
+    landed: { body: 'mars', latDeg: -4.5895, lonDeg: 137.4417, site: tx('Gale Krateri') },
+  },
+  {
+    id: 'perseverance',
+    name: 'Perseverance',
+    kind: 'rover',
+    track: 'perseverance',
+    model: { glb: 'perseverance' },
+    sizeM: 3,
+    attitude: { axis: '+y', to: 'sun' },
+    agency: 'NASA / JPL',
+    launch: '2020-07-30',
+    status: tx('Çalışıyor · Mars’ta Jezero Krateri’nde, eski bir nehir deltasının çevresinde'),
+    massKg: 1025,
+    text: [
+      tx('18 Şubat 2021’de, bir zamanlar göl olan Jezero Krateri’ne indi. Görevi, geçmişteki mikrobik yaşamın izlerini aramak ve kaya örneklerini Dünya’ya getirilmek üzere tüplerde saklamak.'),
+      tx('Yanında getirdiği Ingenuity helikopteri, başka bir gezegende uçan ilk araç oldu; 2024’e dek 72 uçuş yaptı. MOXIE deneyi Mars havasındaki karbondioksitten oksijen üretti.'),
+    ],
+    fact: tx('Mikrofonlarıyla Mars’ın seslerini ilk kez kaydetti: rüzgârı, tekerleklerin çakıl üzerindeki gıcırtısını ve Ingenuity’nin pervanelerini.'),
+    color: [0.62, 0.9, 0.7],
+    landed: { body: 'mars', latDeg: 18.4447, lonDeg: 77.4508, site: tx('Jezero Krateri') },
   },
   {
     id: 'dawn',

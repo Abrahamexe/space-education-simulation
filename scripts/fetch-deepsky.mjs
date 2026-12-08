@@ -47,6 +47,10 @@ const FILES = {
   eagle: 'File:Eagle Nebula from ESO.jpg',
   rhooph: 'File:Rho Ophiuchi (NIRCam Image) (2023-128).png',
   taurus: 'File:Taurus molecular cloud (eso1209ec).jpg',
+  // 2026-12-08 third round (CC BY 4.0: ESO, NOIRLab, ESA/Webb).
+  coalsack: 'File:Part of the Coalsack Nebula.jpg',
+  ttauri: 'File:T Tauri in NGC 1555 (noao-ttau).jpg',
+  westerlund1: 'File:Westerlund 1 Star Cluster as Seen by the James Webb Space Telescope (JWST).jpg',
 };
 
 /** Straight from ESA/Hubble (CC BY 4.0, credit ESA/Hubble & NASA): id → esahubble.org image id. */

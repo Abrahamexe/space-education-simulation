@@ -181,6 +181,10 @@ const SMALL = [
   { id: 'gonggong', sstr: '225088' },
   { id: 'quaoar', sstr: '50000' },
   { id: 'orcus', sstr: '90482' },
+  // Beyond the Kuiper belt: Leleākūhonua (a sednoid, 'The Goblin'), FarFarOut (the most distant
+  // Solar System body yet observed).
+  { id: 'leleakuhonua', sstr: '541132' },
+  { id: 'farfarout', sstr: '2018 AG37' },
   // Asteroids visited, sampled or watched.
   { id: 'vesta', sstr: '4' },
   { id: 'pallas', sstr: '2' },

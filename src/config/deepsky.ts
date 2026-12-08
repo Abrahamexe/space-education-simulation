@@ -174,7 +174,11 @@ export interface PlanetDef {
   /** Only when measured (e.g. JWST thermal emission); otherwise left to the size. */
   atmosphere?: 'none' | 'thin' | 'thick';
   /** What has been measured, with source, for the card's "Bilinen" line. */
-  measured?: string;
+  measured?: string;  /**
+   * A ring system, in planet radii: inner / outer edge, tilt of the ring plane to the orbit plane,
+   * and gaps (fractions across the ring).
+   */
+  rings?: { innerR: number; outerR: number; tiltDeg: number; gaps?: readonly number[] };
 }
 
 export interface SystemDef extends Base {
@@ -2940,6 +2944,321 @@ export const DEEP_SKY: readonly DeepDef[] = [
       ],
       text: tx('Boğa takımyıldızındaki moleküler bulutun bir ipliği: yıldızların önünde kara bir yılan gibi uzanıyor. Burası yıldızlar için ham madde deposu; gaz ve toz o kadar soğuk ki görünür ışıkta yalnızca arkadaki yıldızları örttüğü için seçilir. İplik boyunca yoğunlaşan çekirdeklerde Güneş benzeri yıldızlar doğuyor.'),
       didYouKnow: tx('Turuncu ışıltı, APEX teleskobunun milimetre altı dalga boylarında gördüğü soğuk tozun yaydığı ışık; gözle görülmez.'),
+    },
+  },
+  // ---- 2026-12-08 third round: nearby stars and planets, nebulae and clusters --------------------
+  {
+    kind: 'system',
+    id: 'kapteyn',
+    name: tx('Kapteyn Yıldızı'),
+    short: tx('Kapteyn Yıldızı'),
+    category: 'system',
+    ra: 77.919,
+    dec: -45.0183,
+    distPc: 3.93,
+    framePc: 0.01 * AU,
+    stars: [{ name: tx('Kapteyn Yıldızı'), radiusSun: 0.291, tempK: 3570, massSun: 0.274 }],
+    facts: {
+      type: tx('Halo yıldızı · kırmızı altcüce'),
+      stats: [
+        [tx('Yaş'), tx('~11 milyar yıl')],
+        [tx('Hız'), tx('Güneş’e göre ~290 km/s')],
+      ],
+      text: tx('Güneş’e en yakın halo yıldızı: galaksinin diskinde değil, onu saran eski yıldız halesinde dolanıyor ve diskin içinden hızla geçip gidiyor. Ağır elementlerce çok fakir; Güneş’ten iki kat yaşlı. Kendisine yakıştırılan iki gezegenin, yıldızın kendi dönmesinden kaynaklanan bir yanılgı olduğu sonradan gösterildi.'),
+      didYouKnow: tx('Galaksimizin yuttuğu bir cüce galaksinin, bugün Omega Centauri olarak gördüğümüz çekirdeğinden kopmuş olabilir.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'teegarden',
+    name: tx('Teegarden Yıldızı'),
+    short: tx('Teegarden Yıldızı'),
+    category: 'system',
+    ra: 43.2535,
+    dec: 16.8814,
+    distPc: 3.832,
+    framePc: 0.2 * AU,
+    stars: [{ name: tx('Teegarden Yıldızı'), radiusSun: 0.107, tempK: 2904, massSun: 0.097 }],
+    // Dreizler et al. 2024 (CARMENES); not transiting: radii estimated from the minimum masses.
+    planets: [
+      { name: 'b', aAu: 0.0259, periodDays: 4.906, radiusEarth: 1.05, massEarth: 1.16, measured: tx('En az kütle, CARMENES dikine hız (2019–2024)'), color: [0.5, 0.6, 0.72], note: tx('yaşanabilir bölgede') },
+      { name: 'c', aAu: 0.0455, periodDays: 11.416, radiusEarth: 1.02, massEarth: 1.05, measured: tx('En az kütle, CARMENES dikine hız (2019–2024)'), color: [0.48, 0.6, 0.76], note: tx('yaşanabilir bölgede') },
+      { name: 'd', aAu: 0.0791, periodDays: 26.13, radiusEarth: 0.95, massEarth: 0.82, measured: tx('En az kütle, CARMENES dikine hız (2024)'), color: [0.62, 0.66, 0.72] },
+    ],
+    planetInclinationDeg: 60,
+    facts: {
+      type: tx('Kırmızı cüce + 3 Dünya kütleli gezegen'),
+      stats: [
+        [tx('Yaşanabilir bölge'), tx('2 gezegen (b ve c)')],
+        [tx('Yaş'), tx('~8 milyar yıl')],
+      ],
+      text: tx('Güneş’in onda biri kütlesinde, çok sönük bir kırmızı cüce: 12 ışık yılı uzakta olmasına rağmen ancak 2003’te fark edildi. Üç gezegeninin de kütlesi Dünya’nınkine yakın; b ve c yıldızdan, Dünya’nın Güneş’ten aldığına benzer miktarda ışık alıyor.'),
+      didYouKnow: tx('Teegarden b, Dünya’ya benzerlik ölçütlerinde bilinen en yüksek puanı alan gezegenlerden; ama atmosferi olup olmadığı henüz bilinmiyor.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'gj581',
+    name: 'Gliese 581',
+    short: 'Gliese 581',
+    category: 'system',
+    ra: 229.8618,
+    dec: -7.7223,
+    distPc: 6.3,
+    framePc: 0.18 * AU,
+    stars: [{ name: 'Gliese 581', radiusSun: 0.3, tempK: 3480, massSun: 0.31 }],
+    // Trifonov et al. 2018; not transiting: radii estimated from the minimum masses.
+    planets: [
+      { name: 'e', aAu: 0.0284, periodDays: 3.149, radiusEarth: 1.2, massEarth: 1.7, measured: tx('En az kütle, HARPS dikine hız'), color: [0.66, 0.5, 0.4] },
+      { name: 'b', aAu: 0.0406, periodDays: 5.369, radiusEarth: 3.9, massEarth: 15.8, measured: tx('En az kütle, HARPS dikine hız'), color: [0.55, 0.68, 0.8] },
+      { name: 'c', aAu: 0.0721, periodDays: 12.919, radiusEarth: 1.7, massEarth: 5.5, measured: tx('En az kütle, HARPS dikine hız'), color: [0.7, 0.58, 0.46] },
+    ],
+    planetInclinationDeg: 60,
+    facts: {
+      type: tx('Kırmızı cüce + 3 gezegen'),
+      stats: [
+        [tx('Gezegen'), tx('3 (d ve g çürütüldü)')],
+        [tx('Keşif'), tx('2005–2009, HARPS')],
+      ],
+      text: tx('Yaşanabilir gezegen arayışının en ünlü yanlış alarmı. 2007 ile 2010 arasında burada yaşanabilir bölgede iki gezegen, d ve g, duyuruldu; sonraki ölçümler ikisinin de yıldızın lekeleri ve dönmesinin yarattığı sinyaller olduğunu gösterdi. Gerçek üç gezegen ise yıldıza çok yakın ve sıcak.'),
+      didYouKnow: tx('2009’da Gliese 581 d’ye radyo teleskopla “Hello from Earth” adlı bir mesaj gönderildi. 2029’da varacak, ama orada bir gezegen yok.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'hr8799',
+    name: 'HR 8799',
+    short: 'HR 8799',
+    category: 'system',
+    ra: 346.8696,
+    dec: 21.1342,
+    distPc: 41.3,
+    framePc: 170 * AU,
+    stars: [{ name: 'HR 8799', radiusSun: 1.44, tempK: 7430, massSun: 1.47 }],
+    // Wang et al. 2018 (orbits from direct imaging, nearly face-on); radii ~1.2 Jupiter.
+    planets: [
+      { name: 'e', aAu: 16.4, periodDays: 54.8 * 365.25, radiusEarth: 13.4, massEarth: 2380, measured: tx('Doğrudan görüntüleme; kütle tahmini (~7,5 Jüpiter)'), color: [0.78, 0.5, 0.36] },
+      { name: 'd', aAu: 26.7, periodDays: 115.7 * 365.25, radiusEarth: 13.4, massEarth: 2380, measured: tx('Doğrudan görüntüleme; kütle tahmini (~7,5 Jüpiter)'), color: [0.8, 0.55, 0.38] },
+      { name: 'c', aAu: 43, periodDays: 232.6 * 365.25, radiusEarth: 13.4, massEarth: 2380, measured: tx('Doğrudan görüntüleme; kütle tahmini (~7,5 Jüpiter)'), color: [0.82, 0.6, 0.42] },
+      { name: 'b', aAu: 68, periodDays: 462 * 365.25, radiusEarth: 13.4, massEarth: 1750, measured: tx('Doğrudan görüntüleme; kütle tahmini (~5,5 Jüpiter)'), color: [0.84, 0.64, 0.46] },
+    ],
+    planetInclinationDeg: 27,
+    facts: {
+      type: tx('Doğrudan görüntülenen 4 dev gezegen'),
+      stats: [
+        [tx('Yaş'), tx('~30 milyon yıl')],
+        [tx('Gezegen'), tx('4, Jüpiter’in 5–10 katı')],
+        [tx('Görüntü'), tx('Keck ve Gemini, 2008')],
+      ],
+      text: tx('Birden çok gezegeninin fotoğrafı çekilen ilk yıldız. Yıldızın ışığı maskelenince dört genç dev gezegen, oluşumlarından kalan ısıyla kızılötesinde parlıyor. Yıllar boyunca çekilen görüntüler, yörüngelerinde ilerleyişlerini doğrudan gösteriyor.'),
+      didYouKnow: tx('Webb 2025’te gezegenlerin atmosferinde karbondioksit gördü: Jüpiter gibi katı bir çekirdekten büyüyerek oluştuklarının bir işareti.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'kepler90',
+    name: 'Kepler-90',
+    short: 'Kepler-90',
+    category: 'system',
+    ra: 284.4335,
+    dec: 49.3052,
+    distPc: 855,
+    framePc: 2.5 * AU,
+    stars: [{ name: 'Kepler-90', radiusSun: 1.2, tempK: 6080, massSun: 1.2 }],
+    // Cabrera et al. 2014; Shallue & Vanderburg 2018 (i).
+    planets: [
+      { name: 'b', aAu: 0.074, periodDays: 7.008, radiusEarth: 1.31, color: [0.66, 0.5, 0.4] },
+      { name: 'c', aAu: 0.089, periodDays: 8.719, radiusEarth: 1.19, color: [0.62, 0.5, 0.42] },
+      { name: 'i', aAu: 0.107, periodDays: 14.449, radiusEarth: 1.32, color: [0.64, 0.54, 0.46], note: tx('yapay zekâyla bulundu') },
+      { name: 'd', aAu: 0.32, periodDays: 59.737, radiusEarth: 2.88, color: [0.58, 0.66, 0.76] },
+      { name: 'e', aAu: 0.42, periodDays: 91.939, radiusEarth: 2.67, color: [0.56, 0.66, 0.78] },
+      { name: 'f', aAu: 0.48, periodDays: 124.914, radiusEarth: 2.89, color: [0.54, 0.64, 0.8] },
+      { name: 'g', aAu: 0.71, periodDays: 210.607, radiusEarth: 8.13, color: [0.78, 0.68, 0.52] },
+      { name: 'h', aAu: 1.01, periodDays: 331.601, radiusEarth: 11.32, color: [0.8, 0.7, 0.54] },
+    ],
+    planetInclinationDeg: 89.4,
+    facts: {
+      type: tx('8 gezegenli sistem'),
+      stats: [
+        [tx('Gezegen'), tx('8, Güneş Sistemi kadar')],
+        [tx('Keşif'), tx('2013–2017, Kepler uydusu')],
+      ],
+      text: tx('Güneş Sistemi kadar çok gezegeni olan bilinen tek yıldız. Dizilişi de benziyor: içte küçük kayalık gezegenler, dışta iki dev. Ama sekizinin tümü, Dünya’nın Güneş’e uzaklığı kadar bir alana sıkışmış.'),
+      didYouKnow: tx('Sekizinci gezegen Kepler-90i’yi, Kepler verilerini tarayan Google’ın bir sinir ağı buldu: yapay zekâyla keşfedilen ilk gezegenlerden.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'psrb1257',
+    name: tx('PSR B1257+12 (Lich)'),
+    short: 'PSR B1257+12',
+    category: 'pulsar',
+    ra: 195.0149,
+    dec: 12.6824,
+    distPc: 710,
+    framePc: 1.15 * AU,
+    stars: [
+      { name: 'Lich', radiusSun: 0, tempK: 0, massSun: 1.4, pulsar: { positionAngleDeg: 20, inclinationDeg: 60, magneticDeg: 45, periodS: 0.006219, shownPeriodS: 0.006219, beamLengthPc: 0.3 * AU } },
+    ],
+    // Konacki & Wolszczan 2003 (masses from timing; radii estimated).
+    planets: [
+      { name: 'Draugr', aAu: 0.19, periodDays: 25.262, radiusEarth: 0.35, massEarth: 0.02, measured: tx('Pulsar zamanlaması (1992–2003)'), color: [0.5, 0.48, 0.5] },
+      { name: 'Poltergeist', aAu: 0.36, periodDays: 66.54, radiusEarth: 1.5, massEarth: 4.3, measured: tx('Pulsar zamanlaması (1992–2003)'), color: [0.52, 0.5, 0.56] },
+      { name: 'Phobetor', aAu: 0.46, periodDays: 98.21, radiusEarth: 1.45, massEarth: 3.9, measured: tx('Pulsar zamanlaması (1992–2003)'), color: [0.5, 0.52, 0.58] },
+    ],
+    planetInclinationDeg: 50,
+    facts: {
+      type: tx('Pulsar + 3 gezegen'),
+      stats: [
+        [tx('Dönme süresi'), tx('6,2 milisaniye')],
+        [tx('Keşif'), tx('1992, Arecibo')],
+      ],
+      text: tx('Güneş Sistemi dışında bulunan ilk gezegenler, beklenmedik bir yerde: bir süpernovanın geride bıraktığı nötron yıldızının çevresinde. Gezegenlerin çekimi, pulsarın saniyede 160 kez gelen sinyallerinin varış anını bir milisaniyeye kadar öne arkaya kaydırıyor; Wolszczan ve Frail gezegenleri bu kaymadan buldu.'),
+      didYouKnow: tx('Gezegenler patlamadan sonra, yıldızın etrafında kalan enkaz diskinden yeniden doğmuş olmalı. Böyle sistemler çok nadir: bilinen binlerce pulsardan yalnızca birkaçının gezegeni var.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'j1407',
+    name: tx('J1407 ve halkalı J1407b'),
+    short: 'J1407b',
+    category: 'system',
+    ra: 211.9497,
+    dec: -39.7619,
+    distPc: 139,
+    framePc: 12 * AU,
+    stars: [{ name: 'J1407 (V1400 Cen)', radiusSun: 0.96, tempK: 4400, massSun: 0.9 }],
+    // Mamajek et al. 2012, Kenworthy & Mamajek 2015: one 56-day eclipse (2007) by a ~0.6 AU ring
+    // system. The orbit is unknown (the companion may not even be bound): shown on a sample orbit.
+    planets: [
+      {
+        name: 'b',
+        aAu: 5,
+        periodDays: 4300,
+        radiusEarth: 12,
+        color: [0.72, 0.6, 0.5],
+        note: tx('yörüngesi bilinmiyor, temsilî'),
+        rings: { innerR: 30, outerR: 1150, tiltDeg: 70, gaps: [0.4, 0.62] },
+      },
+    ],
+    planetInclinationDeg: 88,
+    facts: {
+      type: tx('Dev halka sistemli gezegen ya da kahverengi cüce'),
+      stats: [
+        [tx('Halka çapı'), tx('~180 milyon km')],
+        [tx('Örtme'), tx('2007, 56 gün')],
+      ],
+      text: tx('2007’de genç bir yıldızın ışığı 56 gün boyunca karmaşık bir düzenle sönükleşip parladı. En iyi açıklama: önünden, en az 37 halkadan oluşan dev bir halka sistemi taşıyan bir cisim geçti. Halkaların çapı, Dünya yörüngesinin çapının yarısından fazla. Halkadaki boşluklarda uydular oluşuyor olabilir.'),
+      didYouKnow: tx('Halkayı taşıyan cisim hiç görülmedi; yıldıza bağlı bir gezegen mi, yoksa başıboş bir cisim mi olduğu hâlâ tartışılıyor. Burada halka gerçek ölçüsünde, yörünge ise temsilî çizildi.'),
+    },
+  },
+  {
+    kind: 'system',
+    id: 'tcrb',
+    name: tx('T Coronae Borealis (Alaz Yıldızı)'),
+    short: 'T CrB',
+    category: 'variable',
+    ra: 239.8757,
+    dec: 25.9202,
+    distPc: 890,
+    framePc: 2.5 * AU,
+    stars: [
+      { name: tx('Beyaz cüce'), radiusSun: 0.0045, tempK: 30000, massSun: 1.37 },
+      { name: tx('Kırmızı dev'), radiusSun: 75, tempK: 3600, massSun: 1.12 },
+    ],
+    // Fekel et al. 2000; Kenyon & Garcia 2016 (P = 227.6 d, i ≈ 67°, masses); a from Kepler's law,
+    // the giant filling its Roche lobe.
+    orbit: { aAu: 0.99, e: 0, iDeg: 67, OmegaDeg: 0, omegaDeg: 0, periodYears: 227.57 / 365.25, tP: 2026 },
+    accretion: { outerAu: 0.25 },
+    facts: {
+      type: tx('Tekrarlayan nova'),
+      stats: [
+        [tx('Patlamalar'), tx('1866, 1946')],
+        [tx('Yörünge'), tx('228 gün')],
+        [tx('Sonraki'), tx('Bekleniyor (Aralık 2026’da henüz patlamadı)')],
+      ],
+      text: tx('Bir kırmızı dev ile ona yapışık bir beyaz cüce. Devden kopan hidrojen beyaz cücenin yüzeyinde birikiyor; yeterince birikince termonükleer bir patlamayla tutuşuyor ve yıldız birkaç saat içinde yaklaşık 1.500 kat parlıyor. Bu yaklaşık 80 yılda bir oluyor.'),
+      didYouKnow: tx('Patladığında birkaç gün boyunca Kuzey Yıldızı kadar parlak görünecek; Corona Borealis’te çıplak gözle yeni bir yıldız belirmiş gibi.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'ttauri',
+    name: tx('T Tauri ve Hind’in Değişen Bulutsusu'),
+    short: 'T Tauri',
+    category: 'variable',
+    ra: 65.4976,
+    dec: 19.5351,
+    distPc: 144,
+    framePc: 0.36,
+    image: 'ttauri',
+    aspect: 3840 / 3932,
+    anchor: [0.617, 0.375],
+    // NOIRLab, ~6′ across.
+    widthPc: 0.25,
+    depth: { model: 'sheet' },
+    brightness: 1,
+    facts: {
+      type: tx('Bebek yıldız + yansıma bulutsusu'),
+      stats: [
+        [tx('Yaş'), tx('~1 milyon yıl')],
+        [tx('Kütle'), tx('~2 Güneş (üçlü sistem)')],
+      ],
+      text: tx('Henüz çekirdeğinde hidrojen yakmaya başlamamış, hâlâ büzülen genç yıldızların öncüsü; bu tür yıldızlara onun adıyla T Tauri yıldızları denir. Çevresindeki gaz diskinden madde yutarken parlaklığı düzensizce değişiyor. Yanındaki toz bulutu ışığını yansıtıyor.'),
+      didYouKnow: tx('Hind 1852’de bulduğu bulutsu, sonraki on yıllarda soldu ve kayboldu, sonra yeniden belirdi: yıldızın ışığı toz bulutlarının gölgesinde kaldıkça bulutsunun parlaklığı değişiyor.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'westerlund1',
+    name: 'Westerlund 1',
+    short: 'Westerlund 1',
+    category: 'cluster',
+    ra: 251.767,
+    dec: -45.8514,
+    distPc: 3900,
+    framePc: 8,
+    image: 'westerlund1',
+    aspect: 3840 / 3839,
+    // Webb NIRCam (2024), ~4.4′ across.
+    widthPc: 5,
+    depth: { model: 'ellipsoid', radius: 0.25, depth: 0.25, extent: 0.55 },
+    brightness: 1,
+    facts: {
+      type: tx('Samanyolu’nun en kütleli genç kümesi'),
+      stats: [
+        [tx('Kütle'), tx('~50.000–100.000 Güneş')],
+        [tx('Yaş'), tx('~4 milyon yıl')],
+        [tx('Görüntü'), tx('Webb, 2024')],
+      ],
+      text: tx('Galaksimizde bilinen en büyük süper yıldız kümesi: yüzlerce dev yıldız bir ışık yılı kadar bir alana sıkışmış. İçinde Güneş’ten bin kat büyük kırmızı süperdevler, sarı hiperdevler, Wolf-Rayet yıldızları ve bir magnetar var. Önündeki toz yüzünden görünür ışıkta sönük; Webb kızılötesinde içini açtı.'),
+      didYouKnow: tx('Bu kümedeki yıldızların çoğu birkaç milyon yıl içinde süpernova olarak patlayacak; küme o zaman bir nötron yıldızı ve kara delik mezarlığına dönüşecek.'),
+    },
+  },
+  {
+    kind: 'nebula',
+    id: 'coalsack',
+    name: tx('Kömür Çuvalı'),
+    short: tx('Kömür Çuvalı'),
+    category: 'birth',
+    ra: 192.5,
+    dec: -62.5,
+    distPc: 180,
+    framePc: 2.2,
+    image: 'coalsack',
+    aspect: 3695 / 4096,
+    // ESO WFI (eso1539a), ~30′ of a cloud some 7° across.
+    widthPc: 1.6,
+    depth: { model: 'sheet' },
+    brightness: 0.9,
+    facts: {
+      type: tx('Karanlık bulutsu'),
+      stats: [
+        [tx('Genişlik'), tx('~70 ışık yılı (görüntü bir parçası)')],
+        [tx('Kütle'), tx('~3.500 Güneş')],
+      ],
+      text: tx('Güney Haçı’nın yanında, Samanyolu’nun parlak şeridinde çıplak gözle görülen kapkara bir leke. Arkasındaki yıldızların ışığını yutan soğuk toz ve gazdan oluşuyor. Görüntü bulutun yalnızca küçük bir parçası: kenarında yıldızların sayısı azalıyor, kırmızılaşıyor.'),
+      didYouKnow: tx('Güney Yarımküre’nin pek çok kültürü onu gökyüzünde bir hayvan olarak gördü: İnkalar için bir kuşun, Aborjinler için bir emunun başıydı.'),
     },
   },
 ];

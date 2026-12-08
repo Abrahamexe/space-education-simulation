@@ -42,6 +42,8 @@ export interface DeepTarget {
   minPc?: number;
   /** Label only within this camera distance (pc). */
   maxDistPc?: number;
+  /** Solid enough to hide the labels of things behind it: its radius on the sky (pc). */
+  occludePc?: number;
   /** Distance from the Sun for the card (pc). */
   distPc?: number;
 }

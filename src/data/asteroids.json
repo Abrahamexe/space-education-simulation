@@ -19,7 +19,9 @@
     "patroclus": "Diameter 140 km for the pair (JPL SBDB): Patroclus and Menoetius (~113 and ~104 km) orbit each other every 4.28 d; drawn as one body (approximation). Lucy flyby 2033.",
     "chiron": "Diameter 166 km (JPL SBDB); rotation 5.918 h; shows comet-like outbursts (also 95P/Chiron).",
     "chariklo": "Size ~250 km (Leiva et al. 2017; JPL SBDB 302 km), drawn 280 × 240 km (approximation); rotation 7.004 h; rings: see render.rings.",
-    "round2": "Ida 59.8 x 25.4 x 18.6 km, IAU pole and spin (Archinal et al. 2018); Lutetia 121 x 101 x 75 km (Sierks et al. 2011, Rosetta); Mathilde 66 x 48 x 46 km (Veverka et al. 1997, NEAR); Kamoʻoalewa ~40-100 m, Cruithne ~5 km, 2024 YR4 ~53-67 m (Rivkin et al. 2025, JWST): sizes approximate."
+    "round2": "Ida 59.8 x 25.4 x 18.6 km, IAU pole and spin (Archinal et al. 2018); Lutetia 121 x 101 x 75 km (Sierks et al. 2011, Rosetta); Mathilde 66 x 48 x 46 km (Veverka et al. 1997, NEAR); Kamoʻoalewa ~40-100 m, Cruithne ~5 km, 2024 YR4 ~53-67 m (Rivkin et al. 2025, JWST): sizes approximate.",
+    "leleakuhonua": "Diameter ~220 km estimated from H with an assumed albedo (Sheppard et al. 2019, AJ 157, 139); rotation unknown (10 h placeholder). Orbit: JPL SBDB.",
+    "farfarout": "Diameter ~400 km estimated from H with an assumed albedo (Sheppard et al. 2021, discovery announcement); rotation unknown (10 h placeholder). Orbit: JPL SBDB, short arc."
   },
   "bodies": [
     {
@@ -1278,6 +1280,94 @@
           "brightness": 0.6
         }
       }
+    },
+    {
+      "id": "leleakuhonua",
+      "name": "Leleākūhonua",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 110,
+        "polar": 101.2
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 10
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.7,
+          0.5,
+          0.62
+        ],
+        "markerColor": [
+          0.86,
+          0.66,
+          0.78
+        ],
+        "colorA": [
+          0.42,
+          0.24,
+          0.16
+        ],
+        "colorB": [
+          0.55,
+          0.34,
+          0.24
+        ],
+        "craterDensity": 0.2,
+        "craterScale": 1.5,
+        "relief": 0.35,
+        "irregularity": 0.05,
+        "seed": 131,
+        "lommel": 0.4
+      },
+      "group": "detached"
+    },
+    {
+      "id": "farfarout",
+      "name": "FarFarOut (2018 AG37)",
+      "type": "asteroid",
+      "radiusKm": {
+        "equatorial": 200,
+        "polar": 184.0
+      },
+      "rotation": {
+        "kind": "period",
+        "periodHours": 10
+      },
+      "render": {
+        "shader": "procedural",
+        "style": "cratered",
+        "orbitColor": [
+          0.6,
+          0.55,
+          0.75
+        ],
+        "markerColor": [
+          0.78,
+          0.72,
+          0.9
+        ],
+        "colorA": [
+          0.4,
+          0.26,
+          0.2
+        ],
+        "colorB": [
+          0.52,
+          0.36,
+          0.28
+        ],
+        "craterDensity": 0.2,
+        "craterScale": 1.5,
+        "relief": 0.35,
+        "irregularity": 0.05,
+        "seed": 137,
+        "lommel": 0.4
+      },
+      "group": "detached"
     }
   ]
 }

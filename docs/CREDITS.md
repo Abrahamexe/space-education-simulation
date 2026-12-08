@@ -144,6 +144,9 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Fomalhaut toz kuşakları (`fomalhaut`, weic2312a) | NASA, ESA, CSA; A. Gáspár (Arizona Üniv.), A. Pagan (STScI) | CC BY 4.0 |
 | HL Boğa diski (`hltau`, eso1436a) | ALMA (ESO/NAOJ/NRAO) | CC BY 4.0 |
 | Barnard 68 (`barnard68`, eso0102b) | ESO | CC BY 4.0 |
+| Kömür Çuvalı'nın bir parçası (`coalsack`, eso1539a, Wikimedia Commons) | ESO | CC BY 4.0 |
+| T Tauri ve NGC 1555 (`ttauri`, noao-ttau, Wikimedia Commons) | NOIRLab/NSF/AURA | CC BY 4.0 |
+| Westerlund 1 (`westerlund1`, potm2409a, Wikimedia Commons) | ESA/Webb, NASA & CSA; M. Zamani (ESA/Webb), EWOCS ekibi | CC BY 4.0 |
 | Başak Kümesi merkezi / Markarian Zinciri (`virgo`, noao-02346) | NOIRLab/NSF/AURA | CC BY 4.0 |
 | Perseus Kümesi (`perseus`, Euclid) | ESA/Euclid/Euclid Consortium/NASA, görüntü işleme J.-C. Cuillandre (CEA Paris-Saclay), G. Anselmi | CC BY-SA 3.0 IGO |
 | Malin 1 (`malin1`, DESI Legacy Survey DR10) | Legacy Surveys / D. Lang (Perimeter Institute) | CC BY-SA 4.0 |
@@ -165,7 +168,9 @@ Galaksinin uzak yarısı toz yüzünden doğrudan haritalanamamıştır; görsel
 | Konum ve hızlar (`public/data/spacecraft/*.bin`, `src/data/generated/spacecraft.json`) | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (`scripts/fetch-spacecraft.mjs`) | Kamu malı (NASA/JPL) | Ekliptik J2000 durum vektörleri; Güneş merkezli yolculuk, gezegen merkezli geçiş ve turlar, Dünya merkezli yörüngeler. Örnekler arasında Kepler (iki cisim) ya da Hermite ara değerlemesi. Hubble ve ISS verisi Aralık / Kasım 2026'da, Chandra Mart 2027'de biter; sonrasında araç gizlenir. |
 | Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, ISS, Voyager, Pioneer 10, Parker, Juno, Cassini, MESSENGER, Galileo, Ulysses, Dawn, OSIRIS-REx, Rosetta modelleri (`public/models/spacecraft/*.glb`) | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) | NASA: telif yok, serbest kullanım | `scripts/prepare-spacecraft-models.mjs` ile sadeleştirildi (meshopt, WebP ≤ 2048 px). Pioneer 11 için Pioneer 10, Voyager 2 için Voyager modeli kullanılır. |
 | New Horizons modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/?p=140363) | NASA: telif yok | |
-| Gaia, Euclid, Europa Clipper, JUICE, Lucy, DART, Hera | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
+| Perseverance modeli | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) (Mars 2020 Perseverance Rover) | NASA: telif yok | |
+| Curiosity modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/resource/curiosity-rover-3d-model/) | NASA: telif yok | Ağ %40'a sadeleştirildi. |
+| Gaia, Euclid, Europa Clipper, JUICE, Lucy, DART, Hera, BepiColombo, Orion (Artemis I) | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
 
 ## Metinler
 

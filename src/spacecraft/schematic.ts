@@ -17,7 +17,8 @@ import type { SchematicKind } from '../config/spacecraft';
  * their published layouts: Gaia's 10 m sunshield skirt, Euclid's telescope
  * behind its solar panel, Europa Clipper's 30 m solar wings and 3 m dish,
  * JUICE's two long wings and magnetometer boom, Lucy's two round 7.3 m
- * arrays, DART's roll-out arrays, Hera's twin wings.
+ * arrays, DART's roll-out arrays, Hera's twin wings, BepiColombo's cruise
+ * stack, Orion with its European Service Module.
  */
 const mats = () => ({
   gold: new MeshStandardMaterial({ color: 0xc89a3c, metalness: 1, roughness: 0.38 }),
@@ -105,6 +106,34 @@ export function buildSchematic(kind: SchematicKind): Group {
     wing(g, m, 0.9, 2, 2.2, 1.9, -1);
     add(g, new BoxGeometry(0.22, 0.34, 0.1), m.silver, 0.4, 0.3, 0.85);
     add(g, new BoxGeometry(0.22, 0.34, 0.1), m.silver, -0.4, 0.3, 0.85);
+  } else if (kind === 'bepi') {
+    // Cruise stack along +y: transfer module (two 14 m wings), MPO (one three-panel wing, radiator),
+    // sunshade cone round Mio, Mio's octagonal drum; 1 m high-gain dish on MPO.
+    add(g, new BoxGeometry(3.6, 2.0, 3.6), m.silver, 0, -2.6, 0);
+    add(g, new CylinderGeometry(0.35, 0.6, 0.6, 12), m.dark, 0, -3.9, 0);
+    wing(g, m, 1.9, 5, 2.4, 2.2, 1, -2.6, 0);
+    wing(g, m, 1.9, 5, 2.4, 2.2, -1, -2.6, 0);
+    add(g, new BoxGeometry(3.4, 3.0, 2.4), m.white, 0, -0.1, 0);
+    add(g, new BoxGeometry(0.05, 2.8, 3.6), m.silver, 1.75, -0.1, 0);
+    wing(g, m, 1.8, 3, 2.5, 1.6, -1, -0.1, 0);
+    add(g, dish(0.5, 0.15), m.dish, 0, 0.4, 1.3, Math.PI / 2);
+    add(g, new CylinderGeometry(0.9, 1.9, 1.8, 8, 1, true), m.silver, 0, 2.3, 0);
+    add(g, new CylinderGeometry(0.9, 0.9, 0.9, 8), m.dark, 0, 1.9, 0);
+  } else if (kind === 'orion') {
+    // Crew module (Ø 5 m cone, nose +y) on the European Service Module (Ø 4.1 m drum), four solar
+    // wings in an X (19 m span), main engine nozzle at −y.
+    add(g, new CylinderGeometry(1.3, 2.5, 3.3, 32), m.white, 0, 2.15, 0);
+    add(g, new CylinderGeometry(2.5, 2.5, 0.12, 32), m.dark, 0, 0.44, 0);
+    add(g, new CylinderGeometry(2.05, 2.05, 4.0, 24), m.silver, 0, -1.6, 0);
+    add(g, new CylinderGeometry(0.35, 0.9, 1.1, 16, 1, true), m.dark, 0, -4.15, 0);
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const arm = new Group();
+      arm.rotation.y = a;
+      arm.position.y = -1.2;
+      wing(arm, m, 2.2, 3, 2.3, 2.0, 1);
+      g.add(arm);
+    }
   } else {
     // JUICE: box body, 2.5 m dish (+y), two five-panel wings, 10.6 m magnetometer boom.
     add(g, new BoxGeometry(2.5, 3.8, 2.5), m.gold, 0, 0, 0);

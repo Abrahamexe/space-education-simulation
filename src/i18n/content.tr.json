@@ -750,6 +750,20 @@
         "ESA’nın Vigil aracı bu amaçla 2031’de L5’e gönderilecek."
       ],
       "fact": "L4 ve L5 noktaları, Güneş ile Dünya ile birlikte eşkenar bir üçgenin köşelerini oluşturur."
+    },
+    "leleakuhonua": {
+      "text": [
+        "2015’te Cadılar Bayramı yakınında bulunduğu için “Goblin” lakaplı, yaklaşık 220 km çapında buzlu bir cisim. Güneş’e en fazla 65 AU yaklaşıyor, en uzakta 2.600 AU’dan öteye gidiyor: bir turu yaklaşık 50.000 yıl sürüyor.",
+        "Sedna gibi Neptün’ün çekiminden kopuk bir yörüngede: bu yörüngeleri oluşturan şeyin, henüz görülmemiş uzak bir gezegen olup olmadığı tartışılıyor. Adı Hawaii dilinde “dünyanın sesinin duyulduğu yer” anlamına geliyor."
+      ],
+      "fact": "Yörüngesinin yalnızca yaklaşık yüzde birini Güneş’e yeterince yakın geçiriyor ki teleskoplar görebilsin; bulunması büyük şanstı."
+    },
+    "farfarout": {
+      "text": [
+        "Güneş Sistemi’nde gözlenen en uzak cisim: 2018’de keşfedildiğinde Güneş’ten 132 AU uzaktaydı, Plüton’un bugünkü uzaklığının yaklaşık dört katı. Çapı 400 km kadar tahmin ediliyor.",
+        "Yörüngesi çok uzanık: Güneş’e Neptün’ün yörüngesinin içine kadar (28 AU) yaklaşıp 133 AU’ya kadar uzaklaşıyor; bir turu yaklaşık 720 yıl ve şu an en uzak noktasının yakınında. Neptün’ün yanından geçtiği zamanlarda itilip çekildiği için bu yörünge geçmişte değişmiş olmalı."
+      ],
+      "fact": "Adı, aynı ekibin 2018’de bulduğu “FarOut”tan (2018 VG18) daha uzak olduğu için kondu; resmî adı yörüngesi kesinleşince verilecek."
     }
   },
   "dwarfMoons": {

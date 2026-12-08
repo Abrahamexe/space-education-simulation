@@ -1,3 +1,4 @@
+import { MathUtils } from 'three';
 import { labelFloor, onMenu } from './labelFloor';
 import { strings } from '../i18n';
 import { PC_PER_LY } from '../config/galaxy';
@@ -566,6 +567,21 @@ export class GalaxyHud {
     const floor = labelFloor(h);
     const zoom = view.zoom;
     const placed: { x: number; y: number; w: number }[] = [];
+    const cam = view.camera.position;
+    // Nebulae and galaxies in view, as screen discs: labels of things behind them stay hidden
+    // instead of showing through the picture.
+    const focal = h / (2 * Math.tan(MathUtils.degToRad(view.camera.fov) / 2));
+    const blockers: { id: string; x: number; y: number; r: number; d: number }[] = [];
+    for (const it of this.items) {
+      const t = it.t;
+      if (!t.occludePc) continue;
+      const d = cam.distanceTo(t.position);
+      if (d <= t.occludePc) continue; // inside it: nothing is "behind"
+      const r = (t.occludePc / d) * focal;
+      if (r < 12) continue;
+      const p = view.project(t.position, w, h);
+      if (p) blockers.push({ id: t.id, x: p.x, y: p.y, r, d });
+    }
     const order = [...this.items].sort((a, b) => Number(b.t.id === this.selected) - Number(a.t.id === this.selected));
     for (const it of order) {
       const t = it.t;
@@ -575,6 +591,16 @@ export class GalaxyHud {
       let show = (zoom >= t.range[0] && zoom <= t.range[1] && near) || t.id === this.selected;
       const p = show ? view.project(t.position, w, h) : null;
       if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > floor) show = false;
+      if (show && p && t.id !== this.selected) {
+        for (const b of blockers) {
+          // Its own parts (a nebula's central star) belong in front of it.
+          if (b.d >= d || t.id.startsWith(b.id)) continue;
+          if (Math.hypot(p.x - b.x, p.y - b.y) < b.r) {
+            show = false;
+            break;
+          }
+        }
+      }
       if (show && p) {
         const x = p.x + 8;
         const y = p.y - LABEL_H / 2;

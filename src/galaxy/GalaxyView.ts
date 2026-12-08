@@ -51,6 +51,8 @@ export interface GalaxyTarget {
   up?: Vector3;
   /** Label only within this camera distance (pc). */
   maxDistPc?: number;
+  /** Solid enough to hide the labels of things behind it: its radius on the sky (pc). */
+  occludePc?: number;
 }
 
 interface Tween {

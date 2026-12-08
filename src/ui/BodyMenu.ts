@@ -18,6 +18,8 @@ const TAGS: Record<string, string> = {
   didymos: tx('ikili · DART'),
   chariklo: tx('halkalı'),
   chiron: tx('kuyruklu yıldız gibi'),
+  leleakuhonua: tx('sednoid'),
+  farfarout: tx('en uzak gözlenen'),
 };
 
 /**
@@ -30,6 +32,7 @@ const GROUPS: readonly (readonly [string, string])[] = [
   ['trojan', tx('Jüpiter Truva asteroitleri')],
   ['centaur', tx('Kentaurlar (Satürn–Uranüs arası)')],
   ['kuiper', tx('Kuiper kuşağı')],
+  ['detached', tx('Kuiper kuşağının ötesi')],
   ['interstellar', tx('Yıldızlararası ziyaretçi')],
 ];
 

@@ -447,6 +447,36 @@ export class Spacecraft implements Focusable {
 
   private jd = 0;
 
+  /** A lander past its cruise data: on the surface of its body. */
+  onSurface(jd: number): boolean {
+    return !!this.def.landed && this.trajectory.loaded && jd > this.trajectory.track.endJd;
+  }
+
+  /** Planetocentric latitude / east longitude: object space +Y north, +X prime meridian, east = increasing u. */
+  private placeLanded(jd: number): void {
+    const L = this.def.landed!;
+    const body = this.mapper.body(L.body);
+    if (!body) {
+      this.setHidden(true);
+      return;
+    }
+    this.setHidden(false);
+    const lat = MathUtils.degToRad(L.latDeg);
+    const lon = MathUtils.degToRad(L.lonDeg);
+    // Through the body's own quaternions (double precision), not its float32 world matrix.
+    const up = this.tmp
+      .set(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon))
+      .applyQuaternion(body.spin.quaternion)
+      .applyQuaternion(body.orient.quaternion)
+      .normalize();
+    body.getAbsolutePosition(this.abs).addScaledVector(up, body.getRadius() + this.radius);
+    this.group.position.copy(this.abs);
+    this.pivot.quaternion.setFromUnitVectors(AXES['+y'], up);
+    this.mapper.helioKm(L.body, jd, this.pHelio);
+    this.heliocentricDistanceKm = this.pHelio.length();
+    this.earthDistanceKm = this.pHelio.distanceTo(this.mapper.helioKm('earth', jd, this.tmp2));
+  }
+
   // ---- Paths ------------------------------------------------------------------------
 
   /**
@@ -630,7 +660,8 @@ export class Spacecraft implements Focusable {
     }
     const s = show ? tr.stateAt(jd, this.state) : null;
     if (!s) {
-      this.setHidden(true);
+      if (show && this.onSurface(jd)) this.placeLanded(jd);
+      else this.setHidden(true);
       return;
     }
     this.setHidden(false);
@@ -673,7 +704,8 @@ export class Spacecraft implements Focusable {
     this.marker.scale.setScalar((0.011 + 0.004 * this.emphasis) * this.markerScale);
 
     // Paths.
-    const seg = tr.segmentAt(jd)!;
+    // On the surface past the data: the last (cruise) segment.
+    const seg = tr.segmentAt(jd) ?? tr.track.segments[tr.track.segments.length - 1];
     // Paths are built a few milliseconds per frame (a voyage is thousands of samples).
     if (this.path && !this.pathBuilt && performance.now() < budget.until) {
       this.builder ??= this.buildPath();

@@ -171,6 +171,8 @@ export class SlicedNebula implements DeepObject {
       minPc: def.widthPc * 0.04,
       maxDistPc: Math.max(4000, def.widthPc * 1500),
       distPc: def.distPc,
+      // The bright body of the picture, not its dark margins.
+      occludePc: 0.35 * Math.min(def.widthPc, def.widthPc / def.aspect),
     });
     if (def.core?.label) {
       this.targets.push({

@@ -376,6 +376,18 @@ export const LANDMARKS: readonly Landmark[] = [
     frameMpc: 4000,
   },
   {
+    id: 'macs0647jd',
+    name: 'MACS0647-JD',
+    kind: 'galaxy',
+    ra: 101.982,
+    dec: 70.243,
+    z: 10.17,
+    range: [3000, 60_000],
+    type: tx('Mercekle büyütülmüş çok erken galaksi'),
+    text: tx('Evren 430 milyon yaşındayken: önündeki galaksi kümesinin merceği onu üç kez gösteriyor; Webb iki parçadan oluştuğunu gördü.'),
+    frameMpc: 4000,
+  },
+  {
     id: 'jades14',
     name: 'JADES-GS-z14-0',
     kind: 'galaxy',
