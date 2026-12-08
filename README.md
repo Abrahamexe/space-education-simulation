@@ -59,6 +59,7 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: k
 - **Galaktik hareket**: Güneş Sistemi galaksi içinde ~248 km/s ile yol alır. Gezegenlerin bu hareketle çizdiği sarmal izler gösterilir.
 - **Yaşanabilir bölgeler**: Kopparapu (2014) modeliyle hesaplanır. Güneş Sistemi'nde ve galaksideki yıldız sistemlerinde gösterilir.
 - **Teleskoplar ve sondalar**: Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, Gaia, Euclid, ISS, Voyager 1–2, Pioneer 10–11, New Horizons, Parker, Juno, Cassini, Europa Clipper, JUICE, MESSENGER, Galileo, Ulysses, Dawn (Vesta ve Ceres çevresinde), OSIRIS-REx (Bennu), Rosetta (67P), Merkür yörüngesindeki BepiColombo, Ay'ın çevresinden dönen Artemis I (Orion) ve iniş yerlerinde Mars'la birlikte dönen gezginler Curiosity ve Perseverance, JPL Horizons verisiyle gerçek konumlarında. NASA 3D modelleri, yolculuk izleri, Dünya'dan sinyal gecikmesi (U).
+- **Canlı görüntüler**: Hubble ve Webb'in şu an gözlediği hedef (Space Telescope Live), son bir haftada kamuya açılan gerçek kareleri ve hedefin arşiv görüntüleri (MAST); Curiosity ve Perseverance'ın Mars'tan gelen en yeni ham kamera kareleri (NASA/JPL). Teleskop verileri `npm run dev` ya da `npm run preview` sunucusunun proxy'si üzerinden alınır.
 - **Bilgi kartları**: her cisim için Dünya ile kıyas, uzaklık, ışığın yol süresi, uydular ve "Biliyor muydunuz?" notları.
 
 ### Samanyolu

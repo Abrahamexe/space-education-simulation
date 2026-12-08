@@ -39,8 +39,10 @@ import asteroid from '@phosphor-icons/core/assets/regular/meteor.svg?raw';
 import comet from '@phosphor-icons/core/assets/regular/shooting-star.svg?raw';
 import path from '@phosphor-icons/core/assets/regular/path.svg?raw';
 import region from '@phosphor-icons/core/assets/regular/circles-three.svg?raw';
+import next from '@phosphor-icons/core/assets/regular/caret-right.svg?raw';
+import external from '@phosphor-icons/core/assets/regular/arrow-square-out.svg?raw';
 
-const ICONS = { play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, grid, atmosphere, planet, events, moon, asteroid, comet, path, region } as const;
+const ICONS = { play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, grid, atmosphere, planet, events, moon, asteroid, comet, path, region, next, external } as const;
 export type IconName = keyof typeof ICONS;
 
 /** Inline icon markup, hidden from assistive tech (buttons carry labels). */

@@ -2350,3 +2350,144 @@
 }
 .pg-inf { display: block; margin-top: 2px; color: var(--c-ink-3); font: var(--t-body-sm); }
 
+
+/* Real pictures: telescope archive previews, rover raw frames. */
+.live-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: var(--s-4) 0 var(--s-3);
+}
+
+.live-views .pill[aria-pressed='true'] {
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
+.panel .live-views-title {
+  margin: var(--s-4) 0 var(--s-2);
+}
+
+.live-msg + .pill {
+  margin-bottom: var(--s-3);
+}
+
+.live-shot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  margin: var(--s-3) 0 var(--s-2);
+  overflow: hidden;
+  background: #05060a;
+}
+
+.live-shot a {
+  display: block;
+  width: 100%;
+}
+
+.live-shot img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.live-shot[data-state='ready'] img {
+  opacity: 1;
+}
+
+.live-shot[data-state='loading']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  background-size: 200% 100%;
+  animation: live-shimmer 1.4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes live-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-shot[data-state='loading']::after {
+    animation: none;
+  }
+}
+
+.live-shot[data-state='error'] .live-sky-error {
+  display: grid;
+}
+
+.live-shot-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.live-shot-nav .btn-icon[disabled] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.live-shot-nav a.btn-icon {
+  margin-left: auto;
+}
+
+.live-shot-count {
+  min-width: 4.5em;
+  text-align: center;
+  font: var(--t-cap-xs);
+  letter-spacing: var(--track-caps);
+  color: var(--c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel .live-shot-title {
+  margin: var(--s-3) 0 0;
+  font: var(--t-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-ink);
+}
+
+.live-ago {
+  color: var(--c-ink-3);
+}
+
+.live-pictures {
+  margin-top: var(--s-4);
+  padding-top: var(--s-1);
+  border-top: 1px solid var(--c-hairline);
+}
+
+.live-views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex-wrap: nowrap;
+}
+
+.live-views .pill {
+  justify-content: center;
+  padding-inline: var(--s-2);
+  white-space: nowrap;
+}
+
+.live-views .pill {
+  letter-spacing: 0.06em;
+}
+
+.live-gallery + .panel-note,
+.live-pictures + .panel-note {
+  margin-top: var(--s-4);
+}
