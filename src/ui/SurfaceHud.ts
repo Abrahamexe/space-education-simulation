@@ -239,6 +239,7 @@ export class SurfaceHud {
         ${(
           [
             ['lines', tx('Takımyıldız çizgileri'), 'C'],
+            ['art', tx('Takımyıldız çizimleri (figürler)'), 'R'],
             ['names', tx('Takımyıldız adları'), 'N'],
             ['bounds', tx('Takımyıldız sınırları (IAU)'), 'S'],
             ['labels', tx('Gezegen ve yıldız adları'), 'E'],
@@ -404,6 +405,7 @@ export class SurfaceHud {
       if (!view.active || isTypingOrChord(e)) return;
       const keys: Record<string, keyof SurfaceLayers> = {
         KeyC: 'lines',
+        KeyR: 'art',
         KeyN: 'names',
         KeyS: 'bounds',
         KeyE: 'labels',
