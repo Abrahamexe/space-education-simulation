@@ -17,6 +17,7 @@ import {
 } from './astro';
 import { luminance, moonLightFactor, skyRadiance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
+import { ConstellationArt } from './ConstellationArt';
 import { DeepSkyLayer } from './DeepSkyLayer';
 import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
@@ -62,6 +63,7 @@ export type SurfaceTarget = { kind: 'body'; id: SkyBodyId } | { kind: 'star'; i:
 
 export interface SurfaceLayers {
   lines: boolean;
+  art: boolean;
   names: boolean;
   bounds: boolean;
   altaz: boolean;
@@ -133,6 +135,7 @@ export class SurfaceView implements Updatable {
   readonly look: LookControls;
   readonly layers: SurfaceLayers = {
     lines: true,
+    art: false,
     names: true,
     bounds: false,
     altaz: false,
@@ -173,6 +176,7 @@ export class SurfaceView implements Updatable {
   private readonly dome = new SkyDome();
   private readonly ground = new Ground();
   private readonly milkyWay = new MilkyWayBand();
+  private readonly art: ConstellationArt;
   /** Nebulae, galaxies and clusters (glow and pictures). */
   readonly dso: DeepSkyLayer;
   private readonly bodies: SolarBodies;
@@ -191,6 +195,8 @@ export class SurfaceView implements Updatable {
     this.look.onUserInput(() => (this.tracking = false));
     this.bodies = new SolarBodies(loader);
     this.dso = new DeepSkyLayer(loader);
+    this.art = new ConstellationArt(loader);
+    this.scene.add(this.art.group);
     this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.ground.mesh, this.camera);
     void loader
       .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
@@ -318,6 +324,8 @@ export class SurfaceView implements Updatable {
   private syncLayers(): void {
     const L = this.layers;
     this.grid.lines.visible = L.lines;
+    this.art.group.visible = L.art;
+    if (L.art) void this.art.load().then(() => this.engine.postfx.uploadTextures(this.scene));
     this.grid.bounds.visible = L.bounds;
     this.grid.altaz.visible = L.altaz;
     this.grid.equatorial.visible = L.equatorial;
@@ -637,6 +645,8 @@ export class SurfaceView implements Updatable {
 
     // Lines follow the sky.
     toThree(eq, this.grid.lines.uniforms.uFrame.value);
+    toThree(eq, this.art.uniforms.uEq.value);
+    this.art.uniforms.uRefract.value = atm ? 1 : 0;
     toThree(eq, this.grid.bounds.uniforms.uFrame.value);
     toThree(eq, this.grid.equatorial.uniforms.uFrame.value);
     toThree(eq, this.grid.equator.uniforms.uFrame.value);
