@@ -2,7 +2,7 @@ import { MoonPhase } from 'astronomy-engine';
 import type { Engine } from '../core/Engine';
 import { dateToJulian, TIME_RATE_PRESETS } from '../core/Time';
 import { SECONDS_PER_DAY } from '../config/astro';
-import { altAz, constellationAt, radecToVec, mulMat3Vec, refract, riseTransitSet, starRiseSet, bvToKelvin, type SkyBodyId, type Vec3 } from '../surface/astro';
+import { altAz, constellationAt, fromAltAz, radecToVec, mulMat3Vec, refract, riseTransitSet, starRiseSet, bvToKelvin, type SkyBodyId, type Vec3 } from '../surface/astro';
 import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
@@ -190,6 +190,18 @@ export class SurfaceHud {
         <button type="button" class="btn-icon" data-now title="Şimdiki zamana dön">${icon('now')}</button>
         <input type="datetime-local" class="sf-date" data-date step="60" aria-label="Tarih ve yerel saat" />
       </div>`;
+    // Where to look: a compass point, or azimuth and altitude in degrees.
+    const dirGroup = document.createElement('div');
+    dirGroup.className = 'sf-time sf-dir';
+    dirGroup.setAttribute('role', 'group');
+    dirGroup.setAttribute('aria-label', tx('Bakış yönü'));
+    dirGroup.innerHTML = `<select class="sf-rate" data-dir aria-label="${tx('Yön')}" title="${tx('Bakış yönü')}">
+        <option value="" hidden>${tx('Yön')}</option>
+        ${COMPASS.map(([short, name, az]) => `<option value="${az}" title="${name}">${short} ${az}°</option>`).join('')}
+      </select>
+      <label class="sf-deg" title="${tx('Azimut: kuzeyden doğuya doğru derece (0–360)')}"><span>Az</span><input type="number" class="sf-rate" data-az min="0" max="360" step="1" aria-label="${tx('Azimut (derece)')}" /></label>
+      <label class="sf-deg" title="${tx('Yükseklik: ufuktan derece (−10 ile 90 arası)')}"><span>${tx('Yük')}</span><input type="number" class="sf-rate" data-alt min="-10" max="90" step="1" aria-label="${tx('Yükseklik (derece)')}" /></label>`;
+    bar.querySelector('.sf-time')?.after(dirGroup);
     const path = new ScalePathBar((level) => onPath(level));
     path.set('surface');
     path.el.classList.add('gx-path');
@@ -333,6 +345,22 @@ export class SurfaceHud {
       time.setJd(dateToJulian(new Date(wall - off * 60000)));
     });
 
+    const dirSel = q<HTMLSelectElement>(bar, '[data-dir]');
+    const azIn = q<HTMLInputElement>(bar, '[data-az]');
+    const altIn = q<HTMLInputElement>(bar, '[data-alt]');
+    const lookTo = (az: number, alt: number) => {
+      if (!Number.isFinite(az) || !Number.isFinite(alt)) return;
+      view.select(null);
+      view.setMount('altaz');
+      view.look.lookAt(fromAltAz(Math.max(-10, Math.min(89.9, alt)), ((az % 360) + 360) % 360));
+    };
+    // A compass point keeps the current height (or 20° up when looking at the ground or the zenith).
+    dirSel.addEventListener('change', () => {
+      const alt = view.look.alt < 5 || view.look.alt > 80 ? 20 : view.look.alt;
+      lookTo(Number(dirSel.value), alt);
+    });
+    azIn.addEventListener('change', () => lookTo(Number(azIn.value), Number(altIn.value)));
+    altIn.addEventListener('change', () => lookTo(Number(azIn.value), Number(altIn.value)));
     const citySel = q<HTMLSelectElement>(this.panel, '[data-city]');
     const latIn = q<HTMLInputElement>(this.panel, '[data-lat]');
     const lonIn = q<HTMLInputElement>(this.panel, '[data-lon]');
@@ -614,6 +642,17 @@ export class SurfaceHud {
     this.readout.textContent = `${v.siteName} · ${v.mount === 'equatorial' ? tx('ekvatoral kurgu') + ' · ' : ''}${tx('bakış')} ${directionShort(v.look.az)} ${Math.round(v.look.alt)}° · ${tx('görüş')} ${fov >= 10 ? Math.round(fov) : num(fov, fov < 1 ? 2 : 1)}° · ${tx('sınır kadir')} ${num(v.limit, 1)}`;
     const dateIn = this.root.querySelector('[data-date]') as HTMLInputElement;
     if (document.activeElement !== dateIn) dateIn.value = local.toISOString().slice(0, 16);
+    // The direction controls follow the view (unless being typed in).
+    const azIn = this.root.querySelector('[data-az]') as HTMLInputElement;
+    const altIn = this.root.querySelector('[data-alt]') as HTMLInputElement;
+    const dirSel = this.root.querySelector('[data-dir]') as HTMLSelectElement;
+    const goal = v.look.goal;
+    if (document.activeElement !== azIn) azIn.value = String(Math.round(goal.az) % 360);
+    if (document.activeElement !== altIn) altIn.value = String(Math.round(goal.alt));
+    if (document.activeElement !== dirSel) {
+      const near = COMPASS.find(([, , az]) => Math.abs(((goal.az - az + 540) % 360) - 180) < 1);
+      dirSel.value = near ? String(near[2]) : '';
+    }
   }
 
   /** A label per visible planet, bright named star, constellation and cardinal point; the rest stay hidden. */
@@ -945,6 +984,18 @@ export function parseTarget(s: string): SurfaceTarget {
   if (kind === 'shower') return { kind: 'shower', id };
   return { kind: 'star', i: Number(id) };
 }
+
+/** Compass points for the direction picker: short name, full name, azimuth. */
+const COMPASS: [string, string, number][] = [
+  [tx('K'), tx('Kuzey'), 0],
+  [tx('KD'), tx('Kuzeydoğu'), 45],
+  [tx('D'), tx('Doğu'), 90],
+  [tx('GD'), tx('Güneydoğu'), 135],
+  [tx('G'), tx('Güney'), 180],
+  [tx('GB'), tx('Güneybatı'), 225],
+  [tx('B'), tx('Batı'), 270],
+  [tx('KB'), tx('Kuzeybatı'), 315],
+];
 
 const BORTLE_NOTES = [
   tx('1 — Kusursuz karanlık gök: Samanyolu gölge düşürür, zodyak ışığı belirgin.'),

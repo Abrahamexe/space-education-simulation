@@ -656,8 +656,9 @@ export class SurfaceView implements Updatable {
     du.uDomeAz.value.set(seed * 6.2832, seed * 6.2832 + 2.2, seed * 6.2832 + 4.1);
     du.uDomeK.value.set(domeK, this.bortle >= 5 ? domeK * 0.7 : domeK * 0.3, this.bortle >= 7 ? domeK * 0.8 : 0);
 
-    // What the eye can see (a dark night: the Sun well below the horizon).
-    const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov)) * 0.55;
+    // What the eye can see (a dark night: the Sun well below the horizon). Zooming in acts like
+    // binoculars, then a small telescope: a magnitude deeper for each 2.5× narrower field (1°: ≈ +4.4).
+    const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov));
     const naked = atm ? limitingMagnitude(-30, this.bortle, moon.alt, moon.phase * moonVis) : 7.6;
     // Zoomed in, the view reaches past the catalogue's V = 8 into Gaia's stars (to about 11.5).
     this.limit = Math.min(11.6, naked + zoomGain);
