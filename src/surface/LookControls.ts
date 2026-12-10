@@ -134,6 +134,11 @@ export class LookControls {
     this.notify();
   };
 
+  /** Where the view is heading: the glide's end, or where it is now. */
+  get goal(): { az: number; alt: number } {
+    return this.target ?? { az: this.az, alt: this.alt };
+  }
+
   /** The user is turning or zooming right now. */
   get interacting(): boolean {
     return !!this.down || performance.now() - this.lastWheel < 250;

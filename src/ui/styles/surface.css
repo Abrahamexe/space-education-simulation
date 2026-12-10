@@ -40,7 +40,7 @@
 .sf-time {
   display: flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: 6px;
 }
 .sf-rate,
 .sf-date,
@@ -62,6 +62,24 @@
   color: var(--c-ink);
 }
 .sf-date {
+  font-variant-numeric: tabular-nums;
+}
+/* Direction picker: compass point, then azimuth and altitude in degrees. */
+.sf-dir .sf-rate[data-dir] {
+  max-width: 84px;
+}
+.sf-deg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-cap-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+.sf-deg input {
+  width: 50px;
+  padding: 0 2px 0 6px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -261,13 +279,13 @@
 
 .sf-rate {
   width: auto;
-  max-width: 150px;
+  max-width: 112px;
 }
 /* The scale path gets the rest of the bar; its far end (Evren …) may clip on narrow screens. */
 :root:not(.vw-760) .surface-bar .gx-path {
   min-width: 0;
   overflow: hidden;
-  margin: 0 0 0 14px;
+  margin: 0 0 0 10px;
   padding-right: 0;
   border-right: 0;
   justify-content: flex-end;
