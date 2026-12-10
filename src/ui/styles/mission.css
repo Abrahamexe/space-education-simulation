@@ -607,7 +607,8 @@ body.mode-universe .vignette {
   box-shadow: none;
   transform: none;
   opacity: 1;
-  visibility: visible;
+  /* Inherit: a hidden HUD (other views) must not leave its list on top, taking clicks. */
+  visibility: inherit;
   pointer-events: auto !important;
 }
 
@@ -1413,7 +1414,7 @@ body.mode-universe .vignette {
   border-right: 0;
   border-bottom: 0;
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   transform: none;
   transition: none;
 }
