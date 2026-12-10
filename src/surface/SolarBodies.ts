@@ -15,6 +15,7 @@ import {
 import type { Loader } from '../core/Loader';
 import { SKY_BODIES, type SkyBodyId, type SkyState } from './astro';
 import { transmittance } from './atmosphere';
+import { projUniforms, SKY_PROJECT } from './projection';
 import { starMaterial } from './StarLayer';
 
 /**
@@ -40,10 +41,11 @@ const TEXTURES: Partial<Record<SkyBodyId, string>> = {
 };
 
 const SUN_VERT = /* glsl */ `
+${SKY_PROJECT}
 varying vec2 vUv;
 void main() {
   vUv = uv * 2.0 - 1.0;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = skyProject(modelViewMatrix * vec4(position, 1.0));
 }
 `;
 const SUN_FRAG = /* glsl */ `
@@ -70,12 +72,13 @@ void main() {
 `;
 
 const BODY_VERT = /* glsl */ `
+${SKY_PROJECT}
 varying vec3 vN;
 varying vec2 vUv;
 void main() {
   vUv = uv;
   vN = normalize(mat3(modelMatrix) * normal);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = skyProject(modelViewMatrix * vec4(position, 1.0));
 }
 `;
 const BODY_FRAG = /* glsl */ `
@@ -146,7 +149,9 @@ export class SolarBodies {
       new ShaderMaterial({
         vertexShader: SUN_VERT,
         fragmentShader: SUN_FRAG,
-        uniforms: { uDisc: { value: 0.2 }, uTint: { value: new Vector3(1, 1, 1) }, uI: { value: 40 }, uGlow: { value: 1 }, uCorona: { value: 0 } },
+        uniforms: {
+          ...projUniforms,
+          uDisc: { value: 0.2 }, uTint: { value: new Vector3(1, 1, 1) }, uI: { value: 40 }, uGlow: { value: 1 }, uCorona: { value: 0 } },
         transparent: true,
         blending: AdditiveBlending,
         depthTest: false,
@@ -163,6 +168,7 @@ export class SolarBodies {
         vertexShader: BODY_VERT,
         fragmentShader: BODY_FRAG,
         uniforms: {
+          ...projUniforms,
           uMap: { value: null as Texture | null },
           uSunward: { value: new Vector3() },
           uView: { value: new Vector3() },

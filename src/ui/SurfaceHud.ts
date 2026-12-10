@@ -6,6 +6,7 @@ import { altAz, constellationAt, radecToVec, mulMat3Vec, refract, riseTransitSet
 import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
+import { PROJECTIONS, type Projection } from '../surface/projection';
 import type { DsoKind } from '../surface/deepSkyCatalog';
 import { icon } from './icons';
 import { SurfaceTonight } from './SurfaceTonight';
@@ -227,6 +228,12 @@ export class SurfaceHud {
       <p class="galaxy-card-type sf-sub">Işık kirliliği</p>
       <label class="sf-field"><span>Bortle ölçeği: <b data-bortle-val></b></span><input type="range" min="1" max="9" step="1" data-bortle /></label>
       <p class="sf-note" data-bortle-note></p>
+      <p class="galaxy-card-type sf-sub">Görünüm</p>
+      <label class="sf-field"><span>Projeksiyon <kbd>P</kbd></span><select data-proj>
+        <option value="stereographic">Stereografik (planetaryum, 200°)</option>
+        <option value="perspective">Perspektif (kamera, 120°)</option>
+        <option value="fisheye">Balıkgözü (tüm gök, 220°)</option>
+      </select></label>
       <p class="galaxy-card-type sf-sub">Katmanlar</p>
       <div class="sf-checks">
         ${(
@@ -349,6 +356,8 @@ export class SurfaceHud {
         { maximumAge: 600_000, timeout: 15_000 },
       );
     });
+    const projSel = q<HTMLSelectElement>(this.panel, '[data-proj]');
+    projSel.addEventListener('change', () => view.setProjection(projSel.value as Projection));
     const bortleIn = q<HTMLInputElement>(this.panel, '[data-bortle]');
     bortleIn.addEventListener('input', () => view.setBortle(Number(bortleIn.value)));
     this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) =>
@@ -419,6 +428,7 @@ export class SurfaceHud {
         this.syncTime();
       } else if (e.code === 'KeyL') this.setPanel(this.panel.dataset.open !== 'true');
       else if (e.code === 'KeyT') this.setLeft(this.tonight.open ? null : 'tonight');
+      else if (e.code === 'KeyP') view.setProjection(PROJECTIONS[(PROJECTIONS.indexOf(view.projection) + 1) % PROJECTIONS.length]);
       else if (keys[e.code]) view.setLayer(keys[e.code], !view.layers[keys[e.code]]);
       else return;
     });
@@ -508,6 +518,7 @@ export class SurfaceHud {
     (this.panel.querySelector('[data-lat]') as HTMLInputElement).value = v.site.latDeg.toFixed(3);
     (this.panel.querySelector('[data-lon]') as HTMLInputElement).value = v.site.lonDeg.toFixed(3);
     (this.panel.querySelector('[data-bortle]') as HTMLInputElement).value = String(v.bortle);
+    (this.panel.querySelector('[data-proj]') as HTMLSelectElement).value = v.projection;
     (this.panel.querySelector('[data-bortle-val]') as HTMLElement).textContent = String(v.bortle);
     (this.panel.querySelector('[data-bortle-note]') as HTMLElement).textContent = BORTLE_NOTES[v.bortle - 1] ?? '';
     this.syncTime();

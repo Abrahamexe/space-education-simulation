@@ -1,5 +1,6 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, LineSegments, Matrix3, ShaderMaterial } from 'three';
 import { radecToVec, type Vec3 } from './astro';
+import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * Lines on the sky: constellation figures and boundaries, coordinate grids, the ecliptic. Vertices are
@@ -11,6 +12,7 @@ import { radecToVec, type Vec3 } from './astro';
 const DEG = Math.PI / 180;
 
 const VERT = /* glsl */ `
+${SKY_PROJECT}
 uniform mat3 uFrame;
 uniform float uRefract;
 varying float vAlt;
@@ -26,7 +28,7 @@ void main() {
     d = vec3(hz.x * cos(h2), sin(h2), hz.y * cos(h2));
   }
   vAlt = d.y;
-  vec4 p = projectionMatrix * viewMatrix * vec4(d * 35.0, 1.0);
+  vec4 p = skyProject(viewMatrix * vec4(d * 35.0, 1.0));
   gl_Position = p.xyww;
 }
 `;
@@ -51,6 +53,7 @@ export class SkyLines {
         vertexShader: VERT,
         fragmentShader: FRAG,
         uniforms: {
+          ...projUniforms,
           uFrame: { value: new Matrix3() },
           uRefract: { value: refract ? 1 : 0 },
           uColor: { value: new Color(color) },
