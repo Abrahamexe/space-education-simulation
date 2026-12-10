@@ -2061,6 +2061,11 @@
   transform: none;
   pointer-events: auto !important;
 }
+/* A closed card's buttons (made clickable by the HUD's button rule) must not catch clicks through
+   the panel on top of it (the sky's guide under its location panel). */
+.galaxy-card:not([data-open='true']) * {
+  pointer-events: none !important;
+}
 .galaxy-card-head {
   display: flex;
   align-items: flex-start;
