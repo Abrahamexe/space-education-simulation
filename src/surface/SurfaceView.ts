@@ -19,6 +19,8 @@ import { luminance, moonLightFactor, skyRadiance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { ConstellationArt } from './ConstellationArt';
 import { DeepSkyLayer } from './DeepSkyLayer';
+import { Meteors, SHOWERS } from './Meteors';
+import { Satellites } from './Satellites';
 import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
 import { LookControls } from './LookControls';
@@ -59,7 +61,12 @@ export interface ConstellationDef {
   bounds: [number, number][][];
 }
 
-export type SurfaceTarget = { kind: 'body'; id: SkyBodyId } | { kind: 'star'; i: number } | { kind: 'dso'; id: string };
+export type SurfaceTarget =
+  | { kind: 'body'; id: SkyBodyId }
+  | { kind: 'star'; i: number }
+  | { kind: 'dso'; id: string }
+  | { kind: 'sat'; id: number }
+  | { kind: 'shower'; id: string };
 
 export interface SurfaceLayers {
   lines: boolean;
@@ -72,6 +79,8 @@ export interface SurfaceLayers {
   meridian: boolean;
   galactic: boolean;
   deepsky: boolean;
+  satellites: boolean;
+  meteors: boolean;
   atmosphere: boolean;
   ground: boolean;
   labels: boolean;
@@ -144,6 +153,8 @@ export class SurfaceView implements Updatable {
     meridian: false,
     galactic: false,
     deepsky: true,
+    satellites: false,
+    meteors: true,
     atmosphere: true,
     ground: true,
     labels: true,
@@ -177,6 +188,8 @@ export class SurfaceView implements Updatable {
   private readonly ground = new Ground();
   private readonly milkyWay = new MilkyWayBand();
   private readonly art: ConstellationArt;
+  readonly satellites = new Satellites();
+  readonly meteors = new Meteors();
   /** Nebulae, galaxies and clusters (glow and pictures). */
   readonly dso: DeepSkyLayer;
   private readonly bodies: SolarBodies;
@@ -196,7 +209,7 @@ export class SurfaceView implements Updatable {
     this.bodies = new SolarBodies(loader);
     this.dso = new DeepSkyLayer(loader);
     this.art = new ConstellationArt(loader);
-    this.scene.add(this.art.group);
+    this.scene.add(this.art.group, this.satellites.points, this.meteors.streaks);
     this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.ground.mesh, this.camera);
     void loader
       .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
@@ -325,6 +338,9 @@ export class SurfaceView implements Updatable {
     const L = this.layers;
     this.grid.lines.visible = L.lines;
     this.art.group.visible = L.art;
+    this.satellites.points.visible = L.satellites;
+    if (L.satellites) void this.satellites.load().then(() => this.changeFns.forEach((f) => f()));
+    this.meteors.streaks.visible = L.meteors;
     if (L.art) void this.art.load().then(() => this.engine.postfx.uploadTextures(this.scene));
     this.grid.bounds.visible = L.bounds;
     this.grid.altaz.visible = L.altaz;
@@ -436,6 +452,13 @@ export class SurfaceView implements Updatable {
       const v = this.dso.dirOf(t.id, s.eqjToView);
       return v && this.layers.atmosphere ? refract(v) : v;
     }
+    if (t.kind === 'sat') return this.satellites.get(t.id)?.dir ?? null;
+    if (t.kind === 'shower') {
+      const sh = SHOWERS.find((x) => x.id === t.id);
+      if (!sh) return null;
+      const v = mulMat3Vec(s.eqjToView, Meteors.radiant(sh));
+      return this.layers.atmosphere ? refract(v) : v;
+    }
     if (!this.stars) return null;
     const v = mulMat3Vec(s.eqjToView, this.stars.dirEqj(t.i));
     return this.layers.atmosphere ? refract(v) : v;
@@ -462,6 +485,19 @@ export class SurfaceView implements Updatable {
       const b = s.bodies[id];
       if (this.layers.ground && b.alt < -1) continue;
       consider({ kind: 'body', id }, this.layers.atmosphere ? b.dir : b.geomDir, b.radius / radPerPx + 4);
+    }
+    if (this.layers.satellites) {
+      for (const sat of this.satellites.sats) {
+        if (!sat.up || !sat.lit || sat.mag > this.limit + 1) continue;
+        consider({ kind: 'sat', id: sat.norad }, sat.dir, 2);
+      }
+    }
+    if (this.layers.meteors) {
+      for (const a of this.meteors.active) {
+        const v = mulMat3Vec(s.eqjToView, Meteors.radiant(a.s));
+        if (this.layers.ground && v[1] < 0) continue;
+        consider({ kind: 'shower', id: a.s.id }, this.layers.atmosphere ? refract(v) : v, 0);
+      }
     }
     if (this.layers.deepsky) {
       for (const it of this.dso.items) {
@@ -646,6 +682,16 @@ export class SurfaceView implements Updatable {
     // Lines follow the sky.
     toThree(eq, this.grid.lines.uniforms.uFrame.value);
     toThree(eq, this.art.uniforms.uEq.value);
+    if (this.layers.satellites && this.satellites.sats.length) {
+      this.satellites.update(sky.date, time.jd, this.site, eq, this.limit);
+      const su = this.satellites.uniforms;
+      su.uPixelRatio.value = pr;
+      su.uGround.value = this.layers.ground ? 1 : 0;
+    }
+    if (this.layers.meteors) {
+      toThree(eq, this.meteors.streaks.material.uniforms.uEq.value);
+      this.meteors.update(sky.date, time.simDelta * 24, time.delta, eq, this.limit, this.look.radPerPx);
+    }
     this.art.uniforms.uRefract.value = atm ? 1 : 0;
     toThree(eq, this.grid.bounds.uniforms.uFrame.value);
     toThree(eq, this.grid.equatorial.uniforms.uFrame.value);

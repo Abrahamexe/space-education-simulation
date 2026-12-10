@@ -86,6 +86,8 @@ export class SurfaceTonight {
     const [kind, id] = target.split(':');
     if (kind === 'body') this.view.select({ kind: 'body', id: id as SkyBodyId }, { look: true, fov: id === 'Moon' ? 6 : 30 });
     else if (kind === 'star') this.view.select({ kind: 'star', i: Number(id) }, { look: true, fov: 40 });
+    else if (kind === 'sat') this.view.select({ kind: 'sat', id: Number(id) }, { look: true, track: true, fov: 40 });
+    else if (kind === 'shower') this.view.select({ kind: 'shower', id }, { look: true, fov: 90 });
     else {
       const d = this.lookDirs.get(target);
       if (d) {
@@ -214,6 +216,33 @@ export class SurfaceTonight {
       }`;
     parts.push(section(tx('Ay'), moonRows, ''));
     parts.push(section(tx('Gezegenler'), planetRows, tx('Şu an ufkun üstünde gözle görülen gezegen yok.')));
+    // Meteor showers on now (their radiant, its height and the expected rate).
+    if (v.layers.meteors && v.meteors.active.length) {
+      const rows: Row[] = v.meteors.active.map((a) => {
+        const d = refract(mulMat3Vec(s.eqjToView, radecToVec(a.s.raDeg * DEG, a.s.decDeg * DEG)));
+        const aa = altAz(d);
+        const seen = Math.max(0, Math.sin(aa.alt * DEG)) * a.zhr;
+        return {
+          target: `shower:${a.s.id}`,
+          title: tx`${a.s.name} · ZHR ≈${Math.round(a.zhr)}`,
+          where: aa.alt > 0 ? tx`radyant ${whereInSky(aa.az, aa.alt)}` : tx`radyant ufkun altında`,
+          note: aa.alt > 0 ? tx`karanlık gökte saatte ≈${Math.max(1, Math.round(seen))} meteor · zirve ${a.s.peak}` : tx`zirve ${a.s.peak}`,
+        };
+      });
+      parts.push(section(tx('Meteor yağmurları'), rows, ''));
+    }
+    // Satellites lit by the Sun and above the horizon right now.
+    if (v.layers.satellites) {
+      const rows: Row[] = v.satellites.sats
+        .filter((x) => x.up && x.lit && x.mag < Math.max(4, v.limit))
+        .sort((a, b) => a.mag - b.mag)
+        .slice(0, 5)
+        .map((x) => {
+          const aa = altAz(x.dir);
+          return { target: `sat:${x.norad}`, title: `${x.name} · ${n1(x.mag)}`, where: whereInSky(aa.az, aa.alt), note: tx`${Math.round(x.heightKm)} km yükseklikte · hızla hareket eder` };
+        });
+      parts.push(section(tx('Uydular'), rows, v.satellites.outOfRange ? tx('Bu tarih uyduların güncel yörünge öğelerinden çok uzak; yalnızca bugüne yakın tarihlerde gösterilirler.') : tx('Şu an Güneş ışığı alan ve ufkun üstünde parlak bir uydu yok.')));
+    }
     parts.push(section(tx('Takımyıldızlar'), conRows, tx('Yüksekte belirgin bir takımyıldız yok.')));
     parts.push(section(tx('En parlak yıldızlar'), starRows, tx('Bu ışık kirliliğinde parlak yıldız seçilmiyor.')));
     parts.push(`<p class="sf-note">${tx('Bir satıra tıklayın: kamera oraya döner. Bir cismin üzerine gelince adı çıkar, tıklayınca kartı açılır.')}</p>`);

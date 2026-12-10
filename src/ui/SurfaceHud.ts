@@ -7,6 +7,7 @@ import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
 import { PROJECTIONS, type Projection } from '../surface/projection';
+import { Meteors, SHOWERS, showerZhr } from '../surface/Meteors';
 import type { DsoKind } from '../surface/deepSkyCatalog';
 import { icon } from './icons';
 import { SurfaceTonight } from './SurfaceTonight';
@@ -157,7 +158,7 @@ export class SurfaceHud {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-target]');
       if (!b) return;
       const [kind, id] = b.dataset.target!.split(':');
-      const t: SurfaceTarget = kind === 'body' ? { kind: 'body', id: id as SkyBodyId } : kind === 'dso' ? { kind: 'dso', id } : { kind: 'star', i: Number(id) };
+      const t = parseTarget(b.dataset.target!);
       if (kind === 'dso') {
         const it = view.dso.get(id);
         return view.select(t, { look: true, fov: it ? Math.max(1.5, Math.min(40, view.dso.radiusDeg(it) * 6)) : 8 });
@@ -249,6 +250,8 @@ export class SurfaceHud {
             ['meridian', 'Meridyen', 'M'],
             ['galactic', 'Galaktik ekvator', 'W'],
             ['deepsky', tx('Derin gökyüzü: bulutsular, galaksiler, kümeler'), 'X'],
+            ['satellites', tx('Uydular (ISS, Tiangong ve en parlak 150 uydu)'), 'U'],
+            ['meteors', tx('Meteorlar ve meteor yağmurları'), 'Y'],
             ['atmosphere', tx('Atmosfer (kırılma, sönümleme, Ay ışığı)'), 'A'],
             ['ground', tx('Zemin (ufkun altını gizle)'), 'G'],
           ] as const
@@ -415,6 +418,8 @@ export class SurfaceHud {
         KeyM: 'meridian',
         KeyW: 'galactic',
         KeyX: 'deepsky',
+        KeyU: 'satellites',
+        KeyY: 'meteors',
         KeyA: 'atmosphere',
         KeyG: 'ground',
       };
@@ -478,6 +483,16 @@ export class SurfaceHud {
       const o = v.dso.get(t.id)!.obj;
       title = o.name;
       line = `${dsoKindName(o.kind)}${o.mag < 90 ? ` · ${num(o.mag, 1)} ${tx('kadir')}` : ''}`;
+    } else if (t.kind === 'sat') {
+      const sat = v.satellites.get(t.id);
+      if (!sat) return;
+      title = sat.name;
+      line = `${tx('Uydu')} · ${num(sat.mag, 1)} ${tx('kadir')} · ${Math.round(sat.heightKm).toLocaleString(locale)} km`;
+    } else if (t.kind === 'shower') {
+      const a = v.meteors.active.find((x) => x.s.id === t.id);
+      if (!a) return;
+      title = tx`${a.s.name} radyantı`;
+      line = tx`Meteor yağmuru · saatte ≈${Math.round(a.zhr)} (ZHR)`;
     } else {
       const m = v.starMeta.get(t.i);
       const mag = v.stars!.data[t.i * STAR_STRIDE + 2];
@@ -640,6 +655,23 @@ export class SurfaceHud {
         }
       }
     }
+    if (v.layers.labels && v.layers.satellites) {
+      // Stations always; other satellites when bright enough to catch the eye.
+      for (const sat of v.satellites.sats) {
+        if (!sat.up || !sat.lit || sat.mag > Math.min(v.limit, sat.stdMag < 0 ? 9 : 3.5)) continue;
+        const p = place(sat.dir, 8);
+        if (p) want.push({ key: `u:${sat.norad}`, text: sat.name, sub: `${tx('uydu')} · ${num(sat.mag, 1)} ${tx('kadir')}`, kind: 'sat', x: p.x, y: p.y, prio: 1.5 + sat.mag * 0.1, target: `sat:${sat.norad}` });
+      }
+    }
+    if (v.layers.labels && v.layers.meteors) {
+      for (const a of v.meteors.active) {
+        const d = mulMat3Vec(s.eqjToView, Meteors.radiant(a.s));
+        if (ground && d[1] < 0) continue;
+        if (atm) refract(d);
+        const p = place(d, 8);
+        if (p) want.push({ key: `m:${a.s.id}`, text: a.s.name, sub: tx`radyant · saatte ≈${Math.round(a.zhr)}`, kind: 'shower', x: p.x, y: p.y, prio: 1.8, target: `shower:${a.s.id}` });
+      }
+    }
     if (v.layers.labels && v.layers.deepsky) {
       for (const it of v.dso.items) {
         const o = it.obj;
@@ -669,7 +701,7 @@ export class SurfaceHud {
     want.sort((a, b) => a.prio - b.prio);
     const boxes: [number, number, number, number][] = [];
     const shown = new Set<string>();
-    const sel = v.selected ? (v.selected.kind === 'body' ? `b:${v.selected.id}` : v.selected.kind === 'dso' ? `d:${v.selected.id}` : `s:${v.selected.i}`) : '';
+    const sel = v.selected ? labelKey(v.selected) : '';
     for (const w of want) {
       const wpx = Math.max(w.text.length * (w.kind === 'constellation' ? 8 : 7.2), (w.sub?.length ?? 0) * 6) + 8;
       const x0 = w.kind === 'cardinal' || w.kind === 'constellation' ? w.x - wpx / 2 : w.x;
@@ -781,6 +813,31 @@ export class SurfaceHud {
       note = `${seen}${o.photo ? ' ' + tx('Fotoğrafın kuzeyi yukarıda, doğusu solda.') : ''}`;
       blurb = o.facts?.text ?? '';
       if (o.space !== false) actions = `<button type="button" class="pill" data-galaxy="${o.id}">${icon('planet')}${tx('Uzayda göster')}</button>`;
+    } else if (t.kind === 'sat') {
+      const sat = v.satellites.get(t.id);
+      if (!sat) return;
+      title = sat.name;
+      type = tx('Yapay uydu');
+      rows.push([tx('Parlaklık'), sat.lit ? `${num(sat.mag, 1)} ${tx('kadir')}` : tx("Dünya'nın gölgesinde (görünmez)")]);
+      rows.push([tx('Yerden yükseklik'), `${Math.round(sat.heightKm).toLocaleString(locale)} km`]);
+      rows.push([tx('Bize uzaklık'), `${Math.round(sat.rangeKm).toLocaleString(locale)} km`]);
+      rows.push([tx('Yörünge süresi'), `${Math.round((2 * Math.PI) / sat.el.n / 60)} ${tx('dakika')}`]);
+      rows.push([tx('Eğiklik'), fmtDeg(sat.el.i / DEG)]);
+      rows.push(['NORAD', String(sat.norad)]);
+      note = tx("Konum CelesTrak'ın güncel yörünge öğelerinden hesaplanır; uydular gün batımından sonraki bir iki saat Güneş ışığını yansıtırken görünür, Dünya'nın gölgesine girince söner.");
+    } else if (t.kind === 'shower') {
+      const sh = SHOWERS.find((x) => x.id === t.id)!;
+      const zhr = showerZhr(sh, v.meteors.sunLon);
+      title = sh.name;
+      type = tx('Meteor yağmuru · radyant');
+      rows.push([tx('Şu anki etkinlik (ZHR)'), tx`saatte ≈${Math.round(zhr)} (zirvede ${sh.zhr})`]);
+      rows.push([tx('Zirve'), sh.peak]);
+      rows.push([tx('Giriş hızı'), `${sh.v} km/s`]);
+      rows.push([tx('Kaynağı'), sh.parent]);
+      rows.push([tx('Takımyıldız'), this.conName(constellationAt(sh.raDeg / 15, sh.decDeg))]);
+      rows.push([tx('Sağ açıklık (J2000)'), fmtRa(sh.raDeg / 15)]);
+      rows.push([tx('Dik açıklık (J2000)'), fmtDeg(sh.decDeg)]);
+      note = tx('ZHR, radyant tam tepedeyken kusursuz karanlık gökte bir saatte görülecek meteor sayısıdır. Radyant alçaldıkça ve gök aydınlandıkça daha azı görülür. Meteorlar radyanttan dışarı doğru uçar; gökyüzünün her yerinde görünebilir.');
     } else {
       const m = v.starMeta.get(t.i);
       const st = v.stars!;
@@ -823,6 +880,32 @@ export class SurfaceHud {
       <div class="sf-actions">${track}${zoom}${actions}</div>`;
     this.card.dataset.open = 'true';
   }
+}
+
+/** Label key of a selection (matches the keys updateLabels uses). */
+function labelKey(t: SurfaceTarget): string {
+  switch (t.kind) {
+    case 'body':
+      return `b:${t.id}`;
+    case 'dso':
+      return `d:${t.id}`;
+    case 'sat':
+      return `u:${t.id}`;
+    case 'shower':
+      return `m:${t.id}`;
+    default:
+      return `s:${t.i}`;
+  }
+}
+
+/** "kind:id" (label and guide rows) → a target. */
+export function parseTarget(s: string): SurfaceTarget {
+  const [kind, id] = s.split(':');
+  if (kind === 'body') return { kind: 'body', id: id as SkyBodyId };
+  if (kind === 'dso') return { kind: 'dso', id };
+  if (kind === 'sat') return { kind: 'sat', id: Number(id) };
+  if (kind === 'shower') return { kind: 'shower', id };
+  return { kind: 'star', i: Number(id) };
 }
 
 const BORTLE_NOTES = [

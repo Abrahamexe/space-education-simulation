@@ -83,7 +83,6 @@ export class ConstellationArt {
 
   constructor(private readonly loader: Loader) {
     this.group.visible = false;
-    this.group.renderOrder = 38;
   }
 
   /** Fetch the anchors and pictures (once). */
