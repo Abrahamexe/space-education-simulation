@@ -19,6 +19,7 @@ import { luminance, moonLightFactor, skyRadiance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { ConstellationArt } from './ConstellationArt';
 import { DeepSkyLayer } from './DeepSkyLayer';
+import { FaintStars } from './FaintStars';
 import { Landscape, LANDSCAPES, type LandscapeId } from './Landscape';
 import { Meteors, SHOWERS } from './Meteors';
 import { Satellites } from './Satellites';
@@ -67,7 +68,8 @@ export type SurfaceTarget =
   | { kind: 'star'; i: number }
   | { kind: 'dso'; id: string }
   | { kind: 'sat'; id: number }
-  | { kind: 'shower'; id: string };
+  | { kind: 'shower'; id: string }
+  | { kind: 'gaia'; tier: string; i: number };
 
 export interface SurfaceLayers {
   lines: boolean;
@@ -192,6 +194,12 @@ export class SurfaceView implements Updatable {
   private readonly art: ConstellationArt;
   readonly landscape: Landscape;
   readonly satellites = new Satellites();
+  /** Gaia DR3 stars past V = 8, fetched as zooming in reaches them. */
+  readonly faint = new FaintStars((t) => {
+    // Same uniforms as the catalogue stars (one write per frame reaches both).
+    if (this.stars) t.points.material.uniforms = this.stars.points.material.uniforms;
+    this.scene.add(t.points);
+  });
   readonly meteors = new Meteors();
   /** Nebulae, galaxies and clusters (glow and pictures). */
   readonly dso: DeepSkyLayer;
@@ -471,6 +479,12 @@ export class SurfaceView implements Updatable {
       return v && this.layers.atmosphere ? refract(v) : v;
     }
     if (t.kind === 'sat') return this.satellites.get(t.id)?.dir ?? null;
+    if (t.kind === 'gaia') {
+      const tier = this.faint.get(t.tier);
+      if (!tier) return null;
+      const v = mulMat3Vec(s.eqjToView, [tier.dir[t.i * 3], tier.dir[t.i * 3 + 1], tier.dir[t.i * 3 + 2]]);
+      return this.layers.atmosphere ? refract(v) : v;
+    }
     if (t.kind === 'shower') {
       const sh = SHOWERS.find((x) => x.id === t.id);
       if (!sh) return null;
@@ -524,6 +538,20 @@ export class SurfaceView implements Updatable {
         if (this.layers.ground && v[1] < -0.01) continue;
         // A bit of leeway beyond the object's size; stars and planets win close calls.
         consider({ kind: 'dso', id: it.obj.id }, this.layers.atmosphere ? refract(v) : v, Math.max(2, Math.min((this.dso.radiusDeg(it) * DEG) / radPerPx * 0.7, 160) - 4));
+      }
+    }
+    // Gaia's faint stars, when zoomed in far enough to see them (ordered by G, so stop a little past the limit).
+    if (this.limit > 8) {
+      const lim = this.limit + 0.3;
+      for (const tier of this.faint.tiers) {
+        for (let i = 0; i < tier.count; i++) {
+          const m = tier.vmag[i];
+          if (m > lim + 0.6) break;
+          if (m > lim) continue;
+          const v = mulMat3Vec(s.eqjToView, [tier.dir[i * 3], tier.dir[i * 3 + 1], tier.dir[i * 3 + 2]]);
+          if (this.layers.ground && v[1] < -0.01) continue;
+          consider({ kind: 'gaia', tier: tier.id, i }, v, 0);
+        }
       }
     }
     const st = this.stars;
@@ -631,7 +659,9 @@ export class SurfaceView implements Updatable {
     // What the eye can see (a dark night: the Sun well below the horizon).
     const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov)) * 0.55;
     const naked = atm ? limitingMagnitude(-30, this.bortle, moon.alt, moon.phase * moonVis) : 7.6;
-    this.limit = Math.min(8.4, naked + zoomGain);
+    // Zoomed in, the view reaches past the catalogue's V = 8 into Gaia's stars (to about 11.5).
+    this.limit = Math.min(11.6, naked + zoomGain);
+    if (this.stars) this.faint.want(this.limit);
 
     const eq = sky.eqjToView;
     // The Milky Way's glow: only under a dark sky (fades out by a naked-eye limit of ≈ 4.8).

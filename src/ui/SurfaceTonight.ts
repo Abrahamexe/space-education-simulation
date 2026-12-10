@@ -241,7 +241,7 @@ export class SurfaceTonight {
           const aa = altAz(x.dir);
           return { target: `sat:${x.norad}`, title: `${x.name} · ${n1(x.mag)}`, where: whereInSky(aa.az, aa.alt), note: tx`${Math.round(x.heightKm)} km yükseklikte · hızla hareket eder` };
         });
-      parts.push(section(tx('Uydular'), rows, v.satellites.outOfRange ? tx('Bu tarih uyduların güncel yörünge öğelerinden çok uzak; yalnızca bugüne yakın tarihlerde gösterilirler.') : tx('Şu an Güneş ışığı alan ve ufkun üstünde parlak bir uydu yok.')));
+      parts.push(section(tx('Yapay uydular'), rows, v.satellites.outOfRange ? tx('Bu tarih uyduların güncel yörünge öğelerinden çok uzak; yalnızca bugüne yakın tarihlerde gösterilirler.') : tx('Şu an Güneş ışığı alan ve ufkun üstünde parlak bir uydu yok.')));
     }
     parts.push(section(tx('Takımyıldızlar'), conRows, tx('Yüksekte belirgin bir takımyıldız yok.')));
     parts.push(section(tx('En parlak yıldızlar'), starRows, tx('Bu ışık kirliliğinde parlak yıldız seçilmiyor.')));
