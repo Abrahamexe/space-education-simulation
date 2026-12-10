@@ -7,6 +7,7 @@ import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
 import { PROJECTIONS, type Projection } from '../surface/projection';
+import { LANDSCAPES, type LandscapeId } from '../surface/Landscape';
 import { Meteors, SHOWERS, showerZhr } from '../surface/Meteors';
 import type { DsoKind } from '../surface/deepSkyCatalog';
 import { icon } from './icons';
@@ -235,6 +236,7 @@ export class SurfaceHud {
         <option value="perspective">Perspektif (kamera, 120°)</option>
         <option value="fisheye">Balıkgözü (tüm gök, 220°)</option>
       </select></label>
+      <label class="sf-field"><span>Manzara</span><select data-landscape>${LANDSCAPES.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>
       <p class="galaxy-card-type sf-sub">Katmanlar</p>
       <div class="sf-checks">
         ${(
@@ -362,6 +364,8 @@ export class SurfaceHud {
     });
     const projSel = q<HTMLSelectElement>(this.panel, '[data-proj]');
     projSel.addEventListener('change', () => view.setProjection(projSel.value as Projection));
+    const landSel = q<HTMLSelectElement>(this.panel, '[data-landscape]');
+    landSel.addEventListener('change', () => view.setLandscape(landSel.value as LandscapeId));
     const bortleIn = q<HTMLInputElement>(this.panel, '[data-bortle]');
     bortleIn.addEventListener('input', () => view.setBortle(Number(bortleIn.value)));
     this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) =>
@@ -536,6 +540,7 @@ export class SurfaceHud {
     (this.panel.querySelector('[data-lon]') as HTMLInputElement).value = v.site.lonDeg.toFixed(3);
     (this.panel.querySelector('[data-bortle]') as HTMLInputElement).value = String(v.bortle);
     (this.panel.querySelector('[data-proj]') as HTMLSelectElement).value = v.projection;
+    (this.panel.querySelector('[data-landscape]') as HTMLSelectElement).value = v.landscape.current;
     (this.panel.querySelector('[data-bortle-val]') as HTMLElement).textContent = String(v.bortle);
     (this.panel.querySelector('[data-bortle-note]') as HTMLElement).textContent = BORTLE_NOTES[v.bortle - 1] ?? '';
     this.syncTime();

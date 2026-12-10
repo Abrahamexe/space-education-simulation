@@ -19,6 +19,7 @@ import { luminance, moonLightFactor, skyRadiance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { ConstellationArt } from './ConstellationArt';
 import { DeepSkyLayer } from './DeepSkyLayer';
+import { Landscape, LANDSCAPES, type LandscapeId } from './Landscape';
 import { Meteors, SHOWERS } from './Meteors';
 import { Satellites } from './Satellites';
 import { Ground } from './Ground';
@@ -136,6 +137,7 @@ interface Saved {
   bortle?: number;
   layers?: Partial<SurfaceLayers>;
   projection?: Projection;
+  landscape?: LandscapeId;
 }
 
 export class SurfaceView implements Updatable {
@@ -188,6 +190,7 @@ export class SurfaceView implements Updatable {
   private readonly ground = new Ground();
   private readonly milkyWay = new MilkyWayBand();
   private readonly art: ConstellationArt;
+  readonly landscape: Landscape;
   readonly satellites = new Satellites();
   readonly meteors = new Meteors();
   /** Nebulae, galaxies and clusters (glow and pictures). */
@@ -209,6 +212,8 @@ export class SurfaceView implements Updatable {
     this.bodies = new SolarBodies(loader);
     this.dso = new DeepSkyLayer(loader);
     this.art = new ConstellationArt(loader);
+    this.landscape = new Landscape(loader);
+    this.scene.add(this.landscape.mesh);
     this.scene.add(this.art.group, this.satellites.points, this.meteors.streaks);
     this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.ground.mesh, this.camera);
     void loader
@@ -328,6 +333,16 @@ export class SurfaceView implements Updatable {
     this.changed();
   }
 
+  /** The skyline round the observer: drawn from the site's light pollution, or a photographed landscape. */
+  setLandscape(id: LandscapeId): void {
+    void this.landscape.set(id).then(() => {
+      this.syncLayers();
+      this.changeFns.forEach((f) => f());
+    });
+    this.syncLayers();
+    this.changed();
+  }
+
   setLayer(k: keyof SurfaceLayers, v: boolean): void {
     this.layers[k] = v;
     this.syncLayers();
@@ -351,12 +366,14 @@ export class SurfaceView implements Updatable {
     this.grid.galactic.visible = L.galactic;
     this.dso.group.visible = L.deepsky;
     this.dome.mesh.visible = L.atmosphere;
-    this.ground.mesh.visible = L.ground;
+    const photo = this.landscape.ready;
+    this.ground.mesh.visible = L.ground && !photo;
+    this.landscape.mesh.visible = L.ground && photo;
   }
 
   private save(): void {
     try {
-      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers, projection: this.look.projection };
+      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers, projection: this.look.projection, landscape: this.landscape.current };
       localStorage.setItem(STORE_KEY, JSON.stringify(s));
     } catch {
       /* storage blocked */
@@ -374,6 +391,7 @@ export class SurfaceView implements Updatable {
       if (typeof s.bortle === 'number') this.bortle = s.bortle;
       if (s.layers) Object.assign(this.layers, s.layers);
       if (s.projection && PROJECTIONS.includes(s.projection)) this.look.setProjection(s.projection);
+      if (s.landscape && LANDSCAPES.some((l) => l.id === s.landscape)) void this.landscape.set(s.landscape).then(() => this.syncLayers());
     } catch {
       /* ignore */
     }
@@ -678,6 +696,10 @@ export class SurfaceView implements Updatable {
       Math.min(1, du.uNight.value.z + du.uGlow.value.z),
     );
     gu.uPxPerRad.value = pxPerRad;
+    if (this.landscape.mesh.visible) {
+      this.landscape.uniforms.uAmbient.value.copy(gu.uAmbient.value);
+      this.landscape.uniforms.uHaze.value.copy(gu.uHaze.value);
+    }
 
     // Lines follow the sky.
     toThree(eq, this.grid.lines.uniforms.uFrame.value);
