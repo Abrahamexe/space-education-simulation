@@ -2,6 +2,7 @@ import { AdditiveBlending, Group, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, 
 import type { Loader } from '../core/Loader';
 import { mulMat3Vec, radecToVec, type Mat3 } from './astro';
 import { objectRadiusDeg, SKY_OBJECTS, type SkyObject } from './deepSkyCatalog';
+import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * Nebulae, galaxies and clusters on the surface sky. Each object is a flat quad on the tangent plane
@@ -16,6 +17,7 @@ import { objectRadiusDeg, SKY_OBJECTS, type SkyObject } from './deepSkyCatalog';
  */
 
 const VERT = /* glsl */ `
+${SKY_PROJECT}
 uniform mat3 uEq;
 uniform float uRefract;
 uniform vec3 uC;
@@ -38,7 +40,7 @@ void main() {
     d = vec3(hz.x * cos(h2), sin(h2), hz.y * cos(h2));
   }
   vAlt = d.y;
-  vec4 p = projectionMatrix * viewMatrix * vec4(d * 38.0, 1.0);
+  vec4 p = skyProject(viewMatrix * vec4(d * 38.0, 1.0));
   gl_Position = p.xyww;
 }
 `;
@@ -144,6 +146,7 @@ export class DeepSkyLayer {
         vertexShader: VERT,
         fragmentShader: FRAG,
         uniforms: {
+          ...projUniforms,
           ...this.shared,
           uC: { value: cv },
           uE: { value: east },

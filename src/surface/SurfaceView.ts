@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Matrix3, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix3, type Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
 import type { Engine } from '../core/Engine';
 import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
@@ -25,6 +25,7 @@ import { SkyDome } from './SkyDome';
 import { circlePoints, gridPoints, pushRaDecSegment, SkyLines } from './SkyLines';
 import { earthShadow, SolarBodies } from './SolarBodies';
 import { StarLayer, STAR_STRIDE } from './StarLayer';
+import { PROJECTIONS, projectNdc, type Projection } from './projection';
 
 /**
  * The surface view ("Yüzey"): the sky from one place on Earth at the simulation's moment. Its own
@@ -114,6 +115,7 @@ function mul3(a: Mat3, b: Mat3): Mat3 {
   return o;
 }
 const toThree = (m: Mat3, out: Matrix3) => out.set(...m);
+const noCull = (o: Object3D) => (o.frustumCulled = false);
 
 interface Saved {
   city?: string;
@@ -122,6 +124,7 @@ interface Saved {
   h?: number;
   bortle?: number;
   layers?: Partial<SurfaceLayers>;
+  projection?: Projection;
 }
 
 export class SurfaceView implements Updatable {
@@ -296,6 +299,16 @@ export class SurfaceView implements Updatable {
     this.changed();
   }
 
+  /** How the sky is laid on the screen (stereographic by default, as in planetarium programs). */
+  get projection(): Projection {
+    return this.look.projection;
+  }
+
+  setProjection(p: Projection): void {
+    this.look.setProjection(p);
+    this.changed();
+  }
+
   setLayer(k: keyof SurfaceLayers, v: boolean): void {
     this.layers[k] = v;
     this.syncLayers();
@@ -319,7 +332,7 @@ export class SurfaceView implements Updatable {
 
   private save(): void {
     try {
-      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers };
+      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers, projection: this.look.projection };
       localStorage.setItem(STORE_KEY, JSON.stringify(s));
     } catch {
       /* storage blocked */
@@ -336,6 +349,7 @@ export class SurfaceView implements Updatable {
       }
       if (typeof s.bortle === 'number') this.bortle = s.bortle;
       if (s.layers) Object.assign(this.layers, s.layers);
+      if (s.projection && PROJECTIONS.includes(s.projection)) this.look.setProjection(s.projection);
     } catch {
       /* ignore */
     }
@@ -466,9 +480,7 @@ export class SurfaceView implements Updatable {
 
   /** Screen position (CSS px) of a view-frame direction, or null when behind the camera. */
   project(d: Vec3, out = new Vector3()): Vector3 | null {
-    out.set(d[0], d[1], d[2]).applyMatrix4(this.camera.matrixWorldInverse);
-    if (out.z >= -1e-6) return null;
-    out.applyMatrix4(this.camera.projectionMatrix);
+    if (!projectNdc(this.look.projection, this.camera, out.set(d[0], d[1], d[2]), out)) return null;
     const el = this.engine.canvas;
     out.set(((out.x + 1) / 2) * el.clientWidth, ((1 - out.y) / 2) * el.clientHeight, 0);
     return out;
@@ -511,6 +523,8 @@ export class SurfaceView implements Updatable {
       if (d) this.look.retarget(d);
     }
     this.look.update(time.delta);
+    // Wider projections show what a perspective frustum would cull.
+    if (this.look.projection !== 'perspective') this.scene.traverse(noCull);
 
     const atm = this.layers.atmosphere;
     const sun = sky.bodies.Sun;

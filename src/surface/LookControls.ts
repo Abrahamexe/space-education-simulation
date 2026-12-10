@@ -1,9 +1,10 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three';
 import { altAz, fromAltAz, type Vec3 } from './astro';
+import { PROJ_MAX_FOV, PROJ_MODE, projScale, projUniforms, pxPerRadCentre, unprojectNdc, type Projection } from './projection';
 
 /**
  * Looking around from one spot: drag to turn (the sky stays under the cursor), wheel to zoom
- * towards the cursor (field of view 0.25°–120°), arrow keys to turn, + / − to zoom. The camera
+ * towards the cursor (field of view 0.25° up to 120°–220° by projection), arrow keys to turn, + / − to zoom. The camera
  * never moves; only its direction and field of view change.
  */
 export class LookControls {
@@ -21,7 +22,20 @@ export class LookControls {
   private readonly onInteract = new Set<() => void>();
 
   static readonly MIN_FOV = 0.25;
-  static readonly MAX_FOV = 120;
+  /** How the sky is laid on the screen (sets the widest field of view). */
+  projection: Projection = 'stereographic';
+
+  get maxFov(): number {
+    return PROJ_MAX_FOV[this.projection];
+  }
+
+  setProjection(p: Projection): void {
+    this.projection = p;
+    projUniforms.uProjMode.value = PROJ_MODE[p];
+    this.setFov(this.fov);
+    if (this.target) this.target.fov = Math.min(this.target.fov, this.maxFov);
+    this.apply();
+  }
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -47,7 +61,7 @@ export class LookControls {
 
   /** Radians per CSS pixel at the current field of view. */
   get radPerPx(): number {
-    return MathUtils.degToRad(this.fov) / Math.max(1, this.el.clientHeight);
+    return 1 / pxPerRadCentre(this.projection, this.fov, Math.max(1, this.el.clientHeight));
   }
 
   private onDown = (e: PointerEvent): void => {
@@ -81,7 +95,7 @@ export class LookControls {
     const ndcX = ((x - r.left) / r.width) * 2 - 1;
     const ndcY = -((y - r.top) / r.height) * 2 + 1;
     this.camera.updateMatrixWorld();
-    return out.set(ndcX, ndcY, 0.5).unproject(this.camera).normalize();
+    return unprojectNdc(this.projection, this.camera, ndcX, ndcY, out);
   }
 
   private onWheel = (e: WheelEvent): void => {
@@ -126,7 +140,7 @@ export class LookControls {
   }
 
   setFov(f: number): void {
-    this.fov = MathUtils.clamp(f, LookControls.MIN_FOV, LookControls.MAX_FOV);
+    this.fov = MathUtils.clamp(f, LookControls.MIN_FOV, this.maxFov);
   }
 
   /** Glide to a direction (and optionally a field of view). */
@@ -167,10 +181,15 @@ export class LookControls {
 
   apply(): void {
     const c = this.camera;
-    if (c.fov !== this.fov) {
-      c.fov = this.fov;
+    // The camera keeps a perspective matrix (perspective mode, three's own maths); the wider
+    // projections draw through skyProject with their own scale.
+    const camFov = Math.min(this.fov, 150);
+    if (c.fov !== camFov) {
+      c.fov = camFov;
       c.updateProjectionMatrix();
     }
+    projUniforms.uProjK.value = projScale(this.projection, this.fov);
+    projUniforms.uProjAspect.value = c.aspect;
     const d = fromAltAz(this.alt, this.az);
     c.position.set(0, 0, 0);
     // Looking straight along the mount's axis has no "up": fall back to the zenith / north.

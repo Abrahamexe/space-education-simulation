@@ -1,4 +1,5 @@
 import { AdditiveBlending, BackSide, LinearMipmapLinearFilter, Matrix3, Mesh, ShaderMaterial, SphereGeometry, type Texture } from 'three';
+import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * The Milky Way on the surface sky: ESO/S. Brunier's all-sky panorama (eso0932a, CC BY 4.0; galactic
@@ -8,10 +9,11 @@ import { AdditiveBlending, BackSide, LinearMipmapLinearFilter, Matrix3, Mesh, Sh
  */
 
 const VERT = /* glsl */ `
+${SKY_PROJECT}
 varying vec3 vDir;
 void main() {
   vDir = normalize(position);
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 p = skyProject(modelViewMatrix * vec4(position, 1.0));
   gl_Position = p.xyww;
 }
 `;
@@ -52,6 +54,7 @@ export class MilkyWayBand {
         vertexShader: VERT,
         fragmentShader: FRAG,
         uniforms: {
+          ...projUniforms,
           uMap: { value: null as Texture | null },
           uViewToGal: { value: new Matrix3() },
           uK: { value: 0 },

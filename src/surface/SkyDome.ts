@@ -1,5 +1,6 @@
 import { AdditiveBlending, BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { ATMO } from './atmosphere';
+import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * The sky's own light, added over the stars, Sun, Moon and planets (the atmosphere sits in front of
@@ -22,6 +23,7 @@ const vec3 BO = ${v3(ATMO.betaO)};
 `;
 
 const VERT = /* glsl */ `
+${SKY_PROJECT}
 ${COMMON}
 uniform vec3 uSun;
 uniform vec3 uMoon;
@@ -81,7 +83,7 @@ void main() {
   vec3 o = vec3(0.0, RE + uHeight + 1.0, 0.0);
   scatter(o, vDir, uSun, vRs, vMs);
   scatter(o, vDir, uMoon, vRm, vMm);
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 p = skyProject(modelViewMatrix * vec4(position, 1.0));
   gl_Position = p.xyww;
 }
 `;
@@ -142,6 +144,7 @@ export class SkyDome {
       vertexShader: VERT,
       fragmentShader: FRAG,
       uniforms: {
+          ...projUniforms,
         uSun: { value: new Vector3(0, 1, 0) },
         uMoon: { value: new Vector3(0, -1, 0) },
         uHeight: { value: 0 },

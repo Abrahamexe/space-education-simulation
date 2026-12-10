@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, Matrix3, NormalBlending, Points, ShaderMaterial } from 'three';
 import { blackbodyLinear, saturate } from '../utils/color';
 import { bvToKelvin } from './astro';
+import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * The catalogue stars (HYG v4.1 to V = 8, public/data/stars) as points on the sky.
@@ -14,6 +15,7 @@ export const STAR_STRIDE = 6;
 const MAS = Math.PI / (180 * 3600 * 1000);
 
 const VERT = /* glsl */ `
+${SKY_PROJECT}
 uniform mat3 uEq;
 uniform float uLimit;
 uniform float uExtK;
@@ -64,7 +66,7 @@ void main() {
   vCore = clamp(min(core, 26.0 * uPixelRatio) / max(size, 1.0), 0.05, 1.0);
   gl_PointSize = vis > 0.0 ? size : 0.0;
   vColor = aColor * (1.7 + 0.4 * max(0.0, log(flux) - 2.0));
-  vec4 p = projectionMatrix * viewMatrix * vec4(d * 40.0, 1.0);
+  vec4 p = skyProject(viewMatrix * vec4(d * 40.0, 1.0));
   gl_Position = p.xyww;
 }
 `;
@@ -95,6 +97,7 @@ export function starMaterial(): ShaderMaterial {
     vertexShader: VERT,
     fragmentShader: FRAG,
     uniforms: {
+          ...projUniforms,
       uEq: { value: new Matrix3() },
       uLimit: { value: 6 },
       uExtK: { value: 0.22 },

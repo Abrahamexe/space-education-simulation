@@ -1,4 +1,5 @@
 import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * The ground and the skyline. Below a horizon line made of the place's own shapes: low rolling hills
@@ -9,10 +10,11 @@ import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
  */
 
 const VERT = /* glsl */ `
+${SKY_PROJECT}
 varying vec3 vDir;
 void main() {
   vDir = normalize(position);
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 p = skyProject(modelViewMatrix * vec4(position, 1.0));
   gl_Position = p.xyww;
 }
 `;
@@ -124,6 +126,7 @@ export class Ground {
         vertexShader: VERT,
         fragmentShader: FRAG,
         uniforms: {
+          ...projUniforms,
           uAmbient: { value: new Vector3(0.02, 0.025, 0.02) },
           uHaze: { value: new Vector3(0.05, 0.06, 0.08) },
           uPxPerRad: { value: 1000 },
