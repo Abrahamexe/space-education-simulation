@@ -115,6 +115,16 @@ async function stars() {
   writeFileSync(join(OUT, 'stars.bin'), Buffer.from(buf.buffer));
   writeFileSync(join(OUT, 'stars.json'), JSON.stringify({ fields: ['i', 'name', 'designation', 'hip', 'distPc', 'spect', 'con'], count: rows.length, meta }));
   console.log(`stars: ${rows.length} (V ≤ ${MAG_LIMIT}), ${meta.length} with metadata`);
+  // The same stars in 3-D for the galaxy view (Gaia's fainter ones come from gaia-*.bin):
+  // Float32 × 5 per star with a known distance: x, y, z (pc, J2000 equatorial), absolute V, B−V.
+  const near = [];
+  for (const r of rows) {
+    if (!(r.dist > 0 && r.dist < 99999)) continue;
+    const cd = Math.cos(r.dec);
+    near.push(r.dist * cd * Math.cos(r.ra), r.dist * cd * Math.sin(r.ra), r.dist * Math.sin(r.dec), r.mag - 5 * Math.log10(r.dist / 10), r.ci);
+  }
+  writeFileSync(join(OUT, 'stars-3d.bin'), Buffer.from(new Float32Array(near).buffer));
+  console.log(`stars-3d: ${near.length / 5} with distances`);
 }
 
 const round = (x) => Math.round(x * 1e4) / 1e4;

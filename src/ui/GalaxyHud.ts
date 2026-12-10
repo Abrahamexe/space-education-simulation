@@ -121,6 +121,7 @@ export class GalaxyHud {
       </div>
       <button type="button" class="btn-icon" data-hz aria-pressed="false" aria-label="${strings().tools.habitable}" title="${strings().tools.habitable} (B)">${icon('habitable')}<span class="layer-label">${strings().tools.habitable}</span></button>
       <button type="button" class="btn-icon" data-sunpath aria-pressed="false" title="Güneş'in galaksideki yolu: zaman milyon yıllarla akar (G)">${icon('path')}<span class="layer-label">Güneş'in yolu</span></button>
+      <button type="button" class="btn-icon" data-near aria-pressed="false" title="Güneş komşuluğunun yıldızları: Gaia ve Hipparcos, 3B (N)">${icon('sparkle')}<span class="layer-label">Yakın yıldızlar</span></button>
       <button type="button" class="btn-icon" data-arms aria-pressed="false" aria-label="${strings().tools.arms}" title="${strings().tools.arms} (L)">${icon("galaxy")}</button>
       <button type="button" class="btn-icon" data-info aria-label="${g.aboutMilkyWay}" title="${g.aboutMilkyWay}">${icon('help')}</button>
       <button type="button" class="btn-icon" data-overview aria-label="${g.overview}" title="${g.overview} (H)">${icon('home')}</button>`;
@@ -151,6 +152,7 @@ export class GalaxyHud {
     const sunBtn = this.bar.querySelector('[data-sunpath]') as HTMLButtonElement;
     sunBtn.addEventListener('click', () => view.setSunPath(!view.sunPath));
     view.onTimeChange(() => sunBtn.setAttribute('aria-pressed', String(view.sunPath)));
+    (this.bar.querySelector('[data-near]') as HTMLButtonElement).addEventListener('click', () => this.toggleNear());
     const hzBtn = this.bar.querySelector('[data-hz]') as HTMLButtonElement;
     const armsBtn = this.bar.querySelector('[data-arms]') as HTMLButtonElement;
     const syncArms = () => armsBtn.setAttribute('aria-pressed', String(science.spiralArms));
@@ -285,6 +287,28 @@ export class GalaxyHud {
       syncStructs();
     };
     structBtn.addEventListener('click', () => this.toggleStructs());
+    // The star systems' section opens with the 3-D neighbourhood switch (N): Hipparcos and Gaia stars.
+    const nearBtn = document.createElement('button');
+    nearBtn.type = 'button';
+    nearBtn.className = 'xp-item xp-toggle';
+    nearBtn.setAttribute('aria-pressed', 'false');
+    nearBtn.dataset.search = tx('yakın yıldızlar gaia').toLocaleLowerCase(locale);
+    nearBtn.innerHTML = `<span class="xp-name">${esc(tx('Güneş komşuluğunun yıldızları (Gaia, 3B)'))}</span><span class="xp-meta"></span>`;
+    const nearState = nearBtn.querySelector('.xp-meta') as HTMLElement;
+    const syncNear = (loading = false) =>
+      (nearState.textContent = loading
+        ? tx('yükleniyor…')
+        : `${view.nearStars.on ? (view.nearStars.count ? tx`${view.nearStars.count.toLocaleString(locale)} yıldız` : tx('açık')) : tx('kapalı')} · N`);
+    syncNear();
+    [...this.explore.querySelectorAll<HTMLElement>('section[data-tab="in"]')].find((s) => s.querySelector('.xp-sec')?.textContent?.startsWith(tx('Yıldız sistemleri')))?.querySelector('.xp-grid')?.prepend(nearBtn);
+    this.toggleNear = () => {
+      const on = !view.nearStars.on;
+      nearBtn.setAttribute('aria-pressed', String(on));
+      document.querySelector('[data-near]')?.setAttribute('aria-pressed', String(on));
+      syncNear(on && !view.nearStars.count);
+      void view.nearStars.setOn(on).then(() => syncNear());
+    };
+    nearBtn.addEventListener('click', () => this.toggleNear());
     const tabBtns = [...this.explore.querySelectorAll<HTMLButtonElement>('[data-tab-btn]')];
     const setTab = (tab: string) => {
       this.explore.dataset.tab = tab;
@@ -360,7 +384,7 @@ export class GalaxyHud {
     top.className = 'gx-top';
     const toggles = document.createElement('div');
     toggles.className = 'gx-toggles';
-    toggles.append(...(['[data-orbits]', '[data-labels]', '[data-sunpath]', '[data-hz]', '[data-arms]'] as const).map((q) => this.bar.querySelector(q) as HTMLElement));
+    toggles.append(...(['[data-orbits]', '[data-labels]', '[data-sunpath]', '[data-near]', '[data-hz]', '[data-arms]'] as const).map((q) => this.bar.querySelector(q) as HTMLElement));
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
@@ -393,6 +417,7 @@ export class GalaxyHud {
       else if (e.code === 'KeyL') science.spiralArms = !science.spiralArms;
       else if (e.code === 'KeyG') view.setSunPath(!view.sunPath);
       else if (e.code === 'KeyV') this.toggleStructs();
+      else if (e.code === 'KeyN') this.toggleNear();
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         view.deepPaused = !view.deepPaused;
@@ -414,6 +439,7 @@ export class GalaxyHud {
   }
 
   private toggleStructs: () => void = () => {};
+  private toggleNear: () => void = () => {};
 
   private setExplore(open: boolean): void {
     this.explore.dataset.open = String(open);

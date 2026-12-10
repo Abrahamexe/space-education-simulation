@@ -128,6 +128,7 @@ interface LabelItem {
 }
 
 export class SurfaceHud {
+  private barEl!: HTMLElement;
   private readonly root: HTMLElement;
   private readonly labelsEl: HTMLElement;
   private readonly card: HTMLElement;
@@ -169,6 +170,7 @@ export class SurfaceHud {
 
     // Bottom bar: leave, time, path.
     const bar = document.createElement('div');
+    this.barEl = bar;
     bar.className = 'galaxy-bar cluster surface-bar';
     bar.innerHTML = tx`
       <button type="button" class="pill" data-exit title="Güneş Sistemi'ne dön (Esc)">${icon('back')}<span>Uzaya çık</span></button>
@@ -497,6 +499,12 @@ export class SurfaceHud {
       if (!a) return;
       title = tx`${a.s.name} radyantı`;
       line = tx`Meteor yağmuru · saatte ≈${Math.round(a.zhr)} (ZHR)`;
+    } else if (t.kind === 'gaia') {
+      const tier = v.faint.get(t.tier);
+      if (!tier) return;
+      const plx = tier.plx[t.i];
+      title = tx('Sönük yıldız (Gaia DR3)');
+      line = `${tx('Yıldız')} · ${num(tier.vmag[t.i], 1)} ${tx('kadir')}${plx > 0 ? ` · ${Math.round((1000 / plx) * LY_PER_PC).toLocaleString(locale)} ${tx('ışık yılı')}` : ''}`;
     } else {
       const m = v.starMeta.get(t.i);
       const mag = v.stars!.data[t.i * STAR_STRIDE + 2];
@@ -616,9 +624,12 @@ export class SurfaceHud {
     const H = this.engine.canvas.clientHeight;
     const want: { key: string; text: string; sub?: string; kind: string; x: number; y: number; prio: number; target?: string }[] = [];
     const tmp = { x: 0, y: 0 };
+    // Scene labels stay above the bottom band (time, scale path).
+    const barRect = this.barEl.getBoundingClientRect();
+    const bandTop = barRect.height > 0 ? Math.min(H + 20, barRect.top - 26) : H + 20;
     const place = (d: Vec3, off = 0) => {
       const p = v.project(d);
-      if (!p || p.x < -40 || p.x > W + 40 || p.y < -20 || p.y > H + 20) return null;
+      if (!p || p.x < -40 || p.x > W + 40 || p.y < -20 || p.y > bandTop) return null;
       tmp.x = p.x + off;
       tmp.y = p.y;
       return tmp;
@@ -838,11 +849,31 @@ export class SurfaceHud {
       rows.push([tx('Şu anki etkinlik (ZHR)'), tx`saatte ≈${Math.round(zhr)} (zirvede ${sh.zhr})`]);
       rows.push([tx('Zirve'), sh.peak]);
       rows.push([tx('Giriş hızı'), `${sh.v} km/s`]);
-      rows.push([tx('Kaynağı'), sh.parent]);
+      rows.push([tx('Ana gök cismi'), sh.parent]);
       rows.push([tx('Takımyıldız'), this.conName(constellationAt(sh.raDeg / 15, sh.decDeg))]);
       rows.push([tx('Sağ açıklık (J2000)'), fmtRa(sh.raDeg / 15)]);
       rows.push([tx('Dik açıklık (J2000)'), fmtDeg(sh.decDeg)]);
       note = tx('ZHR, radyant tam tepedeyken kusursuz karanlık gökte bir saatte görülecek meteor sayısıdır. Radyant alçaldıkça ve gök aydınlandıkça daha azı görülür. Meteorlar radyanttan dışarı doğru uçar; gökyüzünün her yerinde görünebilir.');
+    } else if (t.kind === 'gaia') {
+      const tier = v.faint.get(t.tier);
+      if (!tier) return;
+      const i = t.i;
+      const dx = tier.dir[i * 3];
+      const dy = tier.dir[i * 3 + 1];
+      const dz = tier.dir[i * 3 + 2];
+      const ra = ((Math.atan2(dy, dx) / DEG / 15) % 24 + 24) % 24;
+      const dec = Math.asin(Math.max(-1, Math.min(1, dz))) / DEG;
+      const bv = tier.bv[i];
+      const plx = tier.plx[i];
+      title = tx('Sönük yıldız');
+      type = tx('Yıldız · Gaia DR3 kataloğu');
+      rows.push([tx('Parlaklık (V)'), `${num(tier.vmag[i], 2)} ${tx('kadir')}`]);
+      if (plx > 0) rows.push([tx('Uzaklık'), `${Math.round((1000 / plx) * LY_PER_PC).toLocaleString(locale)} ${tx('ışık yılı')}`]);
+      rows.push([tx('Renk (B−V) · sıcaklık'), `${num(bv, 2)} · ≈${Math.round(bvToKelvin(bv) / 100) * 100} K`]);
+      rows.push([tx('Takımyıldız'), this.conName(constellationAt(ra, dec))]);
+      rows.push([tx('Sağ açıklık (J2000)'), fmtRa(ra)]);
+      rows.push([tx('Dik açıklık (J2000)'), fmtDeg(dec)]);
+      note = tx('Çıplak gözle görülemeyecek kadar sönük; dürbün veya küçük bir teleskopla görünür. Konum ve uzaklık ESA Gaia uydusunun ölçümlerinden.');
     } else {
       const m = v.starMeta.get(t.i);
       const st = v.stars!;
@@ -881,7 +912,7 @@ export class SurfaceHud {
       <h3>${esc(title)}</h3>
       <dl class="galaxy-card-stats">${rows.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
       ${blurb ? `<p class="sf-note">${esc(blurb)}</p>` : ''}
-      ${note ? `<p class="${t.kind === 'dso' ? 'sf-note' : 'sf-warn'}">${esc(note)}</p>` : ''}
+      ${note ? `<p class="${t.kind === 'body' ? 'sf-warn' : 'sf-note'}">${esc(note)}</p>` : ''}
       <div class="sf-actions">${track}${zoom}${actions}</div>`;
     this.card.dataset.open = 'true';
   }
@@ -898,6 +929,8 @@ function labelKey(t: SurfaceTarget): string {
       return `u:${t.id}`;
     case 'shower':
       return `m:${t.id}`;
+    case 'gaia':
+      return `g:${t.tier}:${t.i}`;
     default:
       return `s:${t.i}`;
   }

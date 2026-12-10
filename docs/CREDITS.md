@@ -96,6 +96,12 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Yıldız kataloğu (V ≤ 8, 41 487 yıldız): konum, parlaklık, B−V, öz hareket, adlar | [HYG Database v4.1](https://github.com/astronexus/HYG-Database) (David Nash; Hipparcos, Yale Bright Star, Gliese) | CC BY-SA 4.0 — türetilmiş `public/data/stars/stars.bin`, `stars.json` aynı lisansla paylaşılır |
 | Samanyolu (gökyüzü görünümü) | [ESO/S. Brunier, "The Milky Way panorama" (eso0932a)](https://www.eso.org/public/images/eso0932a/); yıldızları medyan süzgeçle silinip 4096×2048'e küçültüldü (scripts/build-milkyway.mjs) | CC BY 4.0 |
 | Takımyıldız çizgileri, IAU sınırları (Delporte 1930, J2000), adlar (Türkçe dahil) | [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) | BSD-3-Clause |
+| Takımyıldız figürleri (85 çizim) ve her birinin üç çapa yıldızı | [Stellarium](https://github.com/Stellarium/stellarium) "modern" gök kültürü: çizimler Johan Meuris; gri tonlu JPEG'e çevrildi (scripts/build-conart.mjs) | Çizimler: Free Art License 1.3; index.json: CC BY-SA 4.0 |
+| Sönük yıldızlar (G 8,2–11,5, ~1,9 milyon) ve paralaksları | [ESA Gaia DR3](https://www.cosmos.esa.int/web/gaia/dr3) (Gaia Collaboration 2023), Gaia arşivi TAP (scripts/build-gaia-stars.mjs); G, BP−RP → V, B−V: Riello vd. 2021 | CC BY-SA 3.0 IGO — türetilmiş `gaia-a.bin`, `gaia-b.bin` aynı lisansla |
+| Manzaralar: Ağaçlı çayır, Orman, Dağ yamacı, Göl kıyısı | [Poly Haven](https://polyhaven.com/hdris) HDRI'ları `meadow`, `forest_slope`, `drakensberg_solitary_mountain`, `lakeside`; gökyüzü kesildi (scripts/build-landscapes.mjs) | CC0 |
+| Uydu yörünge öğeleri (en parlak uydular, uzay istasyonları) | [CelesTrak](https://celestrak.org) GP verisi, tarayıcıda 6 saatte bir | Kamuya açık |
+| Meteor yağmurları: radyant, zirve, ZHR, hız, ana gök cismi | IAU Meteor Data Center; etkinlik profili Jenniskens 1994 | — |
+| Stereografik ve balıkgözü projeksiyonu | Stellarium'daki gibi (tasarım), kendi uygulamamız | — |
 | Atmosfer saçılması | Nishita vd. 1993 tek saçılma modeli; Rayleigh/Mie/ozon katsayıları Bruneton & Neyret 2008 | — |
 | Kırılma, hava kütlesi | Saemundsson 1986; Kasten & Young 1989 | — |
 | B−V → sıcaklık | Ballesteros 2012 | — |

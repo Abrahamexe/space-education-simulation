@@ -207,6 +207,11 @@ export class GalaxyModel {
   private deepField!: Mesh<SphereGeometry, ShaderMaterial>;
   private dust: Mesh<PlaneGeometry, ShaderMaterial> | null = null;
 
+  /** Points made elsewhere (NearStars) joining the galaxy's own: scaled and dimmed with them. */
+  addPoints(p: StarPoints, name: string): void {
+    this.add(p, name);
+  }
+
   private add(p: StarPoints, name: string, field = false): void {
     p.name = name;
     p.userData.baseBrightness = p.material.uniforms.uBrightness.value;

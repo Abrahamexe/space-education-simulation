@@ -28,7 +28,8 @@
     "i18n:wrap": "node scripts/i18n/wrap.mjs",
     "i18n:missing": "node scripts/i18n/missing-tx.mjs",
     "conart": "node scripts/build-conart.mjs",
-    "landscapes": "node scripts/build-landscapes.mjs"
+    "landscapes": "node scripts/build-landscapes.mjs",
+    "gaia": "node scripts/build-gaia-stars.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "^5.3.0",

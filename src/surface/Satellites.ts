@@ -2,6 +2,7 @@ import * as A from 'astronomy-engine';
 import { BufferAttribute, BufferGeometry, NormalBlending, Points, ShaderMaterial } from 'three';
 import { parseTle, tleState, TLE_VALID_DAYS, type TleElements } from '../spacecraft/LiveTle';
 import { mulMat3Vec, observer, type Mat3, type Site, type Vec3 } from './astro';
+import { tx } from '../i18n/core.ts';
 import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
@@ -35,7 +36,11 @@ const STORE_KEY = 'kosmos.sats';
 const GROUPS = ['stations', 'visual'];
 /** Known standard magnitudes; others default to the "visual" group's typical value. */
 const STD_MAG: Record<number, number> = { 25544: -1.8, 48274: -0.8, 20580: 2.2 };
-const NAMES: Record<number, string> = { 25544: 'ISS (Uluslararası Uzay İstasyonu)', 48274: 'Tiangong (Çin uzay istasyonu)', 20580: 'Hubble Uzay Teleskobu' };
+const NAMES: Record<number, string> = {
+  25544: tx('ISS (Uluslararası Uzay İstasyonu)'),
+  48274: tx('Tiangong (Çin uzay istasyonu)'),
+  20580: tx('Hubble Uzay Teleskobu'),
+};
 const ECL_TO_EQJ_COS = Math.cos((23.4392911 * Math.PI) / 180);
 const ECL_TO_EQJ_SIN = Math.sin((23.4392911 * Math.PI) / 180);
 

@@ -35,11 +35,15 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Dü
 ### Gökyüzü (planetaryum)
 Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: konum ve tarih seçilir, o yerden çıplak gözle görülecek yıldızlar ve gezegenler gösterilir. Saat kaç olursa olsun gök gece hâliyle çizilir (Güneş'in ışığı katılmaz). Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da alttaki ölçek yolundan **Gökyüzü** ile açılır.
 - **Hassas konumlar**: Güneş, Ay ve gezegenler [astronomy-engine](https://github.com/cosinekitty/astronomy) ile hesaplanır (VSOP87, ELP, IAU 2006 presesyonu, nütasyon, aberasyon, topo-merkezli paralaks; ~1 yay dakikası).
-- **Yıldızlar**: HYG v4.1 kataloğundan V = 8 kadirine kadar 41 487 yıldız, öz hareketleriyle. Takımyıldız çizgileri, IAU sınırları ve adları (Türkçe ve Latince). Adı olan her yıldızın yanında ne tür bir yıldız olduğu yazar (ör. Betelgeuse · kırmızı süperdev); gezegenler ve Ay ayrı renkte, parlaklıklarıyla etiketlenir.
+- **Yıldızlar**: HYG v4.1 kataloğundan V = 8 kadirine kadar 41 487 yıldız, öz hareketleriyle; yakınlaştırdıkça ESA Gaia DR3'ten 11,5 kadire kadar ~1,9 milyon sönük yıldız daha (tıklanınca uzaklığı ve sıcaklığı). Takımyıldız çizgileri, IAU sınırları ve adları (Türkçe ve Latince). Adı olan her yıldızın yanında ne tür bir yıldız olduğu yazar (ör. Betelgeuse · kırmızı süperdev); gezegenler ve Ay ayrı renkte, parlaklıklarıyla etiketlenir.
 - **Atmosfer**: ay ışıklı gök (Rayleigh, Mie ve ozon saçılması), göz uyumu, kırılma, sönümleme, yıldız titreşimi, Bortle ışık kirliliği.
 - **Gerçek görünür boyutlar**: Ay ve gezegenler IAU dönme modelleriyle yönlenir, evreleri ve librasyonları görünür.
 - **Samanyolu**: ESO/S. Brunier tüm gök panoramasından, yıldızları ayıklanmış parıltı. Bulutsu, galaksi ve kümeler gökte yerlerinde.
-- **Ufuk**: ışık kirliliğine göre tepeler, ormanlar ya da ışıklı pencereli şehir siluetleri; uzak şehirlerin ışık kubbeleri.
+- **Ufuk**: ışık kirliliğine göre tepeler, ormanlar ya da ışıklı pencereli şehir siluetleri; uzak şehirlerin ışık kubbeleri. Ya da gerçek 360° manzara fotoğrafları (çayır, orman, dağ, göl), gece ışığıyla aydınlanmış.
+- **Projeksiyon** (`P`): stereografik (planetaryum, 200°), perspektif ya da tüm göğü tek dairede gösteren balıkgözü.
+- **Takımyıldız figürleri** (`R`): Stellarium'un takımyıldız çizimleri yıldızlarına oturmuş hâlde.
+- **Uydular** (`U`): ISS, Tiangong ve en parlak uydular CelesTrak'ın güncel yörüngeleriyle; Dünya'nın gölgesine girince sönerler.
+- **Meteorlar** (`Y`): büyük meteor yağmurları radyantlarından, gerçek etkinlik takvimiyle (ZHR) kayar.
 - **Şu an gökte** (`T`): Ay'ın evresi ve doğuşu, görünen gezegenler ve nereye bakılacağı, yüksekteki takımyıldızlar, en parlak yıldızlar.
 - **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz).
 
@@ -64,6 +68,7 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: k
 
 ### Samanyolu
 - **3D galaksi**: çubuk, şişkinlik, 16 katmanlı disk ve toz şeritleri. Diskin ölçülmüş S biçimli bükülmesi. Etiketli sarmal kollar, yakın yıldızlar, 150 küresel küme, Macellan Bulutları ve Yay Cüce Gökadası.
+- **Güneş komşuluğu yıldız yıldız** (`N`): uzaklığı ölçülmüş Hipparcos ve Gaia DR3 yıldızları Güneş'in çevresinde gerçek 3B konumlarında, gerçek parlaklık ve renkleriyle.
 - **Ölçülmüş sarmal kollar** (`L`): Reid ve diğ. (2019) maser paralakslarından kolların gerçek konumları.
 - **Kesintisiz geçiş**: Güneş Sistemi'nden fare tekerleğiyle uzaklaşınca galaksi görünümü açılır. Güneş'e dalınca geri dönülür.
 - **Keşfet menüsü** (`K`): galaksi içinde ve dışında toplam ~60 hedef, her biri için zengin bilgi kartı.
@@ -131,6 +136,9 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 | `npm test` | Birim testleri (`tests/`) |
 | `npm run stars` | Gökyüzü görünümünün yıldız kataloğunu (HYG, takımyıldızlar) üretir |
 | `npm run milkyway` | Gökyüzündeki Samanyolu panoramasını (ESO) hazırlar |
+| `npm run gaia` | Gaia DR3'ten sönük yıldızları indirip katmanlara ayırır (önce `npm run stars`) |
+| `npm run conart` | Stellarium takımyıldız çizimlerini hazırlar |
+| `npm run landscapes` | Poly Haven panoramalarından gökyüzü kesilmiş manzaraları üretir |
 | `npm run deepsky`, `npm run extragalactic` | Derin uzay ve galaksi dışı nesne verilerini indirir |
 | `npm run universe` | Evren haritasının galaksi verilerini (2MRS, SDSS) üretir |
 | `npm run lg:data`, `npm run bake:lg` | Yerel Grup verilerini ve M31 N-cisim simülasyonunu hazırlar |

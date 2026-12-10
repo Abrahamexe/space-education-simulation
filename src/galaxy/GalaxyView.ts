@@ -9,6 +9,7 @@ import { zoomPanPath } from '../core/CameraRig';
 import type { Engine } from '../core/Engine';
 import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
+import { NearStars } from './NearStars';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
 import { GalaxyStructures } from './Structures';
@@ -100,6 +101,8 @@ export class GalaxyView implements Updatable {
   private readonly sky: Mesh;
   private readonly skyStars: Points;
   readonly model = new GalaxyModel();
+  /** Hipparcos and Gaia stars round the Sun, in 3-D (N). */
+  readonly nearStars = new NearStars(this.model);
   /** Measured spiral arms, drawn while science.spiralArms is on. */
   readonly arms = new ArmsOverlay();
   /** Most disc slices drawn (quality preset). */
