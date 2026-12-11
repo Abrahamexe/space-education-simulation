@@ -5,10 +5,12 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  CustomBlending,
   DataTexture,
   DoubleSide,
   LinearFilter,
   MultiplyBlending,
+  OneMinusSrcColorFactor,
   RedFormat,
   SphereGeometry,
   UnsignedByteType,
@@ -20,6 +22,8 @@ import {
   Points,
   ShaderMaterial,
   Vector3,
+  Vector4,
+  ZeroFactor,
   type Texture,
 } from 'three';
 import starsVert from '../shaders/galaxy/stars.vert?raw';
@@ -91,7 +95,7 @@ export function makePoints(
   pos: ArrayLike<number>,
   col: ArrayLike<number>,
   size: ArrayLike<number>,
-  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number },
+  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'glow' | 'absorb' },
 ): StarPoints {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(Float32Array.from(pos), 3));
@@ -108,10 +112,23 @@ export function makePoints(
         uMinPx: { value: o.minPx },
         uBrightness: { value: o.brightness },
         uNearFade: { value: o.nearFade },
+        uExposure: { value: 0 },
+        ...(o.soft
+          ? {
+              ...SOFT_GLOW,
+              uCloudPc: { value: o.soft === 'glow' ? 300 : 220 },
+              uGlow: { value: o.soft === 'glow' ? 0.55 : 1 },
+              uMask: { value: o.soft === 'glow' ? 0.25 : 0 },
+            }
+          : {}),
       },
+      defines: o.soft ? { SOFT_GLOW: '', ...(o.soft === 'absorb' ? { ABSORB: '' } : {}) } : {},
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      // Absorbing dust multiplies what is already drawn by (1 − its colour).
+      ...(o.soft === 'absorb'
+        ? { blending: CustomBlending, blendSrc: ZeroFactor, blendDst: OneMinusSrcColorFactor }
+        : { blending: AdditiveBlending }),
     }),
   );
   pts.frustumCulled = false;
@@ -137,6 +154,18 @@ export const DISC_WAVE = {
   uGalN: { value: GAL.n },
   uGalX: { value: GAL.xs },
   uGalY: { value: GAL.ys },
+};
+
+/**
+ * Disc light from inside the Galaxy (stars.vert SOFT_GLOW): the object in focus (view space, w = its
+ * depth) and its radius, and how far the soft mode is on (0 outside the disc). Shared by reference by
+ * the disc stars and the dust clouds; GalaxyView sets them every frame.
+ */
+export const SOFT_GLOW = {
+  uFocusView: { value: new Vector4(0, 0, -1e9, 1e9) },
+  uFocusR: { value: 0 },
+  uSoftOn: { value: 0 },
+  uDesat: { value: 0.4 },
 };
 
 export class GalaxyModel {
@@ -504,6 +533,43 @@ export class GalaxyModel {
   }
 
   /**
+   * Absorbing dust for the view from inside the disc: clouds in a thin layer at the mid-plane (the
+   * disc stars' own positions pressed to a third of their height), in clumps, so seen edge-on they
+   * make a dark rift along the band of light. Drawn only behind the object in focus (stars.vert ABSORB).
+   */
+  private addDustClouds(stars: Float32Array, n: number): void {
+    const rnd = new Random(0xd057);
+    const pos: number[] = [];
+    const p = new Vector3();
+    const c = GAL.centre;
+    const nrm = GAL.n;
+    for (let i = 0; i < n; i++) {
+      if (rnd.next() > 0.5) continue;
+      p.set(stars[i * 3], stars[i * 3 + 1], stars[i * 3 + 2]);
+      const h = p.clone().sub(c).dot(nrm);
+      p.addScaledVector(nrm, -h * 0.7);
+      // Clumps: a smooth pattern a few hundred pc across leaves gaps between the clouds.
+      const clump = Math.sin(p.x / 650 + 1.3) * Math.sin(p.y / 820 + 0.4) * Math.sin(p.z / 740 + 2.1) + 0.4 * Math.sin(p.x / 230 + 0.7) * Math.sin(p.z / 260 + 1.9);
+      if (clump < 0.05) continue;
+      pos.push(p.x, p.y, p.z);
+    }
+    const m = pos.length / 3;
+    // Reddening: blue light is absorbed more than red.
+    const col = new Float32Array(m * 3);
+    for (let i = 0; i < m; i++) col.set([0.42, 0.52, 0.66], i * 3);
+    const pts = makePoints(pos, col, new Float32Array(m).fill(1), {
+      brightness: GV.dustAbsorb,
+      nearFade: 40,
+      minPx: 0,
+      soft: 'absorb',
+    });
+    Object.assign(pts.material.uniforms, DISC_WAVE);
+    // After the disc light, so it darkens it.
+    pts.renderOrder = 2.6;
+    this.add(pts, 'galaxy-dust-clouds', true);
+  }
+
+  /**
    * Disc stars from the image: positions drawn with probability rising with
    * the pixel's brightness, colours from the pixel. Thickness: a thin disc,
    * puffing up into the bulge near the centre.
@@ -560,9 +626,11 @@ export class GalaxyModel {
       brightness: GV.brightness * 0.22,
       nearFade: 40,
       minPx: 0,
+      soft: 'glow',
     });
     Object.assign(pts.material.uniforms, DISC_WAVE);
     this.discStars = pts;
     this.add(pts, 'galaxy-disc-stars', true);
+    this.addDustClouds(pos, n);
   }
 }

@@ -101,6 +101,8 @@ export const GALAXY_VIEW = {
   maxDistancePc: 4_000_000,
   /** Particle counts: disc stars are sampled from the image's brightness. */
   discStars: 150_000,
+  /** Strength of the absorbing dust clouds seen from inside the disc. */
+  dustAbsorb: 1000,
   haloStars: 4_000,
   /** Point sizes (pc) for disc stars; pixels clamped. */
   starSizePc: 55,

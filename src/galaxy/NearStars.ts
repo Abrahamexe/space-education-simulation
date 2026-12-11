@@ -1,4 +1,4 @@
-import { Color, Matrix4, Vector3, type Camera, type PerspectiveCamera } from 'three';
+import { Color, Matrix4, Vector3, type BufferGeometry, type Camera, type PerspectiveCamera, type Points, type ShaderMaterial } from 'three';
 import { blackbodyLinear, saturate } from '../utils/color';
 import { equatorialToScene, sceneToEquatorial } from '../physics/frames';
 import { bvToKelvin } from '../surface/astro';
@@ -15,6 +15,10 @@ import { makePoints } from './GalaxyModel';
  */
 
 const MAS_TO_PC = 1000;
+/** The layer's point brightness, and the backdrop's share of it (layer off). */
+const LAYER_BRIGHTNESS = 1.4;
+const BACKDROP_GAIN = 0.7;
+const BACKDROP_EXPOSURE = 40;
 /** Points fade out within this distance of the camera (makePoints nearFade, pc). */
 const NEAR_FADE_PC = 0.05;
 
@@ -148,8 +152,27 @@ export class NearStars {
     this.on = on;
     this.apply();
     if (!on) return Promise.resolve();
+    return this.ensureShown();
+  }
+
+  /** Load the stars and build their points (once), whether the layer or the backdrop asked first. */
+  private ensureShown(): Promise<void> {
     this.loading ??= this.ready().then(() => this.addPoints());
     return this.loading;
+  }
+
+  /**
+   * Near the Sun the same stars are the backdrop even with the layer off: the painted sky is too coarse
+   * at narrow fields of view, so behind a nearby nebula (the Horsehead) it showed as plain black.
+   * `k` (0–1) is how much of the backdrop the camera's place calls for; dimmer than the layer, and
+   * neither clickable nor built into bodies (those follow `on`).
+   */
+  private backdrop = 0;
+  setBackdrop(k: number): void {
+    if (k > 0.01 && !this.loading) void this.ensureShown();
+    if (Math.abs(k - this.backdrop) < 0.01 && !(k === 0 && this.backdrop !== 0)) return;
+    this.backdrop = k;
+    this.apply();
   }
 
   /** Fetch and decode the stars (once) without showing them: the lists and the random pick need them. */
@@ -163,7 +186,7 @@ export class NearStars {
   private addPoints(): void {
     const p = this.pending;
     if (p) {
-      const pts = makePoints(p.pos, p.col, p.size, { brightness: 1.4, nearFade: NEAR_FADE_PC, minPx: 0, maxPx: 12 });
+      const pts = makePoints(p.pos, p.col, p.size, { brightness: LAYER_BRIGHTNESS, nearFade: NEAR_FADE_PC, minPx: 0, maxPx: 12 });
       this.model.addPoints(pts, 'galaxy-near-stars');
       this.names.push('galaxy-near-stars');
       this.pending = null;
@@ -173,8 +196,13 @@ export class NearStars {
 
   private apply(): void {
     for (const n of this.names) {
-      const o = this.model.group.getObjectByName(n);
-      if (o) o.visible = this.on;
+      const o = this.model.group.getObjectByName(n) as Points<BufferGeometry, ShaderMaterial> | undefined;
+      if (!o) continue;
+      o.visible = this.on || this.backdrop > 0.01;
+      o.material.uniforms.uBrightness.value = this.on ? LAYER_BRIGHTNESS : LAYER_BRIGHTNESS * BACKDROP_GAIN * this.backdrop;
+      // The backdrop as a long exposure would show it: the field down to ~12th magnitude, as in the
+      // telescope pictures of the nebulae in front of it (true brightness would leave it black).
+      o.material.uniforms.uExposure.value = this.on ? 0 : BACKDROP_EXPOSURE;
     }
   }
 
