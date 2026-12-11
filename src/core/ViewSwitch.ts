@@ -106,6 +106,8 @@ export class ViewSwitch {
    */
   attachUniverse(u: UniverseView): void {
     this.universe = u;
+    u.setMapMode(this.engine.rig.mapMode);
+    this.engine.rig.onMapModeChange((on) => u.setMapMode(on));
     u.setExitHandler((dir) =>
       this.transition(() => {
         document.body.classList.remove('mode-universe');

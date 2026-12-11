@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { RENDER } from '../config/visual';
 import { comovingMpc, LANDMARKS, SCALES, UNIVERSE_VIEW as UV, type Landmark, type Scale } from '../config/universe';
 import { zoomPanPath } from '../core/CameraRig';
+import { applyMapMode } from '../core/mapControls';
 import type { Engine } from '../core/Engine';
 import type { FrameContext, Updatable } from '../core/types';
 import { EQ_TO_SCENE, radecUnit, UniverseModel } from './UniverseModel';
@@ -392,6 +393,13 @@ export class UniverseView implements Updatable {
     this.zoomCursor.y = -(e.clientY / window.innerHeight) * 2 + 1;
   };
 
+  /** Free camera (M): the Solar System's mouse controls; a right drag slides over the supergalactic plane. */
+  private mapMode = false;
+  setMapMode(on: boolean): void {
+    this.mapMode = on;
+    applyMapMode(this.controls, on, { dampingFactor: 0.07, rotateSpeed: 0.5, panSpeed: 1 });
+  }
+
   private applyZoom(dt: number): void {
     if (Math.abs(this.zoomLog) < 1e-4) {
       this.zoomLog = 0;
@@ -403,7 +411,8 @@ export class UniverseView implements Updatable {
     const off = this.tmp.subVectors(this.camera.position, target);
     const d = off.length();
     const d1 = MathUtils.clamp(d * Math.exp(step), this.controls.minDistance, this.controls.maxDistance);
-    if (step < 0) {
+    // Free camera: the wheel dollies straight towards the pivot (Solar System map mode).
+    if (step < 0 && !this.mapMode) {
       const ray = new Vector3(this.zoomCursor.x, this.zoomCursor.y, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
       const fwd = off.clone().negate().normalize();
       const t = d / Math.max(ray.dot(fwd), 0.2);

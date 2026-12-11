@@ -1,4 +1,4 @@
-import { labelFloor, onMenu } from './labelFloor';
+import { labelFloor, labelWidth, onMenu } from './labelFloor';
 import { Vector3 } from 'three';
 import { Moon } from '../bodies/Moon';
 import type { FocusEntry } from '../bodies/SolarSystem';
@@ -187,7 +187,7 @@ export class Labels {
         const lh = LABEL_H * z;
         const x = pr.x + Math.max(pr.r, 3) + PAD;
         const y = pr.y - lh / 2;
-        const box = { x, y, w: (it.name.length * CHAR_PX + 22) * z };
+        const box = { x, y, w: labelWidth(it.el, it.name.length * CHAR_PX + 22) * z };
         const hit = this.placed.some((o) => x < o.x + o.w && x + box.w > o.x && Math.abs(y - o.y) < lh);
         if ((hit || onMenu(x, y, box.w, lh)) && it.entry.id !== sel) show = false;
         else {

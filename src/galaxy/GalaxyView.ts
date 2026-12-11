@@ -1,4 +1,4 @@
-import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Mesh, MOUSE, Object3D, PerspectiveCamera, Points, Quaternion, Scene, TOUCH, Vector3, type Texture } from 'three';
+import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Mesh, Object3D, PerspectiveCamera, Points, Quaternion, Scene, Vector3, type Texture } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { ARM_LABELS, DISC_IMAGE, GALAXY_VIEW as GV, NEIGHBOURHOOD, SATELLITES, type GalaxyMarker } from '../config/galaxy';
@@ -6,10 +6,12 @@ import type { Loader } from '../core/Loader';
 import type { Category, Facts } from '../config/deepsky';
 import { RENDER } from '../config/visual';
 import { zoomPanPath } from '../core/CameraRig';
+import { applyMapMode } from '../core/mapControls';
 import type { Engine } from '../core/Engine';
 import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
 import { NearStars } from './NearStars';
+import { NearBodies } from './NearBodies';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
 import { GalaxyStructures } from './Structures';
@@ -103,6 +105,8 @@ export class GalaxyView implements Updatable {
   readonly model = new GalaxyModel();
   /** Hipparcos and Gaia stars round the Sun, in 3-D (N). */
   readonly nearStars = new NearStars(this.model);
+  /** Near stars the camera comes close to, built as bodies. */
+  nearBodies!: NearBodies;
   /** Measured spiral arms, drawn while science.spiralArms is on. */
   readonly arms = new ArmsOverlay();
   /** Most disc slices drawn (quality preset). */
@@ -142,6 +146,18 @@ export class GalaxyView implements Updatable {
     c.addEventListener('start', () => this.dropTween());
     this.controls = c;
     engine.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    // Free camera: a right drag lets go of the followed target (as in the Solar System).
+    let panDown: { x: number; y: number } | null = null;
+    engine.canvas.addEventListener('pointerdown', (e) => {
+      panDown = this.activeFlag && this.mapMode && e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
+    });
+    engine.canvas.addEventListener('pointermove', (e) => {
+      if (panDown && Math.hypot(e.clientX - panDown.x, e.clientY - panDown.y) > 4) {
+        panDown = null;
+        this.follow = null;
+      }
+    });
+    engine.canvas.addEventListener('pointerup', () => (panDown = null));
 
     // The painted sky and the far stars, shared with the solar scene (same
     // geometry and materials): they carry on seamlessly, then fade out.
@@ -156,6 +172,7 @@ export class GalaxyView implements Updatable {
     this.scene.add(this.model.group, this.arms.group);
     science.onChange(() => (this.arms.visible = science.spiralArms));
     this.deep = new DeepSky(loader);
+    this.nearBodies = new NearBodies(this.nearStars, this.deep);
     this.scene.add(this.deep.group);
     // Disc picture: 2K first (its pixels also seed the disc stars), 4K later.
     loader
@@ -369,15 +386,11 @@ export class GalaxyView implements Updatable {
     c._quatInverse.copy(c._quat).invert();
   }
 
-  /** Map mode (free camera): left drag slides the view in the screen plane (up/down never dollies). */
+  /** Free camera (M): the Solar System's mouse controls; a right drag slides over the disc. */
+  private mapMode = false;
   setMapMode(on: boolean): void {
-    const c = this.controls;
-    c.mouseButtons = on
-      ? { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }
-      : { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
-    c.touches = on ? { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE } : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN };
-    c.screenSpacePanning = true;
-    c.panSpeed = on ? 1 : 0.8;
+    this.mapMode = on;
+    applyMapMode(this.controls, on, { dampingFactor: 0.07, rotateSpeed: 0.5, panSpeed: 0.8 });
   }
 
   // ---- Enter / leave ------------------------------------------------------------------
@@ -528,7 +541,8 @@ export class GalaxyView implements Updatable {
     const off = this.tmp.subVectors(this.camera.position, target);
     const d = off.length();
     const d1 = MathUtils.clamp(d * Math.exp(step), this.controls.minDistance, this.controls.maxDistance);
-    if (step < 0) {
+    // Free camera: the wheel dollies straight towards the pivot (Solar System map mode).
+    if (step < 0 && !this.mapMode) {
       // Point under the cursor at the pivot's depth.
       const ray = new Vector3(this.zoomCursor.x, this.zoomCursor.y, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
       const fwd = off.clone().negate().normalize();
@@ -741,6 +755,7 @@ export class GalaxyView implements Updatable {
     if (running) this.deepClock += ctx.time.delta;
     // The outer disc's warp and wave move with the time multiplier (1×/10×/100×), stop when paused.
     if (running) DISC_WAVE.uWaveT.value += ctx.time.delta * this.deepSpeedValue;
+    this.nearBodies.update(ctx.time.delta, this.camera.position);
     this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
     this.structures.update(this.zoom);
     if (this.sunPathOn && running) {
@@ -817,6 +832,17 @@ export class GalaxyView implements Updatable {
       p.material.uniforms.uBrightness.value = (p.userData.baseBrightness as number) * fieldK;
       p.material.uniforms.uMaxPx.value = fieldMaxPx;
       p.visible = fieldK > 0.001;
+    }
+    // The near-star cloud and the landmark stars shrink the same way: zoomed onto one star, its
+    // neighbours (a few pc off, so all at the size cap) would otherwise crowd the view as big blobs.
+    const closeK = MathUtils.smoothstep(this.zoom, 20, 2000);
+    for (const p of this.model.points) {
+      if (p.name !== 'galaxy-near-stars' && p.name !== 'galaxy-markers' && p.name !== 'galaxy-sun') continue;
+      const u = p.material.uniforms;
+      p.userData.baseMaxPx ??= u.uMaxPx.value;
+      const base = p.userData.baseMaxPx as number;
+      // Never below the marker's own floor (the Sun keeps its 5 px).
+      u.uMaxPx.value = Math.max(u.uMinPx.value, MathUtils.lerp(p.name === 'galaxy-near-stars' ? 3 : 4, base, closeK));
     }
 
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));

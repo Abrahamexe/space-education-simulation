@@ -1,6 +1,6 @@
-import { Color, Vector3 } from 'three';
+import { Color, Matrix4, Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { blackbodyLinear, saturate } from '../utils/color';
-import { equatorialToScene } from '../physics/frames';
+import { equatorialToScene, sceneToEquatorial } from '../physics/frames';
 import { bvToKelvin } from '../surface/astro';
 import { GAIA_STRIDE } from '../surface/FaintStars';
 import type { GalaxyModel } from './GalaxyModel';
@@ -15,14 +15,132 @@ import { makePoints } from './GalaxyModel';
  */
 
 const MAS_TO_PC = 1000;
+/** Points fade out within this distance of the camera (makePoints nearFade, pc). */
+const NEAR_FADE_PC = 0.05;
+
+/** A star point's physical size from its luminosity (pc): the Sun 0.012; giants larger, dwarfs smaller. */
+function pointSize(absMag: number): number {
+  return Math.min(0.3, Math.max(0.004, 0.012 * Math.pow(10, -0.2 * (absMag - 4.8))));
+}
 /** Gaia parallaxes past this distance are too uncertain to place a star (pc). */
 const MAX_PC = 4000;
+
+/** Main-sequence absolute V by B − V (rough, for telling dwarfs from giants). */
+const MAIN_SEQ: readonly (readonly [number, number])[] = [
+  [-0.3, -4], [0, 0.6], [0.3, 2.7], [0.6, 4.4], [0.8, 5.9], [1.0, 6.7], [1.2, 7.5], [1.4, 9.0], [1.6, 11.5],
+];
+
+function mainSeqMag(bv: number): number {
+  if (bv <= MAIN_SEQ[0][0]) return MAIN_SEQ[0][1];
+  for (let i = 1; i < MAIN_SEQ.length; i++) {
+    const [b1, m1] = MAIN_SEQ[i];
+    const [b0, m0] = MAIN_SEQ[i - 1];
+    if (bv <= b1) return m0 + ((bv - b0) / (b1 - b0)) * (m1 - m0);
+  }
+  return MAIN_SEQ[MAIN_SEQ.length - 1][1];
+}
+
+export type StarLum = 'dwarf' | 'giant' | 'supergiant' | 'white';
+
+/** Standard B − V upper edges of the spectral classes (main sequence). */
+const CLASS_BV: readonly (readonly [string, number])[] = [
+  ['O', -0.3], ['B', -0.02], ['A', 0.3], ['F', 0.58], ['G', 0.81], ['K', 1.4],
+];
+
+/**
+ * A star's spectral letter and luminosity class. The catalogue's spectral type wins where it gives
+ * them (MK class: Ia/Ib supergiant, II/III giant, IV/V dwarf, D… white dwarf); otherwise the letter
+ * comes from B − V and the class from how far the star sits off the main sequence.
+ */
+export function starClass(absMag: number, bv: number, spect = ''): { cls: string; lum: StarLum } {
+  const sp = /^(D|[OBAFGKM])(\d(?:\.\d)?)?\s*(Iab|Ia|Ib|III|II|IV|V|I)?/.exec(spect.trim());
+  if (sp?.[1] === 'D') return { cls: 'D', lum: 'white' };
+  let cls = 'M';
+  for (const [c, edge] of CLASS_BV) {
+    if (bv < edge) {
+      cls = c;
+      break;
+    }
+  }
+  // Trust the catalogue letter only with a luminosity class (HYG has odd entries like "M1: comp").
+  if (sp?.[3]) cls = sp[1];
+  const mk = sp?.[3];
+  if (mk) {
+    const lum: StarLum = mk.startsWith('I') && !/^I[IV]/.test(mk) ? 'supergiant' : mk === 'II' || mk === 'III' ? 'giant' : 'dwarf';
+    return { cls, lum };
+  }
+  const ms = mainSeqMag(bv);
+  // White dwarfs are M ≳ 10; a hot star only a little under the main sequence is more likely a subdwarf
+  // or a bad parallax.
+  const lum: StarLum = absMag > Math.max(10, ms + 4) && bv < 0.6 ? 'white' : absMag < -5 ? 'supergiant' : absMag < ms - 2.5 ? 'giant' : 'dwarf';
+  return { cls, lum };
+}
+
+/** Bolometric correction BC_V for an effective temperature (Flower 1996, as corrected by Torres 2010). */
+export function bolometricCorrection(tempK: number): number {
+  const t = Math.log10(Math.min(Math.max(tempK, 2400), 50_000));
+  if (t < 3.7) return -0.190537291496456e5 + 0.155144866764412e5 * t - 0.421278819301717e4 * t ** 2 + 0.381476328422343e3 * t ** 3;
+  if (t < 3.9)
+    return -0.370510203809015e5 + 0.385672629965804e5 * t - 0.150651486316025e5 * t ** 2 + 0.261724637119416e4 * t ** 3 - 0.170623810323864e3 * t ** 4;
+  return (
+    -0.118115450538963e6 +
+    0.137145973583929e6 * t -
+    0.636233812100225e5 * t ** 2 +
+    0.147412923562646e5 * t ** 3 -
+    0.170587278406872e4 * t ** 4 +
+    0.78873172180499e2 * t ** 5
+  );
+}
+
+/**
+ * A catalogue star's physical make-up from its absolute magnitude and colour: temperature from B − V,
+ * luminosity from M_V and the bolometric correction (M_bol,☉ = 4.74), radius from Stefan–Boltzmann
+ * (R ∝ √L / T², T☉ = 5772 K), mass from the mass–luminosity relation (main sequence, L ∝ M^3.5),
+ * a typical value for giants and white dwarfs. Estimates: good to tens of per cent.
+ */
+export function starPhysics(absMag: number, bv: number, lum: StarLum): { tempK: number; lumSun: number; radiusSun: number; massSun: number } {
+  const tempK = bvToKelvin(bv);
+  const lumSun = Math.pow(10, -0.4 * (absMag + bolometricCorrection(tempK) - 4.74));
+  const radiusSun = Math.sqrt(lumSun) / (tempK / 5772) ** 2;
+  const massSun =
+    lum === 'white' ? 0.6 : lum === 'giant' ? Math.min(8, Math.max(1, lumSun ** 0.25 / 2.5)) : lum === 'supergiant' ? Math.min(40, Math.max(8, lumSun ** 0.4 / 12)) : Math.min(60, Math.max(0.08, lumSun ** (1 / 3.5)));
+  return { tempK, lumSun, radiusSun, massSun };
+}
+
+/** Catalogue names of a Hipparcos (HYG) star, from the sky view's stars.json. */
+export interface StarName {
+  name: string;
+  designation: string;
+  hip: number;
+  spect: string;
+  con: string;
+}
+
+export interface NearStar {
+  position: Vector3;
+  distPc: number;
+  absMag: number;
+  /** Apparent V from the Earth. */
+  vmag: number;
+  bv: number;
+  gaia: boolean;
+  names?: StarName;
+}
 
 export class NearStars {
   on = false;
   count = 0;
   private loading: Promise<void> | null = null;
   private readonly names: string[] = [];
+  /** Per star, for picking and the card: scene position (pc), absolute V, B − V, source (0 Hipparcos, 1 Gaia). */
+  private pos = new Float32Array(0);
+  private absMag = new Float32Array(0);
+  private bv = new Float32Array(0);
+  private src = new Uint8Array(0);
+  /** Star index → its catalogue names (named or designated Hipparcos stars). */
+  private readonly starNames = new Map<number, StarName>();
+  private data: Promise<void> | null = null;
+  private readonly m = new Matrix4();
 
   constructor(private readonly model: GalaxyModel) {}
 
@@ -30,8 +148,27 @@ export class NearStars {
     this.on = on;
     this.apply();
     if (!on) return Promise.resolve();
-    this.loading ??= this.load().then(() => this.apply());
+    this.loading ??= this.ready().then(() => this.addPoints());
     return this.loading;
+  }
+
+  /** Fetch and decode the stars (once) without showing them: the lists and the random pick need them. */
+  ready(): Promise<void> {
+    this.data ??= this.load();
+    return this.data;
+  }
+
+  private pending: { pos: number[]; col: number[]; size: number[] } | null = null;
+
+  private addPoints(): void {
+    const p = this.pending;
+    if (p) {
+      const pts = makePoints(p.pos, p.col, p.size, { brightness: 1.4, nearFade: NEAR_FADE_PC, minPx: 0, maxPx: 12 });
+      this.model.addPoints(pts, 'galaxy-near-stars');
+      this.names.push('galaxy-near-stars');
+      this.pending = null;
+    }
+    this.apply();
   }
 
   private apply(): void {
@@ -43,8 +180,8 @@ export class NearStars {
 
   private async load(): Promise<void> {
     const base = `${import.meta.env.BASE_URL}data/stars/`;
-    const [hyg, a, b] = await Promise.all(
-      ['stars-3d.bin', 'gaia-a.bin', 'gaia-b.bin'].map((f) =>
+    const [hyg, a, b, sky, meta] = await Promise.all(
+      ['stars-3d.bin', 'gaia-a.bin', 'gaia-b.bin', 'stars.bin', 'stars.json'].map((f) =>
         fetch(base + f)
           .then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0)))
           .catch(() => new ArrayBuffer(0)),
@@ -53,6 +190,10 @@ export class NearStars {
     const pos: number[] = [];
     const col: number[] = [];
     const size: number[] = [];
+    const absMags: number[] = [];
+    const bvs: number[] = [];
+    const srcs: number[] = [];
+    let source = 0;
     const c = new Color();
     const v = new Vector3();
     const push = (x: number, y: number, z: number, absMag: number, bv: number) => {
@@ -63,14 +204,24 @@ export class NearStars {
       const dec = (Math.asin(z / r) * 180) / Math.PI;
       equatorialToScene(ra, dec, v).multiplyScalar(r);
       pos.push(v.x, v.y, v.z);
+      absMags.push(absMag);
+      bvs.push(bv);
+      srcs.push(source);
       blackbodyLinear(bvToKelvin(bv), c);
       saturate(c, 0.85);
       col.push(c.r, c.g, c.b);
-      // Physical size from luminosity: the Sun 0.012 pc; giants larger, dwarfs smaller.
-      size.push(Math.min(0.3, Math.max(0.004, 0.012 * Math.pow(10, -0.2 * (absMag - 4.8)))));
+      size.push(pointSize(absMag));
     };
     const h = new Float32Array(hyg);
-    for (let i = 0; i + 4 < h.length; i += 5) push(h[i], h[i + 1], h[i + 2], h[i + 3], h[i + 4]);
+    // stars-3d.bin is stars.bin's rows that have a distance, in the same order (scripts/build-stars.mjs):
+    // walk both to hand each named star its 3-D index.
+    const named = this.matchNames(h, new Float32Array(sky), meta);
+    for (let i = 0; i + 4 < h.length; i += 5) {
+      const nm = named.get(i / 5);
+      if (nm) this.starNames.set(pos.length / 3, nm);
+      push(h[i], h[i + 1], h[i + 2], h[i + 3], h[i + 4]);
+    }
+    source = 1;
     for (const buf of [a, b]) {
       const dv = new DataView(buf);
       const n = buf.byteLength / GAIA_STRIDE;
@@ -92,8 +243,176 @@ export class NearStars {
       }
     }
     this.count = pos.length / 3;
-    const pts = makePoints(pos, col, size, { brightness: 1.4, nearFade: 0.05, minPx: 0, maxPx: 12 });
-    this.model.addPoints(pts, 'galaxy-near-stars');
-    this.names.push('galaxy-near-stars');
+    this.pos = Float32Array.from(pos);
+    this.absMag = Float32Array.from(absMags);
+    this.bv = Float32Array.from(bvs);
+    this.src = Uint8Array.from(srcs);
+    this.pending = { pos, col, size };
+  }
+
+  /** Row of stars-3d.bin → names, matched by position against stars.bin + stars.json. */
+  private matchNames(h: Float32Array, sky: Float32Array, metaBuf: ArrayBuffer): Map<number, StarName> {
+    const out = new Map<number, StarName>();
+    let meta: (string | number)[][];
+    try {
+      meta = (JSON.parse(new TextDecoder().decode(metaBuf)) as { meta: (string | number)[][] }).meta;
+    } catch {
+      return out;
+    }
+    const rows = h.length / 5;
+    let k = 0;
+    for (const m of meta) {
+      const [i, name, designation, hip, distPc, spect, con] = m as [number, string, string, number, number, string, string];
+      if (!(distPc > 0) || !(name || designation || hip)) continue;
+      const ra = sky[i * 6];
+      const dec = sky[i * 6 + 1];
+      const x = Math.cos(dec) * Math.cos(ra);
+      const y = Math.cos(dec) * Math.sin(ra);
+      const z = Math.sin(dec);
+      // Same order in both files: look a little ahead of the last match.
+      for (let j = k; j < Math.min(rows, k + 3000); j++) {
+        const hx = h[j * 5];
+        const hy = h[j * 5 + 1];
+        const hz = h[j * 5 + 2];
+        const r = Math.hypot(hx, hy, hz);
+        if (Math.abs(r - distPc) > 0.006 + distPc * 1e-5) continue;
+        if ((hx * x + hy * y + hz * z) / r < 0.99999) continue;
+        out.set(j, { name, designation, hip, spect, con });
+        k = j + 1;
+        break;
+      }
+    }
+    return out;
+  }
+
+  /** Stars loaded (the lists and the random pick work once this is true). */
+  get loaded(): boolean {
+    return this.count > 0;
+  }
+
+  /** The `n` stars with the lowest `score` among those `keep` accepts (a single pass, small n). */
+  best(n: number, score: (i: number) => number, keep: (i: number) => boolean = () => true): number[] {
+    const idx: number[] = [];
+    const val: number[] = [];
+    for (let i = 0; i < this.count; i++) {
+      const v = score(i);
+      if (idx.length === n && v >= val[n - 1]) continue;
+      if (!keep(i)) continue;
+      let j = idx.length === n ? n - 1 : idx.length;
+      while (j > 0 && val[j - 1] > v) {
+        idx[j] = idx[j - 1];
+        val[j] = val[j - 1];
+        j--;
+      }
+      idx[j] = i;
+      val[j] = v;
+    }
+    return idx;
+  }
+
+  /** Distance from the Sun (pc), absolute V, B − V and apparent V of star i, for list scores. */
+  distOf(i: number): number {
+    return Math.hypot(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]);
+  }
+  absMagOf(i: number): number {
+    return this.absMag[i];
+  }
+  bvOf(i: number): number {
+    return this.bv[i];
+  }
+  /** J2000 position on the sky of star i (degrees). */
+  equatorial(i: number): { ra: number; dec: number } {
+    return sceneToEquatorial(new Vector3(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]));
+  }
+  spectOf(i: number): string {
+    return this.starNames.get(i)?.spect ?? '';
+  }
+  vmagOf(i: number): number {
+    return this.absMag[i] + 5 * Math.log10(Math.max(this.distOf(i), 1e-3) / 10);
+  }
+
+  /** Stars within `r` pc of a point, nearest first (at most `max`). */
+  within(p: Vector3, r: number, max: number): { i: number; d: number }[] {
+    const out: { i: number; d: number }[] = [];
+    const r2 = r * r;
+    const a = this.pos;
+    for (let i = 0; i < this.count; i++) {
+      const dx = a[i * 3] - p.x;
+      if (dx > r || dx < -r) continue;
+      const dy = a[i * 3 + 1] - p.y;
+      if (dy > r || dy < -r) continue;
+      const dz = a[i * 3 + 2] - p.z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < r2) out.push({ i, d: Math.sqrt(d2) });
+    }
+    out.sort((x, y) => x.d - y.d);
+    return out.slice(0, max);
+  }
+
+  /** A random star (−1 before loading). */
+  random(skip: (i: number) => boolean = () => false): number {
+    if (!this.count) return -1;
+    for (let k = 0; k < 50; k++) {
+      const i = Math.floor(Math.random() * this.count);
+      if (!skip(i)) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * The star under a click (CSS px), or -1: of the points within `radius` px of it, the one that
+   * looks brightest from the camera. Runs only on a click, so a plain pass over every star is fine.
+   */
+  pick(camera: Camera, x: number, y: number, w: number, h: number, radius = 10): number {
+    if (!this.on || !this.count) return -1;
+    const e = this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    const cx = camera.position.x;
+    const cy = camera.position.y;
+    const cz = camera.position.z;
+    const r2 = radius * radius;
+    const p = this.pos;
+    // CSS px per unit at distance 1 (the points' uScale, in CSS rather than device px).
+    const fov = (camera as PerspectiveCamera).fov ?? 50;
+    const focal = h / (2 * Math.tan(((fov * Math.PI) / 180) / 2));
+    let best = -1;
+    let bestFlux = -Infinity;
+    for (let i = 0; i < this.count; i++) {
+      const px = p[i * 3];
+      const py = p[i * 3 + 1];
+      const pz = p[i * 3 + 2];
+      const cw = e[3] * px + e[7] * py + e[11] * pz + e[15];
+      if (cw <= 0) continue;
+      const sx = ((e[0] * px + e[4] * py + e[8] * pz + e[12]) / cw + 1) * 0.5 * w;
+      const sy = (1 - (e[1] * px + e[5] * py + e[9] * pz + e[13]) / cw) * 0.5 * h;
+      const dx = sx - x;
+      const dy = sy - y;
+      if (dx * dx + dy * dy > r2) continue;
+      const d2 = (px - cx) ** 2 + (py - cy) ** 2 + (pz - cz) ** 2;
+      // Only points that are really drawn: not the ones next to the camera (faded out, shown as
+      // bodies) and not those under half a pixel (a quarter of their brightness or less).
+      if (d2 < NEAR_FADE_PC * NEAR_FADE_PC) continue;
+      if ((pointSize(this.absMag[i]) * focal) / Math.sqrt(d2) < 0.5) continue;
+      // log flux: −0.4 M − log10 d² (the points' own brightness rule).
+      const flux = -0.4 * this.absMag[i] - Math.log10(Math.max(d2, 1e-12));
+      if (flux > bestFlux) {
+        bestFlux = flux;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /** A star's data for the card: a fresh position vector (the camera may follow it). */
+  star(i: number): NearStar {
+    const position = new Vector3(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]);
+    return {
+      position,
+      distPc: position.length(),
+      absMag: this.absMag[i],
+      vmag: this.vmagOf(i),
+      bv: this.bv[i],
+      gaia: this.src[i] === 1,
+      names: this.starNames.get(i),
+    };
   }
 }

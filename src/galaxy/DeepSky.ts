@@ -7,12 +7,13 @@ import {
   LineBasicMaterial,
   MathUtils,
   Matrix3,
+  type Mesh,
   PerspectiveCamera,
   Vector3,
   type ShaderMaterial,
   type Texture,
 } from 'three';
-import { DEEP_SKY, type Category } from '../config/deepsky';
+import { DEEP_SKY, type Category, type SystemDef } from '../config/deepsky';
 import { EXTRAGALACTIC } from '../config/extragalactic';
 import { ExtraObject } from './objects/ExtraObject';
 import type { BlackHoleView } from '../core/effects/BlackHoleEffect';
@@ -116,6 +117,37 @@ export class DeepSky {
     this.markers.name = 'deepsky-markers';
     this.markers.renderOrder = 7;
     this.group.add(this.markers);
+  }
+
+  /** Catalogue stars built as bodies on demand (the picked one, and those the camera comes close to), by key. */
+  private readonly extra = new Map<string, StarSystem>();
+
+  /** Show a star system under `key` (a catalogue star as a body), replacing what that key held; null removes it. */
+  setExtra(key: string, def: SystemDef | null): StarSystem | null {
+    const old = this.extra.get(key);
+    if (old) {
+      this.group.remove(old.group);
+      this.objects.splice(this.objects.indexOf(old), 1);
+      // Spheres and quads are shared module geometry; the materials and point buffers are its own.
+      old.group.traverse((o) => {
+        const m = o as Mesh;
+        if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
+        const g = m.geometry as BufferGeometry | undefined;
+        if (g && g.type !== 'SphereGeometry' && g.type !== 'PlaneGeometry') g.dispose();
+      });
+      this.extra.delete(key);
+    }
+    if (!def) return null;
+    const sys = new StarSystem(def);
+    this.extra.set(key, sys);
+    this.objects.push(sys);
+    this.group.add(sys.group);
+    return sys;
+  }
+
+  /** Keys of the extra bodies shown. */
+  extraKeys(): string[] {
+    return [...this.extra.keys()];
   }
 
   scaled(): ShaderMaterial[] {

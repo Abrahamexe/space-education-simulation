@@ -50,6 +50,12 @@ export const GALACTIC_TO_SCENE = SCENE_TO_GALACTIC.clone().transpose();
 const EQUATORIAL_TO_SCENE = new Matrix3()
   .multiplyMatrices(ECLIPTIC_TO_SCENE, ECLIPTIC_TO_EQUATORIAL.clone().transpose());
 
+/** Scene position → J2000 right ascension and declination (degrees). */
+export function sceneToEquatorial(v: Vector3): { ra: number; dec: number } {
+  const e = v.clone().applyMatrix3(EQUATORIAL_TO_SCENE.clone().transpose()).normalize();
+  return { ra: MathUtils.radToDeg(Math.atan2(e.y, e.x)), dec: MathUtils.radToDeg(Math.asin(MathUtils.clamp(e.z, -1, 1))) };
+}
+
 /** Scene-space unit vector for an ICRF/J2000 right ascension & declination (degrees). */
 export function equatorialToScene(raDeg: number, decDeg: number, out = new Vector3()): Vector3 {
   const ra = MathUtils.degToRad(raDeg);

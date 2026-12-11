@@ -11,6 +11,7 @@ import { LANDSCAPES, type LandscapeId } from '../surface/Landscape';
 import { Meteors, SHOWERS, showerZhr } from '../surface/Meteors';
 import type { DsoKind } from '../surface/deepSkyCatalog';
 import { icon } from './icons';
+import { onMenu } from './labelFloor';
 import { SurfaceTonight } from './SurfaceTonight';
 import { directionShort, moonPhaseName, starKind } from '../surface/skyGuide';
 import { isTypingOrChord } from './Toolbar';
@@ -758,10 +759,13 @@ export class SurfaceHud {
     const shown = new Set<string>();
     const sel = v.selected ? labelKey(v.selected) : '';
     for (const w of want) {
-      const wpx = Math.max(w.text.length * (w.kind === 'constellation' ? 8 : 7.2), (w.sub?.length ?? 0) * 6) + 8;
+      // Widths of the spaced capitals as drawn (≈ 9 px a letter; the dim sub-line ≈ 6).
+      const wpx = Math.max(w.text.length * 9.2, (w.sub?.length ?? 0) * 6.2) + 8;
       const x0 = w.kind === 'cardinal' || w.kind === 'constellation' ? w.x - wpx / 2 : w.x;
       const box: [number, number, number, number] = [x0, w.y - 10, x0 + wpx, w.y + (w.sub ? 22 : 10)];
       if (w.key !== sel && boxes.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
+      // Never over the interface: the top line (readout, layer switches), the side panels and the credits.
+      if (w.key !== sel && (box[2] > W || box[0] < 0 || onMenu(box[0], box[1], box[2] - box[0], box[3] - box[1]))) continue;
       boxes.push(box);
       shown.add(w.key);
       let item = this.pool.get(w.key);
