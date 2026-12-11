@@ -12,7 +12,7 @@ import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
 import { NearStars } from './NearStars';
 import { NearBodies } from './NearBodies';
-import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
+import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition, SOFT_GLOW } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
 import { GalaxyStructures } from './Structures';
 import { ArmsOverlay } from './ArmsOverlay';
@@ -121,6 +121,8 @@ export class GalaxyView implements Updatable {
   private readonly tmp = new Vector3();
   /** Position the camera follows (a target's live position), if any. */
   private follow: Vector3 | null = null;
+  /** Radius (pc) of the object in focus, so the disc's glow stands back behind it; 0 for none. */
+  private focusR = 0;
   private readonly followLast = new Vector3();
 
   constructor(
@@ -155,6 +157,7 @@ export class GalaxyView implements Updatable {
       if (panDown && Math.hypot(e.clientX - panDown.x, e.clientY - panDown.y) > 4) {
         panDown = null;
         this.follow = null;
+        this.focusR = 0;
       }
     });
     engine.canvas.addEventListener('pointerup', () => (panDown = null));
@@ -482,6 +485,7 @@ export class GalaxyView implements Updatable {
    */
   pullOut(distancePc: number): Promise<void> {
     this.follow = null;
+    this.focusR = 0;
     const pivot = this.controls.target.clone();
     const off = this.camera.position.clone().sub(pivot);
     const dir = off.lengthSq() > 1e-12 ? off.normalize() : GAL.n.clone();
@@ -622,6 +626,7 @@ export class GalaxyView implements Updatable {
   /** The whole disc from above, the Sun's side towards the viewer. */
   overview(fromEntry = false): Promise<void> {
     this.follow = null;
+    this.focusR = 0;
     this.controls.minDistance = 0.05;
     const el = MathUtils.degToRad(GV.overviewElevationDeg);
     const az = MathUtils.degToRad(-28);
@@ -644,6 +649,7 @@ export class GalaxyView implements Updatable {
     this.returning = true;
     if (this.sunPathOn) this.setSunPath(false);
     this.follow = null;
+    this.focusR = 0;
     this.controls.enabled = false;
     const p0 = this.camera.position.clone();
     const look0 = this.controls.target.clone();
@@ -681,6 +687,7 @@ export class GalaxyView implements Updatable {
     this.controls.minDistance = t.minPc ?? 0.05;
     // Keep moving targets (stars in orbit, a hole in a binary) centred.
     this.follow = t.position;
+    this.focusR = t.occludePc ?? t.framePc * 0.25;
     if (t.viewDir) return this.flyTo(t.position, t.framePc, t.viewDir, 0, t.up ?? GAL.n);
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     // Keep a pleasant angle on the disc: at least 25° above it.
@@ -789,6 +796,8 @@ export class GalaxyView implements Updatable {
         this.followLast.copy(this.follow);
       }
       this.controls.update();
+      // A right drag in the free camera lets go of the target: no object to stand out any more.
+      if (!this.follow) this.focusR = 0;
       // Zooming in on the Sun: dive back into the Solar System.
       if (this.sunDistance < DIVE_START_PC && performance.now() - this.lastWheelIn < 400) void this.returnToSun();
     }
@@ -817,6 +826,10 @@ export class GalaxyView implements Updatable {
     this.model.updateSlices(this.camera, focal, 16 / this.discSlices);
     // Beyond the Milky Way: the distant galaxies take over as the painted sky fades.
     this.model.setDeepField(1 - skyK);
+    // Round the Sun the catalogue stars fill the backdrop the painted sky is too coarse for (zoomed
+    // onto a nearby nebula); not on the way through (a flight), where loading them would stutter.
+    const nearK = MathUtils.smoothstep(d, 60, 250) * (1 - MathUtils.smoothstep(d, 1500, 3000));
+    this.nearStars.setBackdrop(this.tween && !this.nearStars.loaded ? 0 : nearK);
 
     const sky = this.starfield.sky.material.uniforms.uMap.value as Texture | null;
     this.engine.postfx.setBlackHole(this.deep.blackHole(this.camera, window.innerHeight, sky, this.deepClock));
@@ -845,6 +858,15 @@ export class GalaxyView implements Updatable {
       u.uMaxPx.value = Math.max(u.uMinPx.value, MathUtils.lerp(p.name === 'galaxy-near-stars' ? 3 : 4, base, closeK));
     }
 
+    // Inside the disc its light is a soft glow behind the object in focus (the picture carries it from
+    // outside): where that object is, seen from the camera.
+    this.camera.updateMatrixWorld();
+    const focus = this.tmp.copy(this.follow ?? this.controls.target).applyMatrix4(this.camera.matrixWorldInverse);
+    SOFT_GLOW.uFocusView.value.set(focus.x, focus.y, focus.z, Math.max(-focus.z, 1e-3));
+    SOFT_GLOW.uFocusR.value = this.focusR;
+    // Off near the Sun too, where the painted sky is the backdrop and the disc's light is faint: there
+    // the camera sits inside the cloud of particles and soft sprites all round cost a full frame.
+    SOFT_GLOW.uSoftOn.value = (1 - MathUtils.smoothstep(this.zoom, 2500, 9000)) * MathUtils.smoothstep(this.sunDistance, 700, 1400);
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     for (const p of this.model.points) p.material.uniforms.uScale.value = scale;
     for (const m of this.deep.scaled()) m.uniforms.uScale.value = scale;
