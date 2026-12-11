@@ -1,4 +1,4 @@
-import { labelFloor, onMenu } from './labelFloor';
+import { labelFloor, labelWidth, onMenu } from './labelFloor';
 import { Vector3 } from 'three';
 import data from '../data/generated/universe.json';
 import lgPhotos from '../data/generated/localgroup.json';
@@ -9,6 +9,7 @@ import type { Engine } from '../core/Engine';
 import { radecUnit, EQ_TO_SCENE } from '../universe/UniverseModel';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
+import { strings } from '../i18n';
 import { Lab } from './lab/Lab';
 import type { LabAction } from './lab/content';
 import { AGE_NOW, scaleAt, SIM_BOX } from '../universe/CosmicWebSim';
@@ -176,10 +177,26 @@ export class UniverseHud {
           ${EVIDENCE.map((e, i) => `<button type="button" class="ul-row" data-evidence="${e.id}"><span class="ev-n">${i + 1}</span>${esc(e.name)}<kbd>${esc(e.year.split(',').pop()!.trim().slice(0, 9))}</kbd></button>`).join('')}
         </div>
       </div>
+      <div class="segmented galaxy-cam" role="radiogroup" aria-label="${strings().tools.camera}">
+        <button type="button" role="radio" data-cam="orbit" title="${strings().tools.cameraOrbit}">${strings().tools.cameraOrbit}</button>
+        <button type="button" role="radio" data-cam="free" title="${strings().tools.cameraFree} (M)">${icon('hand')}${strings().tools.cameraFree}</button>
+      </div>
       <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="${t('Etiketler')}" title="${t('Etiketler (E)')}">${icon('labels')}</button>
       <button type="button" class="btn-icon" data-info aria-label="${t('Bu harita nedir?')}" title="${t('Bu harita nedir?')}">${icon('help')}</button>`;
     this.readout = this.bar.querySelector('.galaxy-readout') as HTMLElement;
     const q = <T extends HTMLElement>(s: string) => this.bar.querySelector(s) as T;
+    // Free camera (M), shared with the other views: the Solar System's mouse controls.
+    const rig = engine.rig;
+    const camBtns = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-cam]')];
+    camBtns.forEach((b) => b.addEventListener('click', () => (rig.mapMode = b.dataset.cam === 'free')));
+    const syncCam = () =>
+      camBtns.forEach((b) => {
+        const on = (b.dataset.cam === 'free') === rig.mapMode;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+    rig.onMapModeChange(syncCam);
+    syncCam();
     q('[data-back]').addEventListener('click', () => void view.returnHome());
     const scaleBtns = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-scale]')];
     scaleBtns.forEach((b) =>
@@ -447,6 +464,7 @@ export class UniverseHud {
         else if (this.card.dataset.open === 'true') this.closeCard();
         else void view.returnHome();
       } else if (e.code === 'KeyE') this.setLabels(!this.labelsOn);
+      else if (e.code === 'KeyM') engine.rig.mapMode = !engine.rig.mapMode;
       else if (e.code === 'KeyD') toggleLayer('darkMatter');
       else if (e.code === 'KeyA') toggleLayer('flow');
       else if (e.code === 'KeyL') toggleLayer('basin');
@@ -738,6 +756,7 @@ export class UniverseHud {
       if (show && p) {
         const x = p.x + 8;
         const y = p.y - LABEL_H / 2;
+        it.w = labelWidth(it.el, it.w);
         const hit = placed.some((o) => x < o.x + o.w && x + it.w > o.x && Math.abs(y - o.y) < LABEL_H);
         if ((hit || onMenu(x, y, it.w, LABEL_H)) && t.def.id !== this.selected) show = false;
         else {

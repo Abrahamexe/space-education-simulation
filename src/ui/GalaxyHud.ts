@@ -1,5 +1,5 @@
 import { MathUtils } from 'three';
-import { labelFloor, onMenu } from './labelFloor';
+import { labelFloor, labelWidth, onMenu } from './labelFloor';
 import { strings } from '../i18n';
 import { PC_PER_LY } from '../config/galaxy';
 import { DEEP_SKY, MILKY_WAY_FACTS, type Category, type Facts } from '../config/deepsky';
@@ -14,6 +14,9 @@ import { science } from '../core/Science';
 import { StarSystem, type SystemMember } from '../galaxy/objects/StarSystem';
 import { tx, locale } from '../i18n/core.ts';
 import { SUN_TURN_MYR } from '../galaxy/sunOrbit';
+import { starClass } from '../galaxy/NearStars';
+import { nearStarDef, starKind, starTitle } from '../galaxy/nearStarBody';
+import { Vector3 } from 'three';
 
 const CHAR_PX = 6.4;
 const LABEL_H = 18;
@@ -68,6 +71,19 @@ export class GalaxyHud {
   private readonly exploreBtn: HTMLButtonElement;
   private readonly items: { t: GalaxyTarget; el: HTMLButtonElement; w: number; visible: boolean; x: number; y: number }[] = [];
   private selected: string | null = null;
+  /** Placeholder for the label of the near star picked from the N layer (replaced by its body's target). */
+  private readonly nearTarget: GalaxyTarget = {
+    id: 'near-star',
+    name: '',
+    fact: '',
+    kind: 'star',
+    position: new Vector3(),
+    range: [Infinity, Infinity],
+    framePc: 0.4,
+    minPc: 0.005,
+    priority: 0,
+  };
+  private nearItem!: (typeof this.items)[number];
   private lastReadout = 0;
   private readonly systems: StarSystem[];
   private readonly sysNav: HTMLElement;
@@ -100,17 +116,43 @@ export class GalaxyHud {
       this.labels.appendChild(b);
       this.items.push({ t, el: b, w: t.name.length * CHAR_PX + 22, visible: false, x: 0, y: 0 });
     }
+    {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'label';
+      b.tabIndex = -1;
+      b.dataset.kind = 'star';
+      b.addEventListener('click', () => this.go(this.nearItem.t));
+      this.labels.appendChild(b);
+      this.nearItem = { t: this.nearTarget, el: b, w: 0, visible: false, x: 0, y: 0 };
+      this.items.push(this.nearItem);
+    }
     this.items.sort((a, b) => KIND_PRIORITY[a.t.kind] - KIND_PRIORITY[b.t.kind] || b.t.priority - a.t.priority);
+
+    // A click (not a drag) on a near star, with the N layer on: fly there and open its card.
+    let down: { x: number; y: number; t: number } | null = null;
+    engine.canvas.addEventListener('pointerdown', (e) => {
+      down = e.button === 0 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    });
+    engine.canvas.addEventListener('pointerup', (e) => {
+      const d = down;
+      down = null;
+      if (!d || !view.active || !view.nearStars.on) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 500) return;
+      const i = view.nearStars.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+      if (i >= 0) this.goNearStar(i);
+    });
 
     this.bar = document.createElement('div');
     this.bar.className = 'galaxy-bar cluster';
     this.bar.setAttribute('role', 'group');
     this.bar.setAttribute('aria-label', g.title);
-    this.bar.innerHTML = tx`
+    // Each phrase is translated on its own (one key for the whole bar broke at every new button).
+    this.bar.innerHTML = `
       <button type="button" class="pill" data-back>${icon('sun')}<span>${g.back}</span></button>
       <button type="button" class="pill pill-accent" data-explore aria-haspopup="dialog" aria-expanded="false">${icon('galaxy')}<span>${g.explore}</span></button>
-      <button type="button" class="pill" data-universe title="Evren haritası: Yerel Grup, Laniakea, kozmik ağ">${icon('zoomOut')}<span>Evrene çık</span></button>
-      <button type="button" class="btn-icon" data-pause aria-label="${g.pause}" title="${g.pause} (Boşluk)">${icon('pause')}</button>
+      <button type="button" class="pill" data-universe title="${tx('Evren haritası: Yerel Grup, Laniakea, kozmik ağ')}">${icon('zoomOut')}<span>${tx('Evrene çık')}</span></button>
+      <button type="button" class="btn-icon" data-pause aria-label="${g.pause}" title="${tx`${g.pause} (Boşluk)`}">${icon('pause')}</button>
       <button type="button" class="galaxy-speed" data-speed title="${g.speed}">1×</button>
       <p class="galaxy-readout" aria-live="off"></p>
       <button type="button" class="btn-icon" data-orbits aria-pressed="true" aria-label="${strings().tools.orbits}" title="${strings().tools.orbits} (Y)">${icon('orbits')}<span class="layer-label">${strings().tools.orbits}</span></button>
@@ -120,8 +162,8 @@ export class GalaxyHud {
         <button type="button" role="radio" data-cam="free" title="${strings().tools.cameraFree} (M)">${icon('hand')}${strings().tools.cameraFree}</button>
       </div>
       <button type="button" class="btn-icon" data-hz aria-pressed="false" aria-label="${strings().tools.habitable}" title="${strings().tools.habitable} (B)">${icon('habitable')}<span class="layer-label">${strings().tools.habitable}</span></button>
-      <button type="button" class="btn-icon" data-sunpath aria-pressed="false" title="Güneş'in galaksideki yolu: zaman milyon yıllarla akar (G)">${icon('path')}<span class="layer-label">Güneş'in yolu</span></button>
-      <button type="button" class="btn-icon" data-near aria-pressed="false" title="Güneş komşuluğunun yıldızları: Gaia ve Hipparcos, 3B (N)">${icon('sparkle')}<span class="layer-label">Yakın yıldızlar</span></button>
+      <button type="button" class="btn-icon" data-sunpath aria-pressed="false" title="${tx("Güneş'in galaksideki yolu: zaman milyon yıllarla akar (G)")}">${icon('path')}<span class="layer-label">${tx("Güneş'in yolu")}</span></button>
+      <button type="button" class="btn-icon" data-near aria-pressed="false" title="${tx('Komşu yıldızlar: Gaia ve Hipparcos, 3B (N)')}">${icon('sparkle')}<span class="layer-label">${tx('Komşu yıldızlar')}</span></button>
       <button type="button" class="btn-icon" data-arms aria-pressed="false" aria-label="${strings().tools.arms}" title="${strings().tools.arms} (L)">${icon("galaxy")}</button>
       <button type="button" class="btn-icon" data-info aria-label="${g.aboutMilkyWay}" title="${g.aboutMilkyWay}">${icon('help')}</button>
       <button type="button" class="btn-icon" data-overview aria-label="${g.overview}" title="${g.overview} (H)">${icon('home')}</button>`;
@@ -287,28 +329,119 @@ export class GalaxyHud {
       syncStructs();
     };
     structBtn.addEventListener('click', () => this.toggleStructs());
-    // The star systems' section opens with the 3-D neighbourhood switch (N): Hipparcos and Gaia stars.
-    const nearBtn = document.createElement('button');
-    nearBtn.type = 'button';
-    nearBtn.className = 'xp-item xp-toggle';
-    nearBtn.setAttribute('aria-pressed', 'false');
-    nearBtn.dataset.search = tx('yakın yıldızlar gaia').toLocaleLowerCase(locale);
-    nearBtn.innerHTML = `<span class="xp-name">${esc(tx('Güneş komşuluğunun yıldızları (Gaia, 3B)'))}</span><span class="xp-meta"></span>`;
-    const nearState = nearBtn.querySelector('.xp-meta') as HTMLElement;
-    const syncNear = (loading = false) =>
-      (nearState.textContent = loading
-        ? tx('yükleniyor…')
-        : `${view.nearStars.on ? (view.nearStars.count ? tx`${view.nearStars.count.toLocaleString(locale)} yıldız` : tx('açık')) : tx('kapalı')} · N`);
-    syncNear();
-    [...this.explore.querySelectorAll<HTMLElement>('section[data-tab="in"]')].find((s) => s.querySelector('.xp-sec')?.textContent?.startsWith(tx('Yıldız sistemleri')))?.querySelector('.xp-grid')?.prepend(nearBtn);
+    // The neighbourhood layer's switch is the top line's "Komşu yıldızlar" (N); while the stars load it
+    // says so there (no second switch in the menu).
+    const nearTop = this.bar.querySelector('[data-near]') as HTMLButtonElement;
+    const nearTitle = nearTop.title;
+    const syncNear = (loading = false) => {
+      nearTop.setAttribute('aria-busy', String(loading));
+      nearTop.title = loading ? tx('Komşu yıldızlar yükleniyor…') : nearTitle;
+    };
+    // The neighbourhood's own section, after the star systems: its layer switch (N), then ready-made
+    // lists (nearest, brightest, most luminous, giants, supergiants, red dwarfs) built once the stars load.
+    const nearSec = document.createElement('section');
+    nearSec.dataset.tab = 'in';
+    nearSec.dataset.open = 'false';
+    nearSec.innerHTML = `<h3><button type="button" class="xp-sec" data-sec aria-expanded="false">${esc(tx('Komşu yıldızlar'))}<span class="xp-n">${esc(tx('≈620 bin'))}</span><span class="xp-hint">${esc(tx('Gaia ve Hipparcos: Güneş’in çevresindeki yıldızlar, 3B'))}</span></button></h3><div class="xp-grid"></div>`;
+    const nearGrid = nearSec.querySelector('.xp-grid') as HTMLElement;
+    const nearWait = document.createElement('p');
+    nearWait.className = 'xp-group';
+    nearWait.textContent = tx('Listeler yükleniyor…');
+    // Random star, the same as the bar's button (R): a row under the layer switch.
+    const randRow = document.createElement('button');
+    randRow.type = 'button';
+    randRow.className = 'xp-item xp-toggle';
+    randRow.dataset.random = '';
+    randRow.title = tx('Rastgele bir komşu yıldıza uç (R)');
+    randRow.dataset.search = tx('rastgele yıldız').toLocaleLowerCase(locale);
+    randRow.innerHTML = `<span class="xp-name">${esc(tx('Rastgele bir yıldıza git'))}</span><span class="xp-meta">R</span>`;
+    randRow.addEventListener('click', () => {
+      this.setExplore(false);
+      this.randomStar();
+    });
+    nearGrid.append(randRow, nearWait);
+    const sysSec = [...this.explore.querySelectorAll<HTMLElement>('section[data-tab="in"]')].find((x) => x.querySelector('.xp-sec')?.textContent?.startsWith(tx('Yıldız sistemleri')));
+    if (sysSec) sysSec.after(nearSec);
+    else this.explore.querySelector('.xp-body')?.prepend(nearSec);
+    let listsBuilt = false;
+    const buildLists = () => {
+      const ns = view.nearStars;
+      if (listsBuilt || !ns.loaded) return;
+      listsBuilt = true;
+      (nearSec.querySelector('.xp-n') as HTMLElement).textContent = ns.count.toLocaleString(locale);
+      const isLum = (lum: string, cls?: string) => (i: number) => {
+        const c = starClass(ns.absMagOf(i), ns.bvOf(i), ns.spectOf(i));
+        return c.lum === lum && (!cls || c.cls === cls);
+      };
+      const N = 12;
+      // Stars with a hand-built system (Alfa Centauri, Sirius, Vega…) live in their own sections: not here.
+      const own = (keep: (i: number) => boolean = () => true) => (i: number) => keep(i) && !view.nearBodies.curatedAt(i);
+      const lists: [string, number[], boolean][] = [
+        [tx('En yakın yıldızlar'), ns.best(N, (i) => ns.distOf(i), own()), false],
+        [tx('Dünya’dan en parlak görünenler'), ns.best(N, (i) => ns.vmagOf(i), own()), true],
+        [tx('En çok ışık saçanlar'), ns.best(N, (i) => ns.absMagOf(i), own((i) => ns.distOf(i) < 1000)), false],
+        [tx('En yakın devler'), ns.best(N, (i) => ns.distOf(i), own(isLum('giant'))), false],
+        [tx('En yakın süperdevler'), ns.best(N, (i) => ns.distOf(i), own(isLum('supergiant'))), false],
+        [tx('En yakın kırmızı cüceler'), ns.best(N, (i) => ns.distOf(i), own(isLum('dwarf', 'M'))), false],
+      ];
+      const frag = document.createDocumentFragment();
+      for (const [title, idx, showMag] of lists) {
+        const head = document.createElement('p');
+        head.className = 'xp-group';
+        head.textContent = title;
+        frag.append(head);
+        for (const i of idx) {
+          const st = ns.star(i);
+          const kind = starKind(st);
+          const name = starTitle(st);
+          const meta = [name === kind ? '' : kind, showMag ? `${st.vmag.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${tx('kadir')}` : '', lightYears(st.distPc)].filter(Boolean).join(' · ');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'xp-item';
+          b.dataset.nearStar = String(i);
+          b.dataset.search = `${name} ${kind} ${st.names?.designation ?? ''} ${title}`.toLocaleLowerCase(locale);
+          b.title = meta;
+          b.innerHTML = `<span class="xp-name">${esc(name)}</span><span class="xp-meta">${esc(meta)}</span>`;
+          frag.append(b);
+        }
+      }
+      nearWait.replaceWith(frag);
+    };
+    const loadLists = () => void view.nearStars.ready().then(buildLists);
+    nearSec.querySelector('[data-sec]')?.addEventListener('click', loadLists);
     this.toggleNear = () => {
       const on = !view.nearStars.on;
-      nearBtn.setAttribute('aria-pressed', String(on));
-      document.querySelector('[data-near]')?.setAttribute('aria-pressed', String(on));
+      nearTop.setAttribute('aria-pressed', String(on));
+      if (!on && this.selected?.startsWith('near-star-')) this.closeCard();
       syncNear(on && !view.nearStars.count);
-      void view.nearStars.setOn(on).then(() => syncNear());
+      void view.nearStars.setOn(on).then(() => {
+        syncNear();
+        buildLists();
+      });
     };
-    nearBtn.addEventListener('click', () => this.toggleNear());
+    // Random star (R, or its row in the neighbourhood section): turns the layer on if needed, then
+    // flies to a different star each press.
+    const randBtn = randRow;
+    this.randomStar = () => {
+      if (randBtn.getAttribute('aria-busy') === 'true') return;
+      // Press feedback: a flash every time, dimmed while the stars load.
+      randBtn.classList.remove('is-fired');
+      void randBtn.offsetWidth;
+      randBtn.classList.add('is-fired');
+      const go = () => {
+        const i = view.nearStars.random((k) => !!view.nearBodies.curatedAt(k));
+        if (i >= 0) this.goNearStar(i);
+      };
+      if (view.nearStars.on && view.nearStars.loaded) return go();
+      randBtn.setAttribute('aria-busy', 'true');
+      if (!view.nearStars.on) this.toggleNear();
+      void view.nearStars.setOn(true).then(() => {
+        randBtn.setAttribute('aria-busy', 'false');
+        go();
+      });
+    };
+    randBtn.addEventListener('click', () => this.randomStar());
+    randBtn.addEventListener('animationend', () => randBtn.classList.remove('is-fired'));
     const tabBtns = [...this.explore.querySelectorAll<HTMLButtonElement>('[data-tab-btn]')];
     const setTab = (tab: string) => {
       this.explore.dataset.tab = tab;
@@ -352,6 +485,14 @@ export class GalaxyHud {
       }
     });
     this.explore.addEventListener('click', (e) => {
+      const star = (e.target as HTMLElement).closest('[data-near-star]') as HTMLElement | null;
+      if (star) {
+        this.setExplore(false);
+        const i = Number(star.dataset.nearStar);
+        if (!view.nearStars.on) this.toggleNear();
+        void view.nearStars.setOn(true).then(() => this.goNearStar(i));
+        return;
+      }
       const b = (e.target as HTMLElement).closest('[data-go]') as HTMLElement | null;
       const sec = (e.target as HTMLElement).closest('[data-sec]') as HTMLElement | null;
       if (sec) {
@@ -388,7 +529,13 @@ export class GalaxyHud {
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
-    top.append(this.readout, rule, toggles, this.bar.querySelector('[data-info]') as HTMLElement);
+    top.append(this.readout, rule, toggles);
+    // "About the Milky Way" closes the Explore menu (as "Bu harita nedir?" closes the universe's): the
+    // top line keeps to the readout and the layer switches, clear of the language switch.
+    const info = this.bar.querySelector('[data-info]') as HTMLElement;
+    info.classList.add('xp-about');
+    info.insertAdjacentHTML('beforeend', `<span class="xp-about-word">${esc(g.aboutMilkyWay)}</span>`);
+    this.explore.append(info);
     const path = new ScalePathBar((level) => onPath?.(level));
     path.set('milkyWay');
     path.el.classList.add('gx-path');
@@ -418,6 +565,7 @@ export class GalaxyHud {
       else if (e.code === 'KeyG') view.setSunPath(!view.sunPath);
       else if (e.code === 'KeyV') this.toggleStructs();
       else if (e.code === 'KeyN') this.toggleNear();
+      else if (e.code === 'KeyR') this.randomStar();
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         view.deepPaused = !view.deepPaused;
@@ -440,6 +588,7 @@ export class GalaxyHud {
 
   private toggleStructs: () => void = () => {};
   private toggleNear: () => void = () => {};
+  private randomStar: () => void = () => {};
 
   private setExplore(open: boolean): void {
     this.explore.dataset.open = String(open);
@@ -447,6 +596,32 @@ export class GalaxyHud {
     const input = this.explore.querySelector('[data-xp-search]') as HTMLInputElement | null;
     if (open) requestAnimationFrame(() => input?.focus({ preventScroll: true }));
     else input?.blur();
+  }
+
+  /** Card and flight for a star of the near-star layer. */
+  private goNearStar(i: number): void {
+    // A star with a hand-built system (Alfa Centauri, Sirius…): go there instead (planets, orbits, its card).
+    const cur = this.view.nearBodies.curatedAt(i);
+    if (cur) {
+      const t = this.view.targets.find((x) => x.position === cur);
+      if (t) return this.go(t);
+    }
+    // The camera's nearby-star bodies hand this one over (no twin), then it is built as the picked body.
+    const nb = nearStarDef(this.view.nearStars, i);
+    this.view.nearBodies.release(i);
+    const sys = this.view.deep.setExtra('pick', nb.def);
+    this.view.nearBodies.picked = i;
+    const t = sys?.targets.find((x) => x.kind === 'star') as GalaxyTarget | undefined;
+    if (!sys || !t) return;
+    // Its position is filled in by the system's first update; the flight needs it now.
+    t.position.copy(sys.position);
+    t.name = nb.name;
+    t.facts = nb.def.facts;
+    t.distPc = nb.def.distPc;
+    this.nearItem.t = t;
+    this.nearItem.el.textContent = nb.name;
+    this.nearItem.w = nb.name.length * CHAR_PX + 22;
+    this.go(t);
   }
 
   private go(t: GalaxyTarget): void {
@@ -630,6 +805,7 @@ export class GalaxyHud {
       if (show && p) {
         const x = p.x + 8;
         const y = p.y - LABEL_H / 2;
+        it.w = labelWidth(it.el, it.w);
         const hit = placed.some((o) => x < o.x + o.w && x + it.w > o.x && Math.abs(y - o.y) < LABEL_H);
         if ((hit || onMenu(x, y, it.w, LABEL_H)) && t.id !== this.selected) show = false;
         else {
