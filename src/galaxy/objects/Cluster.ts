@@ -111,7 +111,15 @@ export class Cluster implements DeepObject {
       col.push(c[0], c[1], c[2]);
       size.push(a * (def.globular ? 0.009 + 0.03 * lum : 0.016 + 0.05 * lum));
     }
-    const field = makePoints(pos, col, size, { brightness: def.globular ? 0.32 : 0.8, nearFade: a * 0.05, minPx: 0, maxPx: 7 });
+    // A globular's ~10^5 stars: soft light where they crowd, points where they thin out. Open
+    // clusters stay sharp (their stars are resolved one by one).
+    const field = makePoints(pos, col, size, {
+      brightness: def.globular ? 0.32 : 0.8,
+      nearFade: a * 0.05,
+      minPx: 0,
+      maxPx: 7,
+      ...(def.globular ? { soft: 'haze' as const, cloudPc: a * 0.05, glow: 1.6 } : {}),
+    });
     field.name = `${def.id}-stars`;
     this.clouds.push(field);
     this.group.add(field);
@@ -153,7 +161,7 @@ export class Cluster implements DeepObject {
         hc.push(look.gas[0] * f, look.gas[1] * f, look.gas[2] * f);
         hs.push(a * (0.12 + rnd.next() * 0.22));
       }
-      const gas = makePoints(hp, hc, hs, { brightness: 0.02, nearFade: a * 0.1, minPx: 0, maxPx: 60 });
+      const gas = makePoints(hp, hc, hs, { brightness: 0.02, nearFade: a * 0.1, minPx: 0, maxPx: 60, soft: 'haze', cloudPc: a * 0.2, glow: 1 });
       gas.name = `${def.id}-gas`;
       this.clouds.push(gas);
       this.group.add(gas);
@@ -221,7 +229,7 @@ export class Cluster implements DeepObject {
             hs.push(0.18 + rnd.next() * 0.2);
           }
         }
-        const haze = makePoints(hp, hc, hs, { brightness: 0.07, nearFade: 0.05, minPx: 0, maxPx: 60 });
+        const haze = makePoints(hp, hc, hs, { brightness: 0.07, nearFade: 0.05, minPx: 0, maxPx: 60, soft: 'haze', cloudPc: 0.25, glow: 1 });
         haze.name = `${def.id}-haze`;
         this.clouds.push(haze);
         this.group.add(haze);

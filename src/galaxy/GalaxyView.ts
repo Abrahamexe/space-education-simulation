@@ -688,6 +688,7 @@ export class GalaxyView implements Updatable {
     // Keep moving targets (stars in orbit, a hole in a binary) centred.
     this.follow = t.position;
     this.focusR = t.occludePc ?? t.framePc * 0.25;
+    this.deep.focusId = t.id;
     if (t.viewDir) return this.flyTo(t.position, t.framePc, t.viewDir, 0, t.up ?? GAL.n);
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     // Keep a pleasant angle on the disc: at least 25° above it.
@@ -763,6 +764,7 @@ export class GalaxyView implements Updatable {
     // The outer disc's warp and wave move with the time multiplier (1×/10×/100×), stop when paused.
     if (running) DISC_WAVE.uWaveT.value += ctx.time.delta * this.deepSpeedValue;
     this.nearBodies.update(ctx.time.delta, this.camera.position);
+    if (this.focusR === 0) this.deep.focusId = null;
     this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
     this.structures.update(this.zoom);
     if (this.sunPathOn && running) {

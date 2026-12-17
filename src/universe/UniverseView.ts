@@ -6,10 +6,12 @@ import { comovingMpc, LANDMARKS, SCALES, UNIVERSE_VIEW as UV, type Landmark, typ
 import { zoomPanPath } from '../core/CameraRig';
 import { applyMapMode } from '../core/mapControls';
 import type { Engine } from '../core/Engine';
+import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
 import { EQ_TO_SCENE, radecUnit, UniverseModel } from './UniverseModel';
 import { AGE_NOW, CosmicWebSim } from './CosmicWebSim';
 import { VoidShells } from './VoidShells';
+import { LocalGroupDeep } from './LocalGroupDeep';
 
 /** Formation time-lapse: first moment shown (Gyr, the CMB) and the pace (decades of time per second). */
 const SIM_T0 = 3.8e-4;
@@ -123,10 +125,18 @@ export class UniverseView implements Updatable {
   /** Supergalactic X and Y directions (scene frame), for axis labels. */
   sgAxes = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0) };
 
-  constructor(private readonly engine: Engine) {
+  /** The Local Group's members in 3-D up close (drawn after the map, in parsecs). */
+  private readonly lgDeep: LocalGroupDeep;
+
+  constructor(
+    private readonly engine: Engine,
+    loader: Loader,
+  ) {
     this.camera = new PerspectiveCamera(RENDER.fovDeg, 1, 1e-4, 1e6);
     this.camera.up.copy(this.up);
     this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.sgGrid);
+    this.lgDeep = new LocalGroupDeep(loader);
+    this.scene.onAfterRender = (renderer) => this.lgDeep.render(renderer);
     this.buildSgGrid();
     const c = new OrbitControls(this.camera, engine.canvas);
     c.enableDamping = true;
@@ -365,6 +375,7 @@ export class UniverseView implements Updatable {
 
   goScale(s: Scale, minS = 0): Promise<void> {
     this.scaleId = s.id;
+    this.controls.minDistance = UV.minMpc;
     const pivot = sceneDir(s.ra, s.dec).multiplyScalar(s.distMpc);
     // From above the supergalactic plane, a little tilted.
     const dir = s.view
@@ -375,8 +386,17 @@ export class UniverseView implements Updatable {
 
   goTarget(t: UniverseTarget): Promise<void> {
     if (t.def.kind === 'edge') return this.goScale(SCALES[3]);
-    // Arrive from the Milky Way's side so the way home stays in view.
+    // Small targets (Local Group dwarfs are a few kpc) need the camera closer than the map's
+    // usual limit: else the controls push it back out the moment the flight ends.
+    this.controls.minDistance = Math.min(UV.minMpc, t.def.frameMpc * 0.1);
     const fromHome = t.position.lengthSq() > 1e-9 ? t.position.clone().normalize().negate() : this.up.clone();
+    // A Local Group member: face on, from the Milky Way's side (as photographed from Earth), so
+    // the picture is neither foreshortened nor turned away as the flight ends.
+    if (t.def.id.startsWith('lg-')) {
+      this.lgDeep.preload(t.def.id.slice(3), t.def.frameMpc);
+      return this.flyTo(t.position, t.def.frameMpc, fromHome, 0);
+    }
+    // Arrive from the Milky Way's side so the way home stays in view.
     const dir = fromHome.multiplyScalar(0.6).add(this.up.clone().multiplyScalar(0.8)).normalize();
     return this.flyTo(t.position, t.def.frameMpc, dir, 0);
   }
@@ -500,6 +520,7 @@ export class UniverseView implements Updatable {
     this.camera.updateMatrixWorld();
 
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
+    this.lgDeep.update(this.camera, ctx.time.delta, ctx.viewportHeight, this.simOn);
     if (this.simOn && this.sim) {
       if (this.simPlaying) {
         // Logarithmic in time: the early, fast-changing epochs get their share of the show.
@@ -543,8 +564,9 @@ export class UniverseView implements Updatable {
     const lgK = 1 - fadeIn(UV.localGroupFade);
     for (const p of m.photos) {
       const u = p.mesh.material.uniforms;
-      u.uOpacity.value = (sci ? 0.9 : 1.25) * lgK;
-      p.mesh.visible = lgK > 0.002 && u.uMap.value !== null;
+      // Up close the 3-D version takes over (LocalGroupDeep).
+      u.uOpacity.value = (sci ? 0.9 : 1.25) * lgK * (1 - this.lgDeep.amount(p.name));
+      p.mesh.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
     }
     // Evidence pictures: from a few dozen of their own widths in (the data frame equals scene up to rotation).
     for (const p of m.evidencePhotos) {
@@ -561,8 +583,13 @@ export class UniverseView implements Updatable {
     }
     set(m.localGroup, (sci ? 1 : 1.6) * (1 - fadeIn(UV.localGroupFade) * 0.85), 2);
     const gal = this.galaxiesFlag ? 1 : 0;
-    set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * fadeIn(UV.twoMrsFade) * out(1500, 5000), 1.2);
-    set(m.sdss, gal * (sci ? 1.4 : 2.4) * fadeIn(UV.sdssFade) * out(6000, 20000), 1);
+    // Inside the Local Group the nearest catalogue galaxies (≥ 3 Mpc) stay on as the sky behind
+    // its members (else a member seen face on, away from home, hangs in a black void).
+    set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * Math.max(fadeIn(UV.twoMrsFade), 0.9) * out(1500, 5000), 1.2);
+    // Up close to a Local Group member the view is a few degrees wide: the SDSS galaxies behind
+    // fill it as a faint deep field (they show from the map's far end otherwise).
+    const deepField = 0.5 * (1 - MathUtils.smoothstep(this.zoom, 0.3, 2));
+    set(m.sdss, gal * (sci ? 1.4 : 2.4) * Math.max(fadeIn(UV.sdssFade), deepField) * out(6000, 20000), 1);
     // Hot gas: soft glows, never crisp (it is diffuse even in the science look).
     if (m.gas) {
       set(m.gas, (this.gasFlag ? 1 : 0) * 1.1 * fadeIn([4, 12]) * out(8000, 25000), 3.5);

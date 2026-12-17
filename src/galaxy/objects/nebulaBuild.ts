@@ -146,8 +146,12 @@ export interface NebulaBuildInput {
 export interface NebulaBuildOutput {
   /** N×N half floats RGBA: z1, z2, thickness, 1 / sum of slice weights (rows bottom-up). */
   depth: Uint16Array;
+  /** N×N bytes: how much of what lies behind the picture it hides (rows bottom-up). */
+  cover: Uint8Array;
   /** The photo's sky colour (linear RGB), subtracted in the shader. */
   sky: [number, number, number];
+  /** The nebula's mean colour (linear RGB, sky removed, weighted by its outline), for its glow round it. */
+  mean: [number, number, number];
   zRange: number;
   pos: Float32Array;
   col: Float32Array;
@@ -175,7 +179,7 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
     lin[3 * k + 1] = LIN[px[k * 4 + 1]];
     lin[3 * k + 2] = LIN[px[k * 4 + 2]];
   }
-  const { alpha, sky } = edgeAlpha(lin, N);
+  const { alpha, cover: coverF, sky } = edgeAlpha(lin, N);
 
   // Raw layers (image widths).
   const raw = new Float32Array(N * N * 3);
@@ -203,6 +207,7 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
   // spacing so no light falls between slices. Normalisation per pixel.
   const spacing = (2 * zRange) / (SLICES - 1);
   const depth = new Uint16Array(N * N * 4);
+  const cover = new Uint8Array(N * N);
   for (let k = 0; k < N * N; k++) {
     const z1 = raw[k * 3] / zRange;
     const z2 = raw[k * 3 + 1] / zRange;
@@ -222,6 +227,7 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
     depth[o + 1] = DataUtils.toHalfFloat(z2);
     depth[o + 2] = DataUtils.toHalfFloat(th);
     depth[o + 3] = DataUtils.toHalfFloat(mask[k] / Math.max(sum, 1e-3));
+    cover[row * N + (k % N)] = Math.round(255 * coverF[k] * (alpha[k] > 0 ? mask[k] / alpha[k] : 1));
   }
 
   // Particles: soft splats drawn from the same layers.
@@ -255,7 +261,15 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
     size[n] = W * inp.particleSize * rnd.range(0.6, 1.4);
     n++;
   }
-  return { depth, sky, zRange, pos: pos.slice(0, n * 3), col: col.slice(0, n * 3), size: size.slice(0, n) };
+  const mean: [number, number, number] = [0, 0, 0];
+  let mw = 0;
+  for (let k = 0; k < N * N; k++) {
+    const w = mask[k];
+    for (let c = 0; c < 3; c++) mean[c] += w * Math.max(0, lin[3 * k + c] - sky[c]);
+    mw += w;
+  }
+  for (let c = 0; c < 3; c++) mean[c] /= Math.max(mw, 1e-6);
+  return { depth, cover, sky, mean, zRange, pos: pos.slice(0, n * 3), col: col.slice(0, n * 3), size: size.slice(0, n) };
 }
 
 let worker: Worker | null = null;

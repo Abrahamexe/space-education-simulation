@@ -1,5 +1,6 @@
 import { labelFloor, labelWidth, onMenu } from './labelFloor';
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
+import { RENDER } from '../config/visual';
 import data from '../data/generated/universe.json';
 import lgPhotos from '../data/generated/localgroup.json';
 import { VOIDS_TEXT, BASIN_TEXT, COMPOSITION, EVIDENCE, M33_ROTATION, type Evidence, DARK_MATTER_TEXT, FLOW_TEXT, GALAXIES_TEXT, GAS_TEXT, LY_PER_MPC, SCALES, type Landmark } from '../config/universe';
@@ -50,7 +51,18 @@ function esc(s: string): string {
 }
 
 /** McConnachie 2012 morphology codes and subgroup, in words. */
-function lgType(code: string, group: string): string {
+/**
+ * Framing distance for a Local Group member: its photographed galaxy (major axis of the light)
+ * fills ~60 % of the view's height; a dwarf without a photo is a few kpc across.
+ */
+function lgFrameMpc(name: string): number {
+  const p = lgPhotos.galaxies.find((x) => x.name === name);
+  if (!p) return 0.006;
+  const majorMpc = (2 * p.r90 * p.full.widthPc) / Math.sqrt(Math.max(p.axisRatio, 0.3)) / 1e6;
+  return majorMpc / (0.6 * 2 * Math.tan(MathUtils.degToRad(RENDER.fovDeg) / 2));
+}
+
+function lgType(code: string, group: string, name = ''): string {
   const c = code.trim();
   const kind =
     c === '????' || !c ? tx('tartışmalı cüce galaksi')
@@ -60,7 +72,7 @@ function lgType(code: string, group: string): string {
     : c === 'dIrr' ? tx('cüce düzensiz galaksi')
     : c.includes('Irr') ? tx('düzensiz galaksi')
     : tx('galaksi');
-  const of = group === 'MW' ? tx('Samanyolu’nun uydusu') : group === 'M31' ? tx('Andromeda’nın uydusu') : '';
+  const of = group === 'MW' ? tx('Samanyolu’nun uydusu') : group === 'M31' && !name.startsWith('Andromeda (') ? tx('Andromeda’nın uydusu') : '';
   return of ? `${kind} · ${of}` : kind;
 }
 
@@ -110,10 +122,9 @@ export class UniverseHud {
           dec: g.dec,
           distMpc: g.dMpc,
           range: [0, 14],
-          type: tx`Yerel Grup üyesi · ${lgType(g.type, g.group)}`,
+          type: tx`Yerel Grup üyesi · ${lgType(g.type, g.group, g.name)}`,
           text: tx`Yerel Grup’taki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
-          // Close enough to fill the view with its photo (or a dwarf's few kpc).
-          frameMpc: Math.max(((lgPhotos.galaxies.find((p) => p.name === g.name)?.widthPc ?? 6000) / 1e6) * 1.8, 0.006),
+          frameMpc: lgFrameMpc(g.name),
         };
         return { def, distMpc: g.dMpc, position: radecUnit(g.ra, g.dec).applyMatrix4(EQ_TO_SCENE).normalize().multiplyScalar(g.dMpc) };
       });

@@ -317,7 +317,15 @@ export class ExtraObject implements DeepObject {
       size.push(h.scalePc * (k < 0.2 ? 0.03 : 0.018));
     }
     // With a photo the stars are already in the picture: the halo only adds depth.
-    const stars = makePoints(pos, col, size, { brightness: this.def.image ? 0.07 : 0.22, nearFade: h.scalePc * 0.03, minPx: 0, maxPx: 5 });
+    const stars = makePoints(pos, col, size, {
+      brightness: this.def.image ? 0.07 : 0.22,
+      nearFade: h.scalePc * 0.03,
+      minPx: 0,
+      maxPx: 5,
+      soft: 'haze',
+      cloudPc: h.scalePc * 0.13,
+      glow: 2.6,
+    });
     stars.name = `${this.def.id}-halo`;
     this.points.push(stars);
     this.sky.add(stars);
@@ -331,7 +339,7 @@ export class ExtraObject implements DeepObject {
         gc[i * 3 + 1] = 0.88 * f;
         gc[i * 3 + 2] = 0.7 * f;
       }
-      const globs = makePoints(gp, gc, new Array(h.globulars).fill(12), { brightness: 0.9, nearFade: 20, minPx: 0, maxPx: 6 });
+      const globs = makePoints(gp, gc, new Array(h.globulars).fill(12), { brightness: 0.9, nearFade: 20, minPx: 0, maxPx: 6, soft: 'haze', cloudPc: 25, glow: 1.5 });
       globs.name = `${this.def.id}-globulars`;
       this.points.push(globs);
       this.sky.add(globs);

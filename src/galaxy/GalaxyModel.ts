@@ -95,7 +95,7 @@ export function makePoints(
   pos: ArrayLike<number>,
   col: ArrayLike<number>,
   size: ArrayLike<number>,
-  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'glow' | 'absorb' },
+  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'glow' | 'absorb' | 'haze'; cloudPc?: number; glow?: number },
 ): StarPoints {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(Float32Array.from(pos), 3));
@@ -116,13 +116,14 @@ export function makePoints(
         ...(o.soft
           ? {
               ...SOFT_GLOW,
-              uCloudPc: { value: o.soft === 'glow' ? 300 : 220 },
-              uGlow: { value: o.soft === 'glow' ? 0.55 : 1 },
-              uMask: { value: o.soft === 'glow' ? 0.25 : 0 },
+              uCloudPc: { value: o.cloudPc ?? (o.soft === 'absorb' ? 220 : 300) },
+              uGlow: { value: o.glow ?? (o.soft === 'glow' ? 0.55 : o.soft === 'haze' ? 3 : 1) },
+              uMask: { value: o.soft === 'absorb' ? 0 : o.soft === 'haze' ? 1 : 0.25 },
+              ...(o.soft === 'haze' ? { uHazeOn: { value: 1 } } : {}),
             }
           : {}),
       },
-      defines: o.soft ? { SOFT_GLOW: '', ...(o.soft === 'absorb' ? { ABSORB: '' } : {}) } : {},
+      defines: o.soft ? { SOFT_GLOW: '', ...(o.soft === 'absorb' ? { ABSORB: '' } : o.soft === 'haze' ? { HAZE: '' } : {}) } : {},
       transparent: true,
       depthWrite: false,
       // Absorbing dust multiplies what is already drawn by (1 − its colour).
@@ -262,7 +263,14 @@ export class GalaxyModel {
       col.push(0.9, 0.85, 0.8);
       size.push(S * 0.8);
     }
+    // The stellar halo: ~10^8 unresolved old stars per particle, a soft glow round the disc.
+    const halo = makePoints(pos, col, size, { brightness: GV.brightness * 0.45, nearFade: 40, minPx: 0, soft: 'haze', cloudPc: 1600 });
+    this.add(halo, 'galaxy-halo', true);
+    // Satellite galaxies: each its own soft glow, clouds sized to the galaxy.
     for (const sat of SATELLITES) {
+      pos.length = 0;
+      col.length = 0;
+      size.length = 0;
       const c = markerPosition(sat);
       for (let i = 0; i < sat.count; i++) {
         p.set(rnd.gaussian(), rnd.gaussian() * 0.6, rnd.gaussian()).multiplyScalar(sat.radiusPc * 0.5).add(c);
@@ -271,8 +279,9 @@ export class GalaxyModel {
         col.push(0.8 + 0.15 * t, 0.85 + 0.1 * t, 1);
         size.push(S * rnd.range(0.7, 1.2));
       }
+      const pts = makePoints(pos, col, size, { brightness: GV.brightness * 0.45, nearFade: 40, minPx: 0, soft: 'haze', cloudPc: sat.radiusPc * 0.25 });
+      this.add(pts, `galaxy-sat-${sat.id}`, true);
     }
-    this.add(makePoints(pos, col, size, { brightness: GV.brightness * 0.45, nearFade: 40, minPx: 0 }), 'galaxy-halo', true);
   }
 
   private addMarkers(): void {
@@ -446,7 +455,8 @@ export class GalaxyModel {
       col.push(1.0, 0.86, 0.62);
       size.push(45);
     }
-    this.add(makePoints(pos, col, size, { brightness: 1.3, nearFade: 20, minPx: 2, maxPx: 8 }), 'galaxy-globulars');
+    // Each a ball of ~10^5 stars some 30 pc across: a small fuzzy glow, a point from afar.
+    this.add(makePoints(pos, col, size, { brightness: 1.3, nearFade: 20, minPx: 2, maxPx: 8, soft: 'haze', cloudPc: 30, glow: 1.5 }), 'galaxy-globulars');
   }
 
   private addDeepField(): void {

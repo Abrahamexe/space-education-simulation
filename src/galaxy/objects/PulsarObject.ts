@@ -102,7 +102,7 @@ export class PulsarObject implements DeepObject {
       col.push(0.55 * w, 0.7 * w, 1.0 * w);
       sz.push(size * 0.022);
     }
-    this.wind = makePoints(pos, col, sz, { brightness: 0.18, nearFade: 0, minPx: 0, maxPx: 14 });
+    this.wind = makePoints(pos, col, sz, { brightness: 0.18, nearFade: 0, minPx: 0, maxPx: 14, soft: 'haze', cloudPc: size * 0.03, glow: 1 });
     this.wind.name = `${this.def.id}-wind`;
     this.group.add(this.wind);
   }

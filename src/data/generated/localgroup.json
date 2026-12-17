@@ -5,44 +5,88 @@
    "id": "m31",
    "name": "Andromeda (M31)",
    "file": "m31.webp",
-   "widthPc": 46873,
+   "widthPc": 32850,
    "centre": [
     0.507,
-    0.505
+    0.506
    ],
+   "full": {
+    "widthPc": 50000,
+    "aspect": 1.5221,
+    "anchor": [
+     0.5047,
+     0.5056
+    ]
+   },
+   "majorDeg": -33,
+   "axisRatio": 0.591,
+   "r90": 0.2387,
    "credit": "Adam Evans (CC BY 2.0)"
   },
   {
    "id": "m33",
    "name": "Üçgen (M33)",
    "file": "m33.webp",
-   "widthPc": 28029,
+   "widthPc": 23239,
    "centre": [
     0.474,
     0.496
    ],
+   "full": {
+    "widthPc": 37000,
+    "aspect": 1.5922,
+    "anchor": [
+     0.4839,
+     0.4959
+    ]
+   },
+   "majorDeg": -5,
+   "axisRatio": 0.694,
+   "r90": 0.2128,
    "credit": "Popcorn4life (CC BY 4.0)"
   },
   {
    "id": "lmc",
    "name": "Büyük Macellan Bulutu",
    "file": "lmc.webp",
-   "widthPc": 12447,
+   "widthPc": 11859,
    "centre": [
-    0.553,
-    0.58
+    0.546,
+    0.571
    ],
+   "full": {
+    "widthPc": 11859,
+    "aspect": 0.9149,
+    "anchor": [
+     0.5462,
+     0.5648
+    ]
+   },
+   "majorDeg": 9.1,
+   "axisRatio": 0.796,
+   "r90": 0.3859,
    "credit": "ESO (CC BY 4.0)"
   },
   {
    "id": "smc",
    "name": "Küçük Macellan Bulutu",
    "file": "smc.webp",
-   "widthPc": 5437,
+   "widthPc": 5279,
    "centre": [
     0.51,
-    0.517
+    0.516
    ],
+   "full": {
+    "widthPc": 6333,
+    "aspect": 1.1997,
+    "anchor": [
+     0.508,
+     0.5158
+    ]
+   },
+   "majorDeg": -8.5,
+   "axisRatio": 0.654,
+   "r90": 0.2934,
    "credit": "CTIO/NOIRLab/NSF/AURA/SMASH (CC BY 4.0)"
   },
   {
@@ -54,39 +98,83 @@
     0.66,
     0.561
    ],
+   "full": {
+    "widthPc": 547,
+    "aspect": 1.0288,
+    "anchor": [
+     0.6546,
+     0.5606
+    ]
+   },
+   "majorDeg": -39.6,
+   "axisRatio": 0.711,
+   "r90": 0.3322,
    "credit": "NASA/ESA"
   },
   {
    "id": "ngc205",
    "name": "NGC 205",
    "file": "ngc205.webp",
-   "widthPc": 2698,
+   "widthPc": 2694,
    "centre": [
     0.536,
-    0.512
+    0.513
    ],
+   "full": {
+    "widthPc": 3692,
+    "aspect": 1.3704,
+    "anchor": [
+     0.5264,
+     0.5127
+    ]
+   },
+   "majorDeg": 37.4,
+   "axisRatio": 0.555,
+   "r90": 0.2633,
    "credit": "KPNO/NOIRLab/NSF/AURA/Adam Block (CC BY 4.0)"
   },
   {
    "id": "ngc185",
    "name": "NGC 185",
    "file": "ngc185.webp",
-   "widthPc": 2753,
+   "widthPc": 2741,
    "centre": [
     0.495,
-    0.494
+    0.495
    ],
+   "full": {
+    "widthPc": 2741,
+    "aspect": 1,
+    "anchor": [
+     0.4954,
+     0.4947
+    ]
+   },
+   "majorDeg": -47.9,
+   "axisRatio": 0.791,
+   "r90": 0.3526,
    "credit": "2MASS"
   },
   {
    "id": "ngc147",
    "name": "NGC 147",
    "file": "ngc147.webp",
-   "widthPc": 3270,
+   "widthPc": 3249,
    "centre": [
     0.511,
     0.505
    ],
+   "full": {
+    "widthPc": 3249,
+    "aspect": 1,
+    "anchor": [
+     0.5108,
+     0.5047
+    ]
+   },
+   "majorDeg": -58.6,
+   "axisRatio": 0.801,
+   "r90": 0.3729,
    "credit": "2MASS/NASA/ESA"
   },
   {
@@ -98,6 +186,17 @@
     0.525,
     0.517
    ],
+   "full": {
+    "widthPc": 2071,
+    "aspect": 1,
+    "anchor": [
+     0.5249,
+     0.5175
+    ]
+   },
+   "majorDeg": -34.1,
+   "axisRatio": 0.939,
+   "r90": 0.3585,
    "credit": "ESA/Euclid/Euclid Consortium/NASA (CC BY-SA 3.0 IGO)"
   },
   {
@@ -109,28 +208,61 @@
     0.478,
     0.493
    ],
+   "full": {
+    "widthPc": 10058,
+    "aspect": 1.4701,
+    "anchor": [
+     0.4854,
+     0.4927
+    ]
+   },
+   "majorDeg": -16.8,
+   "axisRatio": 0.847,
+   "r90": 0.2553,
    "credit": "ESO (CC BY 4.0)"
   },
   {
    "id": "ic10",
    "name": "IC 10",
    "file": "ic10.webp",
-   "widthPc": 3362,
+   "widthPc": 3379,
    "centre": [
     0.494,
     0.486
    ],
+   "full": {
+    "widthPc": 3379,
+    "aspect": 0.6388,
+    "anchor": [
+     0.4942,
+     0.4911
+    ]
+   },
+   "majorDeg": 77,
+   "axisRatio": 0.947,
+   "r90": 0.3666,
    "credit": "P. Massey/Lowell, K. Olsen/NOIRLab (CC BY 4.0)"
   },
   {
    "id": "wlm",
    "name": "WLM (Wolf-Lundmark-Melotte)",
    "file": "wlm.webp",
-   "widthPc": 15143,
+   "widthPc": 14961,
    "centre": [
     0.519,
     0.503
    ],
+   "full": {
+    "widthPc": 14961,
+    "aspect": 0.9816,
+    "anchor": [
+     0.5191,
+     0.503
+    ]
+   },
+   "majorDeg": -73.5,
+   "axisRatio": 0.777,
+   "r90": 0.3566,
    "credit": "Local Group Survey Team, T.A. Rector/NOIRLab (CC BY 4.0)"
   },
   {
@@ -142,6 +274,17 @@
     0.479,
     0.495
    ],
+   "full": {
+    "widthPc": 18324,
+    "aspect": 1.0968,
+    "anchor": [
+     0.4807,
+     0.4946
+    ]
+   },
+   "majorDeg": 17.3,
+   "axisRatio": 0.255,
+   "r90": 0.31,
    "credit": "ESO (CC BY 4.0)"
   },
   {
@@ -153,50 +296,105 @@
     0.487,
     0.482
    ],
+   "full": {
+    "widthPc": 17891,
+    "aspect": 1,
+    "anchor": [
+     0.487,
+     0.4821
+    ]
+   },
+   "majorDeg": 14.1,
+   "axisRatio": 0.837,
+   "r90": 0.3,
    "credit": "ESO (CC BY 4.0)"
   },
   {
    "id": "sexa",
    "name": "Sextans A",
    "file": "sexa.webp",
-   "widthPc": 8838,
+   "widthPc": 8670,
    "centre": [
-    0.472,
+    0.473,
     0.491
    ],
+   "full": {
+    "widthPc": 8670,
+    "aspect": 0.6873,
+    "anchor": [
+     0.4727,
+     0.4938
+    ]
+   },
+   "majorDeg": -29.4,
+   "axisRatio": 0.897,
+   "r90": 0.3848,
    "credit": "P. Massey/Lowell, K. Olsen/NOIRLab (CC BY 4.0)"
   },
   {
    "id": "sexb",
    "name": "Sextans B",
    "file": "sexb.webp",
-   "widthPc": 2191,
+   "widthPc": 2174,
    "centre": [
     0.556,
-    0.591
+    0.589
    ],
+   "full": {
+    "widthPc": 2174,
+    "aspect": 0.678,
+    "anchor": [
+     0.556,
+     0.5606
+    ]
+   },
+   "majorDeg": -56.8,
+   "axisRatio": 0.539,
+   "r90": 0.3344,
    "credit": "P. Massey/Lowell, K. Olsen/NOIRLab (CC BY 4.0)"
   },
   {
    "id": "fornax",
    "name": "Fornax",
    "file": "fornax.webp",
-   "widthPc": 3912,
+   "widthPc": 3788,
    "centre": [
-    0.512,
+    0.511,
     0.499
    ],
+   "full": {
+    "widthPc": 3788,
+    "aspect": 1,
+    "anchor": [
+     0.5114,
+     0.4995
+    ]
+   },
+   "majorDeg": -34,
+   "axisRatio": 0.839,
+   "r90": 0.3779,
    "credit": "ESO/Digitized Sky Survey 2 (CC BY 4.0)"
   },
   {
    "id": "sculptor",
    "name": "Sculptor",
    "file": "sculptor.webp",
-   "widthPc": 1167,
+   "widthPc": 1154,
    "centre": [
-    0.492,
+    0.493,
     0.499
    ],
+   "full": {
+    "widthPc": 1262,
+    "aspect": 1.0934,
+    "anchor": [
+     0.4934,
+     0.499
+    ]
+   },
+   "majorDeg": 8.8,
+   "axisRatio": 0.856,
+   "r90": 0.3512,
    "credit": "ESO (CC BY 4.0)"
   },
   {
@@ -208,6 +406,17 @@
     0.506,
     0.504
    ],
+   "full": {
+    "widthPc": 13597,
+    "aspect": 1.8003,
+    "anchor": [
+     0.5034,
+     0.504
+    ]
+   },
+   "majorDeg": 2.8,
+   "axisRatio": 0.42,
+   "r90": 0.2106,
    "credit": "DES/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA (CC BY 4.0)"
   },
   {
@@ -219,7 +428,128 @@
     0.495,
     0.489
    ],
+   "full": {
+    "widthPc": 4267,
+    "aspect": 1.25,
+    "anchor": [
+     0.496,
+     0.4886
+    ]
+   },
+   "majorDeg": 13.9,
+   "axisRatio": 0.672,
+   "r90": 0.2541,
    "credit": "Legacy Surveys/D. Lang (CC BY 4.0)"
+  },
+  {
+   "id": "ddo125",
+   "name": "DDO 125",
+   "file": "ddo125.webp",
+   "widthPc": 4056,
+   "centre": [
+    0.466,
+    0.518
+   ],
+   "full": {
+    "widthPc": 4056,
+    "aspect": 1,
+    "anchor": [
+     0.4663,
+     0.5182
+    ]
+   },
+   "majorDeg": 38,
+   "axisRatio": 0.532,
+   "r90": 0.3369,
+   "credit": "DESI Legacy Imaging Surveys (CC BY 4.0) via CDS hips2fits"
+  },
+  {
+   "id": "ddo190",
+   "name": "DDO 190",
+   "file": "ddo190.webp",
+   "widthPc": 4875,
+   "centre": [
+    0.497,
+    0.492
+   ],
+   "full": {
+    "widthPc": 4875,
+    "aspect": 1,
+    "anchor": [
+     0.4969,
+     0.4915
+    ]
+   },
+   "majorDeg": 5.4,
+   "axisRatio": 0.863,
+   "r90": 0.3373,
+   "credit": "DESI Legacy Imaging Surveys (CC BY 4.0) via CDS hips2fits"
+  },
+  {
+   "id": "ngc4163",
+   "name": "NGC 4163",
+   "file": "ngc4163.webp",
+   "widthPc": 4988,
+   "centre": [
+    0.505,
+    0.497
+   ],
+   "full": {
+    "widthPc": 4988,
+    "aspect": 1,
+    "anchor": [
+     0.5051,
+     0.4971
+    ]
+   },
+   "majorDeg": -74.2,
+   "axisRatio": 0.72,
+   "r90": 0.3342,
+   "credit": "DESI Legacy Imaging Surveys (CC BY 4.0) via CDS hips2fits"
+  },
+  {
+   "id": "ic4662",
+   "name": "IC 4662",
+   "file": "ic4662.webp",
+   "widthPc": 4264,
+   "centre": [
+    0.52,
+    0.508
+   ],
+   "full": {
+    "widthPc": 4264,
+    "aspect": 1,
+    "anchor": [
+     0.5198,
+     0.5079
+    ]
+   },
+   "majorDeg": 38.9,
+   "axisRatio": 0.925,
+   "r90": 0.3603,
+   "credit": "DSS2 (STScI/NASA/AURA, Caltech/Palomar, UKSTU) via CDS hips2fits"
+  },
+  {
+   "id": "ic3104",
+   "name": "IC 3104",
+   "file": "ic3104.webp",
+   "widthPc": 4754,
+   "centre": [
+    0.504,
+    0.495
+   ],
+   "full": {
+    "widthPc": 4754,
+    "aspect": 1,
+    "anchor": [
+     0.5041,
+     0.4945
+    ]
+   },
+   "majorDeg": 54.2,
+   "axisRatio": 0.938,
+   "r90": 0.3811,
+   "credit": "DSS2 (STScI/NASA/AURA, Caltech/Palomar, UKSTU) via CDS hips2fits"
   }
  ]
 }

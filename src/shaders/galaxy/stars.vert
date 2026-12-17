@@ -20,6 +20,9 @@ uniform float uCloudPc;    // size of one particle's cloud of light (pc)
 uniform float uGlow;       // glow strength behind the object
 uniform float uMask;       // what is left of the glow inside the object's outline
 uniform float uDesat;      // the backdrop's colour, pulled towards grey
+#ifdef HAZE
+uniform float uHazeOn;     // 0..1: every particle a soft cloud (halo light), not only behind the object
+#endif
 #endif
 
 attribute vec3 aColor;
@@ -42,16 +45,36 @@ void main() {
   // stays a sharp point (no haze over what you are looking at).
   float px0 = px;
   float flux = uBrightness * px0 * px0 * (px0 < 1.0 ? 1.0 : 0.26);
-  float behind = uSoftOn * smoothstep(uFocusView.w * 0.9, uFocusView.w * 1.4, d);
+  float behindFocus = smoothstep(uFocusView.w * 0.9, uFocusView.w * 1.4, d);
+#ifdef HAZE
+  // A halo of unresolved stars: soft light all round, in front of the object as well.
+  float behind = uHazeOn;
+#else
+  float behind = uSoftOn * behindFocus;
+#endif
+#ifdef HAZE
+  // Far away a cloud is a point: no smear wider than it really is (no watercolour blots).
+  float soft = clamp(uCloudPc * uScale / d, 1.5, 140.0);
+#else
   float soft = clamp(uCloudPc * uScale / d, 6.0, 140.0);
+#endif
   float sharp = clamp(max(px0, 1.0), uMinPx, uMaxPx);
   px = mix(sharp, soft, behind);
   alpha = mix(uBrightness * (px0 < 1.0 ? px0 * px0 : 1.0), flux / (px * px * 0.26) * uGlow, behind);
   // Clouds right next to the camera would be single big blobs: a backdrop fades out up close.
+#ifdef HAZE
+  alpha *= mix(1.0, smoothstep(uCloudPc * 0.8, uCloudPc * 2.3, d), behind);
+#else
   alpha *= mix(1.0, smoothstep(250.0, 700.0, d), behind);
+#endif
   // The object stands out against what lies behind it: the glow dims inside its outline.
   float sep = length(mv.xy / d - uFocusView.xy / uFocusView.w) * uFocusView.w;
-  alpha *= mix(1.0, mix(uMask, 1.0, smoothstep(uFocusR * 0.8, uFocusR * 1.7, sep)), behind);
+#ifdef HAZE
+  float maskK = behind * behindFocus;
+#else
+  float maskK = behind;
+#endif
+  alpha *= mix(1.0, mix(uMask, 1.0, smoothstep(uFocusR * 0.8, uFocusR * 1.7, sep)), maskK);
 #ifdef ABSORB
   // Dust only darkens what lies behind the object, never the object or the foreground.
   // Near dust clouds would be big dark discs: dust reads as lanes only from a distance.

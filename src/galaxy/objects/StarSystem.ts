@@ -531,6 +531,9 @@ export class StarSystem implements DeepObject {
       nearFade: 0,
       minPx: 0.8,
       maxPx: 4,
+      soft: 'haze',
+      cloudPc: 0.002,
+      glow: 1,
     });
     const colAttr = pts.geometry.getAttribute('aColor') as BufferAttribute;
     for (let i = 0; i < n; i++) colAttr.setXYZ(i, 0.75 + 0.25 * Math.random(), 0.8, 1.0);

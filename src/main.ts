@@ -122,7 +122,7 @@ async function boot(): Promise<void> {
 
   const galaxy = new GalaxyView(engine, starfield, loader);
   const views = new ViewSwitch(engine, galaxy, sun, nav, selection);
-  const universe = new UniverseView(engine);
+  const universe = new UniverseView(engine, loader);
   views.attachUniverse(universe);
   new GalaxyHud(engine, galaxy, () => views.goToUniverse(), (level) => views.navigateTo(level));
   const universeHud = new UniverseHud(engine, universe, (level) => views.navigateTo(level));

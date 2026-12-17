@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
+  type Object3D,
   Line,
   LineBasicMaterial,
   MathUtils,
@@ -75,7 +76,13 @@ export class DeepSky {
   readonly group = new Group();
   readonly targets: DeepTarget[] = [];
   readonly objects: DeepObject[] = [];
+  /** The target the camera went to: its picture is opaque over what lies behind (GalaxyView). */
+  focusId: string | null = null;
   private readonly markers: StarPoints;
+  /** Guides (markers, flight lines): drawn after every object, never hidden by a picture. */
+  private readonly guides = new Group();
+  private readonly order: { o: DeepObject; d: number }[] = [];
+  private readonly groupsOf = new WeakMap<DeepObject, Object3D[]>();
   private readonly tmp = new Vector3();
   private readonly camRot = new Matrix3();
   private readonly invRot = new Matrix3();
@@ -102,7 +109,7 @@ export class DeepSky {
       const to = equatorialToScene(def.ra, def.dec).multiplyScalar(def.distPc);
       const line = flightLine(from, to);
       line.name = `flight-${def.id}`;
-      this.group.add(line);
+      this.guides.add(line);
     }
 
     // Map markers: one point per destination, coloured by category.
@@ -116,7 +123,9 @@ export class DeepSky {
     this.markers = makePoints(pos, col, new Array(main.length).fill(1e-3), { brightness: 1.4, nearFade: 0, minPx: 3, maxPx: 3 });
     this.markers.name = 'deepsky-markers';
     this.markers.renderOrder = 7;
-    this.group.add(this.markers);
+    this.guides.add(this.markers);
+    this.guides.renderOrder = 100_000;
+    this.group.add(this.guides);
   }
 
   /** Catalogue stars built as bodies on demand (the picked one, and those the camera comes close to), by key. */
@@ -162,7 +171,28 @@ export class DeepSky {
   }
 
   update(dt: number, elapsed: number, camera: PerspectiveCamera, zoom: number): void {
-    for (const o of this.objects) o.update({ camera, dt, elapsed });
+    for (const o of this.objects) o.update({ camera, dt, elapsed, focusId: this.focusId });
+    // Objects draw farthest first (a Group's renderOrder orders its whole
+    // subtree), after the galaxy itself: a picture then hides what lies
+    // behind it (its cover) without dimming what is in front.
+    const order = this.order;
+    order.length = 0;
+    for (const o of this.objects) {
+      if (!o.group.visible) continue;
+      const p = (o as { position?: Vector3 }).position;
+      order.push({ o, d: p ? camera.position.distanceToSquared(p) : 0 });
+    }
+    order.sort((a, b) => b.d - a.d);
+    for (let i = 0; i < order.length; i++) {
+      // A nested Group starts its own order: give it the object's.
+      let groups = this.groupsOf.get(order[i].o);
+      if (!groups) {
+        groups = [];
+        order[i].o.group.traverse((x) => (x as Group).isGroup && groups!.push(x));
+        this.groupsOf.set(order[i].o, groups);
+      }
+      for (const x of groups) x.renderOrder = 1 + i;
+    }
     // Markers guide from afar, step aside up close.
     this.markers.material.uniforms.uBrightness.value = 1.4 * MathUtils.smoothstep(zoom, 20, 400);
   }

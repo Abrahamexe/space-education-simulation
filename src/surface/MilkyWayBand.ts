@@ -22,6 +22,7 @@ uniform sampler2D uMap;
 uniform mat3 uViewToGal;
 uniform float uK;
 uniform float uLod;
+uniform float uKnee;
 varying vec3 vDir;
 const float PI = 3.141592653589793;
 void main() {
@@ -34,6 +35,8 @@ void main() {
   // space so the faint outer band shows; the photo's sky background is taken off.
   vec3 c = pow(textureLod(uMap, uv, uLod).rgb, vec3(1.0 / 2.2));
   c = max(c - vec3(0.045), vec3(0.0)) * 1.15;
+  // A soft knee: the bright clouds stop short of white, so the stars over them still show.
+  c /= 1.0 + uKnee * c;
   // The eye sees the band nearly colourless (rod vision); keep a hint of the bulge's warmth.
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(lum) * vec3(1.0, 0.97, 0.93), c, 0.45);
@@ -58,7 +61,9 @@ export class MilkyWayBand {
           uMap: { value: null as Texture | null },
           uViewToGal: { value: new Matrix3() },
           uK: { value: 0 },
-          uLod: { value: 0.5 },
+          // A soft silhouette behind the stars: blurred, and its bright clouds stop short of white.
+          uLod: { value: 2.6 },
+          uKnee: { value: 1.6 },
         },
         side: BackSide,
         transparent: true,

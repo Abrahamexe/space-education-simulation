@@ -86,7 +86,7 @@ export class GalaxyStructures {
     const g = () => rnd.gaussian();
     const tmp = new Vector3();
     const add = (def: StructureDef, c: Cloud, gain: number) => {
-      const pts = makePoints(c.pos, c.col, c.size, { brightness: gain, nearFade: def.framePc * 0.02, minPx: 1.2, maxPx: 6 });
+      const pts = makePoints(c.pos, c.col, c.size, { brightness: gain, nearFade: def.framePc * 0.02, minPx: 1.2, maxPx: 6, soft: 'haze', cloudPc: def.framePc * 0.03 });
       pts.renderOrder = 3;
       this.group.add(pts);
       this.defs.push(def);

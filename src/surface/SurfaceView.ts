@@ -176,7 +176,7 @@ export class SurfaceView implements Updatable {
   /** Current naked-eye limit (for labels and picking). */
   limit = 6;
   /** Eye adaptation: zenith brightness on a clear day, and how fully the eye adapts (0…1). */
-  tune = { key: KEY, p: ADAPT_P, mw: 1.0 };
+  tune = { key: KEY, p: ADAPT_P, mw: 0.45 };
   /** How deep the Moon's centre is in Earth's shadow (0…1). */
   moonShadow = 0;
   /**
@@ -670,7 +670,9 @@ export class SurfaceView implements Updatable {
     const mwu = this.milkyWay.uniforms;
     // Zoomed in, the glow resolves into the catalogue's stars (and the panorama's texels would show).
     const mwZoom = Math.min(1, Math.max(0, (this.look.fov - 8) / 17));
-    mwu.uK.value = (atm ? mwDark * mwDark : 1) * this.tune.mw * mwZoom;
+    // Under a bright city sky it stays a faint silhouette behind the stars (never quite gone), so the
+    // band's place in the sky still reads; a dark site brings it up in full.
+    mwu.uK.value = (atm ? Math.max(mwDark * mwDark, 0.3) : 1) * this.tune.mw * mwZoom;
     toThree(mul3(eq, GAL_TO_EQJ), mwu.uViewToGal.value);
     mwu.uViewToGal.value.transpose();
     this.milkyWay.mesh.visible = !!mwu.uMap.value && mwu.uK.value > 0.002;

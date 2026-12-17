@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, PlaneGeometry, Points, PointsMaterial, Quaternion, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, PlaneGeometry, Points, Quaternion, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import lgPhotos from '../../data/generated/localgroup.json';
 import universe from '../../data/generated/universe.json';
 import evidence from '../../data/generated/lgevidence.json';
@@ -9,6 +9,41 @@ import photoFrag from '../../shaders/localgroup/photo.frag?raw';
 import { tx } from '../../i18n/core.ts';
 
 const BASE = import.meta.env.BASE_URL;
+
+/**
+ * Dwarf galaxies as soft clouds of light ~1.5 kpc across: a small glow when near, a crisp
+ * 2.5 px point from afar; the light of the old fixed-size dot is kept as they grow.
+ */
+function dwarfMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    vertexShader: /* glsl */ `
+      uniform float uViewH;
+      varying float vA;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        float d = max(-mv.z, 1e-6);
+        float px = max(2.5, 1.5 * projectionMatrix[1][1] * 0.5 * uViewH / d);
+        gl_PointSize = min(px, 64.0);
+        vA = 6.25 / (gl_PointSize * gl_PointSize);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying float vA;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float r2 = dot(c, c) * 4.0;
+        float a = uOpacity * vA * 1.6 * max(exp(-r2 * 3.0) - 0.0498, 0.0) / 0.9502;
+        if (!(a >= 0.002)) discard;
+        gl_FragColor = vec4(vec3(1.0, 0.945, 0.84) * a, 1.0);
+      }`,
+    uniforms: { uOpacity: { value: 0.85 }, uViewH: { value: 1000 } },
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+}
 
 function photoMaterial(): ShaderMaterial {
   return new ShaderMaterial({
@@ -40,7 +75,7 @@ export class Galaxies {
   readonly dwarfPos = new Map<string, Vector3>();
   private readonly meshes: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
   private readonly pending: [Mesh<PlaneGeometry, ShaderMaterial>, string][] = [];
-  private readonly dwarfs: Points;
+  private readonly dwarfs: Points<BufferGeometry, ShaderMaterial>;
   /** Photos turn to face the camera: they are pictures, not the galaxies' real orientation. */
   private readonly billboards: Mesh[] = [];
   private opacity = 1;
@@ -84,11 +119,11 @@ export class Galaxies {
     });
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(pts, 3));
-    this.dwarfs = new Points(
-      geo,
-      new PointsMaterial({ color: 0xfff1d6, size: 2.5, sizeAttenuation: false, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, blending: AdditiveBlending }),
-    );
+    this.dwarfs = new Points(geo, dwarfMaterial());
     this.dwarfs.frustumCulled = false;
+    this.dwarfs.onBeforeRender = (renderer) => {
+      this.dwarfs.material.uniforms.uViewH.value = renderer.getContext().drawingBufferHeight;
+    };
     this.group.add(this.dwarfs);
   }
 
@@ -121,7 +156,7 @@ export class Galaxies {
       m.material.uniforms.uLensOn.value = on ? 1 : 0;
       (m.material.uniforms.uLens.value as Vector3).set(x, y, r);
     }
-    (this.dwarfs.material as PointsMaterial).opacity = (on ? 0.3 : 0.85) * this.opacity;
+    this.dwarfs.material.uniforms.uOpacity.value = (on ? 0.3 : 0.85) * this.opacity;
   }
 
   /** Dims the ordinary matter (the X-ray lens shows only dark matter). */
@@ -129,7 +164,7 @@ export class Galaxies {
     if (k === this.opacity) return;
     this.opacity = k;
     for (const m of this.meshes) m.material.uniforms.uOpacity.value = k;
-    (this.dwarfs.material as PointsMaterial).opacity = 0.85 * k;
+    this.dwarfs.material.uniforms.uOpacity.value = 0.85 * k;
   }
 
   dispose(): void {
@@ -139,6 +174,6 @@ export class Galaxies {
       m.material.dispose();
     }
     this.dwarfs.geometry.dispose();
-    (this.dwarfs.material as PointsMaterial).dispose();
+    this.dwarfs.material.dispose();
   }
 }

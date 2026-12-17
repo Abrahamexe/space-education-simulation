@@ -775,10 +775,13 @@ export class GalaxyHud {
     const blockers: { id: string; x: number; y: number; r: number; d: number }[] = [];
     for (const it of this.items) {
       const t = it.t;
-      if (!t.occludePc) continue;
+      // The object in focus is opaque over its whole extent (nothing behind it labels through it);
+      // others only over the bright body of their picture.
+      const rPc = t.id === (this.selected ?? view.deep.focusId) ? Math.max((t.occludePc ?? 0) * 1.6, t.framePc * 0.3) : t.occludePc;
+      if (!rPc) continue;
       const d = cam.distanceTo(t.position);
-      if (d <= t.occludePc) continue; // inside it: nothing is "behind"
-      const r = (t.occludePc / d) * focal;
+      if (d <= rPc) continue; // inside it: nothing is "behind"
+      const r = (rPc / d) * focal;
       if (r < 12) continue;
       const p = view.project(t.position, w, h);
       if (p) blockers.push({ id: t.id, x: p.x, y: p.y, r, d });

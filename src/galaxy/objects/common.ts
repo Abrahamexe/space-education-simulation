@@ -70,6 +70,8 @@ export interface DeepContext {
   /** Real seconds since the last frame / since start. */
   dt: number;
   elapsed: number;
+  /** The target the camera went to (null in free flight). */
+  focusId: string | null;
 }
 
 /** A destination in the galaxy scene. */

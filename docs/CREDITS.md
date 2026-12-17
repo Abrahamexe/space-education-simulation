@@ -214,8 +214,10 @@ Bilgi panelindeki Türkçe tanıtım metinleri ve "Biliyor muydunuz?" bilgileri 
 | WLM | Local Group Survey Team, T.A. Rector/NOIRLab | CC BY 4.0 |
 | NGC 3109 | DES/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA | CC BY 4.0 |
 | IC 5152 | Legacy Surveys / D. Lang | CC BY 4.0 |
+| DDO 125, DDO 190, NGC 4163 | DESI Legacy Imaging Surveys DR10 (CDS hips2fits ile kesildi) | CC BY 4.0 |
+| IC 4662, IC 3104 | Digitized Sky Survey 2 (STScI/NASA/AURA, Caltech/Palomar, UKSTU; CDS hips2fits ile kesildi) | Kaynak gösterilerek |
 
-Gökyüzü arka planı çıkarılarak ve kırpılarak değiştirildi.
+Uzaktan görünen düz sürümlerde gökyüzü arka planı çıkarılıp kırpıldı. Yakından görünen 3B sürümler fotoğrafın tamamını kullanır; galaksinin eğimi ve yönü fotoğraftaki ışığın ikinci momentlerinden ölçüldü, eğimler gerektiğinde yayımlanmış değerlerle (M31 Walterbos ve Kennicutt 1987; M33 Corbelli ve Schneider 1997; LMC van der Marel ve Kallivayalil 2014; NGC 300 Puche ve diğ. 1990; NGC 3109 Jobin ve Carignan 1990; WLM Leaman ve diğ. 2012) düzeltildi.
 
 ## Karanlık madde kanıt durakları (scripts/build-evidence.mjs)
 

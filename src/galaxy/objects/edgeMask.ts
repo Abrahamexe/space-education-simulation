@@ -43,7 +43,7 @@ function quantile(a: Float32Array, q: number): number {
  * Per-pixel alpha (row 0 = top, like the input) and the sky colour to subtract, both linear.
  * `lin`: N×N linear RGB triplets.
  */
-export function edgeAlpha(lin: Float32Array, N: number): { alpha: Float32Array; sky: [number, number, number] } {
+export function edgeAlpha(lin: Float32Array, N: number): { alpha: Float32Array; cover: Float32Array; sky: [number, number, number] } {
   const lum = new Float32Array(N * N);
   for (let k = 0; k < N * N; k++) lum[k] = 0.3 * lin[3 * k] + 0.55 * lin[3 * k + 1] + 0.15 * lin[3 * k + 2];
   const B = blur(lum.slice(), N, Math.max(2, Math.round(N * 0.015)));
@@ -70,7 +70,23 @@ export function edgeAlpha(lin: Float32Array, N: number): { alpha: Float32Array; 
   const s95 = quantile(S, 0.95);
   const sSpan = Math.max(1e-6, s95 - s10);
 
+  // Dark clouds: the picture's surroundings (its frame margin) set the level of the
+  // sky behind; where the picture is much darker than that, dust blocks the light
+  // from behind. A photo with plain dark margins (a planetary nebula, say) has
+  // nothing darker than its margin, so nothing reads as dust there.
+  const ring: number[] = [];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const m = Math.min(x, N - 1 - x, y, N - 1 - y);
+      if (m >= N * 0.02 && m < N * 0.08) ring.push(S[y * N + x]);
+    }
+  }
+  ring.sort((a, b) => a - b);
+  const margin = ring.length ? ring[Math.floor(ring.length * 0.5)] : 0;
+  const hasField = margin > skyL * 1.2 && margin > topL * 0.04;
+
   const alpha = new Float32Array(N * N);
+  const cover = new Float32Array(N * N);
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const k = y * N + x;
@@ -84,7 +100,14 @@ export function edgeAlpha(lin: Float32Array, N: number): { alpha: Float32Array; 
       const f = r + 0.38 * (0.55 - s);
       const border = smooth(0, 0.04, Math.min(u, 1 - u, v, 1 - v));
       alpha[k] = smooth(1.0, 0.62, f) * border * (0.35 + 0.65 * obj[k]);
+      // How much of what lies behind the picture it hides: the picture already
+      // holds its own background stars where it is drawn, and dark dust blocks
+      // the rest inside the frame.
+      // Dust only well inside the frame: near the picture's edge it would show as dark blots.
+      const frame = smooth(0.85, 0.55, r) * border;
+      const dust = hasField ? smooth(0.25, 0.75, 1 - S[k] / margin) : 0;
+      cover[k] = Math.max(alpha[k] * 0.75, dust * frame);
     }
   }
-  return { alpha, sky };
+  return { alpha, cover, sky };
 }

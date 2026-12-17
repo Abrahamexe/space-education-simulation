@@ -10,6 +10,7 @@ uniform float uScale;      // device px per unit at distance 1
 uniform float uMinPx;
 uniform float uMaxPx;
 uniform float uBrightness;
+uniform float uCrisp;      // 1: science dots (no halo)
 
 attribute vec3 aColor;
 attribute float aSize;
@@ -20,12 +21,13 @@ varying float vAlpha;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   float d = max(-mv.z, 1e-6);
-  float px = aSize * uScale / d;
-  float alpha = uBrightness;
-  if (px < 1.0) {
-    alpha *= max(px, 0.18);
-    px = 1.0;
-  }
+  float t = aSize * uScale / d;
+  // The light it had as a dot (below a pixel: 1 px, dimmer), in px² units.
+  float flux = t < 1.0 ? max(t, 0.18) : t * t;
+  // Cinematic: that light spreads into a soft halo twice the galaxy's size (same total light).
+  float halo = mix(2.0, 1.0, uCrisp);
+  float px = max(t * halo, 1.0);
+  float alpha = uBrightness * flux / (px * px);
   px = clamp(px, uMinPx, uMaxPx);
   // Right next to the camera a point would fill the view: fade it.
   alpha *= smoothstep(aSize * 2.0, aSize * 8.0, d);

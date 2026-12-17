@@ -48,7 +48,11 @@ void main() {
     vAlpha *= max(px, 0.25);
     px = 1.0;
   }
-  gl_PointSize = min(px, 6.0);
+  // Up close a particle is a soft cloud of light (a clump of matter, not a hard dot): it grows past
+  // the old 6 px cap but keeps the light it had there, so the web glows instead of speckling.
+  float drawn = min(px, 40.0);
+  if (drawn > 6.0) vAlpha *= 36.0 / (drawn * drawn);
+  gl_PointSize = drawn;
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }
