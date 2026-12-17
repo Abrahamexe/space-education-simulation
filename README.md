@@ -1,5 +1,7 @@
 # Kosmos
 
+**Türkçe** · [English](README.en.md)
+
 Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Dünya'nın yüzeyinden gökyüzüne bakmaktan başlayıp gezegenlere, Samanyolu'nun merkezindeki kara deliğe, Yerel Grup'a ve kozmik ağa kadar kesintisiz gezinebilirsiniz. Güneş Sistemi'ne kara delik, pulsar ya da yıldız ekleyip sonucu gerçek fizikle izleyebilirsiniz. Her şey gerçek verilere dayanır; görüntüler oyuncak gibi değil, belgesel gibi görünsün diye tasarlandı.
 
 ![Samanyolu](docs/screenshots/samanyolu.jpg)
@@ -23,6 +25,14 @@ Tarayıcıda çalışan, sinematik kalitede bir 3D evren keşif uygulaması. Dü
   <tr>
     <td><img src="docs/screenshots/kozmik-ag.jpg" alt="Kozmik ağ ve boşluklar"></td>
     <td><img src="docs/screenshots/yerel-grup.jpg" alt="Yerel Grup kanıtları"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/yerel-grup-m31.jpg" alt="Yerel Grup: Andromeda yakından, önden"></td>
+    <td><img src="docs/screenshots/yerel-grup-m31-3b.jpg" alt="Yerel Grup: Andromeda'nın eğik diski yandan"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/yerel-grup-m33.jpg" alt="Yerel Grup: Üçgen Galaksisi 3B"></td>
+    <td><img src="docs/screenshots/yerel-grup-lmc.jpg" alt="Yerel Grup: Büyük Macellan Bulutu"></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/galaktik-hareket.jpg" alt="Galaktik hareket izleri"></td>
@@ -85,6 +95,7 @@ Dünya üzerindeki herhangi bir yerden, simülasyon anındaki gece gökyüzü: k
 - **Dev kara delikler**: M87*, M31*, Sombrero*, Erboğa A*, 3C 273, Holmberg 15A* ve 5,6 milyar parsek uzaktaki TON 618.
 - **Interstellar tarzı kara delikler**: Schwarzschild jeodeziklerini ışın izleme ile çözen kütleçekimsel merceklenme, ince yığılma diski ve foton halkası.
 - **Evren haritası**: her nokta gerçek bir galaksi. Yakın evren 2MRS (44 bin galaksi, bütün gök), uzak ağ SDSS (260 bin galaksi). Galaksilerden hesaplanan karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), ünlü kozmik boşluklar (`V`) ve dış kürede WMAP'in mikrodalga arka plan haritası. Sol menüdeki Keşfet listesi yakından uzağa: Yerel Grup galaksileri, kümeler ve üstkümeler (Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Quipu, Dipol İtici, Dev Yay, Büyük Halka), en uzak ışıklar (Huge-LQG, CMB Soğuk Noktası).
+- **Yerel Grup yakından (3B)**: evren haritasında Yerel Grup'un fotoğrafı olan 25 üyesi sol menüden seçilir; kamera galaksiye Dünya'dan görüldüğü açıdan, önden varır. Uzaktan düz fotoğraf olan galaksi, yaklaştıkça Samanyolu görünümündeki bulutsu ve galaksilerle aynı 3B sisteme geçer: fotoğrafın tamamı galaksinin yapısına göre biçimlenmiş bir kabartmaya serilir (eğik disk, kenardan disk, küresel cüce, derin bulut), yan açılarda yumuşak parçacıklar biçimi taşır, yaklaştıkça 1K'dan 4K'ya ve karolara geçilir. Diskin yönü ve eğimi fotoğraftaki ışıktan ölçülür; M31, M33, LMC, NGC 300, NGC 3109 ve WLM için yayımlanmış eğimler kullanılır. Commons'ta fotoğrafı olmayan DDO 125, DDO 190, NGC 4163, IC 4662 ve IC 3104, DESI Legacy Surveys ve DSS2 taramalarından kesilir. Arkada 2MRS ve SDSS'in gerçek galaksileri derin bir alan oluşturur.
 - **Yerel Grup kanıtları**: evren haritasından girilen sahne, karanlık maddeyi hareketlerden ölçer. Cüce galaksilerin kinematiği, Yay akıntısı, Macellan Akıntısı, M31'in yörünge topluluğu ve N-cisim simülasyonuyla Samanyolu–Andromeda birleşmesi (~9,4 milyar yıl sonra). Hacimli haleler ve X-ışını merceği (`X`), alıştırmalar.
 - **Karanlık madde filmi ve 3D laboratuvar**: evren haritasındaki "Film" düğmesi, Mermi Kümesi çarpışmasını sinematik olarak anlatır. Gaz çarpışıp yavaşlar, karanlık madde içinden geçer, yeri kütleçekimsel mercekle bulunur. Laboratuvardaki sahne (`T`) aynı çarpışmayı 3D olarak canlı simüle eder.
 
@@ -141,6 +152,7 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 | `npm run landscapes` | Poly Haven panoramalarından gökyüzü kesilmiş manzaraları üretir |
 | `npm run deepsky`, `npm run extragalactic` | Derin uzay ve galaksi dışı nesne verilerini indirir |
 | `npm run universe` | Evren haritasının galaksi verilerini (2MRS, SDSS) üretir |
+| `node scripts/build-localgroup.mjs` | Yerel Grup görüntülerini üretir: uzak görünüm için düz fotoğraflar, 3B sürümler için 1K/4K tam kareler ve her galaksinin ölçülen biçimi |
 | `npm run lg:data`, `npm run bake:lg` | Yerel Grup verilerini ve M31 N-cisim simülasyonunu hazırlar |
 | `npm run bake:dm` | Karanlık madde laboratuvarının simülasyonunu önceden hesaplar |
 
@@ -182,8 +194,8 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 - [postprocessing](https://github.com/pmndrs/postprocessing): bloom, tone mapping, SMAA, kara delik merceklenme geçişi
 - [GSAP](https://gsap.com/): arayüz animasyonları
 - [Vite](https://vitejs.dev/) ve TypeScript
-- Logaritmik derinlik tamponu ve kayan orijin ile gigaparsek ölçeğinde hassasiyet
-- Fizik simülasyonu için Web Worker
+- Logaritmik derinlik tamponu ve kayan orijin ile gigaparsek ölçeğinde hassasiyet; farklı birimlerdeki katmanlar (parsek ve megaparsek) eşlenmiş kameralarla çizilir
+- Fizik simülasyonu ve bulutsuların derinlik modelleri için Web Worker
 
 ## Lisans
 
