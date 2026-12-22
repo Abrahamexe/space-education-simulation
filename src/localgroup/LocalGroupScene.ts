@@ -195,8 +195,8 @@ export class LocalGroupScene {
 
     stage.onUpdate(() => {
       this.frameBesidePanel();
-      galaxies.face(stage.camera.quaternion);
       this.noteSize(galaxies.enlarge(stage.camera.position.distanceTo(stage.controls.target)));
+      galaxies.update(stage.camera, stage.renderer.getContext().drawingBufferHeight);
       this.placeLabels();
     });
     stage.start();

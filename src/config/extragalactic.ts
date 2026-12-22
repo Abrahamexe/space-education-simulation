@@ -57,6 +57,8 @@ export interface HaloDef {
   flatten?: number;
   globulars?: number;
   globularScalePc?: number;
+  /** Its stars stand apart: drawn one by one, not as soft light. */
+  resolved?: true;
 }
 
 export interface ExtraDef {
@@ -1031,16 +1033,16 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     // Coma cluster member (~100 Mpc); van Dokkum et al. 2016 (ApJL 828, L6), 2019.
     distPc: 100_000_000,
     framePc: 30_000,
-    halo: { scalePc: 4300, stars: 20_000, color: [0.85, 0.85, 0.95], flatten: 0.7, globulars: 74, globularScalePc: 7000 },
+    halo: { scalePc: 4300, stars: 9000, color: [0.85, 0.85, 0.95], resolved: true, globulars: 74, globularScalePc: 7000 },
     // Its faint, smooth light (no picture): a soft glow the size of its stars.
-    nebula: { color: [0.75, 0.78, 0.92], radiusPc: 9000, intensity: 0.13 },
+    nebula: { color: [0.75, 0.78, 0.92], radiusPc: 9000, intensity: 0.035 },
     facts: {
       type: tx('Aşırı yaygın galaksi · Saç Kümesi'),
       stats: [
         [tx('Yıldız'), tx('Samanyolu’nun ~%1’i')],
         [tx('Karanlık madde'), tx('Kütlenin ~%99’u')],
       ],
-      text: tx('Samanyolu kadar geniş ama yıldızları o kadar az ki çıplak bir sis gibi görünüyor. Yıldızlarının hızları, görünen kütlenin taşıyamayacağı kadar yüksek: kütlesinin neredeyse tamamı karanlık madde. DF2’nin tam tersi.'),
+      text: tx('Samanyolu kadar geniş ama yıldızları o kadar az ki çıplak bir sis gibi görünüyor. Yıldızlarının hızları, görünen kütlenin taşıyamayacağı kadar yüksek: kütlesinin neredeyse tamamı karanlık madde. DF2’nin tam tersi.') + ' ' + tx('Tek tek yıldızların yeri burada temsilîdir.'),
       didYouKnow: tx('Adını bulan teleskoptan alıyor: Dragonfly, sönük ışığı yakalamak için yan yana dizilmiş 48 fotoğraf objektifinden oluşuyor.'),
     },
   },

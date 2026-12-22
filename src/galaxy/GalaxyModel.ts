@@ -3,28 +3,28 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
-  CustomBlending,
-  OneMinusSrcColorFactor,
   SphereGeometry,
   Group,
+  Matrix4,
   Mesh,
   Points,
+  Quaternion,
   ShaderMaterial,
   Vector3,
-  Vector4,
-  ZeroFactor,
+  type PerspectiveCamera,
   type Texture,
 } from 'three';
 import starsVert from '../shaders/galaxy/stars.vert?raw';
+import { DiscSky } from './DiscSky';
 import { DiscVolume } from './DiscVolume';
+import { GasBody } from './objects/GasBody';
+import { StarDots } from './objects/StarDots';
 import { DISC_WAVE_GLSL } from './discWave';
 import starsFrag from '../shaders/galaxy/stars.frag?raw';
 import deepVert from '../shaders/galaxy/deepfield.vert?raw';
 import deepFrag from '../shaders/galaxy/deepfield.frag?raw';
 import {
-  BULGE_HEIGHT_PC,
   DISC_IMAGE_WIDTH_PC,
-  DISC_SCALE_HEIGHT_PC,
   GALAXY_VIEW as GV,
   NEIGHBOURHOOD,
   R0_PC,
@@ -65,6 +65,12 @@ export function imageToScene(nx: number, ny: number, z = 0, out = new Vector3())
     .addScaledVector(GAL.n, z);
 }
 
+/** Is `p` on the other side of the disc's plane from the camera? */
+export function beyondDisc(p: Vector3, camera: Vector3): boolean {
+  const c = GAL.centre.dot(GAL.n);
+  return (p.dot(GAL.n) - c) * (camera.dot(GAL.n) - c) < 0;
+}
+
 export function markerPosition(m: GalaxyMarker, out = new Vector3()): Vector3 {
   if (m.ra !== undefined && m.dec !== undefined) return equatorialToScene(m.ra, m.dec, out).multiplyScalar(m.distPc);
   return galacticToScene((m.l ?? 0) * DEG, (m.b ?? 0) * DEG, out).multiplyScalar(m.distPc);
@@ -76,7 +82,7 @@ export function makePoints(
   pos: ArrayLike<number>,
   col: ArrayLike<number>,
   size: ArrayLike<number>,
-  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'glow' | 'absorb' | 'haze'; cloudPc?: number; glow?: number },
+  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'haze'; cloudPc?: number; glow?: number },
 ): StarPoints {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(Float32Array.from(pos), 3));
@@ -96,21 +102,16 @@ export function makePoints(
         uExposure: { value: 0 },
         ...(o.soft
           ? {
-              ...SOFT_GLOW,
-              uCloudPc: { value: o.cloudPc ?? (o.soft === 'absorb' ? 220 : 300) },
-              uGlow: { value: o.glow ?? (o.soft === 'glow' ? 0.34 : o.soft === 'haze' ? 3 : 1) },
-              uMask: { value: o.soft === 'absorb' ? 0 : o.soft === 'haze' ? 1 : 0.25 },
-              ...(o.soft === 'haze' ? { uHazeOn: { value: 1 } } : {}),
+              uDesat: { value: 0.4 },
+              uCloudPc: { value: o.cloudPc ?? 300 },
+              uGlow: { value: o.glow ?? 3 },
             }
           : {}),
       },
-      defines: o.soft ? { SOFT_GLOW: '', ...(o.soft === 'absorb' ? { ABSORB: '' } : o.soft === 'haze' ? { HAZE: '' } : {}) } : {},
+      defines: o.soft ? { HAZE: '' } : {},
       transparent: true,
       depthWrite: false,
-      // Absorbing dust multiplies what is already drawn by (1 − its colour).
-      ...(o.soft === 'absorb'
-        ? { blending: CustomBlending, blendSrc: ZeroFactor, blendDst: OneMinusSrcColorFactor }
-        : { blending: AdditiveBlending }),
+      blending: AdditiveBlending,
     }),
   );
   pts.frustumCulled = false;
@@ -119,19 +120,15 @@ export function makePoints(
 }
 
 /**
- * The galaxy at large: the face-on disc image on the mid-plane, star
- * particles sampled from that image (so the 3-D sparkle and the picture
- * agree, with a thin disc and a puffed-up bulge), a sparse halo, the
- * satellite galaxies, the landmark stars of the solar neighbourhood and
- * the Sun.
- */
-/**
- * Uniforms of the outer disc's warp and corrugation wave (discWave.ts), shared by reference by the
- * disc slices, the disc stars and the dust lane; GalaxyView advances uWaveT with its clock × speed.
+ * Uniforms of the outer disc's warp and corrugation wave (discWave.ts), shared by reference by
+ * the disc's volume; GalaxyView advances uWaveT with its clock × speed.
  */
 export const DISC_WAVE = {
   uWaveOn: { value: 1 },
   uWaveT: { value: 0 },
+  /** How far the view has turned with the disc (rad), and the clock of the matter streaming through it (Myr). */
+  uTurn: { value: 0 },
+  uFlowT: { value: 0 },
   uGalCentre: { value: GAL.centre },
   uGalN: { value: GAL.n },
   uGalX: { value: GAL.xs },
@@ -139,35 +136,29 @@ export const DISC_WAVE = {
 };
 
 /**
- * Disc light from inside the Galaxy (stars.vert SOFT_GLOW): the object in focus (view space, w = its
- * depth) and its radius, and how far the soft mode is on (0 outside the disc). Shared by reference by
- * the disc stars and the dust clouds; GalaxyView sets them every frame.
+ * The galaxy at large: the disc as a volume from outside (DiscVolume) and as a sky from inside
+ * (DiscSky), a sparse halo with its globular clusters, the Sagittarius dwarf, the landmark stars of
+ * the solar neighbourhood and the Sun.
  */
-export const SOFT_GLOW = {
-  uFocusView: { value: new Vector4(0, 0, -1e9, 1e9) },
-  uFocusR: { value: 0 },
-  uSoftOn: { value: 0 },
-  uDesat: { value: 0.4 },
-};
-
 export class GalaxyModel {
   readonly group = new Group();
   /** The disc, bar and dust as one volume, with the gas structures over and under it. */
   readonly volume = new DiscVolume();
+  /** The same disc round an object inside it. */
+  readonly sky = new DiscSky();
   /** Every point cloud, for the shared per-frame uniforms. */
   readonly points: StarPoints[] = [];
-  private discStars: StarPoints | null = null;
   private readonly rnd = new Random(0x6a1a);
 
   constructor() {
-    this.group.add(this.volume.mesh);
+    this.group.add(this.sky.mesh, this.volume.mesh);
     this.addHaloAndSatellites();
     this.addMarkers();
     this.addGlobulars();
     this.addDeepField();
   }
 
-  /** Field clouds (disc stars, halo, satellites) fade in as the camera leaves the neighbourhood. */
+  /** Field clouds (the halo) fade in as the camera leaves the neighbourhood. */
   readonly field: StarPoints[] = [];
   private deepField!: Mesh<SphereGeometry, ShaderMaterial>;
 
@@ -200,24 +191,55 @@ export class GalaxyModel {
     // The stellar halo: ~10^8 unresolved old stars per particle, a soft glow round the disc.
     const halo = makePoints(pos, col, size, { brightness: GV.brightness * 0.45, nearFade: 40, minPx: 0, soft: 'haze', cloudPc: 1600 });
     this.add(halo, 'galaxy-halo', true);
-    // Satellite galaxies: each its own soft glow, clouds sized to the galaxy.
-    for (const sat of SATELLITES) {
-      // The Magellanic Clouds are drawn from their photographs (GalaxyView).
-      if (!sat.count) continue;
-      pos.length = 0;
-      col.length = 0;
-      size.length = 0;
-      const c = markerPosition(sat);
-      for (let i = 0; i < sat.count; i++) {
-        p.set(rnd.gaussian(), rnd.gaussian() * 0.6, rnd.gaussian()).multiplyScalar(sat.radiusPc * 0.5).add(c);
-        pos.push(p.x, p.y, p.z);
-        const t = rnd.next() * 0.5;
-        col.push(0.8 + 0.15 * t, 0.85 + 0.1 * t, 1);
-        size.push(S * rnd.range(0.7, 1.2));
-      }
-      const pts = makePoints(pos, col, size, { brightness: GV.brightness * 0.45, nearFade: 40, minPx: 0, soft: 'haze', cloudPc: sat.radiusPc * 0.25 });
-      this.add(pts, `galaxy-sat-${sat.id}`, true);
+    // The Magellanic Clouds are drawn from their photographs (GalaxyView).
+    this.addSgrDwarf();
+  }
+
+  private readonly dwarf = new Group();
+  private dwarfGas!: GasBody;
+  private dwarfStars!: StarDots;
+
+  /**
+   * The Sagittarius dwarf: a spheroid some 10 000 ly long, pulled out across the disc and bent by the
+   * Milky Way's tide (Ibata et al. 1997; Majewski et al. 2003). Single stars are drawn at random in it.
+   */
+  private addSgrDwarf(): void {
+    const at = markerPosition(SATELLITES.find((s) => s.id === 'sgr-dwarf')!);
+    const u = GAL.n.clone().addScaledVector(GAL.xs, -0.25).normalize();
+    const v = new Vector3().crossVectors(u, GAL.ys).normalize();
+    const w = new Vector3().crossVectors(u, v);
+    const unit = 2300;
+    this.dwarfGas = new GasBody({ model: 'dwarf', half: [5.5, 2.6, 2.2], unit }).place(new Vector3(), u, v, w);
+    const rnd = new Random(0x5a9d);
+    const stars: number[][] = [];
+    const p = new Vector3();
+    for (let i = 0; i < 6000; i++) {
+      const x = rnd.gaussian() * 1.4;
+      const wide = 0.34 + 0.07 * Math.abs(x);
+      p.set(0, 0, 0)
+        .addScaledVector(u, x * unit)
+        .addScaledVector(v, (0.09 * x * Math.abs(x) + rnd.gaussian() * wide) * unit)
+        .addScaledVector(w, rnd.gaussian() * wide * unit);
+      stars.push([p.x, p.y, p.z, 1, 0.72 + 0.2 * rnd.next(), 0.45 + 0.3 * rnd.next(), Math.pow(rnd.next(), 9) * 0.5]);
     }
+    this.dwarfStars = new StarDots(stars, 8, unit * 4);
+    this.dwarf.name = 'galaxy-sgr-dwarf';
+    this.dwarf.position.copy(at);
+    this.dwarf.add(this.dwarfGas.mesh, this.dwarfStars.points);
+    this.group.add(this.dwarf);
+  }
+
+  /** Every frame: the Sagittarius dwarf, 0..1 of it, and the size of its stars. */
+  updateDwarf(camera: PerspectiveCamera, k: number, scale: number): void {
+    this.dwarf.visible = k > 0.003;
+    if (!this.dwarf.visible) return;
+    // Under the disc seen from above (or the other way round): the disc is drawn over it.
+    const order = beyondDisc(this.dwarf.position, camera.position) ? 0.9 : 2.95;
+    this.dwarfGas.mesh.renderOrder = order;
+    this.dwarfStars.points.renderOrder = order + 0.01;
+    this.dwarfGas.update(camera, k);
+    this.dwarfStars.update(camera, k);
+    this.dwarfStars.points.material.uniforms.uScale.value = scale;
   }
 
   private addMarkers(): void {
@@ -241,6 +263,17 @@ export class GalaxyModel {
   /** Swap in a (higher-resolution) disc texture. */
   setDiscTexture(tex: Texture): void {
     this.volume.setPicture(tex);
+    this.sky.setPicture(tex);
+  }
+
+  /**
+   * What does not turn with the disc (the far galaxies, the halo and its dwarf) goes back by `m`, the
+   * turn undone about the centre: it stays put while the view follows the disc.
+   */
+  turnBack(m: Matrix4, q: Quaternion): void {
+    this.deepField.quaternion.premultiply(q);
+    for (const p of this.points) if (/^galaxy-(halo|globulars)/.test(p.name)) p.applyMatrix4(m);
+    this.dwarf.applyMatrix4(m);
   }
 
   /** The distant-galaxy background, 0..1. */
@@ -290,106 +323,5 @@ export class GalaxyModel {
     this.deepField.renderOrder = -10;
     this.deepField.name = 'deep-field';
     this.group.add(this.deepField);
-  }
-
-  /**
-   * Absorbing dust for the view from inside the disc: clouds in a thin layer at the mid-plane (the
-   * disc stars' own positions pressed to a third of their height), in clumps, so seen edge-on they
-   * make a dark rift along the band of light. Drawn only behind the object in focus (stars.vert ABSORB).
-   */
-  private addDustClouds(stars: Float32Array, n: number): void {
-    const rnd = new Random(0xd057);
-    const pos: number[] = [];
-    const p = new Vector3();
-    const c = GAL.centre;
-    const nrm = GAL.n;
-    for (let i = 0; i < n; i++) {
-      if (rnd.next() > 0.5) continue;
-      p.set(stars[i * 3], stars[i * 3 + 1], stars[i * 3 + 2]);
-      const h = p.clone().sub(c).dot(nrm);
-      p.addScaledVector(nrm, -h * 0.7);
-      // Clumps: a smooth pattern a few hundred pc across leaves gaps between the clouds.
-      const clump = Math.sin(p.x / 650 + 1.3) * Math.sin(p.y / 820 + 0.4) * Math.sin(p.z / 740 + 2.1) + 0.4 * Math.sin(p.x / 230 + 0.7) * Math.sin(p.z / 260 + 1.9);
-      if (clump < 0.05) continue;
-      pos.push(p.x, p.y, p.z);
-    }
-    const m = pos.length / 3;
-    // Reddening: blue light is absorbed more than red.
-    const col = new Float32Array(m * 3);
-    for (let i = 0; i < m; i++) col.set([0.42, 0.52, 0.66], i * 3);
-    const pts = makePoints(pos, col, new Float32Array(m).fill(1), {
-      brightness: GV.dustAbsorb,
-      nearFade: 40,
-      minPx: 0,
-      soft: 'absorb',
-    });
-    Object.assign(pts.material.uniforms, DISC_WAVE);
-    // After the disc light, so it darkens it.
-    pts.renderOrder = 2.6;
-    this.add(pts, 'galaxy-dust-clouds', true);
-  }
-
-  /**
-   * Disc stars from the image: positions drawn with probability rising with
-   * the pixel's brightness, colours from the pixel. Thickness: a thin disc,
-   * puffing up into the bulge near the centre.
-   */
-  buildDiscStars(image: CanvasImageSource): void {
-    if (this.discStars) return;
-    const N = 512;
-    const canvas = document.createElement('canvas');
-    canvas.width = N;
-    canvas.height = N;
-    const g2d = canvas.getContext('2d', { willReadFrequently: true });
-    if (!g2d) return;
-    g2d.drawImage(image, 0, 0, N, N);
-    const px = g2d.getImageData(0, 0, N, N).data;
-    const lum = new Float32Array(N * N);
-    let maxL = 0;
-    for (let i = 0; i < N * N; i++) {
-      const l = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / (3 * 255);
-      lum[i] = l;
-      if (l > maxL) maxL = l;
-    }
-    const rnd = this.rnd;
-    const count = GV.discStars;
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const size = new Float32Array(count);
-    const p = new Vector3();
-    const toLinear = (c: number) => Math.pow(c / 255, 2.2);
-    const S = GV.starSizePc;
-    let n = 0;
-    for (let guard = 0; n < count && guard < count * 60; guard++) {
-      const fx = rnd.next();
-      const fy = rnd.next();
-      const i = Math.min(N - 1, Math.floor(fy * N)) * N + Math.min(N - 1, Math.floor(fx * N));
-      const l = lum[i] / (maxL || 1);
-      if (l < 0.04 || rnd.next() > Math.pow(l, 1.6)) continue;
-      // Radius from the centre (pc) sets the thickness: bulge vs thin disc.
-      const r = Math.hypot(fx - 0.5, fy - 0.5) * DISC_IMAGE_WIDTH_PC;
-      const bulge = Math.max(0, 1 - r / 2600);
-      const sigma = DISC_SCALE_HEIGHT_PC * 0.35 + bulge * bulge * BULGE_HEIGHT_PC;
-      imageToScene(fx, fy, rnd.gaussian() * sigma, p);
-      pos.set([p.x, p.y, p.z], n * 3);
-      const rr = toLinear(px[i * 4]);
-      const gg = toLinear(px[i * 4 + 1]);
-      const bb = toLinear(px[i * 4 + 2]);
-      const m = Math.max(rr, gg, bb, 1e-4);
-      const k = 0.55 + 0.45 * l;
-      col.set([(rr / m) * k, (gg / m) * k, (bb / m) * k], n * 3);
-      size[n] = S * rnd.range(0.5, 1.25);
-      n++;
-    }
-    const pts = makePoints(pos.subarray(0, n * 3), col.subarray(0, n * 3), size.subarray(0, n), {
-      brightness: GV.brightness * 0.22,
-      nearFade: 40,
-      minPx: 0,
-      soft: 'glow',
-    });
-    Object.assign(pts.material.uniforms, DISC_WAVE);
-    this.discStars = pts;
-    this.add(pts, 'galaxy-disc-stars', true);
-    this.addDustClouds(pos, n);
   }
 }

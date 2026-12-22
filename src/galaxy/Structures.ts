@@ -1,14 +1,17 @@
-import { Group, Vector3 } from 'three';
+import { CatmullRomCurve3, Group, Matrix4, Vector3, Vector4, type PerspectiveCamera } from 'three';
 import type { Facts } from '../config/deepsky';
 import { galacticToScene } from '../physics/frames';
 import { Random } from '../utils/random';
 import { tx } from '../i18n/core.ts';
-import { GAL, makePoints } from './GalaxyModel';
+import { beyondDisc, GAL } from './GalaxyModel';
+import { GasBody } from './objects/GasBody';
+import { StarDots } from './objects/StarDots';
 
 const DEG = Math.PI / 180;
+const SHAPE_NOTE = tx('Yeri ve boyu ölçümlerden; ince dokusu temsilîdir.');
 
 /**
- * The Milky Way's large structures, drawn as glowing point clouds at their measured places:
+ * The Milky Way's large structures, drawn as bodies of gas and stars at their measured places:
  * the Local Bubble round the Sun, the Radcliffe Wave and the Gould Belt nearby, the Fermi
  * bubbles over the centre, the Smith Cloud falling in, and the Sagittarius and Magellanic
  * streams in the halo. Shapes are simplified from the papers cited at each one; positions and
@@ -22,6 +25,9 @@ export interface StructureDef {
   /** Where the label and the camera's aim sit (scene pc). */
   label: Vector3;
   framePc: number;
+  /** What the camera looks at, where that is not the label, and the side it comes from. */
+  aim?: Vector3;
+  viewDir?: Vector3;
   /** Zoom range (pc) in which the cloud and its label show. */
   range: readonly [number, number];
   /** Distance from the Sun for the card and the menu (pc). */
@@ -38,44 +44,18 @@ function lbd(l: number, b: number, d: number, out = new Vector3()): Vector3 {
   return galacticToScene(l * DEG, b * DEG, out).multiplyScalar(d);
 }
 
-interface Cloud {
-  pos: number[];
-  col: number[];
-  size: number[];
-}
-
-function cloud(): Cloud {
-  return { pos: [], col: [], size: [] };
-}
-
-function put(c: Cloud, p: Vector3, color: readonly [number, number, number], size: number, k = 1): void {
-  c.pos.push(p.x, p.y, p.z);
-  c.col.push(color[0] * k, color[1] * k, color[2] * k);
-  c.size.push(size);
-}
-
-/** Catmull-Rom through points (closed = false), t in [0, 1]. */
-function spline(pts: readonly Vector3[], t: number, out = new Vector3()): Vector3 {
-  const n = pts.length - 1;
-  const f = Math.min(Math.max(t, 0), 1) * n;
-  const i = Math.min(Math.floor(f), n - 1);
-  const u = f - i;
-  const p0 = pts[Math.max(i - 1, 0)];
-  const p1 = pts[i];
-  const p2 = pts[i + 1];
-  const p3 = pts[Math.min(i + 2, n)];
-  const u2 = u * u;
-  const u3 = u2 * u;
-  for (const k of ['x', 'y', 'z'] as const) {
-    out[k] = 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3);
-  }
-  return out;
+/** A smooth line through `pts` as the spine of a body placed at `at` in the galactic frame, in units of `unit` pc. */
+function spineOf(pts: readonly Vector3[], n: number, at: Vector3, unit: number): Vector4[] {
+  return new CatmullRomCurve3([...pts]).getPoints(n - 1).map((p) => {
+    p.sub(at).divideScalar(unit);
+    return new Vector4(-p.dot(GAL.xs), p.dot(GAL.ys), p.dot(GAL.n), 0);
+  });
 }
 
 export class GalaxyStructures {
   readonly group = new Group();
   readonly defs: StructureDef[] = [];
-  private readonly parts: { def: StructureDef; pts: ReturnType<typeof makePoints> | null; gain: number; k: number }[] = [];
+  private readonly parts: { def: StructureDef; bodies: GasBody[]; stars: StarDots | null; k: number }[] = [];
   /** The layer switch (V). */
   on = true;
   /** A structure picked in the menu shows whatever the zoom. */
@@ -83,45 +63,45 @@ export class GalaxyStructures {
   /** The one under the pointer in the menu or by its label: brighter. */
   hover: string | null = null;
 
+  /** The streams round the Galaxy do not turn with its disc: carried back as the view follows it. */
+  turnBack(m: Matrix4): void {
+    for (const p of this.parts) {
+      if (p.def.id !== 'magstream' && p.def.id !== 'sgrstream') continue;
+      for (const b of p.bodies) b.mesh.applyMatrix4(m);
+      p.def.label.applyMatrix4(m);
+      p.def.aim?.applyMatrix4(m);
+    }
+  }
+
   constructor() {
     const rnd = new Random(0x57c7);
-    const g = () => rnd.gaussian();
-    const tmp = new Vector3();
-    const add = (def: StructureDef, c: Cloud, gain: number) => {
-      const pts = makePoints(c.pos, c.col, c.size, { brightness: gain, nearFade: def.framePc * 0.02, minPx: 1.2, maxPx: 6, soft: 'haze', cloudPc: def.framePc * 0.03 });
-      pts.renderOrder = 3;
-      this.group.add(pts);
+    const toCentre = GAL.xs.clone().negate();
+    const add = (def: StructureDef, bodies: GasBody[], stars: StarDots | null = null) => {
+      for (const b of bodies) this.group.add(b.mesh);
+      if (stars) this.group.add(stars.points);
       this.defs.push(def);
-      this.parts.push({ def, pts, gain, k: 0 });
+      this.parts.push({ def, bodies, stars, k: 0 });
     };
     // Drawn as thin gas in the disc's volume (volume.frag), so the disc can stand in front of them.
     const addGas = (def: StructureDef) => {
       this.defs.push(def);
-      this.parts.push({ def, pts: null, gain: 1, k: 0 });
+      this.parts.push({ def, bodies: [], stars: null, k: 0 });
     };
 
     // ---- Local Bubble: Zucker et al. 2022 (Nature 601, 334) — a ~1000 ly cavity of hot gas whose
     // dusty walls hold every nearby star-forming cloud; it opens into chimneys above and below.
     {
-      const c = cloud();
-      for (let i = 0; i < 7000; i++) {
-        const u = rnd.next() * 2 - 1;
-        const th = rnd.next() * Math.PI * 2;
-        const s = Math.sqrt(1 - u * u);
-        // Lumpy wall: radius varies with direction; thinner towards the poles (the chimney).
-        const wob = 1 + 0.18 * Math.sin(3 * th + 1.3) * s + 0.12 * Math.cos(2 * th) + 0.08 * g();
-        const r = 165 * wob;
-        const z = u * 240 * wob;
-        const p = hel(s * Math.cos(th) * r - 20, s * Math.sin(th) * r + 15, z);
-        put(c, p, [1.0, 0.62, 0.42], 5, Math.abs(u) > 0.8 ? 0.35 : 1);
-      }
+      const centre = hel(-20, 15, 0);
+      const body = new GasBody({ model: 'bubble', half: [1.75, 1.75, 1.9], unit: 165, gain: 0.62 }).place(centre, toCentre, GAL.ys, GAL.n);
       add(
         {
           id: 'localbubble',
           name: tx('Yerel Kabarcık'),
           short: tx('Yerel Kabarcık'),
           label: hel(-20, 15, 260),
-          framePc: 1100,
+          aim: centre.clone(),
+          viewDir: hel(-0.5, -0.75, 0.45).normalize(),
+          framePc: 760,
           range: [120, 6000],
           distPc: 0,
           facts: {
@@ -130,12 +110,11 @@ export class GalaxyStructures {
               [tx('Oluşumu'), tx('~14 milyon yıl önce, art arda patlayan ~15 süpernova')],
               [tx('İçi'), tx('Seyrek, milyon derecelik gaz')],
             ],
-            text: tx('Güneş, süpernovaların oyduğu dev bir boşluğun içinde. Patlamaların ittiği gaz ve toz kabarcığın duvarlarında toplandı; çevremizdeki bütün genç yıldız doğum bölgeleri (Boğa, Yılancı, Kartal…) bu duvarların üzerinde. Yani yakınımızdaki yıldızların doğumunu o eski patlamalar tetikledi.'),
+            text: tx('Güneş, süpernovaların oyduğu dev bir boşluğun içinde. Patlamaların ittiği gaz ve toz kabarcığın duvarlarında toplandı; çevremizdeki bütün genç yıldız doğum bölgeleri (Boğa, Yılancı, Kartal…) bu duvarların üzerinde. Yani yakınımızdaki yıldızların doğumunu o eski patlamalar tetikledi.') + ' ' + SHAPE_NOTE,
             didYouKnow: tx('Okyanus tabanındaki demir-60 izotopu, Dünya’nın son birkaç milyon yılda yakın süpernovaların küllerinden geçtiğini gösteriyor.'),
           },
         },
-        c,
-        0.5,
+        [body],
       );
     }
 
@@ -143,21 +122,18 @@ export class GalaxyStructures {
     // from Canis Major through Orion, Taurus–Perseus and Cepheus to Cygnus, waving ±160 pc out of
     // the plane; Konietzka et al. 2024 found it oscillating. Spine through the named clouds.
     {
-      const c = cloud();
       const spine = [hel(-830, -800, -60), hel(-350, -195, -135), hel(-280, 100, -60), hel(-300, 600, 60), hel(-150, 850, 110), hel(70, 800, 20)];
-      for (let i = 0; i < 6000; i++) {
-        const t = rnd.next();
-        spline(spine, t, tmp);
-        tmp.addScaledVector(GAL.xs, g() * 45).addScaledVector(GAL.ys, g() * 45).addScaledVector(GAL.n, g() * 18);
-        put(c, tmp, [1.0, 0.45, 0.55], 5);
-      }
+      const at = hel(-300, 0, 0);
+      const body = new GasBody({ model: 'clouds', half: [0.95, 1.15, 0.45], unit: 1000, points: spineOf(spine, 16, at, 1000) }).place(at, toCentre, GAL.ys, GAL.n);
       add(
         {
           id: 'radcliffe',
           name: tx('Radcliffe Dalgası'),
           short: tx('Radcliffe Dalgası'),
-          label: spline(spine, 0.5, new Vector3()),
-          framePc: 3200,
+          label: hel(-290, 330, 0),
+          aim: hel(-300, 60, 0),
+          viewDir: hel(-0.75, 0.1, 0.62).normalize(),
+          framePc: 2100,
           range: [400, 20_000],
           distPc: 400,
           facts: {
@@ -166,12 +142,11 @@ export class GalaxyStructures {
               [tx('Uzunluk'), tx('~9.000 ışık yılı')],
               [tx('Dalga yüksekliği'), tx('±500 ışık yılı')],
             ],
-            text: tx('Güneş’e en yakın yıldız doğum bulutları (Orion, Boğa, Perseus, Kepheus, Kuğu) gelişigüzel dağılmamış: dalgalı tek bir şerit üzerinde diziliyorlar. Gaia’nın yıldız uzaklıklarıyla bulundu. 2024’te bulutların bu dalga boyunca aşağı yukarı salındığı, yani dalganın gerçekten “dalgalandığı” gösterildi.'),
+            text: tx('Güneş’e en yakın yıldız doğum bulutları (Orion, Boğa, Perseus, Kepheus, Kuğu) gelişigüzel dağılmamış: dalgalı tek bir şerit üzerinde diziliyorlar. Gaia’nın yıldız uzaklıklarıyla bulundu. 2024’te bulutların bu dalga boyunca aşağı yukarı salındığı, yani dalganın gerçekten “dalgalandığı” gösterildi.') + ' ' + SHAPE_NOTE,
             didYouKnow: tx('Adını, keşfi yapan ekibin çalıştığı Harvard’daki Radcliffe Enstitüsü’nden alıyor.'),
           },
         },
-        c,
-        0.55,
+        [body],
       );
     }
 
@@ -179,25 +154,31 @@ export class GalaxyStructures {
     // towards l ≈ 180° (semi-axes ~ 350 × 250 pc). Now read largely as the Radcliffe Wave and the
     // Split seen in projection.
     {
-      const c = cloud();
       const centre = hel(-110, -25, 0);
       const ax = hel(Math.cos(110 * DEG), Math.sin(110 * DEG), 0).normalize();
       const ay = new Vector3().crossVectors(GAL.n, ax).normalize();
       const tilt = 20 * DEG;
       const by = ay.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(GAL.n, Math.sin(tilt));
-      for (let i = 0; i < 2800; i++) {
-        const th = rnd.next() * Math.PI * 2;
-        const r = 1 + 0.12 * g();
-        tmp.copy(centre).addScaledVector(ax, Math.cos(th) * 350 * r).addScaledVector(by, Math.sin(th) * 250 * r).addScaledVector(GAL.n, g() * 15);
-        put(c, tmp, [0.72, 0.82, 1.0], 4);
+      const bz = new Vector3().crossVectors(ax, by);
+      const body = new GasBody({ model: 'ring', half: [1.5, 1.25, 0.35], unit: 350 }).place(centre, ax, by, bz);
+      // Its young stars, in loose associations round the ring (places drawn at random).
+      const list: number[][] = [];
+      for (let i = 0; i < 420; i++) {
+        const th = (Math.floor(rnd.next() * 9) / 9) * 2 * Math.PI + rnd.gaussian() * 0.13 + (rnd.next() < 0.4 ? rnd.next() * 2 * Math.PI : 0);
+        const r = 350 * (1 + 0.08 * rnd.gaussian());
+        const p = centre.clone().addScaledVector(ax, Math.cos(th) * r).addScaledVector(by, (Math.sin(th) * r) / 1.4).addScaledVector(bz, rnd.gaussian() * 14);
+        list.push([p.x, p.y, p.z, 0.62 + 0.2 * rnd.next(), 0.76 + 0.1 * rnd.next(), 1, Math.pow(rnd.next(), 6)]);
       }
+      const stars = new StarDots(list, 34, 700);
       add(
         {
           id: 'gouldbelt',
           name: tx('Gould Kuşağı'),
           short: tx('Gould Kuşağı'),
-          label: tmp.copy(centre).addScaledVector(ax, 380).clone(),
-          framePc: 1500,
+          label: centre.clone().addScaledVector(ax, 380),
+          aim: centre.clone(),
+          viewDir: hel(-0.6, -0.5, 0.6).normalize(),
+          framePc: 900,
           range: [250, 8000],
           distPc: 110,
           facts: {
@@ -206,11 +187,11 @@ export class GalaxyStructures {
               [tx('Eğim'), tx('Galaksi düzlemine ~20°')],
               [tx('Tanımlanışı'), tx('1879, Benjamin Gould')],
             ],
-            text: tx('Gökyüzündeki parlak mavi yıldızlar Samanyolu şeridine değil, ona 20° eğik bir çembere diziliyor gibi görünür. Bir buçuk yüzyıl boyunca bunun gerçek bir halka olduğu düşünüldü. Gaia’nın üç boyutlu haritası, halkanın büyük ölçüde Radcliffe Dalgası ile başka bir bulut şeridinin aynı açıdan üst üste görünmesi olduğunu gösterdi.'),
+            text: tx('Gökyüzündeki parlak mavi yıldızlar Samanyolu şeridine değil, ona 20° eğik bir çembere diziliyor gibi görünür. Bir buçuk yüzyıl boyunca bunun gerçek bir halka olduğu düşünüldü. Gaia’nın üç boyutlu haritası, halkanın büyük ölçüde Radcliffe Dalgası ile başka bir bulut şeridinin aynı açıdan üst üste görünmesi olduğunu gösterdi.') + ' ' + SHAPE_NOTE,
           },
         },
-        c,
-        0.4,
+        [body],
+        stars,
       );
     }
 
@@ -302,8 +283,8 @@ export class GalaxyStructures {
     // trailing the Magellanic Clouds over 200° of sky through the south Galactic pole, plus the
     // Leading Arm ahead of them. Path from published H I maps; distance ~ 50-90 kpc (approximate).
     {
-      const c = cloud();
       const trail = [
+        lbd(285, -30, 50_000),
         lbd(302, -44, 60_000),
         lbd(300, -58, 63_000),
         lbd(285, -72, 68_000),
@@ -313,23 +294,17 @@ export class GalaxyStructures {
         lbd(88, -45, 90_000),
       ];
       const lead = [lbd(285, -30, 50_000), lbd(292, -12, 46_000), lbd(298, 8, 42_000), lbd(300, 25, 40_000)];
-      for (const [path, n, w] of [[trail, 9000, 3500], [lead, 2500, 2500]] as const) {
-        for (let i = 0; i < n; i++) {
-          const t = rnd.next();
-          spline(path, t, tmp);
-          tmp.x += g() * w;
-          tmp.y += g() * w;
-          tmp.z += g() * w;
-          put(c, tmp, [0.55, 0.85, 1.0], 350, path === trail ? 1 - 0.5 * t : 0.7);
-        }
-      }
+      const body = (path: Vector3[], at: Vector3, half: [number, number, number], gain: number) =>
+        new GasBody({ model: 'stream', half, unit: 50_000, gain, points: spineOf(path, 16, at, 50_000) }).place(at, toCentre, GAL.ys, GAL.n);
       add(
         {
           id: 'magstream',
           name: tx('Macellan akıntısı'),
           short: tx('Macellan akıntısı'),
-          label: spline(trail, 0.45, new Vector3()),
-          framePc: 220_000,
+          label: trail[4].clone(),
+          aim: hel(2000, -20_000, -50_000),
+          viewDir: hel(-0.6, -0.8, 0.12).normalize(),
+          framePc: 185_000,
           range: [30_000, 1_000_000],
           distPc: 70_000,
           facts: {
@@ -338,19 +313,18 @@ export class GalaxyStructures {
               [tx('Gökyüzünde'), tx('200°’den uzun')],
               [tx('Gaz'), tx('~1 milyar Güneş kütlesi')],
             ],
-            text: tx('Büyük ve Küçük Macellan Bulutu birbirinin ve Samanyolu’nun çevresinde dolanırken gazlarını geride bırakıyor. Bu hidrojen kuyruğu, radyo teleskoplarında güney gökyüzünün yarısını kaplar; önde ise “Öncü Kol” uzanır. Gazın bir kısmı ileride Samanyolu’na yağıp yeni yıldızlara dönüşecek.'),
+            text: tx('Büyük ve Küçük Macellan Bulutu birbirinin ve Samanyolu’nun çevresinde dolanırken gazlarını geride bırakıyor. Bu hidrojen kuyruğu, radyo teleskoplarında güney gökyüzünün yarısını kaplar; önde ise “Öncü Kol” uzanır. Gazın bir kısmı ileride Samanyolu’na yağıp yeni yıldızlara dönüşecek.') + ' ' + SHAPE_NOTE,
           },
         },
-        c,
-        0.2,
+        [body(trail, lbd(285, -72, 60_000), [1.6, 2.2, 1.5], 1), body(lead, hel(17_000, -38_000, -3000), [0.75, 0.75, 0.75], 0.7)],
       );
     }
   }
 
   /** zoom: camera → pivot distance (pc). */
-  update(zoom: number): void {
+  update(zoom: number, camera: PerspectiveCamera): void {
     for (const part of this.parts) {
-      const { def, pts, gain } = part;
+      const { def } = part;
       const [a, b] = def.range;
       const fadeIn = Math.min(1, Math.max(0, (zoom - a * 0.7) / (a * 0.6)));
       const fadeOut = 1 - Math.min(1, Math.max(0, (zoom - b * 0.6) / (b * 0.4)));
@@ -358,12 +332,22 @@ export class GalaxyStructures {
       // Thin and faint until it is the subject.
       if (this.picked === def.id) k = Math.max(k, 1) * 2.4;
       else if (this.hover === def.id) k *= 2;
+      // The others step back from the one being looked at.
+      else if (this.picked) k *= 0.2;
       part.k += (k - part.k) * 0.12;
       if (Math.abs(k - part.k) < 0.002) part.k = k;
-      if (!pts) continue;
-      pts.material.uniforms.uBrightness.value = gain * part.k;
-      pts.visible = part.k > 0.003;
+      const show = Math.min(1, part.k / 2.4);
+      for (const b of part.bodies) {
+        if (def.id === 'magstream') b.mesh.renderOrder = beyondDisc(b.mesh.position, camera.position) ? 0.9 : 2.95;
+        b.update(camera, show);
+      }
+      part.stars?.update(camera, show);
     }
+  }
+
+  /** Pixels per unit at distance 1, for the size of the stars. */
+  setScale(scale: number): void {
+    for (const p of this.parts) if (p.stars) p.stars.points.material.uniforms.uScale.value = scale;
   }
 
   /** Strength of the gas structures for the volume: Fermi bubbles, Smith Cloud, Sagittarius stream. */

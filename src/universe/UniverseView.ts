@@ -599,10 +599,8 @@ export class UniverseView implements Updatable {
     // Beyond, the Milky Way is a plain glow that marks home.
     set(m.milkyWay, 1.6 * MathUtils.smoothstep(d, 8, 20), 5);
     for (const p of m.photos) {
-      const u = p.mesh.material.uniforms;
-      // Up close the 3-D version takes over (LocalGroupDeep).
-      u.uOpacity.value = (sci ? 0.9 : 1.25) * lgK * p.show * (1 - this.lgDeep.amount(p.name));
-      p.mesh.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
+      // Up close the full-resolution version takes over (LocalGroupDeep).
+      m.drawMember(p, this.camera, (sci ? 0.9 : 1.25) * lgK * p.show * (1 - this.lgDeep.amount(p.name)), scale);
     }
     // Evidence pictures: from a few dozen of their own widths in (the data frame equals scene up to rotation).
     for (const p of m.evidencePhotos) {
@@ -612,11 +610,7 @@ export class UniverseView implements Updatable {
       u.uOpacity.value = 1.3 * k;
       p.mesh.visible = k > 0.002 && u.uMap.value !== null;
     }
-    {
-      const u = m.milkyWayDisc.material.uniforms;
-      u.uOpacity.value = 1.1 * out(8, 22);
-      m.milkyWayDisc.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
-    }
+    m.drawMember(m.home, this.camera, 1.1 * out(8, 22), scale);
     set(m.localGroup, (sci ? 1 : 1.6) * (1 - fadeIn(UV.localGroupFade) * 0.85), 3.2);
     const gal = this.galaxiesFlag ? 1 : 0;
     // The catalogue galaxies (≥ 3 Mpc) are the sky behind the Local Group: bright up close to a

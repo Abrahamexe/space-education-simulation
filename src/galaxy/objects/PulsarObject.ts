@@ -1,4 +1,5 @@
 import {
+  MathUtils,
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
@@ -14,9 +15,8 @@ import {
 } from 'three';
 import type { PulsarDef } from '../../config/deepsky';
 import { equatorialToScene } from '../../physics/frames';
-import { Random } from '../../utils/random';
-import { makePoints } from '../GalaxyModel';
-import { DEG, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
+import { DEG, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget } from './common';
+import { GasBody } from './GasBody';
 import { PulsarBeams } from './PulsarBeams';
 
 /**
@@ -32,7 +32,7 @@ export class PulsarObject implements DeepObject {
   readonly blackHoles: BlackHoleInfo[] = [];
   readonly position: Vector3;
   private readonly beams: PulsarBeams;
-  private wind: StarPoints | null = null;
+  private wind: GasBody | null = null;
   private field: LineSegments | null = null;
   private flare: Mesh<SphereGeometry, ShaderMaterial> | null = null;
   private readonly spinAxis: Vector3;
@@ -76,35 +76,9 @@ export class PulsarObject implements DeepObject {
 
   /** Pulsar wind nebula: equatorial torus + polar jets (Chandra's Vela picture). */
   private addWind(size: number): void {
-    const rnd = new Random(0x7e1a);
-    const n = 9000;
-    const pos: number[] = [];
-    const col: number[] = [];
-    const sz: number[] = [];
-    const up = this.spinAxis;
-    const a = new Vector3(1, 0, 0).addScaledVector(up, -up.x).normalize();
-    const b = new Vector3().crossVectors(up, a);
-    const p = new Vector3();
-    for (let i = 0; i < n; i++) {
-      if (i < n * 0.65) {
-        // Two nested rings in the equatorial plane.
-        const r = size * (rnd.next() < 0.6 ? 0.55 : 1) * (1 + rnd.gaussian() * 0.08);
-        const t = rnd.next() * Math.PI * 2;
-        p.copy(a).multiplyScalar(Math.cos(t) * r).addScaledVector(b, Math.sin(t) * r).addScaledVector(up, rnd.gaussian() * size * 0.05);
-      } else {
-        // Jets along the spin axis, slightly wiggling.
-        const sgn = rnd.next() < 0.5 ? -1 : 1;
-        const h = rnd.next() * size * 1.8;
-        p.copy(up).multiplyScalar(sgn * h).addScaledVector(a, Math.sin(h / size * 3) * size * 0.08 + rnd.gaussian() * size * 0.03).addScaledVector(b, rnd.gaussian() * size * 0.03);
-      }
-      pos.push(p.x, p.y, p.z);
-      const w = 0.6 + 0.4 * rnd.next();
-      col.push(0.55 * w, 0.7 * w, 1.0 * w);
-      sz.push(size * 0.022);
-    }
-    this.wind = makePoints(pos, col, sz, { brightness: 0.18, nearFade: 0, minPx: 0, maxPx: 14, soft: 'haze', cloudPc: size * 0.03, glow: 1 });
-    this.wind.name = `${this.def.id}-wind`;
-    this.group.add(this.wind);
+    this.wind = new GasBody({ model: 'wind', half: [2.3, 2.3, 2.3], unit: size, gain: 0.5, axis: this.spinAxis });
+    this.wind.mesh.name = `${this.def.id}-wind`;
+    this.group.add(this.wind.mesh);
   }
 
   /** Magnetar: dipole field lines (r = L sin²θ) round the magnetic axis, and a giant-flare flash. */
@@ -169,9 +143,7 @@ export class PulsarObject implements DeepObject {
   }
 
   scaled(): ShaderMaterial[] {
-    const out: ShaderMaterial[] = [this.beams.glow.material];
-    if (this.wind) out.push(this.wind.material);
-    return out;
+    return [this.beams.glow.material];
   }
 
   update(ctx: DeepContext): void {
@@ -179,6 +151,7 @@ export class PulsarObject implements DeepObject {
     this.group.visible = dist < 60;
     if (!this.group.visible) return;
     this.beams.update(ctx.elapsed, ctx.camera);
+    this.wind?.update(ctx.camera, 1 - MathUtils.smoothstep(dist, this.def.framePc * 30, this.def.framePc * 90));
     if (this.flare) {
       // A giant flare every 14 s: a flash and an expanding shell.
       const t = (ctx.elapsed % 14) / 14;

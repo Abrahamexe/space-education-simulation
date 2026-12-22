@@ -1,4 +1,4 @@
-import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Mesh, Object3D, PerspectiveCamera, Points, Quaternion, Scene, Vector3, type Texture } from 'three';
+import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Matrix4, Mesh, Object3D, PerspectiveCamera, Points, Quaternion, Scene, Vector3, type Texture } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { ARM_LABELS, DISC_IMAGE, GALAXY_VIEW as GV, NEIGHBOURHOOD, SATELLITES, type GalaxyMarker } from '../config/galaxy';
@@ -12,7 +12,8 @@ import type { FrameContext, Updatable } from '../core/types';
 import type { Starfield } from '../bodies/Starfield';
 import { NearStars } from './NearStars';
 import { NearBodies } from './NearBodies';
-import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition, SOFT_GLOW } from './GalaxyModel';
+import { MYR_PER_S, PATTERN_OMEGA } from './discWave';
+import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
 import { groupMember } from './objects/groupMember';
 import type { SlicedNebula } from './objects/SlicedNebula';
@@ -48,6 +49,8 @@ export interface GalaxyTarget {
   range: readonly [number, number];
   framePc: number;
   priority: number;
+  /** What the camera looks at on arrival, where that is not the label's place. */
+  aim?: Vector3;
   /** Arrive from this side (world, unit). */
   viewDir?: Vector3;
   /** Closest useful zoom (pc). */
@@ -69,6 +72,11 @@ interface Tween {
   /** Settles the flight's promise when it is dropped or replaced (no hand-over side effects). */
   cancel?: () => void;
 }
+
+/** Zoom (pc) from which the view stops following the Sun round and the whole disc is seen to turn. */
+const TURN_ZOOM = [6000, 18_000] as const;
+/** The disc's clock runs no faster than this (× 1 Myr/s): at 100× one turn would take two seconds. */
+const DISC_MAX_SPEED = 25;
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP_SCENE = new Vector3(0, 1, 0);
@@ -100,6 +108,7 @@ export class GalaxyView implements Updatable {
   private dropTween(): void {
     const t = this.tween;
     this.tween = null;
+    this.skyAim = null;
     t?.cancel?.();
   }
   private readonly sky: Mesh;
@@ -125,6 +134,8 @@ export class GalaxyView implements Updatable {
   /** Radius (pc) of the object in focus, so the disc's glow stands back behind it; 0 for none. */
   private focusR = 0;
   private readonly followLast = new Vector3();
+  /** Where the current flight ends (or passes slowly), for the Milky Way's sky there. */
+  private skyAim: Vector3 | null = null;
 
   constructor(
     private readonly engine: Engine,
@@ -184,11 +195,10 @@ export class GalaxyView implements Updatable {
       this.satellites.push(m);
       this.scene.add(m.group);
     }
-    // Disc picture: 2K first (its pixels also seed the disc stars), 4K later.
+    // Disc picture: 2K first, 4K later.
     loader
       .loadDeferred(DISC_IMAGE.low)
       .then((t) => {
-        this.model.buildDiscStars(t.image as CanvasImageSource);
         this.model.setDiscTexture(t);
         return loader.loadDeferred(DISC_IMAGE.high);
       })
@@ -202,7 +212,7 @@ export class GalaxyView implements Updatable {
     this.scene.add(this.structures.group);
     for (const d of this.structures.defs) {
       // The halo structures and the bubbles over the centre read best from the side of the disc.
-      const side = ['fermibubbles', 'sgrstream', 'magstream', 'smithcloud'].includes(d.id);
+      const side = ['fermibubbles', 'sgrstream', 'smithcloud'].includes(d.id);
       this.targets.push({
         id: d.id,
         name: d.name,
@@ -214,7 +224,8 @@ export class GalaxyView implements Updatable {
         range: d.range,
         framePc: d.framePc,
         priority: 6,
-        viewDir: side ? GAL.ys.clone().multiplyScalar(-1).addScaledVector(GAL.n, 0.35).normalize() : undefined,
+        aim: d.aim,
+        viewDir: d.viewDir ?? (side ? GAL.ys.clone().multiplyScalar(-1).addScaledVector(GAL.n, 0.35).normalize() : undefined),
       });
     }
     // The Sun's route round the Galaxy (one turn), drawn while its path is on.
@@ -282,6 +293,9 @@ export class GalaxyView implements Updatable {
         range: m.range,
         framePc: m.framePc,
         priority: m.priority,
+        // A satellite is met from the Galaxy's side, a little from above: its face, not its edge.
+        // The Sagittarius dwarf hangs just under the disc: from beside it, or the disc's haze is in the way.
+        viewDir: m.id === 'sgr-dwarf' ? GAL.ys.clone().negate().addScaledVector(GAL.xs, -0.35).addScaledVector(GAL.n, 0.12).normalize() : kind === 'satellite' ? markerPosition(m).normalize().negate().addScaledVector(GAL.n, 0.35).normalize() : undefined,
       });
     NEIGHBOURHOOD.forEach((m) => add(m, 'star'));
     SATELLITES.forEach((m) => add(m, 'satellite'));
@@ -480,6 +494,7 @@ export class GalaxyView implements Updatable {
     this.activeFlag = false;
     if (this.sunPathOn) this.setSunPath(false);
     this.dropTween();
+    this.resetDisc();
     this.controls.enabled = false;
     this.engine.postfx.setBlackHole(null);
     const sm = this.starfield.sky.material.uniforms;
@@ -593,6 +608,7 @@ export class GalaxyView implements Updatable {
     this.controls.enabled = false;
     return new Promise((resolve) => {
       this.dropTween();
+      this.skyAim = dir0.clone().multiplyScalar(700);
       this.tween = {
         start: performance.now(),
         duration: duration * 1000,
@@ -696,10 +712,11 @@ export class GalaxyView implements Updatable {
     if (t.kind === 'sun') return this.returnToSun();
     this.controls.minDistance = t.minPc ?? 0.05;
     // Keep moving targets (stars in orbit, a hole in a binary) centred.
-    this.follow = t.position;
+    const at = t.aim ?? t.position;
+    this.follow = at;
     this.focusR = t.occludePc ?? t.framePc * 0.25;
     this.deep.focusId = t.id;
-    if (t.viewDir) return this.flyTo(t.position, t.framePc, t.viewDir, 0, t.up ?? GAL.n);
+    if (t.viewDir) return this.flyTo(at, t.framePc, t.viewDir, 0, t.up ?? GAL.n);
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     // Keep a pleasant angle on the disc: at least 25° above it.
     const minEl = Math.sin(MathUtils.degToRad(25));
@@ -707,7 +724,7 @@ export class GalaxyView implements Updatable {
     if (h < minEl) {
       dir.addScaledVector(GAL.n, minEl - h).normalize();
     }
-    return this.flyTo(t.position, t.framePc, dir, 0);
+    return this.flyTo(at, t.framePc, dir, 0);
   }
 
   /**
@@ -734,6 +751,8 @@ export class GalaxyView implements Updatable {
     this.controls.enabled = false;
     return new Promise((resolve) => {
       this.dropTween();
+      const end = target.clone().addScaledVector(dir1, distance);
+      if (this.skyShare(end, distance) > 0.05) this.skyAim = end;
       this.tween = {
         start: performance.now(),
         duration: duration * 1000,
@@ -757,6 +776,66 @@ export class GalaxyView implements Updatable {
     });
   }
 
+  /**
+   * How much of the Milky Way is a sky round the view (DiscSky) for a camera at `p` looking at something
+   * `zoom` pc away: none near the Sun (the painted sky is the real one there), none from outside (the volume).
+   */
+  private skyShare(p: Vector3, zoom: number): number {
+    const d = p.length();
+    const volume = MathUtils.smoothstep(Math.min(d, zoom * 4), GV.glowFade[0], GV.glowFade[1]);
+    return MathUtils.smoothstep(d, GV.skyFade[0], GV.skyFade[1]) * (1 - volume) * (1 - MathUtils.smoothstep(d, 60_000, 120_000));
+  }
+
+  // ---- The disc's rotation ---------------------------------------------------------------
+
+  /** 0..1: how much of the rotation shows (eases in after a flight). */
+  private turnK = 0;
+  private readonly turnQ = new Quaternion();
+  private readonly turnM = new Matrix4();
+
+  /**
+   * The galaxy turns. Everything in the disc (the arms, the Sun, the nebulae, their labels) goes round
+   * together at the Sun's rate, so the scene keeps the disc still and the camera goes round it the other
+   * way, with what does not turn: the far galaxies, the halo, the Magellanic Clouds and the streams.
+   * Close to an object the view travels with it instead.
+   */
+  private turnDisc(dt: number, myr: number): void {
+    const want = this.sunPathOn || this.tween ? 0 : MathUtils.smoothstep(this.zoom, TURN_ZOOM[0], TURN_ZOOM[1]);
+    this.turnK = this.tween ? 0 : this.turnK + (want - this.turnK) * (1 - Math.exp(-dt * 1.2));
+    const a = PATTERN_OMEGA * myr * this.turnK;
+    if (a < 1e-9) return;
+    this.carryBack(-a);
+    const off = this.tmp.subVectors(this.camera.position, this.controls.target).applyQuaternion(this.turnQ);
+    this.camera.position.copy(this.controls.target).add(off);
+  }
+
+  /** Turn what stands outside the disc by `a` (rad, along the rotation) about the Galaxy's axis. */
+  private carryBack(a: number): void {
+    // Rotation runs from the Sun's side (xs) towards ys.
+    const s = this.tmp.crossVectors(GAL.xs, GAL.ys).dot(GAL.n) > 0 ? 1 : -1;
+    const q = this.turnQ.setFromAxisAngle(GAL.n, a * s);
+    const c = this.tmp.copy(GAL.centre).applyQuaternion(q).negate().add(GAL.centre);
+    const m = this.turnM.makeRotationFromQuaternion(q).setPosition(c);
+    DISC_WAVE.uTurn.value -= a;
+    this.model.turnBack(m, q);
+    this.structures.turnBack(m);
+    for (const x of this.satellites) x.carry(m, q);
+    for (const t of this.targets) {
+      if (t.kind !== 'satellite') continue;
+      t.position.applyMatrix4(m);
+      t.viewDir?.applyQuaternion(q);
+    }
+  }
+
+  /** Back to today: the next visit starts with everything in its measured place. */
+  private resetDisc(): void {
+    if (DISC_WAVE.uTurn.value !== 0) this.carryBack(DISC_WAVE.uTurn.value);
+    DISC_WAVE.uTurn.value = 0;
+    DISC_WAVE.uWaveT.value = 0;
+    DISC_WAVE.uFlowT.value = 0;
+    this.turnK = 0;
+  }
+
   // ---- Frame ---------------------------------------------------------------------------
 
   update(ctx: FrameContext): void {
@@ -771,12 +850,18 @@ export class GalaxyView implements Updatable {
     // frame's positions.
     const running = !this.deepPausedFlag;
     if (running) this.deepClock += ctx.time.delta;
-    // The outer disc's warp and wave move with the time multiplier (1×/10×/100×), stop when paused.
-    if (running) DISC_WAVE.uWaveT.value += ctx.time.delta * this.deepSpeedValue;
+    // The disc turns, its matter streams through the arms and its outer warp and wave move with the
+    // time multiplier (1×/10×/100×); all stop when paused.
+    if (running) {
+      const s = ctx.time.delta * Math.min(this.deepSpeedValue, DISC_MAX_SPEED);
+      DISC_WAVE.uWaveT.value += s;
+      DISC_WAVE.uFlowT.value += s * MYR_PER_S;
+      this.turnDisc(ctx.time.delta, s * MYR_PER_S);
+    }
     this.nearBodies.update(ctx.time.delta, this.camera.position);
     if (this.focusR === 0) this.deep.focusId = null;
     this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
-    this.structures.update(this.zoom);
+    this.structures.update(this.zoom, this.camera);
     if (this.sunPathOn && running) {
       this.galMyr += ctx.time.delta * this.deepSpeedValue * GalaxyView.MYR_PER_SECOND;
       this.placeSun();
@@ -788,6 +873,7 @@ export class GalaxyView implements Updatable {
       tw.step(tw.ease(raw), raw);
       if (raw >= 1) {
         this.tween = null;
+        this.skyAim = null;
         if (this.follow) this.followLast.copy(this.follow);
         this.setOrbitUp(this.camera.up);
         this.controls.enabled = true;
@@ -829,12 +915,12 @@ export class GalaxyView implements Updatable {
     this.starfield.stars.material.uniforms.uBrightness.value = this.saved.stars * skyK;
     this.sky.visible = this.starfield.sky.visible && skyK > 0.001;
     this.skyStars.visible = skyK > 0.001;
-    // The disc slices only make sense from outside: fade with the zoom too
-    // (zoomed into a nebula or the centre the slices would cut the view).
+    // The volume is the view from outside; zoomed onto something inside, the disc is a sky round it.
     const discD = Math.min(d, this.zoom * 4);
     const discK = MathUtils.smoothstep(discD, GV.glowFade[0], GV.glowFade[1]);
     this.structures.volumeStrength(this.model.volume.structures);
     this.model.volume.render(this.engine.renderer, this.camera, discK);
+    this.model.sky.update(this.engine.renderer, this.camera, ctx.viewportHeight, this.skyShare(this.camera.position, this.zoom), this.skyAim, this.tween !== null, this.follow ?? this.controls.target, this.focusR, ctx.time.delta);
     // Beyond the Milky Way: the distant galaxies take over as the painted sky fades.
     this.model.setDeepField(1 - skyK);
     // Round the Sun the catalogue stars fill the backdrop the painted sky is too coarse for (zoomed
@@ -853,14 +939,9 @@ export class GalaxyView implements Updatable {
     // Zoomed in (inside the disc), the field is a backdrop: smaller points.
     const fieldMaxPx = MathUtils.lerp(MathUtils.lerp(2.2, 3.4, 1 - skyK), GV.maxPointPx, MathUtils.smoothstep(this.zoom, 300, 8000));
     for (const p of this.model.field) {
-      // From outside the volume carries the disc's stars and dust.
-      const own = p.name === 'galaxy-disc-stars' || p.name === 'galaxy-dust-clouds';
-      // Zoomed in near the Sun they would be a swarm of dots: the sky and the real near stars do there.
-      const far = Math.max(MathUtils.smoothstep(d, 700, 1400), MathUtils.smoothstep(this.zoom, 300, 2500));
-      const k = own && this.model.volume.ready ? fieldK * (1 - discK) * far : fieldK;
-      p.material.uniforms.uBrightness.value = (p.userData.baseBrightness as number) * k;
+      p.material.uniforms.uBrightness.value = (p.userData.baseBrightness as number) * fieldK;
       p.material.uniforms.uMaxPx.value = fieldMaxPx;
-      p.visible = k > 0.001;
+      p.visible = fieldK > 0.001;
     }
     // The near-star cloud and the landmark stars shrink the same way: zoomed onto one star, its
     // neighbours (a few pc off, so all at the size cap) would otherwise crowd the view as big blobs.
@@ -874,20 +955,13 @@ export class GalaxyView implements Updatable {
       u.uMaxPx.value = Math.max(u.uMinPx.value, MathUtils.lerp(p.name === 'galaxy-near-stars' ? 3 : 4, base, closeK));
     }
 
-    // Inside the disc its light is a soft glow behind the object in focus (the picture carries it from
-    // outside): where that object is, seen from the camera.
-    this.camera.updateMatrixWorld();
-    const focus = this.tmp.copy(this.follow ?? this.controls.target).applyMatrix4(this.camera.matrixWorldInverse);
-    SOFT_GLOW.uFocusView.value.set(focus.x, focus.y, focus.z, Math.max(-focus.z, 1e-3));
-    SOFT_GLOW.uFocusR.value = this.focusR;
-    // Off near the Sun too, where the painted sky is the backdrop and the disc's light is faint: there
-    // the camera sits inside the cloud of particles and soft sprites all round cost a full frame.
-    SOFT_GLOW.uSoftOn.value = (1 - MathUtils.smoothstep(this.zoom, 2500, 9000)) * MathUtils.smoothstep(this.sunDistance, 700, 1400);
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     for (const p of this.model.points) p.material.uniforms.uScale.value = scale;
     for (const m of this.deep.scaled()) m.uniforms.uScale.value = scale;
+    this.structures.setScale(scale);
     // The Magellanic Clouds: only from outside the disc, where they are part of the view.
     const satK = MathUtils.smoothstep(this.zoom, 4000, 12_000);
+    this.model.updateDwarf(this.camera, satK, scale);
     for (const s of this.satellites) {
       s.fade = satK;
       if (satK < 0.002) {

@@ -1,11 +1,10 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, PlaneGeometry, Points, Quaternion, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Matrix4, Points, Quaternion, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector3, type PerspectiveCamera, type Texture } from 'three';
 import lgPhotos from '../../data/generated/localgroup.json';
 import universe from '../../data/generated/universe.json';
 import evidence from '../../data/generated/lgevidence.json';
 import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../../config/galaxy';
 import { galactocentric, skyBasis } from '../coords';
-import photoVert from '../../shaders/universe/photo.vert?raw';
-import photoFrag from '../../shaders/localgroup/photo.frag?raw';
+import { MemberBody, MILKY_WAY_DEPTH } from '../../galaxy/objects/MemberBody';
 import { tx } from '../../i18n/core.ts';
 
 const BASE = import.meta.env.BASE_URL;
@@ -45,19 +44,6 @@ function dwarfMaterial(): ShaderMaterial {
   });
 }
 
-function photoMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
-    vertexShader: photoVert,
-    fragmentShader: photoFrag,
-    uniforms: { uMap: { value: null }, uOpacity: { value: 1 }, uLens: { value: new Vector3() }, uLensOn: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
-    depthTest: false,
-    blending: AdditiveBlending,
-    side: DoubleSide,
-  });
-}
-
 export interface LabelTarget {
   id: string;
   name: string;
@@ -65,22 +51,22 @@ export interface LabelTarget {
 }
 
 /**
- * The Local Group as observed (kpc, Galactocentric): members drawn from their photographs, turned
- * to the camera (pictures, not orientations); the Milky Way as the face-on disc picture in the
- * Galactic plane; the dwarfs with measured kinematics as points.
+ * The Local Group as observed (kpc, Galactocentric): members as bodies built from their photographs
+ * with their published tilt (MemberBody; the depth is modelled), the Milky Way likewise from the face-on
+ * disc picture in the Galactic plane; the dwarfs with measured kinematics as points.
  */
 export class Galaxies {
   readonly group = new Group();
   readonly labels: LabelTarget[] = [];
   readonly dwarfPos = new Map<string, Vector3>();
-  private readonly meshes: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
-  private readonly pending: [Mesh<PlaneGeometry, ShaderMaterial>, string][] = [];
+  private readonly bodies: MemberBody[] = [];
+  private readonly pending: [MemberBody, string][] = [];
+  private readonly textures: Texture[] = [];
   private readonly dwarfs: Points<BufferGeometry, ShaderMaterial>;
-  /** Photos turn to face the camera: they are pictures, not the galaxies' real orientation. */
-  private readonly billboards: Mesh[] = [];
+  private readonly home: MemberBody;
+  private membersOn = true;
   private opacity = 1;
   private size = 1;
-  private readonly disc = new Group();
 
   constructor() {
     for (const p of lgPhotos.galaxies) {
@@ -90,29 +76,24 @@ export class Galaxies {
       const b = skyBasis(g.ra, g.dec);
       const west = new Vector3(...b.west);
       const north = new Vector3(...b.north);
-      const pos = new Vector3(...galactocentric(g.ra, g.dec, g.dMpc * 1000))
-        .addScaledVector(west, -(p.centre[0] - 0.5) * W)
-        .addScaledVector(north, (p.centre[1] - 0.5) * W);
-      const mesh = new Mesh(new PlaneGeometry(W, W), photoMaterial());
-      mesh.position.copy(pos);
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      this.meshes.push(mesh);
-      this.billboards.push(mesh);
-      this.pending.push([mesh, `${BASE}textures/localgroup/${p.file}`]);
+      const pos = new Vector3(...galactocentric(g.ra, g.dec, g.dMpc * 1000));
+      const body = MemberBody.of(p, W, true);
+      // As on the sky: west to the right, north up, the near side towards us.
+      const facing = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(west, north, new Vector3().crossVectors(west, north)));
+      body.place(pos, facing, 1);
+      this.group.add(body.group);
+      this.bodies.push(body);
+      this.pending.push([body, `${BASE}textures/localgroup/${p.file}`]);
       if (['m31', 'm33', 'lmc', 'smc'].includes(p.id)) this.labels.push({ id: p.id, name: tx(p.name), pos: pos.clone() });
     }
 
     // Milky Way: image right = −y (l = 270°), image up = +x (towards the centre), seen from the north pole.
     const Wd = DISC_IMAGE_WIDTH_PC / 1000;
-    const disc = new Mesh(new PlaneGeometry(Wd, Wd), photoMaterial());
-    disc.matrixAutoUpdate = false;
-    disc.matrix.makeBasis(new Vector3(0, -1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1));
-    disc.frustumCulled = false;
-    this.disc.add(disc);
-    this.group.add(this.disc);
-    this.meshes.push(disc);
-    this.pending.push([disc, `${BASE}${DISC_IMAGE.high}`]);
+    this.home = new MemberBody('lg-mw', MILKY_WAY_DEPTH, Wd, undefined, true);
+    this.home.place(new Vector3(), new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(0, -1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1))), 1);
+    this.group.add(this.home.group);
+    this.bodies.push(this.home);
+    this.pending.push([this.home, `${BASE}${DISC_IMAGE.high}`]);
     this.labels.push({ id: 'mw', name: tx('Samanyolu'), pos: new Vector3() });
 
     const pts = new Float32Array(3 * evidence.dwarfs.length);
@@ -133,10 +114,11 @@ export class Galaxies {
   load(): Promise<void> {
     const loader = new TextureLoader();
     return Promise.all(
-      this.pending.map(([mesh, url]) =>
+      this.pending.map(([body, url]) =>
         loader.loadAsync(url).then((t) => {
           t.colorSpace = SRGBColorSpace;
-          mesh.material.uniforms.uMap.value = t;
+          this.textures.push(t);
+          body.setMap(t);
         }),
       ),
     ).then(() => undefined);
@@ -144,7 +126,7 @@ export class Galaxies {
 
   /** Shows or hides the member photos and dwarfs (the Milky Way disc stays as the reference). */
   setPhotosVisible(on: boolean): void {
-    for (const m of this.billboards) m.visible = on;
+    this.membersOn = on;
     this.dwarfs.visible = on;
   }
 
@@ -156,22 +138,22 @@ export class Galaxies {
     const k = Math.min(3, Math.max(1, distKpc / 450));
     if (k !== this.size) {
       this.size = k;
-      for (const m of this.billboards) m.scale.setScalar(k);
-      this.disc.scale.setScalar(k);
+      for (const b of this.bodies) b.group.scale.setScalar(k);
     }
     return k;
   }
 
-  /** Turns the photos to the camera (call each frame). */
-  face(q: Quaternion): void {
-    for (const m of this.billboards) m.quaternion.copy(q);
+  /** Follows the camera (call each frame). `viewportH`: device px. */
+  update(camera: PerspectiveCamera, viewportH: number): void {
+    const scale = viewportH / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    for (const b of this.bodies) b.update(camera, b === this.home || this.membersOn ? this.opacity : 0, 1.1, scale);
   }
 
   /** X-ray lens circle in device pixels (GL origin bottom-left): photos fade inside it. */
   setLens(on: boolean, x = 0, y = 0, r = 0): void {
-    for (const m of this.meshes) {
-      m.material.uniforms.uLensOn.value = on ? 1 : 0;
-      (m.material.uniforms.uLens.value as Vector3).set(x, y, r);
+    for (const b of this.bodies) {
+      b.uniforms.uLensOn.value = on ? 1 : 0;
+      (b.uniforms.uLens.value as Vector3).set(x, y, r);
     }
     this.dwarfs.material.uniforms.uOpacity.value = (on ? 0.3 : 0.85) * this.opacity;
   }
@@ -180,16 +162,12 @@ export class Galaxies {
   setOpacity(k: number): void {
     if (k === this.opacity) return;
     this.opacity = k;
-    for (const m of this.meshes) m.material.uniforms.uOpacity.value = k;
     this.dwarfs.material.uniforms.uOpacity.value = 0.85 * k;
   }
 
   dispose(): void {
-    for (const m of this.meshes) {
-      m.geometry.dispose();
-      (m.material.uniforms.uMap.value as { dispose?: () => void } | null)?.dispose?.();
-      m.material.dispose();
-    }
+    for (const b of this.bodies) b.dispose();
+    for (const t of this.textures) t.dispose();
     this.dwarfs.geometry.dispose();
     this.dwarfs.material.dispose();
   }

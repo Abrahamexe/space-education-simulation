@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { discWaveKpc, MYR_PER_S, WARP_PRECESSION_MYR } from '../../src/galaxy/discWave.ts';
+import { discOmega, discWaveKpc, MYR_PER_S, PATTERN_OMEGA, WARP_PRECESSION_MYR } from '../../src/galaxy/discWave.ts';
 
 const DEG = Math.PI / 180;
 
@@ -43,4 +43,15 @@ test('the corrugation is small (< 0.3 kpc) and travels outwards', () => {
   const r0 = crest(0);
   const r1 = crest(5);
   assert.ok(r1 > r0 || r0 - r1 > 1.5, `${r0} → ${r1}`);
+});
+
+test('seen from a view that turned with the disc, the warp stands as far back as it turned', () => {
+  const turn = 0.7;
+  assert.ok(Math.abs(discWaveKpc(25, 2, 0, turn) - discWaveKpc(25, 2 + turn, 0)) < 1e-9);
+});
+
+test('the disc turns once in ~215 Myr at the Sun; inside matter overtakes the arms, outside it lags', () => {
+  const turn = (2 * Math.PI) / PATTERN_OMEGA;
+  assert.ok(turn > 205 && turn < 225, `${turn}`);
+  assert.ok(discOmega(4) > PATTERN_OMEGA && discOmega(14) < PATTERN_OMEGA);
 });

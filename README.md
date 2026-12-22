@@ -83,7 +83,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Bilgi kartları**: her cisim için fiziksel veriler, Dünya ile logaritmik kıyas, uzaklık, ışığın yol süresi ve uydular.
 
 ### Samanyolu
-- **Hacimli galaksi**: disk, çubuk, şişkinlik ve toz, ekran kartında ışını adım adım izlenen gerçek bir hacimdir; NASA/JPL-Caltech/ESO/R. Hurt haritasını izler, yaklaşınca toz ipleri ve yıldız bulutları belirir. Diskin ölçülmüş S biçimli bükülmesi, etiketli sarmal kollar, küresel kümeler, kendi fotoğraflarından 3B kurulan Macellan Bulutları ve Yay Cüce Gökadası.
+- **Hacimli galaksi**: disk, çubuk, şişkinlik ve toz, ekran kartında ışını adım adım izlenen gerçek bir hacimdir; NASA/JPL-Caltech/ESO/R. Hurt haritasını izler, yaklaşınca toz ipleri ve yıldız bulutları belirir. Disk gerçek hız eğrisiyle döner: içteki gaz ve yıldızlar kolların arasından öne geçer, dıştakiler geride kalır. Diskin ölçülmüş S biçimli bükülmesi, etiketli sarmal kollar, küresel kümeler, kendi fotoğraflarından 3B kurulan Macellan Bulutları ve Yay Cüce Gökadası.
 - **Ölçülmüş sarmal kollar** (`L`): Reid ve diğ. (2019) maser paralakslarından.
 - **Komşu yıldızlar** (`N`): Hipparcos ve Gaia DR3'ten uzaklığı ölçülmüş yaklaşık 620 bin yıldız, Güneş'in çevresinde gerçek 3B konumlarında.
 - **Büyük yapılar** (`V`): Yerel Kabarcık, Radcliffe Dalgası, Gould Kuşağı, Fermi kabarcıkları, Smith Bulutu, Yay ve Macellan akıntıları.

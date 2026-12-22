@@ -9,7 +9,8 @@ import type { DepthSpec } from './deepsky';
  *  - edge: a disc seen nearly edge-on (NGC 55);
  *  - sph: a spheroid of old stars (dwarf ellipticals and spheroidals, M32);
  *  - deep: an irregular cloud deeper than it is wide (the SMC, ~5–20 kpc along the line of sight);
- *  - irr: a thin irregular cloud (no measurable orientation), cut at its outline.
+ *  - irr: an irregular cloud (no measurable orientation) a third as deep as wide, cut at its outline:
+ *    dwarf irregulars are thick, puffed-up systems, not thin discs. The depth is an estimate.
  */
 type Shape = 'disc' | 'edge' | 'sph' | 'deep' | 'irr';
 
@@ -62,7 +63,7 @@ export function lgDepth(id: string, m: { majorDeg: number; axisRatio: number; r9
     case 'deep':
       return { model: 'ellipsoid', radius: Math.min(0.48, 1.3 * r), depth: 1.2, extent: 0.5 };
     default:
-      // A thin cloud; the outline (≈ 1.5 × r90) leaves out the Milky Way stars round it.
-      return { model: 'ellipsoid', radius: Math.min(0.48, 1.4 * r), depth: 0.12, extent: Math.min(0.5, 1.5 * r) };
+      // A thick cloud; the outline (≈ 1.5 × r90) leaves out the Milky Way stars round it.
+      return { model: 'ellipsoid', radius: Math.min(0.48, 1.4 * r), depth: 0.35, extent: Math.min(0.5, 1.5 * r) };
   }
 }

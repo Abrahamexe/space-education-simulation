@@ -1,7 +1,8 @@
 // The Milky Way as a volume, ray-marched at reduced resolution and accumulated over frames
 // (DiscVolume.ts). Units kpc; x and y along the face-on picture (right, up), z to the north pole,
 // origin at the centre. The picture gives where stars, gas and dust are; their thickness, the
-// threads and the depth between them are modelled. Output: light, and what is left of the light
+// threads and the depth between them are modelled. The arms stand still here (the view turns with
+// them); clouds and dust stream through them (discWave.ts, prepended). Output: light, and what is left of the light
 // from behind (alpha).
 
 precision highp float;
@@ -21,8 +22,6 @@ uniform float uPix;        // angle of one pixel here (rad)
 uniform float uFrame;
 uniform int uSteps;
 uniform vec3 uStruct;      // Fermi bubbles, Smith Cloud, Sagittarius stream: strength
-uniform float uWaveOn;
-uniform float uWaveT;
 // Accumulation.
 uniform sampler2D uHist;
 uniform float uKeep;       // share of the history (0: none)
@@ -44,16 +43,6 @@ float fil2(vec3 p, float lod) { return textureLod(uFil, TURN2 * p * 0.123 + 0.31
 
 // Interleaved gradient noise, moved every frame.
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p + 5.588238 * mod(uFrame, 64.0), vec2(0.06711056, 0.00583715)))); }
-
-// The outer disc's warp and wave (discWave.ts), kpc.
-float wave(vec2 p, float R) {
-  if (uWaveOn < 0.5 || R < 9.0) return 0.0;
-  float phi = atan(-p.x, -p.y);
-  float d = max(R - 12.2, 0.0);
-  float warp = d > 0.0 ? 0.148 * pow(d, 1.33) * sin(phi - 0.30543 - 6.2831853 * uWaveT / 565.0) : 0.0;
-  float env = 0.18 * smoothstep(9.0, 11.0, R) * (1.0 - smoothstep(18.0, 22.0, R));
-  return warp + env * sin(6.2831853 * (R - 0.02 * uWaveT) / 3.5 + 0.5 * phi);
-}
 
 // Fermi bubbles: thin walls of glowing gas, warmer near the centre.
 vec3 bubbles(vec3 p) {
@@ -155,14 +144,18 @@ void main() {
       if (az < 0.85) {
         float lodp = log2(max(px / (uWidth / 4096.0), 1.0));
         float ln = log2(max(px * 64.0 * 0.26, 0.02));
-        vec3 w1 = textureLod(uN, (p + p.yzx * 0.37) * 0.43, max(ln, 0.0)).xyz - 0.5;
-        vec3 w2 = textureLod(uN, p * 1.9 + 0.3, max(ln + 1.8, 0.0)).xyz - 0.5;
+        // Clouds drawn along by the rotation: one of the two generations, picked by its share (the
+        // accumulation blends them).
+        float gen = fract(j * 7.31 + float(i) * 0.618034) < flowWeight(0.0) ? 0.0 : 0.5;
+        vec3 f = vec3(cw(p.xy, -flowAngle(R, gen)), p.z) + flowCycle(gen) * vec3(3.7, 5.3, 1.9);
+        vec3 w1 = textureLod(uN, (f + f.yzx * 0.37) * 0.43, max(ln, 0.0)).xyz - 0.5;
+        vec3 w2 = textureLod(uN, f * 1.9 + 0.3, max(ln + 1.8, 0.0)).xyz - 0.5;
         vec2 pw = p.xy + w1.xy * 0.5 + w2.xy * 0.22;
         vec3 hi = im(pw, max(0.8, lodp));
         float Lm = lu(im(pw, max(2.6, lodp)));
         float Lh = lu(hi);
-        float n = fil(p * 2.1, ln + 1.0);
-        float n2 = fil2(p.yxz * 5.3 + 11.0, ln + 2.3);
+        float n = fil(f * 2.1, ln + 1.0);
+        float n2 = fil2(f.yxz * 5.3 + 11.0, ln + 2.3);
         float arm = max(Lm - Ll * 0.86, 0.0);
         float hy = 0.05 + 0.03 * n;
         float zz = p.z + w1.z * 0.22 + w2.z * 0.08;
@@ -218,7 +211,10 @@ void main() {
     float dt = (s.y - s.x) / 32.0;
     if (dt > 0.0) for (int i = 0; i < 32; i++) {
       float t = s.x + (float(i) + j) * dt;
-      col += stream(ro + rd * t) * dt * uStruct.z * (tmid > 0.0 && t > tmid ? T : vec3(1.0));
+      vec3 p = ro + rd * t;
+      // It does not turn with the disc.
+      p.xy = cw(p.xy, uTurn);
+      col += stream(p) * dt * uStruct.z * (tmid > 0.0 && t > tmid ? T : vec3(1.0));
     }
   }
 

@@ -1,9 +1,10 @@
-import { Group, Matrix4, Vector3, type ShaderMaterial } from 'three';
+import { Group, MathUtils, Matrix4, Quaternion, Vector3, Vector4, type ShaderMaterial } from 'three';
 import { AU_PER_PC, RS_KM_PER_SUN, type ClusterDef } from '../../config/deepsky';
 import { KM_PER_AU } from '../../config/astro';
 import { equatorialToScene } from '../../physics/frames';
 import { Random } from '../../utils/random';
-import { makePoints } from '../GalaxyModel';
+import { GAL, makePoints } from '../GalaxyModel';
+import { GasBody } from './GasBody';
 import { rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { makeGlow } from './StarGlow';
 import { tx } from '../../i18n/core.ts';
@@ -15,7 +16,8 @@ interface Look {
   pop: Pop;
   bright: number;
   giants?: number;
-  gas?: [number, number, number];
+  /** Size of the arched gas round it (pc). */
+  gas?: number;
 }
 
 /** Per cluster (globulars default to 'old'). Giants: Hyades' four orange giants, h and χ Persei's red supergiants. */
@@ -25,8 +27,8 @@ const LOOKS: Record<string, Look> = {
   pleiades: { pop: 'young', bright: 4 },
   hpersei: { pop: 'young', bright: 24, giants: 3 },
   chipersei: { pop: 'young', bright: 22, giants: 4 },
-  arches: { pop: 'massive', bright: 32, gas: [1, 0.42, 0.32] },
-  quintuplet: { pop: 'massive', bright: 20, giants: 3, gas: [1, 0.55, 0.38] },
+  arches: { pop: 'massive', bright: 32, gas: 0.75 },
+  quintuplet: { pop: 'massive', bright: 20, giants: 3, gas: 1.2 },
 };
 
 const mix = (x: readonly number[], y: readonly number[], t: number): [number, number, number] => [
@@ -75,6 +77,7 @@ export class Cluster implements DeepObject {
   readonly position: Vector3;
   private readonly clouds: StarPoints[] = [];
   private readonly glows: ReturnType<typeof makeGlow>[] = [];
+  private gas: GasBody | null = null;
   private brightGroup: Group | null = null;
 
   constructor(readonly def: ClusterDef) {
@@ -146,25 +149,14 @@ export class Cluster implements DeepObject {
     this.brightGroup = bright;
     this.group.add(bright);
 
-    // Young massive clusters at the Galactic Centre sit in the glowing gas they formed from.
+    // The two clusters near the Galactic Centre light the gas round them: thin arched filaments, as in
+    // the radio maps (Yusef-Zadeh et al. 1984; Lang et al. 2001). Arranged here for the look.
     if (look.gas) {
-      const hp: number[] = [];
-      const hc: number[] = [];
-      const hs: number[] = [];
-      for (let i = 0; i < 7000; i++) {
-        const r = Math.abs(rnd.gaussian()) * a * 2.6;
-        const ct = rnd.range(-1, 1);
-        const st = Math.sqrt(1 - ct * ct);
-        const ph = rnd.next() * Math.PI * 2;
-        hp.push(r * st * Math.cos(ph) * 1.4, r * st * Math.sin(ph) * 0.8, r * ct);
-        const f = 0.4 + 0.6 * rnd.next();
-        hc.push(look.gas[0] * f, look.gas[1] * f, look.gas[2] * f);
-        hs.push(a * (0.12 + rnd.next() * 0.22));
-      }
-      const gas = makePoints(hp, hc, hs, { brightness: 0.02, nearFade: a * 0.1, minPx: 0, maxPx: 60, soft: 'haze', cloudPc: a * 0.2, glow: 1 });
-      gas.name = `${def.id}-gas`;
-      this.clouds.push(gas);
-      this.group.add(gas);
+      const turn = new Quaternion().setFromRotationMatrix(frame).invert();
+      const axis = (v: Vector3) => v.clone().applyQuaternion(turn);
+      this.gas = new GasBody({ model: 'arches', half: [2.6, 2.6, 2.2], unit: look.gas, gain: 0.8, axis: new Vector3(rnd.next(), rnd.next(), rnd.next()) }).place(new Vector3(), axis(GAL.xs.clone().negate()), axis(GAL.ys), axis(GAL.n));
+      this.gas.mesh.name = `${def.id}-gas`;
+      this.group.add(this.gas.mesh);
     }
 
     const toSun = dir.clone().negate();
@@ -211,28 +203,11 @@ export class Cluster implements DeepObject {
         });
       }
       if (def.reflectionNebula) {
-        // Blue haze: dust lit by the bright members, densest round Merope.
-        const hp: number[] = [];
-        const hc: number[] = [];
-        const hs: number[] = [];
-        for (const g of memberGlows) {
-          const weight = g === memberGlows[4] ? 2200 : 900;
-          for (let i = 0; i < weight; i++) {
-            const r = Math.abs(rnd.gaussian()) * 0.55;
-            const ct = rnd.range(-1, 1);
-            const st = Math.sqrt(1 - ct * ct);
-            const ph = rnd.next() * Math.PI * 2;
-            // Wispy: stretched along one direction, like the real streaks.
-            hp.push(g.position.x + r * st * Math.cos(ph) * 1.6, g.position.y + r * st * Math.sin(ph) * 0.6, g.position.z + r * ct * 0.8);
-            const f = 0.5 + 0.5 * rnd.next();
-            hc.push(0.35 * f, 0.5 * f, 1.0 * f);
-            hs.push(0.18 + rnd.next() * 0.2);
-          }
-        }
-        const haze = makePoints(hp, hc, hs, { brightness: 0.07, nearFade: 0.05, minPx: 0, maxPx: 60, soft: 'haze', cloudPc: 0.25, glow: 1 });
-        haze.name = `${def.id}-haze`;
-        this.clouds.push(haze);
-        this.group.add(haze);
+        // Blue haze: dust lit by the bright members, brightest round Merope, in fine streaks.
+        const lit = memberGlows.map((g, i) => new Vector4(g.position.x, g.position.y, g.position.z, i === 4 ? 0.16 : i < 4 ? 0.09 : 0.05));
+        this.gas = new GasBody({ model: 'reflection', half: [4.5, 4.5, 4.5], unit: 1, gain: 2.4, points: lit });
+        this.gas.mesh.name = `${def.id}-haze`;
+        this.group.add(this.gas.mesh);
       }
     }
 
@@ -262,6 +237,7 @@ export class Cluster implements DeepObject {
   update(ctx: DeepContext): void {
     const dist = ctx.camera.position.distanceTo(this.position);
     this.group.visible = dist < this.def.scalePc * 4000;
+    if (this.group.visible) this.gas?.update(ctx.camera, 1 - MathUtils.smoothstep(dist, this.def.framePc * 30, this.def.framePc * 90));
     // The bright members only matter close up (each is a draw call).
     if (this.brightGroup) this.brightGroup.visible = dist < this.def.scalePc * 400;
   }

@@ -81,10 +81,10 @@ export const NEIGHBOURHOOD: readonly GalaxyMarker[] = [
 ];
 
 /** Satellite galaxies (distances: Pietrzyński 2019, Graczyk 2020, Vasiliev & Belokurov 2020). */
-export const SATELLITES: readonly (GalaxyMarker & { radiusPc: number; count: number })[] = [
-  { id: 'lmc', name: tx('Büyük Macellan Bulutu'), fact: tx("Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı."), l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, count: 0, range: [8000, Infinity], framePc: 22_000, priority: 7 },
-  { id: 'smc', name: tx('Küçük Macellan Bulutu'), fact: tx('Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.'), l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, count: 0, range: [8000, Infinity], framePc: 15_000, priority: 6 },
-  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada."), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 2600, count: 900, range: [8000, Infinity], framePc: 15_000, priority: 4 },
+export const SATELLITES: readonly (GalaxyMarker & { radiusPc: number })[] = [
+  { id: 'lmc', name: tx('Büyük Macellan Bulutu'), fact: tx("Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı."), l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, range: [8000, Infinity], framePc: 22_000, priority: 7 },
+  { id: 'smc', name: tx('Küçük Macellan Bulutu'), fact: tx('Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.'), l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, range: [8000, Infinity], framePc: 15_000, priority: 6 },
+  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada."), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 2600, range: [8000, Infinity], framePc: 15_000, priority: 4 },
 ];
 
 export const GALAXY_VIEW = {
@@ -99,16 +99,13 @@ export const GALAXY_VIEW = {
   pullOutMinS: 4.5,
   /** Camera → pivot limit (pc): wide enough to see the Local Group. */
   maxDistancePc: 4_000_000,
-  /** Particle counts: disc stars are sampled from the image's brightness. */
-  discStars: 150_000,
-  /** Strength of the absorbing dust clouds seen from inside the disc. */
-  dustAbsorb: 1000,
+  /** Particle count of the stellar halo. */
   haloStars: 4_000,
-  /** Point sizes (pc) for disc stars; pixels clamped. */
+  /** Point sizes (pc) for halo stars; pixels clamped. */
   starSizePc: 55,
   maxPointPx: 7,
-  /** Sky sphere (painted Milky Way) fades out over this camera distance (pc). */
-  skyFade: [60, 1500] as const,
+  /** Sky sphere (painted Milky Way) gives way to the disc's own sky (DiscSky) over this camera distance (pc). */
+  skyFade: [60, 500] as const,
   glowFade: [900, 7000] as const,
   /** Star particles fade in over this camera distance (pc); nearer, the painted sky shows the Galaxy. */
   fieldFade: [40, 700] as const,

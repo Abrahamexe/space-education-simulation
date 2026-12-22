@@ -42,7 +42,8 @@ export class PhotoVolume {
   private noise = false;
   private readonly inv = new Matrix4();
 
-  constructor(def: NebulaDef, W: number, anchor: readonly [number, number], zRange: number, shared: Shared) {
+  /** `lens`: dims inside the X-ray lens (the Local Group scene). */
+  constructor(def: Pick<NebulaDef, 'id' | 'depth' | 'category' | 'aspect' | 'distPc'>, W: number, anchor: readonly [number, number], zRange: number, shared: Shared, lens = false) {
     const b = bodyOf(def.depth, def.category === 'galaxy', zRange, def.aspect)!;
     const d: DepthSpec = def.depth;
     const major = 'majorDeg' in d ? d.majorDeg * DEG : 0;
@@ -53,7 +54,7 @@ export class PhotoVolume {
       new ShaderMaterial({
         vertexShader: vert,
         fragmentShader: frag,
-        defines: { MODEL: b.model, MID: b.model === 0 ? '0.0' : '1.0' },
+        defines: { MODEL: b.model, MID: b.model === 0 ? '0.0' : '1.0', ...(lens ? { LENS: '' } : {}) },
         uniforms: {
           uMap: shared.uMap,
           uDepth: shared.uDepth,
@@ -66,6 +67,8 @@ export class PhotoVolume {
           uAnchor: { value: new Vector2(...anchor) },
           uAspect: { value: def.aspect },
           uZRange: { value: zRange },
+          uLod: { value: 0 },
+          ...(lens ? { uLens: { value: new Vector3() }, uLensOn: { value: 0 } } : {}),
           uGain: { value: 1 },
           uFade: { value: 0 },
           uSteps: { value: PhotoVolume.steps },
@@ -114,7 +117,9 @@ export class PhotoVolume {
     const u = this.mesh.material.uniforms;
     u.uFade.value = amount;
     u.uGain.value = gain;
-    u.uSteps.value = Math.round(PhotoVolume.steps * MathUtils.lerp(1, 0.62, MathUtils.smoothstep(px, 450, 1500)));
+    // Few pixels wide it can afford more of them, and needs them: there is no detail to hide the grain.
+    const small = 1 - MathUtils.smoothstep(px, 120, 400);
+    u.uSteps.value = Math.min(128, Math.round(PhotoVolume.steps * MathUtils.lerp(1, 0.62, MathUtils.smoothstep(px, 450, 1500)) * (1 + 0.5 * small)));
     this.mesh.updateWorldMatrix(true, false);
     (u.uCamObj.value as Vector3).copy(camera.position).applyMatrix4(this.inv.copy(this.mesh.matrixWorld).invert());
   }

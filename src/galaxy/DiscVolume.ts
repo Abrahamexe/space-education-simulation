@@ -23,6 +23,7 @@ import frag from '../shaders/galaxy/volume.frag?raw';
 import outFrag from '../shaders/galaxy/volumeOut.frag?raw';
 import { DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
 import { galaxyNoise } from './noise';
+import { DISC_KPC_GLSL } from './discWave';
 import { DISC_WAVE, GAL } from './GalaxyModel';
 
 /** What a frame of the volume may cost, per quality level: resolution (share of the screen's) and steps. */
@@ -72,9 +73,10 @@ export class DiscVolume {
       uUp: { value: new Vector3() },
       uFwd: { value: new Vector3() },
     };
+    const motion = { uWaveOn: DISC_WAVE.uWaveOn, uWaveT: DISC_WAVE.uWaveT, uTurn: DISC_WAVE.uTurn, uFlowT: DISC_WAVE.uFlowT };
     this.march = new ShaderMaterial({
       vertexShader: vert,
-      fragmentShader: frag,
+      fragmentShader: DISC_KPC_GLSL + frag,
       uniforms: {
         ...view,
         uN: { value: null },
@@ -84,8 +86,7 @@ export class DiscVolume {
         uFrame: { value: 0 },
         uSteps: { value: 64 },
         uStruct: { value: this.structures },
-        uWaveOn: DISC_WAVE.uWaveOn,
-        uWaveT: DISC_WAVE.uWaveT,
+        ...motion,
         uHist: { value: null },
         uKeep: { value: 0 },
         uPrevCam: { value: this.prev.cam },
@@ -104,8 +105,8 @@ export class DiscVolume {
       tri,
       new ShaderMaterial({
         vertexShader: vert,
-        fragmentShader: outFrag,
-        uniforms: { ...view, uVol: { value: null }, uPix: { value: 0.001 }, uK: { value: 0 }, uCoarse: { value: 0.7 }, uWaveOn: DISC_WAVE.uWaveOn, uWaveT: DISC_WAVE.uWaveT },
+        fragmentShader: DISC_KPC_GLSL + outFrag,
+        uniforms: { ...view, uVol: { value: null }, uPix: { value: 0.001 }, uK: { value: 0 }, uCoarse: { value: 0.7 }, ...motion },
         depthTest: false,
         depthWrite: false,
         transparent: true,
@@ -183,8 +184,8 @@ export class DiscVolume {
     this.toDisc(this.tmp.copy(camera.position).sub(GAL.centre).multiplyScalar(0.001), cam);
 
     const moved = this.prev.cam.distanceTo(cam) / Math.max(cam.length(), 0.5) + this.prev.fwd.distanceTo(fwd);
-    // Still: average many frames. Moving: follow quickly, so nothing smears.
-    u.uKeep.value = this.fresh ? 0 : moved > 0.25 ? 0 : moved > 1e-5 ? 0.86 : 0.94;
+    // Still: average many frames (nearly as many while the disc only turns). Moving: follow quickly, so nothing smears.
+    u.uKeep.value = this.fresh ? 0 : moved > 0.25 ? 0 : moved > 0.004 ? 0.86 : moved > 1e-5 ? 0.92 : 0.94;
     this.fresh = false;
     this.frame++;
     const s = HALTON[this.frame % 8];

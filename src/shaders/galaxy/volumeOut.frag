@@ -14,8 +14,6 @@ uniform vec3 uFwd;
 uniform float uPix;        // angle of one screen pixel (rad)
 uniform float uK;          // fade
 uniform float uCoarse;     // how much coarser the volume's pixels are (mip levels)
-uniform float uWaveOn;
-uniform float uWaveT;
 
 varying vec2 vNdc;
 
@@ -24,8 +22,16 @@ vec2 h2(vec2 p) { return vec2(h1(vec3(p, 1.7)), h1(vec3(p, 9.2))); }
 float lu(vec3 c) { return dot(c, vec3(0.3, 0.5, 0.2)); }
 
 // Stars on the mid-plane in cells that keep their size on screen: levels fade into each other as the
-// camera moves in, so none pop.
-vec3 stars(vec2 p, float px, float squash) {
+// camera moves in, so none pop. They circle with the disc (discWave.ts, prepended): p is turned back
+// by the flow's angle a and the drawn dot is freed of the shear. `away`: along the view, in the plane.
+vec3 stars(vec2 p0, float R, float gen, float px, vec2 away, float squash) {
+  float a = flowAngle(R, gen);
+  float shear = flowShear(R, gen);
+  vec2 p = cw(p0, -a);
+  vec2 er = p / max(R, 1e-3);
+  vec2 et = vec2(er.y, -er.x);
+  vec2 e = cw(away, -a);
+  float seed = flowCycle(gen) * 13.0;
   vec3 c = vec3(0.0);
   float l = log2(px);
   float base = floor(l);
@@ -36,25 +42,16 @@ vec3 stars(vec2 p, float px, float squash) {
     vec2 g = floor(p / s);
     for (int j = 0; j <= 1; j++) for (int i = 0; i <= 1; i++) {
       vec2 q = g + vec2(i, j) - step(fract(p / s), vec2(0.5));
-      vec2 r = h2(q + lev * 77.0);
-      float m = h1(vec3(q, lev + 3.0));
+      vec2 r = h2(q + lev * 77.0 + seed);
+      float m = h1(vec3(q, lev + 3.0 + seed));
       vec2 d = (p - (q + 0.25 + r * 0.5) * s) / px;
-      d.y *= squash;
+      d += et * dot(er, d) * shear;
+      d = vec2(dot(d, vec2(-e.y, e.x)), dot(d, e) * squash);
       float b = pow(m, 9.0) * 1.7;
       c += mix(vec3(1.0, 0.78, 0.55), vec3(0.62, 0.78, 1.0), h1(vec3(q, 8.0))) * b * exp(-dot(d, d) * 1.3) * w;
     }
   }
   return c;
-}
-
-// The outer disc's warp and wave (discWave.ts), kpc.
-float wave(vec2 p, float R) {
-  if (uWaveOn < 0.5 || R < 9.0) return 0.0;
-  float phi = atan(-p.x, -p.y);
-  float d = max(R - 12.2, 0.0);
-  float warp = d > 0.0 ? 0.148 * pow(d, 1.33) * sin(phi - 0.30543 - 6.2831853 * uWaveT / 565.0) : 0.0;
-  float env = 0.18 * smoothstep(9.0, 11.0, R) * (1.0 - smoothstep(18.0, 22.0, R));
-  return warp + env * sin(6.2831853 * (R - 0.02 * uWaveT) / 3.5 + 0.5 * phi);
 }
 
 void main() {
@@ -81,7 +78,11 @@ void main() {
       float sharp = clamp((fine + 0.004) / (base + 0.004), 0.35, 2.6);
       col *= mix(1.0, sharp, 0.8 * smoothstep(0.1, 0.4, abs(rd.z)) * smoothstep(-0.6, 0.6, l0));
       float L = lu(textureLod(uImg, uv, max(1.5 + uLod, 0.0)).rgb);
-      col += stars(s.xy, t * uPix * 1.15, max(abs(rd.z), 0.12)) * sqrt(v.a) * (0.05 + 1.5 * L) * smoothstep(21.0, 13.0, R) * (1.0 - smoothstep(3.0, 0.8, R) * 0.8);
+      float px = t * uPix * 1.15;
+      float sq = max(abs(rd.z), 0.12);
+      vec2 away = rd.xy / max(length(rd.xy), 1e-4);
+      vec3 st = stars(s.xy, R, 0.0, px, away, sq) * flowWeight(0.0) + stars(s.xy, R, 0.5, px, away, sq) * flowWeight(0.5);
+      col += st * sqrt(v.a) * (0.05 + 1.5 * L) * smoothstep(21.0, 13.0, R) * (1.0 - smoothstep(3.0, 0.8, R) * 0.8);
     }
   }
   col *= 1.35;

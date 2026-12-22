@@ -9,7 +9,7 @@ const MAX_FILL = 0.9;
 const LABEL_MS = 250;
 
 /**
- * Four corner marks around the focused body and "HEDEF · MARS · 4,1° GÖRÜŞ" above them. Hidden
+ * "HEDEF · MARS · 4,1° GÖRÜŞ" above the focused body. Hidden
  * for small or screen-filling disks, in free camera and outside the Solar System view.
  */
 export class TargetFrame {
@@ -23,7 +23,7 @@ export class TargetFrame {
     const el = document.createElement('div');
     el.className = 'target-frame';
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<i class="tf-c tf-tl"></i><i class="tf-c tf-tr"></i><i class="tf-c tf-bl"></i><i class="tf-c tf-br"></i><span class="tf-label"></span>';
+    el.innerHTML = '<span class="tf-label"></span>';
     this.label = el.querySelector('.tf-label') as HTMLElement;
     this.el = el;
     document.body.append(el);

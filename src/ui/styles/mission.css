@@ -561,18 +561,6 @@ body.mode-universe .vignette {
   opacity: 1;
 }
 
-.tf-c {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 0 solid rgba(255, 255, 255, 0.55);
-}
-
-.tf-tl { left: 0; top: 0; border-top-width: 1px; border-left-width: 1px; }
-.tf-tr { right: 0; top: 0; border-top-width: 1px; border-right-width: 1px; }
-.tf-bl { left: 0; bottom: 0; border-bottom-width: 1px; border-left-width: 1px; }
-.tf-br { right: 0; bottom: 0; border-bottom-width: 1px; border-right-width: 1px; }
-
 .tf-label {
   position: absolute;
   left: 0;

@@ -136,6 +136,7 @@ async function boot(): Promise<void> {
   const quality = new QualityManager(engine, system, starfield);
   const syncGalaxyQuality = () => {
     galaxy.model.volume.quality = QUALITY_PRESETS[quality.level].volume;
+    galaxy.model.sky.quality = QUALITY_PRESETS[quality.level].sky;
     PhotoVolume.steps = QUALITY_PRESETS[quality.level].bodySteps;
     surface.landscape.sharp = quality.level !== 'low';
     universe.simDetail = QUALITY_PRESETS[quality.level].simPoints;

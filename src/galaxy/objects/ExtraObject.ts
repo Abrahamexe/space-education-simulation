@@ -24,6 +24,7 @@ import { Random } from '../../utils/random';
 import { makePoints } from '../GalaxyModel';
 import { DEG, rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { SlicedNebula } from './SlicedNebula';
+import { StarDots } from './StarDots';
 import { makeGlow } from './StarGlow';
 import { tx } from '../../i18n/core.ts';
 
@@ -98,6 +99,7 @@ export class ExtraObject implements DeepObject {
   private readonly sky = new Group();
   private readonly holeGroup = new Group();
   private readonly points: StarPoints[] = [];
+  private stars: StarDots | null = null;
   private readonly jets: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   private beacon: ReturnType<typeof makeGlow> | null = null;
   private readonly glows: ReturnType<typeof makeGlow>[] = [];
@@ -301,6 +303,23 @@ export class ExtraObject implements DeepObject {
   }
 
   private addHalo(h: HaloDef, rnd: Random): void {
+    if (h.resolved) {
+      // So thinly spread that its stars stand apart (places drawn at random), with its globular clusters.
+      const a = h.scalePc * 0.64;
+      const list: number[][] = [];
+      for (let i = 0; i < h.stars; i++) {
+        const k = a * Math.pow(rnd.next(), 0.3);
+        const old = rnd.next() < 0.25;
+        list.push([rnd.gaussian() * k, (rnd.gaussian() * k) / 1.35, (rnd.gaussian() * k) / 1.2, old ? 1 : 0.7, old ? 0.66 : 0.76, old ? 0.4 : 0.95, 0.012 + Math.pow(rnd.next(), 10) * 0.25]);
+      }
+      const p: number[] = [];
+      plummer(rnd, h.globulars ?? 0, (h.globularScalePc ?? 0) * 0.4, 1, p);
+      for (let i = 0; i < p.length; i += 3) list.push([p[i], p[i + 1], p[i + 2], 1, 0.85, 0.62, 0.05 + 0.22 * rnd.next() ** 2]);
+      this.stars = new StarDots(list, 14, h.scalePc * 3);
+      this.stars.points.name = `${this.def.id}-stars`;
+      this.sky.add(this.stars.points);
+      return;
+    }
     const pos: number[] = [];
     plummer(rnd, h.stars, h.scalePc, h.flatten ?? 1, pos);
     const col: number[] = [];
@@ -351,6 +370,7 @@ export class ExtraObject implements DeepObject {
   scaled(): ShaderMaterial[] {
     const out = [...this.points.map((p) => p.material), ...this.glows.map((g) => g.material)];
     if (this.beacon) out.push(this.beacon.material);
+    if (this.stars) out.push(this.stars.points.material);
     if (this.nebula) out.push(...this.nebula.scaled());
     return out;
   }
@@ -364,6 +384,7 @@ export class ExtraObject implements DeepObject {
     const dist = ctx.camera.position.distanceTo(this.position);
     const near = dist < this.extent * 300;
     this.sky.visible = near;
+    if (near) this.stars?.update(ctx.camera, 1);
     for (const j of this.jets) {
       j.visible = near;
       j.material.uniforms.uTime.value = ctx.elapsed;

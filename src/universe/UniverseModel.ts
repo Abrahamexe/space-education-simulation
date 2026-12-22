@@ -8,6 +8,7 @@ import {
   DoubleSide,
   Group,
   LinearFilter,
+  MathUtils,
   Matrix3,
   Matrix4,
   Mesh,
@@ -22,6 +23,7 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  type PerspectiveCamera,
 } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
 import data from '../data/generated/universe.json';
@@ -31,6 +33,7 @@ import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
 import { GAL } from '../galaxy/GalaxyModel';
 
 import { equatorialToScene } from '../physics/frames';
+import { MemberBody, MILKY_WAY_DEPTH } from '../galaxy/objects/MemberBody';
 import { besideHost, enlargement, wantedPx } from './enlarge';
 import galVert from '../shaders/universe/galaxies.vert?raw';
 import galFrag from '../shaders/universe/galaxies.frag?raw';
@@ -51,6 +54,8 @@ const MW_VMAG = -20.9;
 const MW_LIGHT_MPC = 0.032;
 /** How far an enlarged picture turns to the camera (1: fully); its true tilt returns with its true size. */
 const FACE_CAMERA = 0.8;
+/** Light of the bodies, to match the photographs. */
+const BODY_GAIN = 1.25;
 
 /** Galaxies drifting down the flow lines (cinematic flow layer). */
 
@@ -74,6 +79,8 @@ export interface GroupPhoto extends GalaxyPhoto {
   enlarge: number;
   /** 0..1: hidden while it sits inside its enlarged host. */
   show: number;
+  /** The galaxy as a solid body: drawn instead of the picture once it is more than a few pixels wide. */
+  body: MemberBody;
 }
 
 function photoMaterial(): ShaderMaterial {
@@ -264,9 +271,10 @@ export class UniverseModel {
       const centre = dirU.clone().multiplyScalar(g.dMpc).applyMatrix4(EQ_TO_SCENE);
       mesh.frustumCulled = false;
       mesh.visible = false;
-      this.sceneGroup.add(mesh);
-      this.photos.push({ mesh, name: p.name, widthMpc: W, centre, facing, lightMpc: 2 * p.r90 * W, vmag: g.vmag ?? -12, host: null, enlarge: 1, show: 1 });
-      this.pendingPhotos.push([mesh, `${BASE}textures/localgroup/${p.file}`]);
+      const body = MemberBody.of(p, W);
+      this.sceneGroup.add(mesh, body.group);
+      this.photos.push({ mesh, name: p.name, widthMpc: W, centre, facing, lightMpc: 2 * p.r90 * W, vmag: g.vmag ?? -12, host: null, enlarge: 1, show: 1, body });
+      this.pendingPhotos.push([mesh, `${BASE}textures/localgroup/${p.file}`, body]);
     }
 
     // Evidence stops: their pictures facing the Milky Way, like the Local Group's.
@@ -299,9 +307,10 @@ export class UniverseModel {
     const discFacing = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(xAxis, yAxis, new Vector3().crossVectors(xAxis, yAxis)));
     this.milkyWayDisc.frustumCulled = false;
     this.milkyWayDisc.visible = false;
-    this.pendingPhotos.push([this.milkyWayDisc, `${BASE}${DISC_IMAGE.high}`]);
-    this.sceneGroup.add(this.milkyWayDisc);
-    this.home = { mesh: this.milkyWayDisc, name: 'The Galaxy', widthMpc: Wd, centre: GAL.centre.clone().multiplyScalar(1e-6), facing: discFacing, lightMpc: MW_LIGHT_MPC, vmag: MW_VMAG, host: null, enlarge: 1, show: 1 };
+    const homeBody = new MemberBody('lg-mw', MILKY_WAY_DEPTH, Wd);
+    this.pendingPhotos.push([this.milkyWayDisc, `${BASE}${DISC_IMAGE.high}`, homeBody]);
+    this.sceneGroup.add(this.milkyWayDisc, homeBody.group);
+    this.home = { mesh: this.milkyWayDisc, name: 'The Galaxy', widthMpc: Wd, centre: GAL.centre.clone().multiplyScalar(1e-6), facing: discFacing, lightMpc: MW_LIGHT_MPC, vmag: MW_VMAG, host: null, enlarge: 1, show: 1, body: homeBody };
     const m31 = this.photos.find((p) => p.name.startsWith('Andromeda (M31'));
     for (const p of this.photos) {
       const g = data.localGroup.find((x) => x.name === p.name);
@@ -341,6 +350,7 @@ export class UniverseModel {
       m.position.copy(p.centre);
       m.scale.setScalar(p.enlarge);
       const turn = FACE_CAMERA * (1 - 1 / p.enlarge);
+      p.body.place(p.centre, p.facing, p.enlarge);
       this.vNormal.set(0, 0, 1).applyQuaternion(p.facing);
       this.vToCam.subVectors(cam, p.centre).normalize();
       // The nearer face: a disc seen from below turns its underside, not all the way round.
@@ -356,16 +366,35 @@ export class UniverseModel {
     }
   }
 
+  /**
+   * Draw a member `k` strong: as a body with its true tilt and depth, or as the flat picture while it
+   * is only a few pixels wide. `scale`: device px per unit at distance 1.
+   */
+  drawMember(p: GroupPhoto, cam: PerspectiveCamera, k: number, scale: number): void {
+    const px = (p.lightMpc * p.enlarge * scale) / Math.max(cam.position.distanceTo(p.centre), 1e-9);
+    let solid = p.body.ready ? MathUtils.smoothstep(px, 9, 16) : 0;
+    // The Milky Way has no close-up here: large and seen from above its disc, the picture is the sharper.
+    if (p === this.home) {
+      const above = Math.abs(this.vNormal.set(0, 0, 1).applyQuaternion(p.facing).dot(this.vToCam.subVectors(cam.position, p.centre).normalize()));
+      solid *= 1 - MathUtils.smoothstep(px, 110, 260) * MathUtils.smoothstep(above, 0.3, 0.6);
+    }
+    p.body.update(cam, solid * Math.min(1, k), BODY_GAIN, scale);
+    const u = p.mesh.material.uniforms;
+    u.uOpacity.value = k * (1 - solid);
+    p.mesh.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
+  }
+
   private readonly loader: TextureLoader;
-  private readonly pendingPhotos: [Mesh<PlaneGeometry, ShaderMaterial>, string][] = [];
+  private readonly pendingPhotos: [Mesh<PlaneGeometry, ShaderMaterial>, string, MemberBody?][] = [];
 
   /** Load the galaxy photos (once). */
   private loadPhotos(): Promise<void> {
     return Promise.all(
-      this.pendingPhotos.map(([mesh, url]) =>
+      this.pendingPhotos.map(([mesh, url, body]) =>
         this.loader.loadAsync(url).then((t) => {
           t.colorSpace = SRGBColorSpace;
           mesh.material.uniforms.uMap.value = t;
+          body?.setMap(t);
         }),
       ),
     ).then(() => undefined);

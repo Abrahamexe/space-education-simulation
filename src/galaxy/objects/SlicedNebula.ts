@@ -11,6 +11,7 @@ import {
   Mesh,
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
+  Quaternion,
   RedFormat,
   RGBAFormat,
   ShaderMaterial,
@@ -540,6 +541,15 @@ export class SlicedNebula implements DeepObject {
     }
   }
 
+  /** Carried round by `m` (its rotation: `q`), as seen from a turning view. */
+  carry(m: Matrix4, q: Quaternion): void {
+    this.position.applyMatrix4(m);
+    this.toSun.applyQuaternion(q);
+    this.discAxis?.applyQuaternion(q);
+    this.frame.premultiply(m);
+    this.group.matrix.premultiply(m);
+  }
+
   update(ctx: DeepContext): void {
     const cam = ctx.camera.position;
     const dist = cam.distanceTo(this.position);
@@ -578,9 +588,10 @@ export class SlicedNebula implements DeepObject {
     const onAxis = MathUtils.smoothstep(facing, 0.9, 0.99);
     this.uniforms.uEye.value = along > 0 && onAxis > 0 ? along / onAxis : 0;
     // What the picture hides of what lies behind: up close it fades (inside), and so does that.
-    this.coverAmount.value = inside * photo * MathUtils.smoothstep(facing, 0.5, 0.9);
-    // In focus, the picture is opaque wherever it shows: nothing behind shines through it.
-    const focused = ctx.focusId === this.def.id;
+    // Gas is thin: the Milky Way glows faintly through a nebula. A galaxy in focus is opaque.
+    const galaxy = this.def.category === 'galaxy';
+    this.coverAmount.value = inside * photo * MathUtils.smoothstep(facing, 0.5, 0.9) * (galaxy ? 1 : 0.6);
+    const focused = galaxy && ctx.focusId === this.def.id;
     this.cover.material.uniforms.uOpaque.value = MathUtils.lerp(this.cover.material.uniforms.uOpaque.value as number, focused ? 1 : 0, Math.min(1, ctx.dt * 3 || 1));
     this.cover.visible = this.depthReady && this.coverAmount.value > 0.004;
 

@@ -83,7 +83,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Info cards**: physical data for every body, a logarithmic comparison with Earth, distance, light travel time and moons.
 
 ### The Milky Way
-- **A volumetric galaxy**: the disc, bar, bulge and dust are a real volume, marched ray by ray on the graphics card; it follows the NASA/JPL-Caltech/ESO/R. Hurt map, and up close threads of dust and star clouds appear. The disc's measured S-shaped warp, labelled spiral arms, globular clusters, the Magellanic Clouds built in 3D from their own photographs, and the Sagittarius Dwarf Galaxy.
+- **A volumetric galaxy**: the disc, bar, bulge and dust are a real volume, marched ray by ray on the graphics card; it follows the NASA/JPL-Caltech/ESO/R. Hurt map, and up close threads of dust and star clouds appear. The disc turns by the measured rotation curve: gas and stars near the centre run ahead through the arms, those outside fall behind. The disc's measured S-shaped warp, labelled spiral arms, globular clusters, the Magellanic Clouds built in 3D from their own photographs, and the Sagittarius Dwarf Galaxy.
 - **Measured spiral arms** (`L`): from the maser parallaxes of Reid et al. (2019).
 - **Neighbouring stars** (`N`): about 620,000 stars with measured distances from Hipparcos and Gaia DR3 at their real 3D positions round the Sun.
 - **Large structures** (`V`): the Local Bubble, the Radcliffe Wave, the Gould Belt, the Fermi bubbles, the Smith Cloud, the Sagittarius and Magellanic streams.

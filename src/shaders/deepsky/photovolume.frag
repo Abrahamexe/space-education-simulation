@@ -23,6 +23,11 @@ uniform vec3 uHalf;
 uniform vec2 uAnchor;
 uniform float uAspect;
 uniform float uZRange;
+uniform float uLod;         // coarser picture levels for a body small on screen
+#ifdef LENS
+uniform vec3 uLens;         // X-ray lens: centre and radius in device pixels
+uniform float uLensOn;
+#endif
 uniform float uGain;
 uniform float uFade;
 uniform float uSteps;
@@ -54,7 +59,7 @@ vec3 calm(vec2 p, float lod) {
 
 void main() {
   #include <logdepthbuf_fragment>
-  lodBase = log2(float(textureSize(uMap, 0).x) / 1024.0);
+  lodBase = log2(float(textureSize(uMap, 0).x) / 1024.0) + uLod;
   vec3 ro = uCamObj;
   vec3 rd = normalize(vObj - uCamObj);
   vec3 o = (ro - vec3(uAnchor * MID, 0.0)) / uHalf;
@@ -123,28 +128,41 @@ void main() {
     vec2 f = p.xy - p.z * uDisc.z * uDisc.w * vec2(uDisc.y, -uDisc.x);
     vec2 k = f - uAnchor;
     float R = length(vec2(dot(k, uDisc.xy), dot(k, vec2(-uDisc.y, uDisc.x)) / uDisc.w));
-    float m = 1.0 - smoothstep(uBody.y * 0.78, uBody.y * 1.03, R);
+    float m = 1.0 - smoothstep(uBody.y * 0.62, uBody.y * 1.03, R);
     if (m <= 0.0) continue;
     float bu = exp(-R * R / (uBody.x * uBody.x * 2.2));
     float hs = mix(0.0065 + 0.008 * R, uBody.x * 0.75, bu);
+    // No layer thinner than the steps through it: they would show as stripes.
+    float least = 0.7 * dt * abs(rd.z) * uDisc.w;
+    hs = max(hs, least);
     float s = 1.0 / cosh(min(abs(y) / hs, 9.0));
     if (s < 0.004) continue;
-    vec3 fine = photo(f, 1.2 + 0.8 * log2(1.0 / uDisc.w));
     vec3 wide = photo(f, 5.2);
-    // A steep disc's picture is drawn out along one side: no star may become a streak.
-    fine = mix(fine, min(fine, wide * 1.45 + 0.002), smoothstep(0.7, 0.4, uDisc.w));
     vec3 q = vec3(f, y) + uSeed;
-    float n = smoothstep(0.22, 0.66, texture(uFil, q * 5.5).x);
-    float c = smoothstep(0.3, 0.7, texture(uN, q * 9.0).x);
+    // Small on screen the clouds are finer than a pixel: their mean.
+    float blur = clamp(uLod / 2.5, 0.0, 1.0);
+    float n = mix(smoothstep(0.22, 0.66, texture(uFil, q * 5.5).x), 0.45, blur);
+    float steep = smoothstep(0.7, 0.4, uDisc.w);
+    vec3 fine;
+    if (steep > 0.0) {
+      // A steep disc's picture is drawn out along its minor axis: smoothed as much along the major
+      // one, so nothing becomes a streak; modelled clouds stand in for the detail lost.
+      vec2 along = uDisc.xy * exp2(1.8 + lodBase) / float(textureSize(uMap, 0).x) * (1.0 / uDisc.w - 1.0) * 0.5;
+      fine = (photo(f, 2.0) + photo(f + along * 0.8, 2.0) + photo(f - along * 0.8, 2.0)) / 3.0;
+      fine = min(fine, wide * 1.45 + 0.002) * mix(1.0, 0.6 + 0.85 * n, 0.8 * steep);
+    } else fine = photo(f, 1.2 + 0.8 * log2(1.0 / uDisc.w));
+    float c = mix(smoothstep(0.3, 0.7, texture(uN, q * 9.0).x), 0.5, blur);
     // Old stars in the thick layer; clusters and glowing hydrogen close to the plane.
     vec3 young = max(fine - wide * 0.85, 0.0);
     vec3 old = min(fine, wide * 1.1) * 0.6 + wide * 0.4;
-    float thin = 0.0032 + 0.003 * n;
+    float thin = max(0.0032 + 0.003 * n, least);
     float s1 = 1.0 / cosh(min(abs(y) / thin, 9.0));
     em = (old * s * s * (0.7 + 0.6 * c) / (2.0 * hs) + young * s1 * s1 * (0.3 + 1.4 * c) / (2.0 * thin) * 0.8) * m;
     float lw = dot(wide, vec3(0.34)) + 0.002;
     float ll = dot(photo(f, 2.4), vec3(0.34));
-    float dz = 1.0 / cosh(min(abs(y) / (0.003 + 0.005 * n), 9.0));
+    float hd = 0.003 + 0.005 * n;
+    float hdw = max(hd, least);
+    float dz = sqrt(hd / hdw) / cosh(min(abs(y) / hdw, 9.0));
     float du = clamp((lw - ll) / lw * 1.7 + 0.3, 0.0, 1.0) * smoothstep(uBody.x * 0.5, uBody.x * 1.8, R) * smoothstep(uBody.y, uBody.y * 0.5, R);
     ab = vec3(0.7, 1.0, 1.4) * (du * dz * dz * (0.2 + 2.2 * n * n) * 60.0 * uDust * m) + dot(em, vec3(0.3)) * 0.35;
 #elif MODEL == 2
@@ -189,8 +207,12 @@ void main() {
 #else
   col /= 1.0 + 0.45 * max(col.r, max(col.g, col.b));
 #endif
-  col *= uFade;
-  float t = mix(1.0, dot(T, vec3(0.34, 0.4, 0.26)), uFade);
+  float fade = uFade;
+#ifdef LENS
+  if (uLensOn > 0.5) fade *= mix(1.0, 0.06, 1.0 - smoothstep(uLens.z - 1.5, uLens.z + 1.5, length(gl_FragCoord.xy - uLens.xy)));
+#endif
+  col *= fade;
+  float t = mix(1.0, dot(T, vec3(0.34, 0.4, 0.26)), fade);
   if (isnan(col.r + col.g + col.b + t)) discard;
   gl_FragColor = vec4(col, t);
 }

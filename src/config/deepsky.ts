@@ -2539,7 +2539,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
         [tx('Yaş'), tx('~2,5 milyon yıl')],
         [tx('Galaksi merkezine'), '~30 parsek'],
       ],
-      text: tx("Galaksimizin bilinen en yoğun yıldız kümesi: yüzlerce dev yıldız bir ışık yılı kadar bir bölgeye sıkışmış. Galaksi merkezinin yakınında, Sgr A*'ın güçlü gelgit kuvvetleri altında birkaç milyon yıl içinde dağılacak."),
+      text: tx("Galaksimizin bilinen en yoğun yıldız kümesi: yüzlerce dev yıldız bir ışık yılı kadar bir bölgeye sıkışmış. Galaksi merkezinin yakınında, Sgr A*'ın güçlü gelgit kuvvetleri altında birkaç milyon yıl içinde dağılacak.") + ' ' + tx('Çevresindeki kemerli gaz temsilîdir.'),
     },
   },
   {
@@ -2561,7 +2561,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
         [tx('Yaş'), tx('~4 milyon yıl')],
         [tx('Ünlü üyesi'), tx('Tabanca Yıldızı')],
       ],
-      text: tx("Adını ilk görülen beş parlak kızılötesi yıldızından alır. Bilinen en parlak yıldızlardan Tabanca Yıldızı burada; Güneş'in milyonlarca katı ışık saçar ama galaksi merkezindeki toz yüzünden görünür ışıkta göremeyiz."),
+      text: tx("Adını ilk görülen beş parlak kızılötesi yıldızından alır. Bilinen en parlak yıldızlardan Tabanca Yıldızı burada; Güneş'in milyonlarca katı ışık saçar ama galaksi merkezindeki toz yüzünden görünür ışıkta göremeyiz.") + ' ' + tx('Çevresindeki kemerli gaz temsilîdir.'),
     },
   },
   // ---- 2026-12-07: variable stars ------------------------------------------------------------------
