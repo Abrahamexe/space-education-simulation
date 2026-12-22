@@ -245,3 +245,18 @@ Uzaktan görünen düz sürümlerde gökyüzü arka planı çıkarılıp kırpı
 | M31 hızı; gelecek topluluğu yöntemi | van der Marel ve ark. 2019; Sawala ve ark. 2025 |
 | Kütle tahmincisi | Wolf ve ark. 2010 |
 | Zamanlama argümanı | Kahn & Woltjer 1959; Li & White 2008 |
+
+## Samanyolu katalogları (scripts/build-catalogs.mjs, src/galaxy/catalog)
+
+Uzaklığı ölçülmemiş cisimler alınmadı. Cisimlerin yeri, uzaklığı ve büyüklüğü katalogdan; yakından görünüşleri türlerine göre çizilmiş temsillerdir (kartlarında yazar).
+
+| Tür | Kaynak |
+|---|---|
+| Kara delikler (X-ışını ikilileri) | BlackCAT, Corral-Santana ve ark. 2016 (VizieR J/A+A/587/A61) |
+| Küresel kümeler | Harris 1996 (2010 sürümü) |
+| Açık kümeler | Hunt & Reffert 2024 (Gaia DR3), yüksek nitelikli örneklem |
+| Süpernova kalıntıları | Green 2025; uzaklıklar Ranasinghe & Leahy 2022 |
+| Gezegenimsi bulutsular | Chornay & Walton 2021 (Gaia EDR3) |
+| Yıldız doğum bölgeleri (H II) | WISE kataloğu, Anderson ve ark. 2014 (VizieR J/ApJS/212/1); Foster & Brunt 2015 |
+| Pulsarlar | ATNF Pulsar Kataloğu 2.9.0, Manchester ve ark. 2005 |
+| Gezegen sistemleri | NASA Ötegezegen Arşivi (NASA Exoplanet Archive), 2026-12-22 |
