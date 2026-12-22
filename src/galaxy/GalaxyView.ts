@@ -1,4 +1,4 @@
-import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Matrix4, Mesh, Object3D, PerspectiveCamera, Points, Quaternion, Scene, Vector3, type Texture } from 'three';
+import { BufferGeometry, Line, LineBasicMaterial, MathUtils, Matrix4, Mesh, Object3D, PerspectiveCamera, Points, Quaternion, Scene, Vector3, type ShaderMaterial, type Texture } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { ARM_LABELS, DISC_IMAGE, GALAXY_VIEW as GV, NEIGHBOURHOOD, SATELLITES, type GalaxyMarker } from '../config/galaxy';
@@ -15,6 +15,7 @@ import { NearBodies } from './NearBodies';
 import { MYR_PER_S, PATTERN_OMEGA } from './discWave';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
+import { CatalogLayer } from './catalog/CatalogLayer';
 import { groupMember } from './objects/groupMember';
 import type { SlicedNebula } from './objects/SlicedNebula';
 import { GalaxyStructures } from './Structures';
@@ -124,6 +125,8 @@ export class GalaxyView implements Updatable {
   readonly deep: DeepSky;
   /** Large structures: the Local Bubble, Radcliffe Wave, Fermi bubbles, streams (layer V). */
   readonly structures = new GalaxyStructures();
+  /** The full catalogues as points on the map. */
+  readonly catalog = new CatalogLayer();
   private saved = { sky: 1, stars: 1 };
   private lastWheelIn = 0;
   private readonly enterFns = new Set<(on: boolean) => void>();
@@ -209,7 +212,8 @@ export class GalaxyView implements Updatable {
 
     this.buildTargets();
     this.targets.push(...this.deep.targets);
-    this.scene.add(this.structures.group);
+    this.scene.add(this.structures.group, this.catalog.group);
+    this.catalog.onPoints = (m) => this.catalogMats.push(m);
     for (const d of this.structures.defs) {
       // The halo structures and the bubbles over the centre read best from the side of the disc.
       const side = ['fermibubbles', 'sgrstream', 'smithcloud'].includes(d.id);
@@ -241,6 +245,8 @@ export class GalaxyView implements Updatable {
     this.scene.add(this.sunRoute);
     engine.addLate(this, 20);
   }
+
+  private readonly catalogMats: ShaderMaterial[] = [];
 
   /** Satellite galaxies drawn from their photographs. */
   private readonly satellites: SlicedNebula[] = [];
@@ -385,6 +391,11 @@ export class GalaxyView implements Updatable {
   onTimeChange(fn: () => void): () => void {
     this.timeFns.add(fn);
     return () => this.timeFns.delete(fn);
+  }
+
+  /** The point the camera turns about. */
+  get focus(): Vector3 {
+    return this.controls.target;
   }
 
   get zoom(): number {
@@ -958,6 +969,8 @@ export class GalaxyView implements Updatable {
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     for (const p of this.model.points) p.material.uniforms.uScale.value = scale;
     for (const m of this.deep.scaled()) m.uniforms.uScale.value = scale;
+    for (const m of this.catalogMats) m.uniforms.uScale.value = scale;
+    this.catalog.update(this.zoom);
     this.structures.setScale(scale);
     // The Magellanic Clouds: only from outside the disc, where they are part of the view.
     const satK = MathUtils.smoothstep(this.zoom, 4000, 12_000);

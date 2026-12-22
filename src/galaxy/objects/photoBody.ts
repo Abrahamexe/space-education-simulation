@@ -27,7 +27,7 @@ export function bodyOf(d: DepthSpec, galaxy: boolean, zRange: number, aspect: nu
     }
     case 'ellipsoid': {
       const z = Math.max(d.depth, 0.12);
-      return { model: 3, half: [d.extent, d.extent, d.extent * z], body: [z, d.extent], fat: 0, thread: 0, dust: 0 };
+      return { model: 3, half: [d.extent, d.extent, d.extent * z], body: [z, d.extent], fat: 0, thread: d.lumpy ? 1 : 0, dust: 0 };
     }
     case 'flat': {
       const pair = galaxy;

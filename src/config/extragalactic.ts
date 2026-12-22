@@ -61,6 +61,21 @@ export interface HaloDef {
   resolved?: true;
 }
 
+/** An elliptical galaxy's measured light (objects/StellarBody.ts). */
+export interface StellarDef {
+  /** Effective radius: half the light falls within it. */
+  rePc: number;
+  /** Shape on the sky: minor over major axis, and the major axis' position angle (north through east). */
+  axisRatio: number;
+  paDeg: number;
+  color: RGB;
+  brightness: number;
+  /** Its brightest globular clusters, as points. */
+  clusters: number;
+  /** A disc of dust in it: position angle, inclination (90 = edge-on), radius. */
+  dust?: { paDeg: number; incDeg: number; radiusPc: number };
+}
+
 export interface ExtraDef {
   id: string;
   name: string;
@@ -76,14 +91,19 @@ export interface ExtraDef {
   facts: Facts;
   image?: {
     file: string;
+    /** The picture for the sky from the ground, where it is another one. */
+    skyFile?: string;
     aspect: number;
     widthPc: number;
     anchor: readonly [number, number];
     depth: DepthSpec;
     brightness: number;
+    /** With `stellar`: what the picture is for (NebulaDef.bodyApart). */
+    use?: 'front' | 'light';
   };
   hole?: HoleDef;
   halo?: HaloDef;
+  stellar?: StellarDef;
   /** Large faint glow (e.g. the Lyman-alpha nebula round TON 618). */
   nebula?: { color: RGB; radiusPc: number; intensity: number };
 }
@@ -235,9 +255,11 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     ra: 187.7059,
     dec: 12.3911,
     distPc: 16_400_000,
-    framePc: 9000,
-    image: { file: 'm87', aspect: 1222 / 1276, widthPc: 2200, anchor: [0.175, 0.18], depth: { model: 'ellipsoid', radius: 0.55, depth: 0.6, extent: 0.9 }, brightness: 0.9 },
-    halo: { scalePc: 2600, stars: 50_000, color: WARM, flatten: 0.9, globulars: 12_000, globularScalePc: 14_000 },
+    framePc: 12_000,
+    // The jet alone: the galaxy's light is taken out of the picture (scripts/build-m87-jet.mjs).
+    image: { file: 'm87jet', skyFile: 'm87', aspect: 1222 / 1276, widthPc: 2200, anchor: [0.175, 0.18], depth: { model: 'ellipsoid', radius: 0.55, depth: 0.6, extent: 0.9 }, brightness: 2.2, use: 'light' },
+    // Effective radius 81" (Cappellari et al. 2011), flattening and tilt inside 2' (Kormendy et al. 2009).
+    stellar: { rePc: 6400, axisRatio: 0.88, paDeg: 155, color: [1, 0.8, 0.56], brightness: 0.3, clusters: 1800 },
     hole: {
       name: tx('M87* kara deliği'),
       short: tx('M87* (ilk fotoğraflanan)'),
@@ -262,7 +284,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
         [tx('Küresel küme'), '~12.000'],
         [tx('Uzaklık'), tx('~53 milyon ışık yılı')],
       ],
-      text: tx("Başak Galaksi Kümesi'nin merkezindeki dev eliptik galaksi. Merkezindeki kara delikten çıkan mavi jet Hubble görüntüsünde açıkça seçiliyor."),
+      text: tx("Başak Galaksi Kümesi'nin merkezindeki dev eliptik galaksi. Merkezindeki kara delikten çıkan mavi jet Hubble görüntüsünde açıkça seçiliyor.") + ' ' + tx('Galaksinin gövdesi ölçülmüş ışık dağılımından çizildi; bize doğru derinliği ve kümelerin yerleri tahminîdir.'),
     },
   },
   {
@@ -274,8 +296,9 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -43.0191,
     distPc: 3_800_000,
     framePc: 40_000,
-    image: { file: 'cena', aspect: 2808 / 2957, widthPc: 36_000, anchor: [0.51, 0.51], depth: { model: 'ellipsoid', radius: 0.2, depth: 0.8, extent: 0.42 }, brightness: 1.0 },
-    halo: { scalePc: 2200, stars: 25_000, color: WARM, flatten: 0.85 },
+    image: { file: 'cena', aspect: 2808 / 2957, widthPc: 36_000, anchor: [0.51, 0.51], depth: { model: 'ellipsoid', radius: 0.2, depth: 0.8, extent: 0.42 }, brightness: 1.0, use: 'front' },
+    // Effective radius 305" and axis ratio (Dufour et al. 1979); warped dust disc (Quillen et al. 2006).
+    stellar: { rePc: 5600, axisRatio: 0.93, paDeg: 35, color: [1, 0.86, 0.7], brightness: 0.85, clusters: 900, dust: { paDeg: 122, incDeg: 75, radiusPc: 6500 } },
     hole: {
       name: tx('Erboğa A kara deliği'),
       short: tx('Erboğa A*'),
@@ -297,7 +320,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
         [tx('Uzaklık'), tx('~12 milyon ışık yılı')],
         [tx('Radyo lobları'), tx('~1 milyon ışık yılı')],
       ],
-      text: tx('Dev bir eliptik galaksinin ortasında, yuttuğu sarmal galaksinin tozlu kalıntısı. Turuncu: soğuk toz ve jetler (APEX), mavi: X ışınında parlayan sıcak gaz (Chandra).'),
+      text: tx('Dev bir eliptik galaksinin ortasında, yuttuğu sarmal galaksinin tozlu kalıntısı. Turuncu: soğuk toz ve jetler (APEX), mavi: X ışınında parlayan sıcak gaz (Chandra).') + ' ' + tx('Yandan görünen gövde ölçülmüş ışık dağılımından ve eğrilmiş toz diskinden çizildi; derinliği ve bulutların yerleri tahminîdir.'),
       didYouKnow: tx('Gökyüzündeki en parlak radyo kaynaklarından; yalnızca radyo loblarının boyu dolunayın 20 katı.'),
     },
   },
@@ -755,7 +778,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 86_000,
     framePc: 1_200,
     // ESO WFI (eso1007b), ~34′ across.
-    image: { file: 'sculptor', aspect: 1, widthPc: 900, anchor: [0.5, 0.52], depth: { model: 'ellipsoid', radius: 0.3, depth: 0.3, extent: 0.48 }, brightness: 1.2 },
+    image: { file: 'sculptor', aspect: 1, widthPc: 900, anchor: [0.5, 0.52], depth: { model: 'ellipsoid', radius: 0.3, depth: 0.8, extent: 0.48, lumpy: true }, brightness: 1.2 },
     facts: {
       type: tx('Cüce küresel galaksi · Samanyolu’nun uydusu'),
       stats: [
@@ -782,6 +805,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
       type: tx('Galaksi kümesi · Yerel Üstküme’nin merkezi'),
       stats: [
         [tx('Galaksi'), tx('~1.300–2.000')],
+        [tx('Yerel Grup’un ona doğru hızı'), tx('~250 km/s')],
       ],
       text: tx('Bize en yakın büyük galaksi kümesi; Yerel Grup da onun çekimiyle ona doğru çekiliyor. Burada görünen, kümenin kalbindeki Markarian Zinciri: kavis çizen bir galaksi sırası. Kümenin en büyük üyesi, ilk fotoğraflanan kara deliğe ev sahipliği yapan dev eliptik M87.'),
       didYouKnow: tx('Küme gökyüzünde dolunayın 16 katı genişliğe yayılır; buradaki görüntü yalnızca merkezini gösteriyor.'),
@@ -842,14 +866,16 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 40_000_000,
     framePc: 42_000,
     // Hubble (heic1717c), ~3′ across; the kilonova sat ~10″ north-east of the centre.
-    image: { file: 'gw170817', aspect: 1365 / 1458, widthPc: 35_000, anchor: [0.5, 0.5], depth: { model: 'ellipsoid', radius: 0.22, depth: 0.25, extent: 0.48 }, brightness: 1.0 },
+    image: { file: 'gw170817', aspect: 1365 / 1458, widthPc: 35_000, anchor: [0.5, 0.5], depth: { model: 'ellipsoid', radius: 0.22, depth: 0.25, extent: 0.48 }, brightness: 1.0, use: 'front' },
+    // Effective radius ~16", axis ratio and tilt of NGC 4993 (Palmese et al. 2017; Im et al. 2017), rounded.
+    stellar: { rePc: 3200, axisRatio: 0.85, paDeg: 173, color: [1, 0.86, 0.7], brightness: 0.8, clusters: 250 },
     facts: {
       type: tx('Çarpışan nötron yıldızları · kütleçekim dalgası + kilonova'),
       stats: [
         [tx('Tarih'), tx('17 Ağustos 2017')],
         [tx('Gözlem'), tx('LIGO–Virgo ve 70 teleskop')],
       ],
-      text: tx('İki nötron yıldızının çarpışması, hem kütleçekim dalgaları hem ışıkla görülen ilk kozmik olay. LIGO ve Virgo uzay-zamandaki titreşimi yakaladı; 1,7 saniye sonra bir gama ışını patlaması geldi ve saatler içinde teleskoplar NGC 4993 galaksisinde yeni bir ışık noktası, bir kilonova buldu.'),
+      text: tx('İki nötron yıldızının çarpışması, hem kütleçekim dalgaları hem ışıkla görülen ilk kozmik olay. LIGO ve Virgo uzay-zamandaki titreşimi yakaladı; 1,7 saniye sonra bir gama ışını patlaması geldi ve saatler içinde teleskoplar NGC 4993 galaksisinde yeni bir ışık noktası, bir kilonova buldu.') + ' ' + tx('Galaksinin gövdesi ölçülmüş ışık dağılımından çizildi; bize doğru derinliği ve kümelerin yerleri tahminîdir.'),
       didYouKnow: tx('Kilonovanın ışığı, çarpışmada altın ve platin gibi ağır elementlerin oluştuğunu gösterdi: tahminen Dünya kütlesinin birkaç katı kadar altın.'),
     },
   },
@@ -922,6 +948,52 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
       ],
       text: tx('Önündeki MACS J0647+7015 kümesinin kütleçekim merceği, bu küçük galaksinin ışığını büyütüp gökyüzünde üç ayrı görüntüsünü oluşturuyor. Hubble 2012’de bulduğunda bilinen en uzak galaksiydi. Webb 2022’de onun aslında iki parçadan oluştuğunu gördü: birbirine yaklaşan iki küçük galaksi olabilir.'),
       didYouKnow: tx('Samanyolu’ndan yüzlerce kat hafif; bugünkü büyük galaksilerin, böyle küçük yapı taşlarının birleşmesiyle büyüdüğü düşünülüyor.'),
+    },
+  },
+  {
+    id: 'gnz11',
+    name: 'GN-z11',
+    short: 'GN-z11',
+    category: 'galaxy',
+    menu: 'deep',
+    ra: 189.106,
+    dec: 62.242,
+    // z = 10.60 (Bunker et al. 2023, Webb NIRSpec): comoving distance.
+    distPc: 9_790_000_000,
+    framePc: 12_000,
+    // A few hundred light years across: a faint glow, no picture.
+    nebula: { color: [1.0, 0.66, 0.5], radiusPc: 1500, intensity: 0.45 },
+    facts: {
+      type: tx('Çok erken bir galaksi'),
+      stats: [
+        [tx('Evrenin yaşı o zaman'), tx('~430 milyon yıl')],
+        [tx('Kırmızıya kayma'), 'z = 10,6 (Bunker 2023)'],
+      ],
+      text: tx('Büyük Patlama’dan yalnızca 430 milyon yıl sonraki hâliyle görüyoruz. Hubble 2016’da uzaklığını ölçtü; altı yıl boyunca bilinen en uzak galaksi oydu. Webb 2023’te uzaklığı kesinleştirdi. Burada görünen ışık temsilîdir: galaksi, Webb için bile neredeyse bir nokta.'),
+      didYouKnow: tx('Webb’in tayfı, merkezinde beslenen bir kara delik olabileceğini gösteriyor (Maiolino ve ark. 2024).'),
+    },
+  },
+  {
+    id: 'jades14',
+    name: 'JADES-GS-z14-0',
+    short: 'JADES-GS-z14-0',
+    category: 'galaxy',
+    menu: 'deep',
+    ra: 53.083,
+    dec: -27.856,
+    // z = 14.32 (Carniani et al. 2024, Webb NIRSpec): comoving distance.
+    distPc: 10_370_000_000,
+    framePc: 12_000,
+    nebula: { color: [1.0, 0.55, 0.4], radiusPc: 1500, intensity: 0.45 },
+    facts: {
+      type: tx('Bilinen en uzak galaksilerden biri (Webb)'),
+      stats: [
+        [tx('Evrenin yaşı o zaman'), tx('~290 milyon yıl')],
+        [tx('Kırmızıya kayma'), 'z = 14,32 (Carniani 2024)'],
+        [tx('Boyut'), tx('~1.700 ışık yılı')],
+      ],
+      text: tx('James Webb’in bulduğu, Büyük Patlama’dan yaklaşık 290 milyon yıl sonraki galaksi. Bu kadar erken bir dönem için şaşırtıcı ölçüde büyük ve parlak. Burada görünen ışık temsilîdir.'),
+      didYouKnow: tx('ALMA teleskobu 2025’te onda oksijen buldu: ilk yıldızlar o zamana kadar yaşayıp ölmüş, çevreye ağır elementler saçmıştı.'),
     },
   },
   {

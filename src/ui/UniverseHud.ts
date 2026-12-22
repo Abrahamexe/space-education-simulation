@@ -3,6 +3,7 @@ import { labelFloor, labelWidth, onMenu } from './labelFloor';
 import { MathUtils, Vector3 } from 'three';
 import { RENDER } from '../config/visual';
 import data from '../data/generated/universe.json';
+import { DWARFS, dwarfLight } from '../galaxy/objects/DwarfStars';
 import lgPhotos from '../data/generated/localgroup.json';
 import { VOIDS_TEXT, BASIN_TEXT, COMPOSITION, EVIDENCE, M33_ROTATION, type Evidence, DARK_MATTER_TEXT, FLOW_TEXT, GALAXIES_TEXT, GAS_TEXT, LY_PER_MPC, SCALES, type Landmark } from '../config/universe';
 import type { LocalGroupScene, StopId } from '../localgroup/LocalGroupScene';
@@ -39,6 +40,8 @@ import { ScalePathBar } from './ScalePathBar';
 import { UniverseMenu } from './UniverseMenu';
 import { SCALE_IDS, type Level, type UniverseScale } from './scalePath';
 import { scaleOfPlace } from '../config/universeMenu';
+import { extraOf } from '../config/closeups';
+import { strings } from '../i18n';
 import { tx, locale, pct } from '../i18n/core.ts';
 
 type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn';
@@ -60,10 +63,14 @@ const LABEL_H = 18;
 function lightYears(mpc: number): string {
   const ly = mpc * LY_PER_MPC;
   const f = (v: number, d = 1) => v.toLocaleString(locale, { maximumFractionDigits: d });
+  if (ly < 1e4) return tx`${Number(ly.toPrecision(2)).toLocaleString(locale)} ışık yılı`;
   if (ly < 1e6) return tx`${f(ly / 1000, 0)} bin ışık yılı`;
   if (ly < 1e9) return tx`${f(ly / 1e6, ly < 1e7 ? 1 : 0)} milyon ışık yılı`;
   return tx`${f(ly / 1e9, 1)} milyar ışık yılı`;
 }
+
+/** Two significant figures. */
+const num = (v: number) => v.toLocaleString(locale, { maximumSignificantDigits: 2 });
 
 function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -75,10 +82,29 @@ function esc(s: string): string {
  * fills ~60 % of the view's height; a dwarf without a photo is a few kpc across.
  */
 function lgFrameMpc(name: string): number {
+  const dwarf = DWARFS.find((x) => x.name === name);
+  if (dwarf) return (dwarf.rhPc * 9) / 1e6;
   const p = lgPhotos.galaxies.find((x) => x.name === name);
   if (!p) return 0.006;
   const majorMpc = (2 * p.r90 * p.full.widthPc) / Math.sqrt(Math.max(p.axisRatio, 0.3)) / 1e6;
   return majorMpc / (0.6 * 2 * Math.tan(MathUtils.degToRad(RENDER.fovDeg) / 2));
+}
+
+/** Measured size, light and metals of a dwarf drawn as its stars, and what of the drawing is estimated. */
+function dwarfFacts(id: string): { stats: [string, string][]; text: string } | null {
+  const d = DWARFS.find((x) => `lg-${x.name}` === id);
+  if (!d) return null;
+  const light = dwarfLight(d.mv);
+  const stats: [string, string][] = [
+    [tx('Yarı ışık yarıçapı'), lightYears(d.rhPc / 1e6)],
+    [tx('Işıma gücü'), light >= 1e6 ? tx`${num(light / 1e6)} milyon Güneş` : tx`${num(light)} Güneş`],
+  ];
+  if (d.ell !== null) stats.push([tx('Basıklık'), pct(Math.round(d.ell * 100))]);
+  if (d.feh !== null) stats.push([tx('Ağır element oranı'), tx`Güneş’in %${num(100 * 10 ** d.feh)} kadarı`]);
+  return {
+    stats,
+    text: tx('Seyrek bir cüce galaksi: arkasındaki galaksiler içinden görünür. Boyu, basıklığı, gökyüzündeki eğimi ve ışığı ölçülmüştür (McConnachie 2012). Yıldızların tek tek yerleri ve bize doğru derinliği tahminîdir; parlaklığı görülebilsin diye artırıldı.'),
+  };
 }
 
 function lgType(code: string, group: string, name = ''): string {
@@ -103,6 +129,9 @@ interface Item {
   x: number;
   y: number;
 }
+
+/** Kinds of place that are part of the glow or of everything: the sky does not step back for them. */
+const NO_SUBJECT: ReadonlySet<string> = new Set(['home', 'edge', 'spot']);
 
 /**
  * Overlay of the universe map: the left menu, the layers on the top line, the
@@ -130,19 +159,21 @@ export class UniverseHud {
     onPath?: (level: Level) => void,
   ) {
     // Landmarks plus the brighter Local Group members.
+    const dwarfs = new Set(DWARFS.map((x) => x.name));
     const local: UniverseTarget[] = data.localGroup
-      .filter((g) => (g.vmag ?? 0) < -13.5 && g.name !== 'The Galaxy')
+      .filter((g) => ((g.vmag ?? 0) < -13.5 || extraOf(`lg-${g.name}`) || dwarfs.has(g.name)) && g.name !== 'The Galaxy')
       // Brightest first: they win where labels would overlap.
       .sort((a, b) => (a.vmag ?? 0) - (b.vmag ?? 0))
       .map((g) => {
         const def: Landmark = {
           id: `lg-${g.name}`,
-          name: tx(g.name),
+          name: extraOf(`lg-${g.name}`)?.short ?? tx(g.name),
           kind: 'galaxy',
           ra: g.ra,
           dec: g.dec,
           distMpc: g.dMpc,
-          range: [0, 14],
+          // The faint ones only once the camera is among them.
+          range: [0, (g.vmag ?? 0) < -13.5 || !dwarfs.has(g.name) ? 14 : 1.2],
           type: tx`Yerel Grup üyesi · ${lgType(g.type, g.group, g.name)}`,
           text: tx`Yerel Grup’taki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
           frameMpc: lgFrameMpc(g.name),
@@ -276,7 +307,7 @@ export class UniverseHud {
 
     const credit = document.createElement('p');
     credit.className = 'galaxy-credit';
-    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Derin alan: NASA, ESA, HUDF Ekibi · CMB: NASA/WMAP Bilim Ekibi');
+    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Derin alan: NASA, ESA, HUDF Ekibi · Yakın görünümler: Hubble, Webb, NOIRLab · CMB: NASA/WMAP Bilim Ekibi');
 
     this.sizeNote = document.createElement('b');
     this.sizeNote.className = 'size-note';
@@ -447,12 +478,36 @@ export class UniverseHud {
     return SCALE_IDS.indexOf(own) > SCALE_IDS.indexOf(now) ? own : now;
   }
 
-  private go(t: UniverseTarget): void {
-    if (this.view.simActive) this.view.exitSim();
-    void this.view.goTarget(t);
+  /** Fly to a place by its id (the search of another view, the sky's "Uzayda göster"). */
+  goPlace(id: string): void {
+    const t = this.items.find((x) => x.t.def.id === id)?.t;
+    if (t) this.go(t);
+  }
+
+  /** To a place: right up to it when it is drawn as a body (`view`: which side of it; 'map': its place on the map). */
+  private go(t: UniverseTarget, view?: string): void {
+    const v = this.view;
+    if (v.simActive) v.exitSim();
+    const views = v.closeUps.views(t.def.id);
+    const close = view === 'map' ? undefined : (views.find((x) => x.id === view) ?? views[0]);
+    void (close ? v.goClose(t, close) : v.goTarget(t));
     this.selected = t.def.id;
-    const stats: [string, string][] = t.distMpc > 0 ? [[tx('Uzaklık'), lightYears(t.distMpc)]] : [];
-    this.showCard(t.def.name, t.def.type, t.def.text, stats);
+
+    // A thing with a card of its own keeps it here, with the map's distance.
+    const extra = extraOf(t.def.id);
+    const facts = close?.target.facts ?? (extra?.facts.text ? extra.facts : extra?.hole?.facts);
+    const far: [string, string][] = t.distMpc > 0 ? [[tx('Uzaklık'), lightYears(t.distMpc)]] : [];
+    const own = [tx('Uzaklık'), tx('Bugünkü uzaklık')];
+    const dwarf = dwarfFacts(t.def.id);
+    const stats = facts ? [...far, ...facts.stats.filter(([k]) => !own.includes(k))] : [...far, ...(dwarf?.stats ?? [])];
+    let pick: HTMLElement | undefined;
+    if (views.length) {
+      const now = close?.id ?? 'map';
+      const option = (id: string, label: string) => ({ label, isOn: () => id === now, pick: () => this.go(t, id) });
+      pick = segmented(tx('Bakış'), [...views.map((x) => option(x.id, x.label)), option('map', tx('Haritada'))]).el;
+      pick.classList.add('ct-views');
+    }
+    this.showCard(t.def.name, facts?.type ?? t.def.type, facts?.text ?? dwarf?.text ?? t.def.text, stats, facts?.didYouKnow, pick);
     for (const it of this.items) it.el.dataset.state = it.t.def.id === t.def.id ? 'selected' : '';
     this.menu.setCurrent(this.selected);
   }
@@ -467,12 +522,15 @@ export class UniverseHud {
 
   private showScaleCard(id: string): void {
     const s = SCALES.find((x) => x.id === id);
-    if (s) this.showCard(s.name, tx('Ölçek'), s.text);
+    if (!s) return;
+    // The scale itself is the subject now, not the place picked before.
+    this.closeCard();
+    this.showCard(s.name, tx('Ölçek'), s.text);
   }
 
-  private showCard(name: string, type: string, text: string, stats: readonly (readonly [string, string])[] = []): void {
+  private showCard(name: string, type: string, text: string, stats: readonly (readonly [string, string])[] = [], didYouKnow?: string, views?: HTMLElement): void {
     this.card.dataset.wide = 'false';
-    factsCard(this.card, { name, type, text, stats, close: [tx('Kapat'), () => this.closeCard()] });
+    factsCard(this.card, { name, type, text, stats, dyk: didYouKnow ? [strings().galaxy.didYouKnow, didYouKnow] : undefined, views, close: [tx('Kapat'), () => this.closeCard()] });
     this.card.dataset.open = 'true';
   }
 
@@ -667,6 +725,10 @@ export class UniverseHud {
       return;
     }
     const placed: { x: number; y: number; w: number }[] = [];
+    const picked = this.items.find((x) => x.t.def.id === this.selected)?.t.def.kind;
+    view.subject = !!picked && !NO_SUBJECT.has(picked);
+    // Up close to one body the names of the map would only lie over it; the card says what it is.
+    const close = view.closeUps.amount > 0.6;
     // The selected place first, then our own galaxy and the flow's centres: their names are always readable.
     const rank = (it: Item) => (it.t.def.id === this.selected ? 2 : it.t.def.kind === 'home' || it.el.dataset.flow ? 1 : 0);
     const order = [...this.items].sort((a, b) => rank(b) - rank(a));
@@ -677,6 +739,7 @@ export class UniverseHud {
       if (show && t.def.kind !== 'edge' && view.camera.position.distanceTo(t.position) < t.def.frameMpc * 0.05) show = false;
       if (show && view.swallowed(t)) show = false;
       if (t.def.id === this.selected) show = true;
+      if (close) show = false;
       let p = null;
       if (show) {
         // The CMB label sits on the sphere straight ahead.

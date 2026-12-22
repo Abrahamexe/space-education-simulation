@@ -6,7 +6,7 @@ import { galaxyNoise } from '../noise';
 import { PhotoVolume } from './PhotoVolume';
 
 /** The shapes gasbody.frag knows, by its MODEL number. */
-const MODELS = { bubble: 1, clouds: 2, ring: 3, stream: 4, dwarf: 5, arches: 6, reflection: 7, wind: 8 } as const;
+const MODELS = { bubble: 1, clouds: 2, ring: 3, stream: 4, dwarf: 5, arches: 6, reflection: 7, wind: 8, remnant: 9, ionised: 10, planetary: 11 } as const;
 
 export interface GasBodyOptions {
   model: keyof typeof MODELS;
@@ -19,6 +19,9 @@ export interface GasBodyOptions {
   points?: readonly Vector4[];
   /** Spin axis of a wind; for the arches, a shift of their noise. */
   axis?: Vector3;
+  /** Numbers of the shape (remnant, ionised, planetary; see gasbody.frag) and a shift of its noise. */
+  form?: Vector4;
+  seed?: Vector3;
 }
 
 /**
@@ -49,6 +52,8 @@ export class GasBody {
           uGain: { value: o.gain ?? 1 },
           uFade: { value: 0 },
           uAxis: { value: o.axis ?? new Vector3(0, 0, 1) },
+          uForm: { value: o.form ?? new Vector4() },
+          uSeed: { value: o.seed ?? new Vector3() },
           ...(o.points ? { uP: { value: o.points } } : {}),
         },
         side: BackSide,

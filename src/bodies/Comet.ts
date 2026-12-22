@@ -92,6 +92,7 @@ export class Comet extends Planet {
         fragmentShader: comaFrag,
         uniforms: {
           uNucleus: this.shared.uNucleus,
+          uAntiSun: this.shared.uAntiSun,
           uProjScale: this.shared.uProjScale,
           uRadius: { value: 1 },
           uColor: { value: new Color(...COMET.coma.color) },

@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { BeltPlace } from '../bodies/Regions';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { Moon } from '../bodies/Moon';
 import type { FocusEntry, SolarSystem } from '../bodies/SolarSystem';
@@ -58,8 +59,11 @@ export class Navigator {
   private sunlitDirection(body: Focusable): Vector3 {
     const pos = body.getAbsolutePosition(this.tmp.clone());
     if (pos.lengthSq() === 0) {
-      // The Sun itself: keep the current viewing direction.
-      return this.engine.camera.position.clone().sub(this.engine.rig.controls.target).normalize();
+      // The Sun itself: keep the current viewing direction; a belt round it is seen from well above its plane.
+      const now = this.engine.camera.position.clone().sub(this.engine.rig.controls.target).normalize();
+      if (!(body instanceof BeltPlace)) return now;
+      const flat = Math.hypot(now.x, now.z) || 1;
+      return new Vector3((now.x / flat) * 0.82, 0.57, (now.z / flat) * 0.82);
     }
     const dir = pos.negate().normalize();
     dir.applyAxisAngle(UP, MathUtils.degToRad(F.phaseDeg));

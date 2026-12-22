@@ -89,7 +89,7 @@ export type DepthSpec =
   | { model: 'sheet' }
   | { model: 'disc'; incDeg: number; majorDeg: number; bulge: number; thick: number; extent: number }
   | { model: 'edge'; majorDeg: number; length: number; bulge: number }
-  | { model: 'ellipsoid'; radius: number; depth: number; extent: number }
+  | { model: 'ellipsoid'; radius: number; depth: number; extent: number; majorDeg?: number; axisRatio?: number; lumpy?: boolean }
   | { model: 'flat'; depth: number };
 
 export interface PulsarSpin {
@@ -130,6 +130,11 @@ export interface NebulaDef extends Base {
   brightness: number;
   /** Optional central star (image fraction, y down). */
   core?: { at: readonly [number, number]; color: readonly [number, number, number]; label?: string };
+  /**
+   * The galaxy's body is drawn from its measured light (StellarBody), not from this picture: 'front', the picture
+   * stands for it seen from here; 'light', the picture only adds what the body lacks (a jet).
+   */
+  bodyApart?: 'front' | 'light';
   /** A pulsar inside (Crab). */
   pulsar?: PulsarSpin;
 }
@@ -221,9 +226,30 @@ export interface ClusterDef extends Base {
   /** Central black hole mass (suns). */
   blackHoleMassSun?: number;
   reflectionNebula?: boolean;
+  /** Its own arrangement of stars, and how it looks when no hand-made look exists (catalogue clusters). */
+  seed?: number;
+  look?: { pop: 'old' | 'intermediate' | 'young' | 'massive'; bright: number; giants?: number; blueShare?: number; dots?: number };
 }
 
-export type DeepDef = NebulaDef | SystemDef | PulsarDef | ClusterDef;
+/**
+ * A nebula with no picture of its own, known by its measured place and size: ray-marched gas of its kind
+ * (gasbody.frag). `form`: that shape's numbers.
+ */
+export interface GasDef extends Base {
+  kind: 'gas';
+  model: 'remnant' | 'ionised' | 'planetary';
+  radiusPc: number;
+  form: readonly [number, number, number, number];
+  seed: number;
+  gain?: number;
+  /** Position angle of its long axis on the sky, and that axis's tilt to it (deg). */
+  axisDeg?: number;
+  tiltDeg?: number;
+  /** Stars that light it: temperature (K) and offset from the middle (radii). */
+  stars?: readonly { tempK: number; at: readonly [number, number, number]; size: number }[];
+}
+
+export type DeepDef = NebulaDef | SystemDef | PulsarDef | ClusterDef | GasDef;
 
 /** Sgr A*: mass 4.3 million suns (GRAVITY 2019). */
 export const SGR_A_MASS_SUN = 4.297e6;
@@ -357,7 +383,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
         [tx('Yaş'), tx('~11.000 yıl')],
         [tx('Çap'), '~20 km'],
       ],
-      text: tx("Gökyüzünün en parlak radyo pulsarlarından. Arada bir aniden hızlanır ('sıçrama'); bu, nötron yıldızının içindeki süperakışkan maddeyi incelemenin tek yolu."),
+      text: tx("Gökyüzünün en parlak radyo pulsarlarından. Arada bir aniden hızlanır ('sıçrama'); bu, nötron yıldızının içindeki süperakışkan maddeyi incelemenin tek yolu.") + ' ' + tx('Çevresindeki gazın ince dokusu temsilîdir.'),
       didYouKnow: tx("Bir çay kaşığı nötron yıldızı maddesi Dünya'da yaklaşık bir milyar ton gelirdi."),
     },
   },
@@ -1398,7 +1424,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
         [tx('Yıldız'), '~1.000'],
         [tx('Yaş'), tx('~100 milyon yıl')],
       ],
-      text: tx('Çıplak gözle görülen en ünlü yıldız kümesi. Mavi, genç yıldızlar içinden geçtikleri toz bulutunu aydınlatıyor.'),
+      text: tx('Çıplak gözle görülen en ünlü yıldız kümesi. Mavi, genç yıldızlar içinden geçtikleri toz bulutunu aydınlatıyor.') + ' ' + tx('Bulutun ince dokusu temsilîdir.'),
       didYouKnow: tx("Subaru otomobillerinin logosu Ülker'in altı yıldızıdır."),
     },
   },

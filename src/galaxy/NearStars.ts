@@ -244,7 +244,15 @@ export class NearStars {
     // stars-3d.bin is stars.bin's rows that have a distance, in the same order (scripts/build-stars.mjs):
     // walk both to hand each named star its 3-D index.
     const named = this.matchNames(h, new Float32Array(sky), meta);
+    // A few milliseconds at a time: in one go these stars hold up a flight for a quarter of a second.
+    let since = performance.now();
+    const breathe = async () => {
+      if (performance.now() - since < 5) return;
+      await new Promise((ok) => setTimeout(ok, 0));
+      since = performance.now();
+    };
     for (let i = 0; i + 4 < h.length; i += 5) {
+      if (i % 2000 === 0) await breathe();
       const nm = named.get(i / 5);
       if (nm) this.starNames.set(pos.length / 3, nm);
       push(h[i], h[i + 1], h[i + 2], h[i + 3], h[i + 4]);
@@ -254,6 +262,7 @@ export class NearStars {
       const dv = new DataView(buf);
       const n = buf.byteLength / GAIA_STRIDE;
       for (let i = 0; i < n; i++) {
+        if (i % 400 === 0) await breathe();
         const o = i * GAIA_STRIDE;
         const plx = dv.getUint16(o + 8, true) / 100;
         if (!(plx > 0)) continue;
@@ -336,6 +345,11 @@ export class NearStars {
       val[j] = v;
     }
     return idx;
+  }
+
+  /** Every star with a catalogue name, by index. */
+  named(): number[] {
+    return [...this.starNames.keys()];
   }
 
   /** Distance from the Sun (pc), absolute V, B − V and apparent V of star i, for list scores. */

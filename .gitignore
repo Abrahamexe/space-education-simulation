@@ -37,3 +37,8 @@ docs/superpowers/
 docs/SORUNLAR.md
 .superpowers/
 scripts/i18n/out/
+
+# Markdown stays local, except the READMEs
+*.md
+!README.md
+!README.en.md

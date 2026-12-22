@@ -5,6 +5,7 @@ import {
   IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  LineSegments,
   Matrix3,
   Mesh,
   Points,
@@ -18,16 +19,20 @@ import rockVert from '../shaders/belt/rock.vert?raw';
 import rockFrag from '../shaders/belt/rock.frag?raw';
 import dustVert from '../shaders/belt/dust.vert?raw';
 import dustFrag from '../shaders/belt/dust.frag?raw';
+import trailVert from '../shaders/belt/trail.vert?raw';
+import trailFrag from '../shaders/belt/trail.frag?raw';
+import hazeVert from '../shaders/belt/haze.vert?raw';
+import hazeFrag from '../shaders/belt/haze.frag?raw';
 import { BELTS } from '../config/visual';
 import { KM_PER_AU } from '../config/astro';
 import { sunUniforms } from '../core/lighting';
 import { SCALE_CONFIG, scale } from '../core/scale';
 import type { FrameContext, Updatable } from '../core/types';
 import { ECLIPTIC_TO_SCENE } from '../physics/frames';
+import { rockColor, tintOf, type BeltBody } from './beltData';
 import { fbm3 } from '../utils/noise';
 import { Random } from '../utils/random';
 
-const DEG = Math.PI / 180;
 /** Floats per body in the element table. */
 const ELEM_STRIDE = 10;
 /** Gaussian gravitational constant: mean motion n = k / a^1.5 (rad/day, a in AU). */
@@ -49,125 +54,10 @@ const SCALE_SLOPE_STEP = 1e-4;
  * drawable ones are always a prefix and the instance count does the culling.
  */
 const ROCKS_MIN_RADIUS_PX = 0.6;
-
-export interface BeltBody {
-  a: number;
-  e: number;
-  i: number;
-  node: number;
-  peri: number;
-  M0: number;
-  /** Diameter, km. */
-  sizeKm: number;
-  color: [number, number, number];
-}
-
-/** A Rayleigh-distributed sample with scale σ. */
-function rayleigh(rng: Random, sigma: number): number {
-  return sigma * Math.sqrt(-2 * Math.log(1 - rng.next()));
-}
-
-/** Size–frequency power law N(>D) ∝ D^-q between dMin and dMax. */
-function powerLawSize(rng: Random, dMin: number, dMax: number, q: number): number {
-  const u = rng.next();
-  const lo = Math.pow(dMax, -q);
-  const hi = Math.pow(dMin, -q);
-  return Math.pow(hi - u * (hi - lo), -1 / q);
-}
-
-/**
- * Main belt between Mars and Jupiter. Semi-major axes avoid the Kirkwood
- * gaps (3:1, 5:2, 7:3, 2:1 resonances with Jupiter); eccentricities and
- * inclinations follow Rayleigh distributions; a share of bodies are Jupiter
- * Trojans librating around L4/L5 (±60° from Jupiter).
- */
-export function mainBelt(count: number, rng: Random): BeltBody[] {
-  const C = BELTS.asteroid;
-  const out: BeltBody[] = [];
-  const gaps = C.kirkwoodGapsAu;
-  const jupiterL0 = C.jupiterMeanLongitudeDeg * DEG;
-  while (out.length < count) {
-    const trojan = rng.next() < C.trojanFraction;
-    let a: number;
-    let node = rng.range(0, Math.PI * 2);
-    let peri = rng.range(0, Math.PI * 2);
-    let M0 = rng.range(0, Math.PI * 2);
-    let e: number;
-    let i: number;
-    if (trojan) {
-      a = C.jupiterAu * (1 + rng.gaussian() * 0.004);
-      e = Math.min(rayleigh(rng, 0.05), 0.2);
-      i = rayleigh(rng, 12 * DEG);
-      const side = rng.next() < 0.5 ? 1 : -1;
-      const L = jupiterL0 + side * 60 * DEG + rng.gaussian() * 12 * DEG;
-      M0 = L - node - peri;
-    } else {
-      a = rng.range(C.innerAu, C.outerAu);
-      // Density peaks mid-belt; reject near resonances.
-      const centre = 1 - Math.abs((a - 2.7) / 0.7);
-      if (rng.next() > 0.35 + 0.65 * centre) continue;
-      if (gaps.some((g) => Math.abs(a - g) < C.gapHalfWidthAu * (0.6 + rng.next()))) continue;
-      e = Math.min(rayleigh(rng, 0.07), 0.32);
-      i = rayleigh(rng, 7 * DEG);
-    }
-    const kind = rng.next();
-    const color: [number, number, number] =
-      kind < 0.6 ? [0.07, 0.068, 0.065] : kind < 0.9 ? [0.17, 0.14, 0.11] : [0.13, 0.13, 0.13];
-    const tint = 0.85 + rng.next() * 0.3;
-    out.push({
-      a,
-      e,
-      i,
-      node,
-      peri,
-      M0,
-      sizeKm: powerLawSize(rng, C.sizeMinKm, C.sizeMaxKm, 1.8),
-      color: [color[0] * tint, color[1] * tint, color[2] * tint],
-    });
-  }
-  return out;
-}
-
-/**
- * Kuiper belt: resonant plutinos at 39.4 AU (3:2 with Neptune), a cold
- * classical disc at 42–47 AU (low e, low i) and a hot, scattered population.
- */
-export function kuiperBelt(count: number, rng: Random): BeltBody[] {
-  const C = BELTS.kuiper;
-  const out: BeltBody[] = [];
-  for (let n = 0; n < count; n++) {
-    const r = rng.next();
-    let a: number;
-    let e: number;
-    let i: number;
-    if (r < 0.3) {
-      a = 39.4 + rng.gaussian() * 0.2;
-      e = rng.range(0.08, 0.3);
-      i = rayleigh(rng, 10 * DEG);
-    } else if (r < 0.75) {
-      a = rng.range(42, 47);
-      e = Math.min(rayleigh(rng, 0.04), 0.1);
-      i = rayleigh(rng, 2.5 * DEG);
-    } else {
-      a = rng.range(40, 55);
-      e = Math.min(rayleigh(rng, 0.12), 0.35);
-      i = rayleigh(rng, 16 * DEG);
-    }
-    const red = rng.next();
-    const color: [number, number, number] = [0.32 + 0.2 * red, 0.27 + 0.1 * red, 0.24 + 0.02 * red];
-    out.push({
-      a,
-      e,
-      i,
-      node: rng.range(0, Math.PI * 2),
-      peri: rng.range(0, Math.PI * 2),
-      M0: rng.range(0, Math.PI * 2),
-      sizeKm: powerLawSize(rng, C.sizeMinKm, C.sizeMaxKm, 2.0),
-      color,
-    });
-  }
-  return out;
-}
+/** Straight pieces in each trail. */
+const TRAIL_STEPS = 6;
+/** Bodies that carry the haze. */
+const HAZE_MAX = 3000;
 
 /** A lumpy, faceted rock: subdivided icosahedron displaced by fbm. */
 function rockGeometry(seed: number): BufferGeometry {
@@ -191,6 +81,8 @@ function rockGeometry(seed: number): BufferGeometry {
 export class Belt implements Updatable {
   readonly rocks: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   readonly dust: Points<BufferGeometry, ShaderMaterial>;
+  readonly haze: Points<BufferGeometry, ShaderMaterial>;
+  readonly trails: LineSegments<InstancedBufferGeometry, ShaderMaterial>;
   private readonly keplerUniforms = {
     uEclToScene: { value: new Matrix3().copy(ECLIPTIC_TO_SCENE) },
     uUnitsPerAu: { value: SCALE_CONFIG.cinematic.unitsPerAu as number },
@@ -217,6 +109,10 @@ export class Belt implements Updatable {
   private scaleVersion = 0;
   private epochBlend = Number.NaN;
   private readonly extrapolation = { value: 0 };
+  /** Whether the belt itself is what is looked at (set by SolarSystem); it eases between its faint and its full look. */
+  isSubject: () => boolean = () => false;
+  private k = 0;
+  private last = Number.NaN;
   /** User toggle (belts on/off); rocks additionally depend on distance. */
   private enabled = true;
   /** Belt extent in scene units at the epoch: radial range in the ecliptic plane, half-thickness. */
@@ -231,12 +127,12 @@ export class Belt implements Updatable {
     readonly name: string,
     bodies: BeltBody[],
     private readonly world: Group,
-    opts: { sizeBoost: number; dustSizePx: number; dustIntensity: number; seed: number },
+    opts: { seed: number },
   ) {
     bodies = [...bodies].sort((a, b) => b.sizeKm - a.sizeKm);
     this.capacity = bodies.length;
     this.count = bodies.length;
-    this.keplerUniforms.uSizeBoost.value = opts.sizeBoost;
+    this.keplerUniforms.uSizeBoost.value = BELTS.sizeBoost;
     const n = bodies.length;
     this.elements = new Float64Array(n * ELEM_STRIDE);
     this.centers = new Float32Array(n * 3);
@@ -247,6 +143,7 @@ export class Belt implements Updatable {
     const spin = new Float32Array(n * 4);
     const shape = new Float32Array(n * 3);
     const color = new Float32Array(n * 3);
+    const tint = new Float32Array(n * 3);
     const rng = new Random(opts.seed);
     const axis = new Vector3();
     const P = new Vector3();
@@ -266,8 +163,9 @@ export class Belt implements Updatable {
       axis.set(rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)).normalize();
       spin.set([axis.x, axis.y, axis.z, rng.range(0.05, 0.6) * (rng.next() < 0.5 ? -1 : 1)], k * 4);
       shape.set([rng.range(0.7, 1.3), rng.range(0.55, 1.0), rng.range(0.7, 1.2)], k * 3);
-      const c = new Color(...b.color);
+      const c = new Color(...rockColor(b)).multiplyScalar(0.85 + rng.next() * 0.3);
       color.set([c.r, c.g, c.b], k * 3);
+      tint.set(tintOf(b), k * 3);
     });
     let maxN = 0;
     for (let k = 0; k < n; k++) maxN = Math.max(maxN, this.elements[k * ELEM_STRIDE + 3]);
@@ -309,7 +207,7 @@ export class Belt implements Updatable {
     dgeo.setAttribute('position', dustCenters);
     dgeo.setAttribute('aVelocity', dustVel);
     dgeo.setAttribute('aSize', new BufferAttribute(sizes, 1));
-    dgeo.setAttribute('aColor', new BufferAttribute(color, 3));
+    dgeo.setAttribute('aColor', new BufferAttribute(tint, 3));
     this.dust = new Points(
       dgeo,
       new ShaderMaterial({
@@ -319,11 +217,11 @@ export class Belt implements Updatable {
           ...sunUniforms,
           ...this.keplerUniforms,
           uDt: this.extrapolation,
-          uPointSize: { value: opts.dustSizePx },
+          uPointSize: { value: BELTS.dustSizePx },
           uPixelRatio: { value: 1 },
           uViewportHalfHeight: { value: 500 },
           uTanHalfFov: { value: 0.4 },
-          uIntensity: { value: opts.dustIntensity },
+          uIntensity: { value: BELTS.rest.dust },
         },
         transparent: true,
         depthWrite: false,
@@ -333,6 +231,48 @@ export class Belt implements Updatable {
     this.dust.name = `${name}-dust`;
     this.dust.frustumCulled = false;
     world.add(this.dust);
+
+    // ---- Haze: the light of the bodies too small to draw, spread where the large ones are ------
+    this.haze = new Points(
+      dgeo.clone(),
+      new ShaderMaterial({
+        vertexShader: hazeVert,
+        fragmentShader: hazeFrag,
+        uniforms: { ...this.keplerUniforms, uDt: this.extrapolation, uAu: { value: BELTS.hazePatch }, uK: { value: 0 }, uViewportHalfHeight: { value: 500 }, uTanHalfFov: { value: 0.4 } },
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.haze.geometry.setAttribute('position', dustCenters);
+    this.haze.geometry.setAttribute('aVelocity', dustVel);
+    this.haze.frustumCulled = false;
+    this.haze.name = `${name}-haze`;
+    world.add(this.haze);
+
+    // ---- Trails: the stretch of orbit each body has just come along ----------------------------
+    const tg = new InstancedBufferGeometry();
+    const seg: number[] = [];
+    for (let k = 0; k < TRAIL_STEPS; k++) seg.push(k / TRAIL_STEPS, 0, 0, (k + 1) / TRAIL_STEPS, 0, 0);
+    tg.setAttribute('position', new BufferAttribute(new Float32Array(seg), 3));
+    tg.setAttribute('aCenter', rockCenters);
+    tg.setAttribute('aVelocity', rockVel);
+    tg.setAttribute('aSize', geo.getAttribute('aSize'));
+    tg.setAttribute('aColor', new InstancedBufferAttribute(tint, 3));
+    this.trails = new LineSegments(
+      tg,
+      new ShaderMaterial({
+        vertexShader: trailVert,
+        fragmentShader: trailFrag,
+        uniforms: { uDt: this.extrapolation, uArc: { value: BELTS.rest.arc }, uK: { value: BELTS.rest.trail } },
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.trails.frustumCulled = false;
+    this.trails.name = `${name}-trails`;
+    world.add(this.trails);
   }
 
   /** Show only the first `n` bodies, i.e. the largest (quality presets). */
@@ -342,12 +282,37 @@ export class Belt implements Updatable {
     this.epochDays = Number.NaN; // solve the newly visible ones
     this.rocks.geometry.instanceCount = c;
     this.dust.geometry.setDrawRange(0, c);
+    this.haze.geometry.setDrawRange(0, Math.min(c, HAZE_MAX));
+    this.trails.geometry.instanceCount = c;
   }
 
   set visible(v: boolean) {
     this.enabled = v;
     this.rocks.visible = v;
     this.dust.visible = v;
+    this.haze.visible = v && this.k > 0.01;
+    this.trails.visible = v;
+  }
+
+  /** Outer edge in the ecliptic plane, scene units. */
+  get outerRadius(): number {
+    return this.extent.outer;
+  }
+
+  private dress(elapsed: number): void {
+    const dt = Math.min(0.1, Math.max(0, elapsed - this.last || 0));
+    this.last = elapsed;
+    const want = this.isSubject() ? 1 : 0;
+    if (this.k === want) return;
+    this.k += (want - this.k) * (1 - Math.exp(-dt * BELTS.ease));
+    if (Math.abs(want - this.k) < 0.004) this.k = want;
+    const { rest, full } = BELTS;
+    const at = (key: keyof typeof rest) => rest[key] + (full[key] - rest[key]) * this.k;
+    this.dust.material.uniforms.uIntensity.value = at('dust');
+    this.haze.material.uniforms.uK.value = at('haze');
+    this.haze.visible = this.enabled && this.k > 0.01;
+    this.trails.material.uniforms.uK.value = at('trail');
+    this.trails.material.uniforms.uArc.value = at('arc');
   }
 
   get visible(): boolean {
@@ -507,11 +472,15 @@ export class Belt implements Updatable {
       this.rocks.geometry.instanceCount = drawn;
       this.rocks.visible = drawn > 0;
     }
+    this.dress(ctx.time.elapsed);
     this.rocks.material.uniforms.uTime.value = ctx.time.elapsed;
     const du = this.dust.material.uniforms;
     du.uPixelRatio.value = ctx.pixelRatio;
     du.uViewportHalfHeight.value = ctx.viewportHeight / 2;
     du.uTanHalfFov.value = Math.tan((ctx.camera.fov * Math.PI) / 360);
+    const hu = this.haze.material.uniforms;
+    hu.uViewportHalfHeight.value = du.uViewportHalfHeight.value;
+    hu.uTanHalfFov.value = du.uTanHalfFov.value;
   }
 
   dispose(): void {
@@ -519,5 +488,9 @@ export class Belt implements Updatable {
     this.rocks.material.dispose();
     this.dust.geometry.dispose();
     this.dust.material.dispose();
+    this.haze.geometry.dispose();
+    this.haze.material.dispose();
+    this.trails.geometry.dispose();
+    this.trails.material.dispose();
   }
 }

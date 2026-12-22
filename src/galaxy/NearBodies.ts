@@ -27,6 +27,8 @@ export class NearBodies {
 
   /** Hand-built destinations (Alfa Centauri, Sirius…): a catalogue star on one of them is not built twice. */
   private readonly curated: Vector3[];
+  /** Catalogue objects on show now: the same rule for them. */
+  guests: readonly Vector3[] = [];
 
   constructor(
     private readonly stars: NearStars,
@@ -42,7 +44,7 @@ export class NearBodies {
   curatedAt(i: number): Vector3 | null {
     const p = this.stars.star(i).position;
     const d = p.length();
-    for (const c of this.curated) {
+    for (const c of this.guests.length ? [...this.guests, ...this.curated] : this.curated) {
       const dc = c.length();
       if (!(dc > 0) || Math.abs(dc / d - 1) > 0.1) continue;
       if (c.dot(p) / (dc * d) > COS_CURATED) return c;

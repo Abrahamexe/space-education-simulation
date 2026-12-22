@@ -63,11 +63,22 @@ void main() {
   if (t > 0.0) {
     vec3 s = uCam + rd * t;
     float R = length(s.xy);
+    float tilt = 0.0; // slope of the disc here, along the view
+    vec2 away = rd.xy / max(length(rd.xy), 1e-4);
     // Onto the warped disc.
     if (R < 23.0 && abs(rd.z) > 0.08) {
-      t += wave(s.xy, R) / slope;
-      s = uCam + rd * t;
-      R = length(s.xy);
+      float level = length(rd.xy);
+      for (int i = 0; i < 3; i++) {
+        vec2 on = s.xy + away * 0.4;
+        float w = wave(s.xy, R);
+        tilt = (wave(on, length(on)) - w) / 0.4;
+        float k = rd.z - tilt * level;
+        // Never steeper to follow than the view itself: no leap to another fold.
+        k = sign(rd.z) * max(k * sign(rd.z), abs(rd.z) * 0.5);
+        t -= clamp((s.z - w) / k, -4.0, 4.0);
+        s = uCam + rd * t;
+        R = length(s.xy);
+      }
     }
     if (R < 21.0) {
       // The picture's own fine detail at screen resolution, over the coarser volume.
@@ -79,8 +90,8 @@ void main() {
       col *= mix(1.0, sharp, 0.8 * smoothstep(0.1, 0.4, abs(rd.z)) * smoothstep(-0.6, 0.6, l0));
       float L = lu(textureLod(uImg, uv, max(1.5 + uLod, 0.0)).rgb);
       float px = t * uPix * 1.15;
-      float sq = max(abs(rd.z), 0.12);
-      vec2 away = rd.xy / max(length(rd.xy), 1e-4);
+      // How foreshortened the disc is: a star keeps its round dot on the warp too.
+      float sq = max(abs(rd.z - tilt * length(rd.xy)), 0.12);
       vec3 st = stars(s.xy, R, 0.0, px, away, sq) * flowWeight(0.0) + stars(s.xy, R, 0.5, px, away, sq) * flowWeight(0.5);
       col += st * sqrt(v.a) * (0.05 + 1.5 * L) * smoothstep(21.0, 13.0, R) * (1.0 - smoothstep(3.0, 0.8, R) * 0.8);
     }

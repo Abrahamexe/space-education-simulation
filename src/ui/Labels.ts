@@ -140,7 +140,7 @@ export class Labels {
       // Destroyed in the playground: no label.
       if ((body as { simGone?: boolean }).simGone) continue;
       // Spacecraft without data for the date.
-      if ((body as { hidden?: boolean }).hidden) continue;
+      if ((body as { hidden?: boolean }).hidden || (body as { unnamed?: boolean }).unnamed) continue;
       if (it.path) {
         if (!(body as unknown as PathNamed).pathLabelAnchor(this.p)) continue;
         engine.origin.toRender(this.p, this.p);

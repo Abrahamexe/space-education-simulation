@@ -82,6 +82,8 @@ export interface FactsCard {
   stats: readonly (readonly [string, string])[];
   dyk?: readonly [string, string];
   note?: string;
+  /** Buttons under the first sentence (ways to look at the thing). */
+  views?: HTMLElement;
   close: readonly [string, () => void];
 }
 
@@ -101,6 +103,7 @@ export function factsCard(card: HTMLElement, c: FactsCard): void {
     </div>
     <p class="ct-lead">${esc(lead)}</p>
     ${summary ? tabsHtml([['summary', summary + (story ? '' : note)], ['numbers', c.stats.length > 4 ? statsHtml(c.stats) : ''], ['story', story ? story + note : '']]) : story + note}`;
+  if (c.views) card.querySelector('.ct-lead')!.after(c.views);
   (card.querySelector('[data-card-close]') as HTMLElement).addEventListener('click', c.close[1]);
   if (!wired.has(card)) {
     wired.add(card);

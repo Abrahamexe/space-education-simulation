@@ -10,6 +10,7 @@ import type { Engine } from './Engine';
 import type { Navigator } from './Navigator';
 import { scale } from './scale';
 import type { Selection } from './Selection';
+import { mapIdOf } from '../config/closeups';
 import { routeTo, runRoute, type Level, type UniverseScale } from '../ui/scalePath';
 import { SCALES } from '../config/universe';
 
@@ -159,6 +160,8 @@ export class ViewSwitch {
    * galaxy view, then a flight to the same object there (galaxy targets share the catalogue's ids).
    */
   showInGalaxy(id: string): void {
+    const map = mapIdOf(id);
+    if (map) return this.showOnMap(map);
     if (!this.surface?.active || !this.galaxy.targets.some((t) => t.id === id)) return;
     this.navigateTo('milkyWay');
     const token = this.routeToken;
@@ -166,6 +169,21 @@ export class ViewSwitch {
       if (token !== this.routeToken || !this.galaxy.active) return;
       const t = this.galaxy.targets.find((x) => x.id === id);
       if (t) await this.galaxy.flyToTarget(t);
+    });
+  }
+
+  /** Flies to a place of the universe map and opens its card (set by the universe HUD's owner). */
+  placeHandler: ((mapId: string) => void) | null = null;
+
+  /** From any view to a place of the universe map. */
+  showOnMap(mapId: string): void {
+    if (this.inUniverse) return this.placeHandler?.(mapId);
+    this.navigateTo('laniakea');
+    const token = this.routeToken;
+    void this.waitUntil(() => token !== this.routeToken || (this.inUniverse && !this.swapping && !this.leaving), 120000).then(() => {
+      if (token !== this.routeToken || !this.inUniverse) return;
+      this.cancelRoute();
+      this.placeHandler?.(mapId);
     });
   }
 

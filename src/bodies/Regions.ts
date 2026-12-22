@@ -4,6 +4,7 @@ import { scale } from '../core/scale';
 import type { Focusable, FrameContext } from '../core/types';
 import { ECLIPTIC_TO_SCENE } from '../physics/frames';
 import { Random } from '../utils/random';
+import type { Belt } from './Belt';
 import type { CelestialBody } from './CelestialBody';
 
 const DEG = Math.PI / 180;
@@ -51,6 +52,33 @@ export class TrojanSwarm implements Focusable {
   getViewRadius(): number {
     this.sun.getAbsolutePosition(this.sunAbs);
     return this.jupiter.getAbsolutePosition(this.rel).sub(this.sunAbs).length() * 0.45;
+  }
+}
+
+/** A whole belt as a place to look at: the camera turns about the Sun, the belt round it fills the view. */
+export class BeltPlace implements Focusable {
+  /** At the Sun's place: no name there and nothing to click (the menu and the search lead here). */
+  readonly unnamed = true;
+
+  constructor(
+    private readonly belt: Belt,
+    private readonly sun: Focusable,
+  ) {}
+
+  get hidden(): boolean {
+    return !this.belt.visible;
+  }
+
+  getAbsolutePosition(out: Vector3): Vector3 {
+    return this.sun.getAbsolutePosition(out);
+  }
+
+  getRadius(): number {
+    return this.belt.outerRadius * 0.02;
+  }
+
+  getViewRadius(): number {
+    return this.belt.outerRadius * 0.4;
   }
 }
 

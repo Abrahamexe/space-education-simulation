@@ -19,6 +19,8 @@ export interface SearchItem {
   words?: string;
   /** Name of the body it belongs to: found by that name too, after the rest. */
   parent?: string;
+  /** One of thousands: listed only when something is typed. */
+  quiet?: boolean;
   go: () => void;
 }
 
@@ -26,7 +28,11 @@ export interface SearchItem {
 export interface SearchSource {
   on: () => boolean;
   items: () => SearchItem[];
+  /** Things still being fetched (null: none): the list is written again when they are here. */
+  more?: () => Promise<unknown> | null;
 }
+
+const MOST = 300;
 
 /** Match quality, lower is better; moons of a matching planet come last. */
 const enum Rank {
@@ -64,6 +70,7 @@ export class Search {
   private pool: SearchItem[] = [];
   private readonly sources: SearchSource[] = [];
   private active = 0;
+  private readonly folded = new WeakMap<SearchItem, { name: string; words: string }>();
 
   constructor(private readonly ctx: UiContext) {
     const t = strings().search;
@@ -127,7 +134,13 @@ export class Search {
     this.dialog.dataset.open = 'true';
     this.button.setAttribute('aria-expanded', 'true');
     this.input.value = '';
-    this.pool = this.sources.find((x) => x.on())?.items() ?? this.bodies();
+    const source = this.sources.find((x) => x.on());
+    this.pool = source?.items() ?? this.bodies();
+    void source?.more?.()?.then(() => {
+      if (!this.isOpen || !source.on()) return;
+      this.pool = source.items();
+      if (this.input.value.trim()) this.update(false);
+    });
     this.update(true);
     this.input.focus();
   }
@@ -180,15 +193,17 @@ export class Search {
   /** Rank everything against the query; an empty query lists it all by group. */
   private match(query: string): SearchItem[] {
     const q = fold(query.trim());
-    if (!q) return this.pool;
+    if (!q) return this.pool.filter((e) => !e.quiet);
     const ranked: { e: SearchItem; rank: Rank; i: number }[] = [];
     this.pool.forEach((e, i) => {
-      const name = fold(e.name);
+      let f = this.folded.get(e);
+      if (!f) this.folded.set(e, (f = { name: fold(e.name), words: fold(e.words ?? '') }));
+      const { name } = f;
       let rank: Rank | null = null;
       if (name.startsWith(q)) rank = Rank.Prefix;
       else if (name.split(/[\s'’-]+/).some((w) => w.startsWith(q))) rank = Rank.WordPrefix;
       else if (name.includes(q)) rank = Rank.Substring;
-      else if (e.words && fold(e.words).includes(q)) rank = Rank.Words;
+      else if (f.words.includes(q)) rank = Rank.Words;
       else if (e.parent && fold(e.parent).startsWith(q)) rank = Rank.ParentMatch;
       if (rank !== null) ranked.push({ e, rank, i });
     });
@@ -196,7 +211,8 @@ export class Search {
     ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);
     const groups = [...new Set(ranked.map((r) => r.e.group))];
     ranked.sort((a, b) => groups.indexOf(a.e.group) - groups.indexOf(b.e.group) || a.rank - b.rank || a.i - b.i);
-    return ranked.map((r) => r.e);
+    // More than anyone scrolls through; a longer word narrows it.
+    return ranked.slice(0, MOST).map((r) => r.e);
   }
 
   private update(resetActive: boolean): void {

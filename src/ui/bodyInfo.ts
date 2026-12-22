@@ -37,7 +37,7 @@ function lookNote(id: string, kind: FocusEntry['kind']): string | undefined {
   if (LOOK[id]) return LOOK[id];
   const s = [GREY_MAPS.has(id) ? GREY : '', PART_MAPS.has(id) ? PART : ''].filter(Boolean).join(' ');
   if (s) return s;
-  return kind === 'comet' ? tx('Kuyruk ve gaz örtüsü bir hacim modelidir: biçimi Güneş’e uzaklıktan hesaplanır, parlaklığı abartılıdır.') : undefined;
+  return kind === 'comet' ? tx('Kuyruk ve gaz örtüsü bir hacim modelidir: biçimi Güneş’e uzaklıktan hesaplanır, parlaklığı abartılıdır. Baştaki gaz fışkırmalarının yeri temsilîdir.') : undefined;
 }
 
 export interface Stat {
@@ -307,6 +307,20 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
       { label: tx('Denge'), value: n <= 3 ? tx('Kararsız: araçlar birkaç haftada bir yön düzeltir') : tx('Kararlı: cisimler noktanın çevresinde salınır') },
     );
     info.source = tx('Euler 1767, Lagrange 1772; görevler: NASA, ESA, ISRO');
+    return info;
+  }
+  if (e.kind === 'region' && (e.id === 'asteroid-belt' || e.id === 'kuiper-belt')) {
+    // Counts: JPL Small-Body Database, December 2026 (classes IMB + MBA + OMB; TNO).
+    // Masses: Pitjeva & Pitjev 2018 (main belt 4.0e-4, Kuiper belt ~0.02 Earth masses).
+    info.region = true;
+    const main = e.id === 'asteroid-belt';
+    stats.push(
+      { label: tx('Güneş’e uzaklık'), value: main ? tx('~2,1–3,3 AU (Mars ile Jüpiter arası)') : tx('~30–55 AU (Neptün’ün ötesi)') },
+      { label: tx('Kataloglanan cisim'), value: main ? tx('~1,5 milyon') : tx('~9.300') },
+      { label: tx('Çizilen'), value: main ? tx('En büyük 24.000’e kadar, gerçek yörüngeleriyle') : tx('Yörüngesi iyi bilinen 3.600’e kadar') },
+      { label: tx('Toplam kütle'), value: main ? tx('Ay’ın ~%3’ü') : tx('Dünya’nın ~%2’si (tahmin)') },
+    );
+    info.source = tx('Veriler: NASA/JPL Küçük Cisimler Veritabanı; Pitjeva ve Pitjev 2018');
     return info;
   }
   if (e.kind === 'region' && e.id === 'oort') {

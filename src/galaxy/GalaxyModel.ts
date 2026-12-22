@@ -16,6 +16,7 @@ import {
 } from 'three';
 import starsVert from '../shaders/galaxy/stars.vert?raw';
 import { DiscSky } from './DiscSky';
+import { catalog } from './catalog/catalogs';
 import { DiscVolume } from './DiscVolume';
 import { GasBody } from './objects/GasBody';
 import { StarDots } from './objects/StarDots';
@@ -154,7 +155,7 @@ export class GalaxyModel {
     this.group.add(this.sky.mesh, this.volume.mesh);
     this.addHaloAndSatellites();
     this.addMarkers();
-    this.addGlobulars();
+    void this.addGlobulars().catch(() => undefined);
     this.addDeepField();
   }
 
@@ -282,29 +283,21 @@ export class GalaxyModel {
     this.deepField.visible = k > 0.002;
   }
 
-  /** About 150 globular clusters in the halo, concentrated towards the centre (Harris 2010). */
-  private addGlobulars(): void {
-    const rnd = new Random(0x6c0b);
+  /** The Galaxy's known globular clusters at their measured places (Harris 2010). */
+  private async addGlobulars(): Promise<void> {
+    const list = await catalog('globulars');
     const pos: number[] = [];
     const col: number[] = [];
     const size: number[] = [];
-    const p = new Vector3();
-    for (let i = 0; i < 150; i++) {
-      // Density falls as r^-3.5 beyond about 1 kpc: r = r0 * u^(-1/2.5).
-      const r = Math.min(1200 * Math.pow(Math.max(rnd.next(), 1e-3), -1 / 2.5), 40_000);
-      const ct = rnd.range(-1, 1);
-      const st = Math.sqrt(1 - ct * ct);
-      const ph = rnd.next() * Math.PI * 2;
-      p.copy(GAL.centre)
-        .addScaledVector(GAL.xs, r * st * Math.cos(ph))
-        .addScaledVector(GAL.ys, r * st * Math.sin(ph))
-        .addScaledVector(GAL.n, r * ct);
-      pos.push(p.x, p.y, p.z);
-      col.push(1.0, 0.86, 0.62);
+    for (const e of list) {
+      pos.push(e.position.x, e.position.y, e.position.z);
+      // The bright ones (Omega Centauri: a million stars) stand out from the faint.
+      const k = Math.min(1.3, 10 ** (-0.16 * ((e.get('mv') ?? -6) + 7.5)));
+      col.push(1.0 * k, 0.86 * k, 0.62 * k);
       size.push(45);
     }
-    // Each a ball of ~10^5 stars some 30 pc across: a small fuzzy glow, a point from afar.
-    this.add(makePoints(pos, col, size, { brightness: 1.3, nearFade: 20, minPx: 2, maxPx: 8, soft: 'haze', cloudPc: 30, glow: 1.5 }), 'galaxy-globulars');
+    // Each a ball of ~10^5 stars most of them within some 14 pc: a small fuzzy glow, a point from afar.
+    this.add(makePoints(pos, col, size, { brightness: 1.3, nearFade: 400, minPx: 2, maxPx: 8, soft: 'haze', cloudPc: 14, glow: 1.5 }), 'galaxy-globulars');
   }
 
   private addDeepField(): void {

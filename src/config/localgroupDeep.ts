@@ -50,6 +50,7 @@ function inclination(q: number): number {
 export function lgDepth(id: string, m: { majorDeg: number; axisRatio: number; r90: number }): DepthSpec {
   const s = SHAPES[id] ?? { shape: 'irr' };
   const r = m.r90;
+  const oval = { majorDeg: m.majorDeg, axisRatio: Math.max(m.axisRatio, 0.5) };
   switch (s.shape) {
     case 'disc': {
       const inc = s.incDeg ?? inclination(m.axisRatio);
@@ -59,11 +60,11 @@ export function lgDepth(id: string, m: { majorDeg: number; axisRatio: number; r9
     case 'edge':
       return { model: 'edge', majorDeg: m.majorDeg, length: Math.min(0.48, 1.3 * r), bulge: 0.03 };
     case 'sph':
-      return { model: 'ellipsoid', radius: Math.min(0.48, 1.3 * r), depth: 0.5, extent: Math.min(0.5, 1.45 * r) };
+      return { model: 'ellipsoid', radius: Math.min(0.48, 1.3 * r), depth: 0.8, extent: Math.min(0.5, 1.45 * r), ...oval };
     case 'deep':
-      return { model: 'ellipsoid', radius: Math.min(0.48, 1.3 * r), depth: 1.2, extent: 0.5 };
+      return { model: 'ellipsoid', radius: Math.min(0.48, 1.3 * r), depth: 1.2, extent: 0.5, lumpy: true };
     default:
       // A thick cloud; the outline (≈ 1.5 × r90) leaves out the Milky Way stars round it.
-      return { model: 'ellipsoid', radius: Math.min(0.48, 1.4 * r), depth: 0.35, extent: Math.min(0.5, 1.5 * r) };
+      return { model: 'ellipsoid', radius: Math.min(0.48, 1.4 * r), depth: 0.45, extent: Math.min(0.5, 1.5 * r), ...oval, lumpy: true };
   }
 }

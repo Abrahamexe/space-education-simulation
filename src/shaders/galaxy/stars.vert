@@ -36,7 +36,8 @@ void main() {
   // light kept: flux ~ alpha * px^2). Far away a cloud is a point: no smear wider than it really is.
   float flux = uBrightness * px * px * (px < 1.0 ? 1.0 : 0.26);
   px = clamp(uCloudPc * uScale / d, 1.5, 140.0);
-  alpha = flux / (px * px * 0.26) * uGlow;
+  // Capped: a compact one seen from near by would saturate into a flat white disc.
+  alpha = min(flux / (px * px * 0.26) * uGlow, 1.5);
   // Clouds right next to the camera would be single big blobs: they fade out up close.
   alpha *= smoothstep(uCloudPc * 0.8, uCloudPc * 2.3, d);
   // Too faint to see: not drawn at all (a large sprite costs its whole area even when invisible).

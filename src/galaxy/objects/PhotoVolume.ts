@@ -1,22 +1,32 @@
 import {
   BackSide,
+  HalfFloatType,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   BoxGeometry,
   CustomBlending,
   MathUtils,
   Matrix4,
   Mesh,
+  NoBlending,
   OneFactor,
+  OrthographicCamera,
+  PlaneGeometry,
   ShaderMaterial,
   SrcAlphaFactor,
   Vector2,
   Vector3,
   Vector4,
+  WebGLRenderTarget,
   ZeroFactor,
   type PerspectiveCamera,
   type Texture,
+  type WebGLRenderer,
 } from 'three';
 import vert from '../../shaders/deepsky/surround.vert?raw';
 import frag from '../../shaders/deepsky/photovolume.frag?raw';
+import faceVert from '../../shaders/deepsky/discface.vert?raw';
+import faceFrag from '../../shaders/deepsky/discface.frag?raw';
 import type { DepthSpec, NebulaDef } from '../../config/deepsky';
 import { galaxyNoise } from '../noise';
 import { DEG } from './common';
@@ -30,6 +40,59 @@ interface Shared {
   uSky: { value: Vector3 };
 }
 
+/** Texels across a disc's face-on map. */
+const FACE_SIZE = 1024;
+const flatCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+/** A disc galaxy's face-on map (discface.frag), worked out again whenever a sharper photograph arrives. */
+class DiscFace {
+  private readonly target: WebGLRenderTarget;
+  private readonly quad: Mesh<PlaneGeometry, ShaderMaterial>;
+  private from: Texture | null = null;
+
+  constructor(uniforms: ShaderMaterial['uniforms'], edge: boolean, size: number) {
+    this.target = new WebGLRenderTarget(size, size, { type: HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
+    const { uN, uFil, uMap, uSky, uAnchor, uAspect, uSeed, uDisc, uBody, uSpan } = uniforms;
+    this.quad = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        vertexShader: faceVert,
+        fragmentShader: faceFrag,
+        defines: edge ? { EDGE: '' } : {},
+        uniforms: { uN, uFil, uMap, uSky, uAnchor, uAspect, uSeed, uDisc, uBody, uSpan },
+        depthTest: false,
+        depthWrite: false,
+        blending: NoBlending,
+      }),
+    );
+    this.quad.frustumCulled = false;
+  }
+
+  get texture(): Texture {
+    return this.target.texture;
+  }
+
+  /** Called as the volume is about to be drawn. */
+  sync(renderer: WebGLRenderer): void {
+    const map = this.quad.material.uniforms.uMap.value as Texture | null;
+    if (!map || map === this.from) return;
+    this.from = map;
+    const target = renderer.getRenderTarget();
+    const auto = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(this.target);
+    renderer.render(this.quad, flatCamera);
+    renderer.setRenderTarget(target);
+    renderer.autoClear = auto;
+  }
+
+  dispose(): void {
+    this.target.dispose();
+    this.quad.geometry.dispose();
+    this.quad.material.dispose();
+  }
+}
+
 /**
  * A nebula or galaxy as a solid body for the sides its photograph does not show: seen from the Sun's
  * side the photograph stands, and as the camera leaves that line this takes over (SlicedNebula). A
@@ -41,12 +104,13 @@ export class PhotoVolume {
   readonly mesh: Mesh<BoxGeometry, ShaderMaterial>;
   private noise = false;
   private readonly inv = new Matrix4();
+  private readonly face: DiscFace | null = null;
 
   /** `lens`: dims inside the X-ray lens (the Local Group scene). */
-  constructor(def: Pick<NebulaDef, 'id' | 'depth' | 'category' | 'aspect' | 'distPc'>, W: number, anchor: readonly [number, number], zRange: number, shared: Shared, lens = false) {
+  constructor(def: Pick<NebulaDef, 'id' | 'depth' | 'category' | 'aspect' | 'distPc'>, W: number, anchor: readonly [number, number], zRange: number, shared: Shared, lens = false, faceSize = FACE_SIZE) {
     const b = bodyOf(def.depth, def.category === 'galaxy', zRange, def.aspect)!;
     const d: DepthSpec = def.depth;
-    const major = 'majorDeg' in d ? d.majorDeg * DEG : 0;
+    const major = 'majorDeg' in d ? (d.majorDeg ?? 0) * DEG : 0;
     const inc = d.model === 'disc' ? d.incDeg * DEG : 0;
     const seed = def.id.length * 7919 + Math.round(def.distPc);
     this.mesh = new Mesh(
@@ -76,8 +140,10 @@ export class PhotoVolume {
           uFat: { value: b.fat },
           uThread: { value: b.thread },
           uDust: { value: b.dust },
-          uDisc: { value: new Vector4(Math.cos(major), Math.sin(major), Math.sin(inc), Math.cos(inc)) },
+          uDisc: { value: new Vector4(Math.cos(major), Math.sin(major), Math.sin(inc), d.model === 'ellipsoid' ? (d.axisRatio ?? 1) : Math.cos(inc)) },
           uBody: { value: new Vector2(...b.body) },
+          uFace: { value: null },
+          uSpan: { value: b.body[1] * (b.model === 2 ? 1.27 : 1.05) },
         },
         side: BackSide,
         transparent: true,
@@ -90,6 +156,12 @@ export class PhotoVolume {
         blendDstAlpha: OneFactor,
       }),
     );
+    if (b.model === 1 || b.model === 2) {
+      const face = new DiscFace(this.mesh.material.uniforms, b.model === 2, faceSize);
+      this.face = face;
+      this.mesh.material.uniforms.uFace.value = face.texture;
+      this.mesh.onBeforeRender = (renderer) => face.sync(renderer);
+    }
     // The gas model's ellipsoid is centred on the picture, the galaxies' on their nucleus.
     if (b.model !== 0) this.mesh.geometry.translate(anchor[0], anchor[1], 0);
     this.mesh.scale.setScalar(W);
@@ -122,5 +194,11 @@ export class PhotoVolume {
     u.uSteps.value = Math.min(128, Math.round(PhotoVolume.steps * MathUtils.lerp(1, 0.62, MathUtils.smoothstep(px, 450, 1500)) * (1 + 0.5 * small)));
     this.mesh.updateWorldMatrix(true, false);
     (u.uCamObj.value as Vector3).copy(camera.position).applyMatrix4(this.inv.copy(this.mesh.matrixWorld).invert());
+  }
+
+  dispose(): void {
+    this.face?.dispose();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
   }
 }

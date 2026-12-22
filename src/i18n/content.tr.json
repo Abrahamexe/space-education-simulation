@@ -418,6 +418,20 @@
       ],
       "fact": "Proteus, 1949'da bulunan Nereid'den daha büyüktür ama ondan 40 yıl sonra keşfedildi."
     },
+    "asteroid-belt": {
+      "text": [
+        "Mars ile Jüpiter arasında, gezegen olamamış milyonlarca kaya. Çizilen her nokta katalogdaki gerçek bir asteroit; arkasındaki iz, yörüngesinde az önce geçtiği yolu gösterir. Mavimsi olanlar koyu ve karbonlu, sarımsı olanlar taşlı; kırmızımsılar Jüpiter'in Truvalıları.",
+        "Filmlerdeki gibi sıkışık değildir: bir kilometreden büyük iki asteroit arasında ortalama bir milyon kilometre kadar boşluk vardır. İzler ve arkadaki hafif ışık görülebilsin diye eklendi; gerçekte kuşak karanlıktır."
+      ],
+      "fact": "Jüpiter'in çekimi bazı uzaklıkları boşaltmıştır. Kirkwood boşlukları denen bu aralıklar burada çizilmedi, gerçek yörüngelerden kendiliğinden çıkar."
+    },
+    "kuiper-belt": {
+      "text": [
+        "Neptün'ün ötesinde, Güneş Sistemi'nin kuruluşundan kalma buzlu cisimlerin halkası. Pluton, Haumea ve Makemake bu kuşaktadır. Çizilen her nokta, yörüngesi ölçülmüş gerçek bir cisim.",
+        "Halkadaki seyrek yerlerin bir bölümü gerçek boşluk değildir: Samanyolu'nun kalabalık yıldızları önünde sönük cisimleri bulmak zor olduğu için oralarda daha az cisim biliniyor. İzler ve hafif ışık görülebilsin diye eklendi."
+      ],
+      "fact": "New Horizons 1 Ocak 2019'da bu kuşaktaki Arrokoth'un yanından geçti: yakından görülen en uzak cisim."
+    },
     "heliosphere": {
       "text": [
         "Güneş rüzgârının, yıldızlar arasındaki gaza çarpıp durduğu yerde sona eren dev kabarcık. İçteki kabuk sonlanma şoku: rüzgâr burada ses hızının altına inerek aniden yavaşlar. Dıştaki kabuk heliyopoz: Güneş'in maddesinin bittiği, yıldızlararası uzayın başladığı sınır.",

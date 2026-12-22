@@ -43,6 +43,7 @@ import { Playground } from './playground/Playground';
 import { PlaygroundPanel } from './ui/PlaygroundPanel';
 import { SpacecraftLayer } from './spacecraft/SpacecraftLayer';
 import { SkyGrids } from './bodies/SkyGrids';
+import { loadBelts } from './bodies/beltData';
 
 /**
  * Opening shot: the camera looks at the Sun with the galactic core a little
@@ -79,6 +80,8 @@ async function boot(): Promise<void> {
   const engine = new Engine(canvas);
   const loader = new Loader(engine.renderer);
   loader.onProgress((r) => loading.setProgress(r));
+  // The belts' catalogue (an empty belt rather than no app, should it not arrive).
+  const beltBodies = loadBelts(`${import.meta.env.BASE_URL}data/belts.bin`).catch(() => ({ main: [], kuiper: [] }));
 
   // ---- Scene ----------------------------------------------------------------
   const starfield = new Starfield(engine.sky, engine.world);
@@ -91,7 +94,8 @@ async function boot(): Promise<void> {
   engine.addLate(sun.viewUpdater);
   engine.postfx.setFlareSource(sun);
 
-  const system = new SolarSystem(engine, loader, sun);
+  const belts = await beltBodies;
+  const system = new SolarSystem(engine, loader, sun, belts);
   engine.rig.setSurfaceQuery((p) => system.surfaceDistance(p));
   // Habitable zone round the Sun (Kopparapu et al. 2014), in the ecliptic,
   // drawn through the same distance mapping as the orbits.
@@ -129,6 +133,8 @@ async function boot(): Promise<void> {
   const galaxyHud = new GalaxyHud(engine, galaxy, (level) => views.navigateTo(level));
   const universeHud = new UniverseHud(engine, universe, (level) => views.navigateTo(level));
   views.scaleHandler = (id) => universeHud.selectScale(id);
+  views.placeHandler = (id) => universeHud.goPlace(id);
+  galaxyHud.showOnMap = (id) => views.showOnMap(id);
   const surface = new SurfaceView(engine, loader);
   views.attachSurface(surface);
   const surfaceHud = new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id), (id) => views.showInGalaxy(id));
@@ -160,7 +166,7 @@ async function boot(): Promise<void> {
   playground.onChange(() => spacecraft.setPlayground(playground.active));
   const hud = new Hud({ engine, system, galactic, views, selection, nav, scaleTransition, quality, playground, spacecraft, viewLayers: [galaxyHud.layers.el, universeHud.layers.el, surfaceHud.layers.el] });
   hud.search.add({ on: () => universe.active, items: () => universeHud.searchItems() });
-  hud.search.add({ on: () => galaxy.active, items: () => galaxyHud.searchItems() });
+  hud.search.add({ on: () => galaxy.active, items: () => galaxyHud.searchItems(), more: () => galaxyHud.searchMore() });
   hud.search.add({ on: () => surface.active, items: () => surfaceHud.searchItems() });
   galaxyHud.openSearch = () => hud.search.open();
   new PlaygroundPanel(engine, playground);

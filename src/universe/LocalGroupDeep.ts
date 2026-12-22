@@ -1,7 +1,8 @@
-import { MathUtils, PerspectiveCamera, Scene, Vector3, type WebGLRenderer } from 'three';
+import { MathUtils, Matrix4, PerspectiveCamera, Quaternion, Scene, Vector3, type WebGLRenderer } from 'three';
 import lgPhotos from '../data/generated/localgroup.json';
 import universe from '../data/generated/universe.json';
 import type { SlicedNebula } from '../galaxy/objects/SlicedNebula';
+import { DwarfStars } from '../galaxy/objects/DwarfStars';
 import { groupMember } from '../galaxy/objects/groupMember';
 import { equatorialToScene } from '../physics/frames';
 import type { Loader } from '../core/Loader';
@@ -30,9 +31,12 @@ interface Item {
  */
 export class LocalGroupDeep {
   readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera();
+  /** The map's camera in parsecs (CloseUps draws with it too). */
+  readonly camera = new PerspectiveCamera();
   private readonly items: Item[] = [];
   private readonly byName = new Map<string, Item>();
+  /** The members without a photograph. */
+  readonly dwarfs: DwarfStars;
   private elapsed = 0;
   private anyVisible = false;
 
@@ -49,11 +53,22 @@ export class LocalGroupDeep {
       this.items.push(it);
       this.byName.set(p.name, it);
     }
+    const pole = equatorialToScene(0, 90);
+    this.dwarfs = new DwarfStars(1, (d) => {
+      const g = universe.localGroup.find((x) => x.name === d.name);
+      if (!g) return null;
+      const out = equatorialToScene(g.ra, g.dec);
+      const west = new Vector3().crossVectors(out, pole).normalize();
+      const north = new Vector3().crossVectors(west, out);
+      const facing = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(west, north, out.clone().negate()));
+      return { position: out.multiplyScalar(g.dMpc * PC), facing };
+    });
+    this.scene.add(this.dwarfs.group);
   }
 
   /** 0..1: how much of the member called `name` is drawn in 3-D (its flat photo gives way by as much). */
   amount(name: string): number {
-    return this.byName.get(name)?.k ?? 0;
+    return this.byName.get(name)?.k ?? this.dwarfs.amount(name);
   }
 
   /** Start loading a member's pictures ahead of a flight that ends `distMpc` from it. */
@@ -82,7 +97,8 @@ export class LocalGroupDeep {
 
     const scale = viewportH / (2 * Math.tan(MathUtils.degToRad(c.fov) / 2));
     const ease = Math.min(1, dt * 3 || 1);
-    this.anyVisible = false;
+    this.anyVisible = this.dwarfs.update(c, scale, off ? 0 : 1);
+    this.dwarfs.scaled(scale);
     for (const it of this.items) {
       const dist = cam.position.distanceTo(it.pos);
       // Hand over once the flat picture is back to its true size (it is enlarged from afar,

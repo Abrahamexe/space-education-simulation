@@ -103,6 +103,14 @@ function period(days: number): string {
   return tx`${num(days / 365.25, 1)} yıl`;
 }
 
+/** Thousands of catalogue stars share an id length: theirs is taken from the whole id, so spots and loops differ. */
+function starSeed(id: string): number {
+  if (!id.startsWith('cat-')) return id.length * 131;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  return h % 1_000_003;
+}
+
 /**
  * A ring system (J1407b) in planet radii, tilted to the orbit plane: dusty bands with clear gaps,
  * lit evenly (the rings are far wider than the planet's shadow).
@@ -272,7 +280,8 @@ export class StarSystem implements DeepObject {
       category: def.category,
       position: this.position,
       range: [0, 6000],
-      framePc: def.planets ? Math.min(def.framePc, (1.6 * this.extent) / AU_PER_PC) : def.framePc,
+      // A catalogue system often has one planet: its whole orbit in view, or the planet is mostly out of it.
+      framePc: def.planets && !def.id.startsWith('cat-') ? Math.min(def.framePc, (1.6 * this.extent) / AU_PER_PC) : def.framePc,
       priority: 8,
       viewDir: arrive,
       up: planeN,
@@ -339,7 +348,7 @@ export class StarSystem implements DeepObject {
       const giant = !!this.def.supergiant;
       // Animated like the Sun: granulation, spots, flares, corona, loops.
       const kind = starKind(s.tempK, s.radiusSun, giant);
-      const star = new AnimatedStar(R, 1 / AU_PER_PC, s.tempK, kind, this.def.id.length * 131 + index * 17, s.squash ?? 1);
+      const star = new AnimatedStar(R, 1 / AU_PER_PC, s.tempK, kind, starSeed(this.def.id) + index * 17, s.squash ?? 1);
       // A pole turned towards us (Vega): the group's +Z points at the Sun.
       if (s.poleToSunDeg !== undefined) star.group.rotation.x = Math.PI / 2 - s.poleToSunDeg * DEG;
       body.star = star;

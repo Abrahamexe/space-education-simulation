@@ -56,6 +56,8 @@ export class MemberBody {
       0.3,
       { uMap: this.map, uDepth: { value: null }, uEdge: { value: null }, uSky: { value: new Vector3() } },
       lens,
+      // Seen from afar: half the texels are plenty.
+      512,
     );
     // As SlicedNebula: the light centre on the galaxy's position, a disc's picture sheared onto its plane.
     const m = new Matrix4().makeTranslation(-ax * width, -ay * width, 0);
@@ -102,7 +104,6 @@ export class MemberBody {
   }
 
   dispose(): void {
-    this.volume.mesh.geometry.dispose();
-    this.volume.mesh.material.dispose();
+    this.volume.dispose();
   }
 }

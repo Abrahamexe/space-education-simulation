@@ -358,15 +358,26 @@
   color: var(--c-ink-3);
 }
 
+/* The way back: a framed strip as wide as the menu. */
 .dm-back {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  gap: 12px;
+  border: 1px solid var(--c-hairline-strong);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  color: var(--c-ink);
   cursor: pointer;
-  transition: color var(--d-hover) ease;
+  transition:
+    background var(--d-hover) ease,
+    border-color var(--d-hover) ease;
 }
 
 .dm-back .icon {
-  width: 12px;
-  height: 12px;
-  margin-left: -2px;
+  flex: none;
+  width: 16px;
+  height: 16px;
   transition: transform var(--d-hover) var(--ease-out);
 }
 
@@ -375,6 +386,118 @@
   font: 300 26px/1.15 var(--f-display);
   letter-spacing: -0.01em;
   color: var(--c-ink);
+}
+
+.dm-tabs {
+  display: flex;
+  margin-top: 8px;
+  border: 1px solid var(--c-hairline-strong);
+}
+
+.dm-tabs button {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font: 400 15px/1 var(--f-display);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dm-tabs button + button {
+  border-left: 1px solid var(--c-hairline-strong);
+}
+
+.dm-tabs button[aria-selected='true'] {
+  background: var(--c-ink);
+  color: #000;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dm-tabs button:not([aria-selected='true']):hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--c-ink);
+  }
+}
+
+/* Ways to look at a thing, under the first sentence of its card. */
+.ct-views.segmented {
+  display: flex;
+  gap: 0;
+  margin: 14px 0 4px;
+  padding: 0;
+  border: 1px solid var(--c-hairline-strong);
+  border-radius: 0;
+  background: none;
+}
+
+.ct-views.segmented button {
+  flex: 1 1 auto;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  font: 400 13px/1 var(--f-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.ct-views.segmented button + button {
+  border-left: 1px solid var(--c-hairline);
+}
+
+/* The last row of a group: the way to all of its kind. */
+.dm-all .dm-name,
+.dm-all .dm-meta {
+  color: var(--c-ink-2);
+}
+.dm-all .dm-name {
+  font: var(--t-cap-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* The field over a long list. */
+.dm-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  border-bottom: 1px solid var(--c-hairline-strong);
+  color: var(--c-ink-3);
+}
+.dm-find:focus-within {
+  border-color: var(--c-ink);
+  color: var(--c-ink);
+}
+.dm-find .icon {
+  width: 14px;
+  height: 14px;
+}
+.dm-find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 400 14px/1 var(--f-ui);
+}
+.dm-find input::placeholder {
+  color: var(--c-ink-3);
+}
+.dm-source {
+  font: 400 12px/1.4 var(--f-ui);
+  color: var(--c-ink-3);
+}
+
+.dm-back + .dm-title {
+  margin-top: 16px;
 }
 
 .dm-list {
@@ -523,7 +646,8 @@
     padding-left: 12px;
   }
   .dm-back:hover {
-    color: var(--c-ink);
+    border-color: var(--c-ink-3);
+    background: rgba(255, 255, 255, 0.1);
   }
   .dm-back:hover .icon {
     transform: translateX(-3px);
@@ -862,15 +986,33 @@
 }
 
 :root.vw-760 .dm-back {
-  height: 40px;
+  width: auto;
   margin-right: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--c-hairline-strong);
-  color: var(--c-ink);
+  gap: 8px;
+  font-size: 11px;
+}
+
+:root.vw-760 .dm-tabs {
+  margin: 0 8px 0 0;
+  background: rgba(5, 6, 8, 0.6);
+}
+
+:root.vw-760 .dm-tabs button {
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/* The search button does this on a phone. */
+:root.vw-760 .dm-find {
+  display: none;
 }
 
 :root.vw-760 .dm-back span {
-  display: none;
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :root.vw-760 .dm-list {
@@ -1099,4 +1241,25 @@
   .pb-pop {
     transform: none;
   }
+}
+
+/* The name of a catalogue point under the pointer. */
+.galaxy-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  max-width: 280px;
+  padding: 6px 9px;
+  border: 1px solid var(--c-hairline);
+  background: rgba(5, 6, 8, 0.92);
+  color: var(--c-ink);
+  font: 600 13px/1.3 var(--f-display);
+  pointer-events: none;
+}
+.galaxy-tip small {
+  display: block;
+  margin-top: 2px;
+  font: 400 12px/1.3 var(--f-ui);
+  color: var(--c-ink-2);
 }

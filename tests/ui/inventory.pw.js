@@ -8,7 +8,9 @@ async (page) => {
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1600, height: 900 });
   await page.goto('http://localhost:5173/?lang=tr&inventory=' + Date.now());
   await page.waitForFunction(() => window.__space && window.__space.views, null, { timeout: 60000 });
-  await page.waitForTimeout(5000);
+  // The interface comes in at the end of the opening flight; its panels cannot be opened before.
+  await page.waitForSelector('.hud.is-ready', { timeout: 30000 });
+  await page.waitForTimeout(3000);
 
   const missing = [];
   let checked = 0;
@@ -123,8 +125,25 @@ async (page) => {
   const G = 'galaksi';
   await common(G);
   const gx = '.gx-left';
-  await lists(G, gx, [['nebulae', 'orion'], ['stars', ''], ['clusters', ''], ['systems', ''], ['holes', 'sgr-a'], ['structures', ''], ['galaxies', '']]);
-  await layers(G, '.lay-galaxy', ['data-labels', 'data-orbits', 'data-near', 'data-structs', 'data-arms', 'data-hz', 'data-sunpath']);
+  await lists(G, gx, [['nebulae', 'orion'], ['stars', ''], ['clusters', ''], ['systems', ''], ['holes', 'sgr-a'], ['structures', '']]);
+  // The full catalogues: behind the last row of each sub-heading.
+  for (const [id, pages] of [['nebulae', ['hii', 'remnants', 'planetaries']], ['stars', ['st-super', 'st-giant', 'st-main']], ['clusters', ['globulars', 'open']], ['systems', ['systems']], ['holes', ['holes', 'pulsars']]]) {
+    await open(`${gx} .dm-sec[data-sec="${id}"]`);
+    for (const p of pages) {
+      await page.waitForSelector(`${gx} [data-page="${p}"]`, { timeout: 15000 }).catch(() => 0);
+      await open(`${gx} [data-page="${p}"]`);
+      await page.waitForSelector(`${gx} .dm-row:not(.dm-all)`, { timeout: 8000 }).catch(() => 0);
+      await has(G, `katalog ${p}`, [`${gx} .dm-row:not(.dm-all)`]);
+      await has(G, `katalog kaynağı ${p}`, [`${gx} .dm-source`]);
+      await open(`${gx} .dm-back`);
+    }
+    await open(`${gx} .dm-back`);
+  }
+  // What lies beyond the Milky Way is on the menu's second tab.
+  await open(`${gx} .dm-tabs [role="tab"]:nth-child(2)`);
+  await lists(G, gx, [['galaxies', '']]);
+  await open(`${gx} .dm-tabs [role="tab"]:nth-child(1)`);
+  await layers(G, '.lay-galaxy', ['data-labels', 'data-orbits', 'data-near', 'data-structs', 'data-catalog', 'data-arms', 'data-hz', 'data-sunpath']);
   for (const s of ['data-pause', 'data-speed', 'data-overview']) await has(G, s, [`.galaxy-hud:not(.universe-hud) [${s}]`]);
   if (!mobile) for (const s of ['.galaxy-readout', '.galaxy-credit']) await has(G, s, [`.galaxy-hud:not(.universe-hud) ${s}`]);
   for (const [a, k] of [['data-labels', 'e'], ['data-orbits', 'y'], ['data-structs', 'v'], ['data-arms', 'l'], ['data-hz', 'b']]) await key(G, a, k, `.lay-galaxy [${a}]`, 'aria-pressed');

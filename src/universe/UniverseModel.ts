@@ -156,6 +156,22 @@ const LATE = [0.68, 0.8, 1.0];
 export class UniverseModel {
   readonly group = new Group();
   localGroup: Points<BufferGeometry, PointsMat>;
+  /** The galaxies of `localGroup`, in its order, and their colours. */
+  private readonly pointNames: string[];
+  private readonly pointCol: Float32Array;
+  private readonly pointK = new Map<string, number>();
+
+  /** The members drawn as points give way to their stars up close (`amount`: 0..1). */
+  yieldPoints(amount: (name: string) => number): void {
+    const col = this.localGroup.geometry.getAttribute('aColor');
+    this.pointNames.forEach((n, i) => {
+      const k = amount(n);
+      if (k === (this.pointK.get(n) ?? 0)) return;
+      this.pointK.set(n, k);
+      for (let c = 0; c < 3; c++) col.array[3 * i + c] = this.pointCol[3 * i + c] * (1 - k);
+      col.needsUpdate = true;
+    });
+  }
   twoMrs: Points<BufferGeometry, PointsMat> | null = null;
   sdss: Points<BufferGeometry, PointsMat> | null = null;
   density: Mesh<BoxGeometry, ShaderMaterial> | null = null;
@@ -208,6 +224,8 @@ export class UniverseModel {
       col.set([0.9 * k, 0.85 * k, 0.8 * k], i * 3);
     });
     this.localGroup = pointCloud(pos, col, size);
+    this.pointNames = lg.map((g) => g.name);
+    this.pointCol = col.slice();
     this.localGroup.material.uniforms.uMinPx.value = 1.5;
 
     // The CMB.

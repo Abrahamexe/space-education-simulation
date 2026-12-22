@@ -35,7 +35,9 @@ uniform vec3 uSeed;
 uniform float uFat;         // gas: least thickness of the bright parts
 uniform float uThread;      // gas: 0 smooth .. 1 torn into threads
 uniform float uDust;
-uniform vec4 uDisc;         // cos, sin of the major axis; sin, cos of the inclination
+uniform vec4 uDisc;         // cos, sin of the major axis; sin, cos of the inclination (spheroid: -, axis ratio)
+uniform sampler2D uFace;    // disc: its light (rgb) and dust (a) seen face on
+uniform float uSpan;        // half width of that map (picture widths)
 uniform vec2 uBody;         // disc: bulge radius, extent; spheroid: depth, extent; edge: bulge, length
 
 varying vec3 vObj;
@@ -75,6 +77,16 @@ void main() {
   float dt = (tf - tn) / uSteps;
   float j = ign(gl_FragCoord.xy);
   // The disc's frame is sheared (SlicedNebula): true length along the ray.
+#if MODEL == 3
+  // What is left of the sky where the galaxy ends: the darkest of eight places round its outline.
+  vec3 rest = vec3(9.0);
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.7854;
+    vec2 at = uAnchor + vec2(cos(a), sin(a)) * uBody.y * 0.96;
+    if (max(abs(at.x), abs(at.y * uAspect)) < 0.43) rest = min(rest, photo(at, 5.0));
+  }
+  if (rest.r > 8.0) rest = vec3(0.0);
+#endif
 #if MODEL == 1
   float tanI = uDisc.z / uDisc.w;
   float ds = dt * length(vec3(rd.xy, rd.z + tanI * dot(vec2(-uDisc.y, uDisc.x), rd.xy)));
@@ -137,34 +149,26 @@ void main() {
     hs = max(hs, least);
     float s = 1.0 / cosh(min(abs(y) / hs, 9.0));
     if (s < 0.004) continue;
-    vec3 wide = photo(f, 5.2);
-    vec3 q = vec3(f, y) + uSeed;
+    // The disc seen face on, worked out from the picture (discface.frag).
+    vec2 P = vec2(dot(k, uDisc.xy), dot(k, vec2(-uDisc.y, uDisc.x)) / uDisc.w);
+    vec2 fuv = P / (2.0 * uSpan) + 0.5;
+    vec4 face = textureLod(uFace, fuv, uLod);
+    vec3 wide = textureLod(uFace, fuv, uLod + 3.6).rgb;
+    vec3 q = vec3(P, y) + uSeed;
     // Small on screen the clouds are finer than a pixel: their mean.
     float blur = clamp(uLod / 2.5, 0.0, 1.0);
     float n = mix(smoothstep(0.22, 0.66, texture(uFil, q * 5.5).x), 0.45, blur);
-    float steep = smoothstep(0.7, 0.4, uDisc.w);
-    vec3 fine;
-    if (steep > 0.0) {
-      // A steep disc's picture is drawn out along its minor axis: smoothed as much along the major
-      // one, so nothing becomes a streak; modelled clouds stand in for the detail lost.
-      vec2 along = uDisc.xy * exp2(1.8 + lodBase) / float(textureSize(uMap, 0).x) * (1.0 / uDisc.w - 1.0) * 0.5;
-      fine = (photo(f, 2.0) + photo(f + along * 0.8, 2.0) + photo(f - along * 0.8, 2.0)) / 3.0;
-      fine = min(fine, wide * 1.45 + 0.002) * mix(1.0, 0.6 + 0.85 * n, 0.8 * steep);
-    } else fine = photo(f, 1.2 + 0.8 * log2(1.0 / uDisc.w));
     float c = mix(smoothstep(0.3, 0.7, texture(uN, q * 9.0).x), 0.5, blur);
     // Old stars in the thick layer; clusters and glowing hydrogen close to the plane.
-    vec3 young = max(fine - wide * 0.85, 0.0);
-    vec3 old = min(fine, wide * 1.1) * 0.6 + wide * 0.4;
+    vec3 young = max(face.rgb - wide * 0.85, 0.0);
+    vec3 old = min(face.rgb, wide * 1.1) * 0.6 + wide * 0.4;
     float thin = max(0.0032 + 0.003 * n, least);
     float s1 = 1.0 / cosh(min(abs(y) / thin, 9.0));
     em = (old * s * s * (0.7 + 0.6 * c) / (2.0 * hs) + young * s1 * s1 * (0.3 + 1.4 * c) / (2.0 * thin) * 0.8) * m;
-    float lw = dot(wide, vec3(0.34)) + 0.002;
-    float ll = dot(photo(f, 2.4), vec3(0.34));
     float hd = 0.003 + 0.005 * n;
     float hdw = max(hd, least);
     float dz = sqrt(hd / hdw) / cosh(min(abs(y) / hdw, 9.0));
-    float du = clamp((lw - ll) / lw * 1.7 + 0.3, 0.0, 1.0) * smoothstep(uBody.x * 0.5, uBody.x * 1.8, R) * smoothstep(uBody.y, uBody.y * 0.5, R);
-    ab = vec3(0.7, 1.0, 1.4) * (du * dz * dz * (0.2 + 2.2 * n * n) * 60.0 * uDust * m) + dot(em, vec3(0.3)) * 0.35;
+    ab = vec3(0.7, 1.0, 1.4) * (face.a * dz * dz * (0.2 + 2.2 * n * n) * 60.0 * uDust * m) + dot(em, vec3(0.3)) * 0.35;
 #elif MODEL == 2
     vec2 k = p.xy - uAnchor;
     float u = dot(k, uDisc.xy);
@@ -178,20 +182,48 @@ void main() {
     float side = smoothstep(-0.7, 0.7, u / max(R, 1e-3));
     float n = texture(uN, vec3(u, v * 4.0, p.z) * 3.0 + uSeed).x;
     vec3 c = mix(calm(uAnchor - e * R + up * v, 2.0), calm(uAnchor + e * R + up * v, 2.0), side);
-    em = c * m * (0.55 + 0.9 * n) / (3.1416 * (0.72 * R + 0.035));
-    float thin = exp(-v * v / 0.00012) * smoothstep(0.05, 0.2, R);
-    ab = vec3(0.7, 1.0, 1.4) * thin * uDust * 16.0 * n + dot(em, vec3(0.3)) * 0.3;
+    // In the plane, arms and dust as a disc turning at this rate would have them (discface.frag).
+    vec4 face = textureLod(uFace, vec2(u, p.z) / (2.0 * uSpan) + 0.5, uLod);
+    float flat1 = exp(-v * v / (0.0009 + 0.004 * R * R));
+    float least = 0.7 * dt * abs(dot(rd.xy, up));
+    float hd = max(0.004 + 0.006 * n, least);
+    float dz = 1.0 / cosh(min(abs(v) / hd, 9.0));
+    em = c * m * (0.55 + 0.9 * n) / (3.1416 * (0.72 * R + 0.035)) * mix(vec3(1.0), face.rgb * 1.25, flat1);
+    ab = vec3(0.7, 1.0, 1.4) * (face.a * dz * dz * (0.004 / hd) * (0.1 + 2.0 * n * n) * 24.0 * uDust * m) + dot(em, vec3(0.3)) * 0.3;
 #else
     vec2 k = p.xy - uAnchor;
     float zz = p.z / uBody.x;
-    float R = length(vec3(k, zz));
+    vec2 e = uDisc.xy;
+    vec2 g = vec2(-e.y, e.x);
+    // Distance from the centre along the major axis of the shell through this point.
+    float R = length(vec3(dot(k, e), dot(k, g) / uDisc.w, zz));
     float m = 1.0 - smoothstep(uBody.y * 0.7, uBody.y, R);
     if (m <= 0.0) continue;
-    // The picture itself near its plane; elsewhere the mean light at that distance from the centre.
-    vec2 dir = k / max(length(k), 1e-3) * R;
-    vec2 per = vec2(-dir.y, dir.x);
-    vec3 mean = photo(uAnchor + dir, 5.0) + photo(uAnchor - dir, 5.0) + photo(uAnchor + per, 5.0) + photo(uAnchor - per, 5.0);
-    em = mix(mean * 0.25, calm(uAnchor + k, 2.6), exp(-zz * zz / 0.0016)) * m / (3.1416 * uBody.x * (0.8 * R + 0.012));
+    // The mean light of that shell, from the places in the frame; one that a foreground star
+    // brightens counts no more than its darkest fellow allows.
+    vec3 mean = vec3(0.0);
+    vec3 c4[4];
+    float w4[4];
+    float low = 9.0;
+    for (int n = 0; n < 4; n++) {
+      vec2 at = uAnchor + (n < 2 ? e * R : g * R * uDisc.w) * (n % 2 == 0 ? 1.0 : -1.0);
+      vec2 in4 = smoothstep(vec2(0.47), vec2(0.42), abs(vec2(at.x, at.y * uAspect)));
+      w4[n] = in4.x * in4.y;
+      c4[n] = w4[n] > 0.0 ? max(photo(at, 4.6) - rest, 0.0) : vec3(0.0);
+      if (w4[n] > 0.5) low = min(low, dot(c4[n], vec3(0.34)));
+    }
+    float sum = 1e-3;
+    for (int n = 0; n < 4; n++) {
+      float l = dot(c4[n], vec3(0.34));
+      mean += c4[n] * min(1.0, (1.7 * low + 0.003) / max(l, 1e-4)) * w4[n];
+      sum += w4[n];
+    }
+    mean /= sum;
+    // Loose clouds of stars, as grainy from the side as the picture is from here.
+    float lump = 0.55 + 0.9 * smoothstep(0.3, 0.7, texture(uN, (vec3(k, zz) + uSeed) * 3.4).x);
+    vec2 in1 = smoothstep(vec2(0.47), vec2(0.42), abs(vec2(p.x, p.y * uAspect)));
+    vec3 here = max(calm(uAnchor + k, 2.6) - rest, 0.0);
+    em = mix(mean * mix(1.0, lump, uThread), here, exp(-zz * zz / 0.0016) * in1.x * in1.y * smoothstep(0.15, 0.7, abs(rd.z))) * m / (3.1416 * uBody.x * (0.8 * R + 0.012));
     ab = vec3(dot(em, vec3(0.3)) * 0.12);
 #endif
     col += T * em * ds;

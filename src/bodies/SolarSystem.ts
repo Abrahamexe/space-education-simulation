@@ -6,21 +6,21 @@ import cometData from '../data/comets.json';
 import asteroidData from '../data/asteroids.json';
 import satellitesData from '../data/generated/satellites.json';
 import smallBodiesData from '../data/generated/small-bodies.json';
-import { PLANETS, BELTS } from '../config/visual';
+import { PLANETS } from '../config/visual';
 import { QUALITY_PRESETS, type QualityLevel } from '../config/quality';
 import { sunUniforms } from '../core/lighting';
 import type { Engine } from '../core/Engine';
 import type { Loader } from '../core/Loader';
 import type { Focusable, FrameContext } from '../core/types';
 import { OsculatingOrbit, TableOrbit, type OsculatingElementsData } from '../physics/orbits';
-import { Random } from '../utils/random';
-import { Belt, kuiperBelt, mainBelt } from './Belt';
+import { Belt } from './Belt';
+import type { BeltBody } from './beltData';
 import type { CelestialBody } from './CelestialBody';
 import { Apophis } from './Apophis';
 import { Comet } from './Comet';
 import { Earth } from './Earth';
 import { Heliosphere } from './Heliosphere';
-import { OortCloud, TrojanSwarm, LagrangePoint } from './Regions';
+import { BeltPlace, OortCloud, TrojanSwarm, LagrangePoint } from './Regions';
 import { Moon, type MoonData, type SatelliteRecord } from './Moon';
 import { orbitFocusUniforms } from './OrbitLine';
 import { Planet, type HeliocentricBodyData } from './Planet';
@@ -79,6 +79,7 @@ export class SolarSystem {
     private readonly engine: Engine,
     loader: Loader,
     private readonly sun: Sun,
+    belts: { main: BeltBody[]; kuiper: BeltBody[] },
   ) {
     this.entries.push({ id: 'sun', name: tx('Güneş'), kind: 'star', body: sun });
 
@@ -140,21 +141,8 @@ export class SolarSystem {
     }
 
     // ---- Belts ----------------------------------------------------------------------
-    const q = QUALITY_PRESETS.ultra;
-    const A = BELTS.asteroid;
-    const K = BELTS.kuiper;
-    this.asteroidBelt = new Belt('asteroid-belt', mainBelt(q.asteroids, new Random(0xa57e)), engine.world, {
-      sizeBoost: A.sizeBoost,
-      dustSizePx: A.dustSizePx,
-      dustIntensity: A.dustIntensity,
-      seed: 7,
-    });
-    this.kuiperBelt = new Belt('kuiper-belt', kuiperBelt(q.kuiper, new Random(0x6b17)), engine.world, {
-      sizeBoost: K.sizeBoost,
-      dustSizePx: K.dustSizePx,
-      dustIntensity: K.dustIntensity,
-      seed: 11,
-    });
+    this.asteroidBelt = new Belt('asteroid-belt', belts.main, engine.world, { seed: 7 });
+    this.kuiperBelt = new Belt('kuiper-belt', belts.kuiper, engine.world, { seed: 11 });
     engine.add(this.asteroidBelt);
     engine.add(this.kuiperBelt);
     engine.world.add(this.heliosphere.group);
@@ -182,6 +170,18 @@ export class SolarSystem {
         { id: 'trojans-l5', name: tx('Truva sürüsü L5 (Truvalılar)'), kind: 'region', body: this.trojans[1] },
       );
     }
+    const mainPlace = new BeltPlace(this.asteroidBelt, sun);
+    const kuiperPlace = new BeltPlace(this.kuiperBelt, sun);
+    this.entries.push(
+      { id: 'asteroid-belt', name: tx('Asteroit kuşağı'), kind: 'region', body: mainPlace },
+      { id: 'kuiper-belt', name: tx('Kuiper kuşağı'), kind: 'region', body: kuiperPlace },
+    );
+    // A belt steps forward while it, or a swarm in it, is what the camera is on.
+    this.asteroidBelt.isSubject = () => {
+      const f = engine.rig.focusTarget;
+      return f === mainPlace || this.trojans.some((t) => t === f);
+    };
+    this.kuiperBelt.isSubject = () => engine.rig.focusTarget === kuiperPlace;
     this.entries.push(
       { id: 'heliosphere', name: tx('Heliosfer'), kind: 'region', body: this.heliosphere },
       { id: 'oort', name: tx('Oort bulutu'), kind: 'region', body: this.oort },

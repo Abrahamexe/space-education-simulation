@@ -351,30 +351,20 @@ export const PLANETS = {
   },
 } as const;
 
+/**
+ * The belts (bodies/Belt.ts). `rest`: faint, behind the planets and their orbits; `full`: when the belt
+ * itself is looked at. dust: the bodies' points; haze: the glow of the unseen small ones; trail: the arc
+ * (radians) of orbit behind each, and its light.
+ */
 export const BELTS = {
-  asteroid: {
-    innerAu: 2.1,
-    outerAu: 3.3,
-    /** Mean-motion resonances with Jupiter: 3:1, 5:2, 7:3, 2:1 (AU). */
-    kirkwoodGapsAu: [2.502, 2.825, 2.958, 3.279],
-    gapHalfWidthAu: 0.02,
-    trojanFraction: 0.08,
-    /** Jupiter's semi-major axis and J2000 mean longitude (JPL table). */
-    jupiterAu: 5.202887,
-    jupiterMeanLongitudeDeg: 34.39644051,
-    sizeMinKm: 2,
-    sizeMaxKm: 400,
-    sizeBoost: 1.0,
-    dustSizePx: 1.3,
-    dustIntensity: 8,
-  },
-  kuiper: {
-    sizeMinKm: 40,
-    sizeMaxKm: 600,
-    sizeBoost: 1.0,
-    dustSizePx: 1.3,
-    dustIntensity: 6,
-  },
+  sizeBoost: 1.0,
+  dustSizePx: 1.3,
+  /** Radius of a patch of haze, in distances from the Sun. */
+  hazePatch: 0.11,
+  rest: { dust: 0.3, haze: 0, trail: 0.035, arc: 0.1 },
+  full: { dust: 0.8, haze: 0.0013, trail: 0.17, arc: 0.2 },
+  /** Rate of the change between the two (1/s). */
+  ease: 2.2,
 } as const;
 
 export const COMET = {
@@ -386,7 +376,7 @@ export const COMET = {
   tailMaxAu: 0.35,
   ion: { color: [0.34, 0.56, 1.0] as RGB, intensity: 1.1 },
   dust: { color: [1.0, 0.86, 0.66] as RGB, intensity: 1.0 },
-  coma: { color: [0.85, 0.92, 1.0] as RGB, intensity: 1.2, radiusRatio: 0.045 },
+  coma: { color: [1.0, 0.93, 0.8] as RGB, intensity: 1.2, radiusRatio: 0.045 },
 } as const;
 
 export const INTERACTION = {

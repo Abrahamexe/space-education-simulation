@@ -1,6 +1,7 @@
 // Gas and dust drawn as a solid body: ray-marched in the structure's own frame (GasBody.ts). MODEL:
 // 1 bubble wall, 2 chain of star-forming clouds, 3 ring, 4 braided stream, 5 stretched dwarf galaxy,
-// 6 arched filaments, 7 dust lit by stars, 8 pulsar wind. Writes light over what is behind it, dimmed
+// 6 arched filaments, 7 dust lit by stars, 8 pulsar wind, 9 supernova remnant, 10 ionised gas round
+// young stars, 11 planetary nebula. Writes light over what is behind it, dimmed
 // by its dust. gasnoise.glsl is prepended.
 
 #include <common>
@@ -15,8 +16,17 @@ uniform float uFade;
 uniform vec4 uP[POINTS];   // spine of a chain or stream; stars (w: their light)
 #endif
 uniform vec3 uAxis;
+#if MODEL >= 9
+uniform vec4 uForm;        // the shape's numbers (GasCloud.ts)
+uniform vec3 uSeed;        // a shift of the noise, so no two clouds are alike
+#endif
 
 varying vec3 vObj;
+
+#if MODEL >= 9
+// The smooth noise on a turned grid: these are looked at along the box's z, where its repeats would line up into stripes.
+vec3 Nt(vec3 p, float l) { return N(TU * p, l); }
+#endif
 
 #if MODEL == 2 || MODEL == 4
 // Nearest point of the spine and its direction there; x: distance, y: 0..1 along it.
@@ -158,6 +168,145 @@ float field(vec3 p, float l, out vec3 em, out vec3 ab) {
   float jw = 0.03 + 0.035 * abs(h);
   float jet = exp(-jr * jr / (jw * jw)) * exp(-abs(h) * 0.8) * smoothstep(2.2, 1.5, abs(h));
   em = mix(vec3(0.45, 0.42, 1.0), vec3(0.75, 0.85, 1.0), clamp(t, 0.0, 1.0)) * t * n * dop * 3.2 + vec3(0.55, 0.6, 1.0) * jet * n * 4.0;
+#elif MODEL == 9
+  // uForm: shell, wind nebula of a pulsar inside, age (0 a young knotty ball .. 1 an old broken shell), minor / major axis.
+  vec3 q = p / vec3(1.0, uForm.w, 0.5 + 0.5 * uForm.w);
+  float r0 = length(q);
+  if (r0 > 1.36) return (r0 - 1.32) * uForm.w;
+  float age = uForm.z;
+  vec3 w = Nt(q * 0.24 + uSeed, l);
+  vec3 u = q + w * mix(0.3, 0.62, age) + Nt(q * 0.8 + uSeed, l) * 0.2 + Nt(q * 2.3 + uSeed, l) * 0.06;
+  float r = length(u);
+  float f = F(u * 6.0 + uSeed * 9.0, l);
+  float f2 = F2(u * 14.0 + uSeed * 5.0, l);
+  float f3 = F(u.zxy * 31.0, l);
+  // Shocked gas is seen as threads: where a thin sheet is on edge. Threads run along the creases of the noise.
+  float c1 = max(0.0, 1.0 - 4.6 * abs(F(u * 4.2 + uSeed * 3.0 + w * 0.8, l) - 0.5));
+  float c2 = max(0.0, 1.0 - 4.6 * abs(F(u.yzx * 9.5 + uSeed * 7.0 + w, l) - 0.5));
+  float thread = 1.5 * pow(c1, 5.0) + 1.1 * pow(c2, 5.0);
+  thread *= 0.35 + 1.1 * smoothstep(0.35, 0.8, f2 * 0.6 + f3 * 0.5);
+  // Two sheets of shocked gas, the hotter ahead of the cooler; both torn where the gas outside was thin.
+  float torn = 0.06 + 0.94 * smoothstep(mix(-0.16, -0.02, age), mix(0.12, 0.2, age), w.y + 0.35 * w.x);
+  float a = r - 0.86 - 0.03 * w.x;
+  float b = r - 0.94 - 0.05 * w.z;
+  float sa = exp(-a * a / mix(0.0042, 0.0026, age));
+  float sb = exp(-b * b / mix(0.0014, 0.0009, age));
+  // Which light leads differs from one to the next: hydrogen red, sulphur gold, oxygen green-blue.
+  float h = fract(uSeed.x * 7.31);
+  vec3 cool = mix(vec3(1.0, 0.16, 0.12), vec3(1.0, 0.42, 0.13), smoothstep(0.25, 0.75, h));
+  vec3 hot = mix(vec3(0.1, 0.62, 0.72), vec3(0.2, 0.42, 1.0), smoothstep(0.3, 0.8, fract(uSeed.y * 5.17)));
+  float side = smoothstep(-0.12, 0.14, w.z + 0.5 * w.x);
+  vec3 lead = mix(cool, hot, side * mix(0.55, 0.85, h));
+  em = lead * sa * torn * (0.012 + 3.0 * thread + 2.0 * thread * thread)
+     + hot * sb * torn * (0.05 + 1.3 * f * f + 1.8 * pow(c2, 4.0));
+  // Torn pieces of the star itself, still inside the shell of a young one.
+  float k = r - 0.62 - 0.2 * w.x;
+  float knots = smoothstep(0.72, 0.96, f2 * 0.7 + f3 * 0.45);
+  em += mix(vec3(1.0, 0.45, 0.14), vec3(0.24, 0.9, 0.55), smoothstep(-0.05, 0.15, w.z)) * (knots * 0.9 + thread * thread * 0.9) * (1.0 - 0.6 * min(1.0, uForm.y)) * exp(-k * k / 0.022) * (1.0 - age);
+  // Thin gas at millions of degrees fills it.
+  em += vec3(0.16, 0.24, 0.95) * smoothstep(1.0, 0.6, r) * (0.004 + 0.07 * f * f) * mix(0.9, 0.5, age);
+  em *= uForm.x * mix(0.6, 0.95, age);
+  // A pulsar's wind: a pale blue glow in wisps round it, inside a cage of threads of the star's gas.
+  vec3 pq = p / vec3(1.0, 0.72, 0.82) + w * 0.2;
+  float pr = length(pq);
+  float wisp = pow(max(0.0, 1.0 - abs(2.0 * F(vec3(pr * 9.0, pq.xy * 2.2) + uSeed, l) - 1.0)), 4.0);
+  float wind = exp(-pr * pr * 9.0) * (0.05 + 0.32 * f * f + 0.5 * wisp * f) + exp(-pr * pr * 90.0) * 1.2;
+  float cr = pr - 0.5 - 0.12 * w.y;
+  float cage = exp(-cr * cr / 0.012);
+  em += (vec3(0.3, 0.5, 1.0) * wind * 1.15 + mix(cool, vec3(0.3, 0.9, 0.6), side * 0.45) * thread * thread * cage * 1.5) * uForm.y;
+  ab = vec3(0.7, 1.0, 1.4) * sa * torn * smoothstep(0.75, 1.0, f) * 0.8;
+#elif MODEL == 10
+  // uForm: how far the stars have blown their hole, dust, colour (0 hydrogen's rose .. 1 sulphur's gold), how ragged.
+  vec3 w = Nt(p * 0.5 + uSeed, l);
+  vec3 w2 = Nt(p * 1.5 + uSeed, l);
+  vec3 q = p + w * uForm.w * 0.9 + w2 * 0.3;
+  // The hole opens towards one side, more or less facing the Sun (the box's z): one that faces away stays
+  // behind its own dust.
+  vec3 side = normalize(fract(uSeed * 17.31) - 0.5 + vec3(0.0, 0.0, 0.62));
+  float r = length(q);
+  if (r > 1.42) return (r - 1.38) * 0.4;
+  float lean = dot(p, side);
+  float f = F(q * 3.2 + uSeed * 7.0, l);
+  float f2 = F2(p * 7.5 + w2 * 1.2 + uSeed * 3.0, l);
+  float f3 = F(p.yzx * 19.0 + w2 + uSeed, l);
+  float hole = uForm.x * exp(1.15 * lean);
+  // Depth into the cloud: its face is hollows, ridges and pillars.
+  float x1 = r - hole - 0.75 * (f - 0.5) - 0.34 * (f2 - 0.5) - 0.13 * (f3 - 0.5) + 0.35 * w.y;
+  float edge = smoothstep(1.3, 0.7, r + 0.5 * w.x);
+  // The stars' light thins with distance. Each gas glows where that light still has the strength for it:
+  // oxygen in the hole, hydrogen on the cloud's face, sulphur and nitrogen just under it.
+  float lit = 1.0 / (0.3 + 2.6 * r * r);
+  float o3 = smoothstep(0.02, -0.3, x1) * exp(-r * r / (0.16 + min(hole * hole, 0.5) * 0.4));
+  float ha = exp(-x1 * x1 / 0.0055);
+  float d2 = x1 - 0.1;
+  float s2 = exp(-d2 * d2 / 0.006);
+  float veil = smoothstep(-0.34, 0.0, x1) * smoothstep(0.1, 0.0, x1);
+  vec3 cO = mix(vec3(0.14, 0.42, 1.0), vec3(0.06, 0.7, 0.8), uForm.z);
+  vec3 cH = mix(vec3(1.0, 0.2, 0.34), vec3(1.0, 0.58, 0.14), uForm.z);
+  vec3 cS = mix(vec3(0.8, 0.06, 0.12), vec3(0.95, 0.16, 0.05), uForm.z);
+  em = cO * o3 * (0.05 + 0.8 * f * f)
+     + cH * (ha * 2.3 + veil * f * f * 0.35) * lit
+     + cS * s2 * 2.3 * lit
+     // Starlight scattered by the dust outside.
+     + vec3(0.2, 0.34, 1.0) * smoothstep(0.0, 0.2, x1) * f * f * 0.16;
+  em *= edge;
+  // Under its face the cloud is cold and dark.
+  ab = vec3(0.75, 1.0, 1.25) * smoothstep(0.03, 0.2, x1) * edge * (3.0 + 7.0 * uForm.y);
+#elif MODEL == 11
+  // uForm: 0 round .. 1 two lobes, stretch along the axis, knots, size of the bright shell.
+  float h = dot(p, uAxis);
+  vec3 o = p - uAxis * h;
+  vec3 w = Nt(p * 0.9 + uSeed, l);
+  vec3 w2 = Nt(p * 2.6 + uSeed, l);
+  float rr = length(o + w * 0.14 + w2 * 0.07);
+  float bi = uForm.x;
+  float ha = abs(h);
+  if (max(rr, ha) > 1.12) return max(rr, ha) - 1.1;
+  float r = length(p);
+  // What sets one apart from the next: heat of the star, width of the shell, a second outflow, how worn.
+  vec4 v = fract(vec4(uSeed * 23.17, dot(uSeed, vec3(9.1, 5.3, 7.7))));
+  // Threads drawn out along the radius: gas swept outward.
+  vec3 ray = p / max(r, 0.05);
+  float f = F(ray * 5.5 + p * 2.5 + uSeed * 5.0, l);
+  float f2 = F2(ray * 12.0 + p * 6.0 + uSeed * 3.0, l);
+  float f3 = F(p.zxy * 26.0 + uSeed, l);
+  float n = smoothstep(0.42, 1.0, f * 0.5 + f2 * 0.4 + f3 * 0.26);
+  float c1 = max(0.0, 1.0 - 4.4 * abs(F(p * 4.6 + w2 * 0.8 + uSeed * 4.0, l) - 0.5));
+  float c2 = max(0.0, 1.0 - 4.4 * abs(F(p.yzx * 10.0 + w2 + uSeed * 8.0, l) - 0.5));
+  float fold = c1 * c1 * c1 + 0.7 * c2 * c2 * c2;
+  // Round and oval ones: a shell, dented where the wind broke through. Two-lobed ones: a waist, and lobes opening from it.
+  float dent = (0.05 + 0.16 * v.x) * (F(ray * 2.1 + uSeed * 11.0, 1.0) - 0.5);
+  float shell = length(vec2(rr, h / uForm.y)) - uForm.w - dent;
+  float prof = 0.08 + (0.36 + 0.2 * v.y) * smoothstep(0.0, 0.75, ha) * sqrt(max(0.0, 1.0 - ha * ha * 0.98));
+  float lobe = (rr - prof) * 0.85;
+  float d = mix(shell, lobe, bi) + w.y * 0.07;
+  float in1 = smoothstep(0.02, -0.14, d);
+  float th = mix(0.0007, 0.0042, v.y * v.y);
+  float wall = exp(-d * d / th);
+  float e2 = d + 0.15 + 0.12 * v.z + 0.08 * w.x;
+  float second = exp(-e2 * e2 / (th * 1.4)) * smoothstep(0.3, 0.6, v.z);
+  float out1 = d - 0.045 - 0.06 * f;
+  float rim = exp(-out1 * out1 / 0.0016);
+  float cap = smoothstep(1.08, 0.86, ha) * smoothstep(1.12, 0.9, rr);
+  float knot = smoothstep(0.66, 0.98, f2 * 0.7 + f * 0.4);
+  // The hotter the star, the farther out the gas is stripped to blue and green; a cool one leaves it red.
+  float hot = smoothstep(0.05, 0.75, v.w);
+  vec3 cIn = mix(vec3(0.16, 0.5, 0.85), vec3(0.24, 0.3, 1.0), v.x);
+  vec3 cWall = mix(vec3(1.0, 0.42, 0.24), mix(vec3(0.08, 0.8, 0.6), vec3(0.08, 0.62, 0.95), v.x), hot);
+  vec3 cRim = mix(vec3(1.0, 0.13, 0.12), vec3(1.0, 0.36, 0.08), v.z);
+  // Old ones are worn: parts of the shell have faded into the gas around.
+  float worn = mix(1.0, smoothstep(-0.14, 0.12, w.z + 0.4 * w.x), 0.75 * v.y);
+  em = cWall * (wall * worn * (0.02 + 0.8 * n * n + 1.9 * fold * (0.25 + n)) + second * (0.03 + 0.7 * n * n + 0.8 * fold * n))
+     + cIn * in1 * (0.012 + 0.2 * f * f + 0.4 * fold * n)
+     + cRim * rim * worn * (0.3 + 0.7 * smoothstep(-0.15, 0.12, w2.z)) * (0.006 + 1.3 * n * n * n + 1.5 * fold * n + 1.8 * knot * uForm.z)
+     + vec3(1.0, 0.62, 0.24) * wall * worn * n * n * 0.5;
+  // What the star shed before: a wide faint halo with ripples.
+  em += mix(cRim, cIn, 0.35 * v.z) * smoothstep(1.05, 0.55, r) * (0.006 + 0.09 * f * f) * (0.75 + 0.25 * cos(r * 38.0)) * (1.0 - in1) * mix(0.25, 1.1, v.x);
+  // The waist's dusty ring.
+  float g = exp(-h * h / 0.004) * smoothstep(0.42, 0.2, rr) * smoothstep(0.05, 0.14, rr) * bi;
+  em += vec3(1.0, 0.66, 0.36) * g * n;
+  ab = vec3(0.7, 1.0, 1.4) * (g * 5.0 + knot * rim * uForm.z * 3.0);
+  em *= cap;
 #endif
   return 0.0;
 }

@@ -25,6 +25,7 @@ import { makePoints } from '../GalaxyModel';
 import { DEG, rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { SlicedNebula } from './SlicedNebula';
 import { StarDots } from './StarDots';
+import { StellarBody } from './StellarBody';
 import { makeGlow } from './StarGlow';
 import { tx } from '../../i18n/core.ts';
 
@@ -100,6 +101,7 @@ export class ExtraObject implements DeepObject {
   private readonly holeGroup = new Group();
   private readonly points: StarPoints[] = [];
   private stars: StarDots | null = null;
+  private body: StellarBody | null = null;
   private readonly jets: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   private beacon: ReturnType<typeof makeGlow> | null = null;
   private readonly glows: ReturnType<typeof makeGlow>[] = [];
@@ -144,6 +146,7 @@ export class ExtraObject implements DeepObject {
           anchor: im.anchor,
           depth: im.depth,
           brightness: im.brightness,
+          bodyApart: im.use,
           particles: 20_000,
           particleSize: 1 / 280,
           particleGain: 0.05,
@@ -163,6 +166,11 @@ export class ExtraObject implements DeepObject {
       this.addHalo(def.halo, rnd);
       extent = Math.max(extent, def.halo.scalePc * 12, (def.halo.globularScalePc ?? 0) * 4);
     }
+    if (def.stellar) {
+      this.body = new StellarBody(def.stellar, rnd);
+      this.sky.add(this.body.group);
+      extent = Math.max(extent, this.body.radius * 2);
+    }
     if (def.nebula) {
       const g = makeGlow(def.nebula.color, def.nebula.radiusPc, def.nebula.intensity, 0, 0);
       g.userData.base = def.nebula.intensity;
@@ -172,8 +180,8 @@ export class ExtraObject implements DeepObject {
       extent = Math.max(extent, def.nebula.radiusPc * 2);
     }
 
-    // A galaxy known only by its stars (no picture, no black hole of its own): its stars are the place.
-    if (!def.image && !def.hole && def.halo) {
+    // A galaxy known only by its stars or its glow (no picture, no black hole of its own): they are the place.
+    if (!def.image && !def.hole && (def.halo || def.nebula)) {
       this.targets.push({
         id: def.id,
         name: def.name,
@@ -246,6 +254,7 @@ export class ExtraObject implements DeepObject {
               side: DoubleSide,
             }),
           );
+          m.userData.base = h.jet.intensity * k;
           m.frustumCulled = false;
           m.renderOrder = 4;
           if (sign < 0) m.rotation.x = Math.PI;
@@ -371,6 +380,7 @@ export class ExtraObject implements DeepObject {
     const out = [...this.points.map((p) => p.material), ...this.glows.map((g) => g.material)];
     if (this.beacon) out.push(this.beacon.material);
     if (this.stars) out.push(this.stars.points.material);
+    if (this.body) out.push(...this.body.materials);
     if (this.nebula) out.push(...this.nebula.scaled());
     return out;
   }
@@ -385,9 +395,13 @@ export class ExtraObject implements DeepObject {
     const near = dist < this.extent * 300;
     this.sky.visible = near;
     if (near) this.stars?.update(ctx.camera, 1);
+    // Where the picture shows the galaxy (or its jet) from our side, what is modelled steps back.
+    const photo = this.nebula?.group.visible && this.nebula.ready ? this.nebula.photoAmount : 0;
+    if (near) this.body?.update(ctx.camera, dist, this.def.image?.use === 'front' ? 1 - photo : 1);
     for (const j of this.jets) {
       j.visible = near;
       j.material.uniforms.uTime.value = ctx.elapsed;
+      if (this.body) j.material.uniforms.uIntensity.value = (j.userData.base as number) * (1 + 1.4 * MathUtils.smoothstep(dist, this.body.radius * 0.01, this.body.radius * 0.2)) * (1 - 0.85 * photo);
     }
     // A glow seen from inside would only fog the view.
     for (const g of this.glows) {

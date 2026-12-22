@@ -1,5 +1,5 @@
 import type { FlowHit } from './FlowField';
-import { BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, PerspectiveCamera, Scene, Vector2, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, PerspectiveCamera, type Quaternion, Scene, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { RENDER } from '../config/visual';
@@ -13,6 +13,7 @@ import { EQ_TO_SCENE, radecUnit, UniverseModel } from './UniverseModel';
 import { AGE_NOW, CosmicWebSim, type SimDetail } from './CosmicWebSim';
 import { VoidShells } from './VoidShells';
 import { LocalGroupDeep } from './LocalGroupDeep';
+import { CloseUps, type CloseView } from './CloseUps';
 
 /** Formation time-lapse: first moment shown (Gyr, the CMB) and the pace (decades of time per second). */
 const SIM_T0 = 3.8e-4;
@@ -34,6 +35,8 @@ export interface UniverseTarget {
   position: Vector3;
   distMpc: number;
 }
+
+const UP_SCENE = new Vector3(0, 1, 0);
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -129,6 +132,12 @@ export class UniverseView implements Updatable {
 
   /** The Local Group's members in 3-D up close (drawn after the map, in parsecs). */
   private readonly lgDeep: LocalGroupDeep;
+  /** Far places as bodies (quasars, clusters, first galaxies). */
+  readonly closeUps: CloseUps;
+  /** A place is picked: the glowing sky behind it steps back so that it can be seen. */
+  subject = false;
+  private calm = 0;
+  private lensing = false;
 
   constructor(
     private readonly engine: Engine,
@@ -138,7 +147,6 @@ export class UniverseView implements Updatable {
     this.camera.up.copy(this.up);
     this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.sgGrid);
     this.lgDeep = new LocalGroupDeep(loader);
-    this.scene.onAfterRender = (renderer) => this.lgDeep.render(renderer);
     this.buildSgGrid();
     const c = new OrbitControls(this.camera, engine.canvas);
     c.enableDamping = true;
@@ -157,6 +165,11 @@ export class UniverseView implements Updatable {
       const d = def.distMpc ?? comovingMpc(def.z ?? 0);
       return { def, distMpc: d, position: sceneDir(def.ra, def.dec).multiplyScalar(d) };
     });
+    this.closeUps = new CloseUps(this.targets, loader);
+    this.scene.onAfterRender = (renderer) => {
+      this.lgDeep.render(renderer);
+      this.closeUps.render(renderer);
+    };
     this.voids = new VoidShells(this.targets);
     this.scene.add(this.voids.group);
     engine.addLate(this, 20);
@@ -371,7 +384,7 @@ export class UniverseView implements Updatable {
 
   /** Data and textures, ahead of the hand-over. */
   prepare(): Promise<void> {
-    return this.model.load().then(() => this.engine.postfx.uploadTextures(this.scene));
+    return this.model.load().then(() => this.engine.postfx.uploadTextures(this.scene)).then(() => void this.engine.postfx.precompile(this.closeUps.scene, this.camera));
   }
 
   /** Take over from the galaxy view: `dir` is Milky Way → camera (scene frame). */
@@ -395,6 +408,8 @@ export class UniverseView implements Updatable {
     this.activeFlag = false;
     this.dropTween();
     this.controls.enabled = false;
+    this.setLens(null);
+    this.calm = 0;
     const dir = this.camera.position.clone().normalize();
     this.fns.forEach((f) => f(false));
     this.exitHandler?.(dir);
@@ -437,6 +452,28 @@ export class UniverseView implements Updatable {
     // Arrive from the Milky Way's side so the way home stays in view.
     const dir = fromHome.multiplyScalar(0.6).add(this.up.clone().multiplyScalar(0.8)).normalize();
     return this.flyTo(t.position, t.def.frameMpc, dir, 0);
+  }
+
+  /** Fly right up to a place that is drawn as a body. */
+  goClose(t: UniverseTarget, v: CloseView): Promise<void> {
+    this.closeUps.preload(t.def.id, v);
+    this.controls.minDistance = v.minDistance;
+    const dir = v.target.viewDir ?? v.position.clone().normalize().negate();
+    return this.flyTo(v.position, v.distance, dir, 0, v.target.up);
+  }
+
+  /** OrbitControls fixes its axis at construction; re-derive it for this up. */
+  private setOrbitUp(up: Vector3): void {
+    this.camera.up.copy(up).normalize();
+    const c = this.controls as unknown as { _quat: Quaternion; _quatInverse: Quaternion };
+    c._quat.setFromUnitVectors(this.camera.up, UP_SCENE);
+    c._quatInverse.copy(c._quat).invert();
+  }
+
+  private setLens(v: ReturnType<CloseUps['blackHole']>): void {
+    if (!v && !this.lensing) return;
+    this.lensing = !!v;
+    this.engine.postfx.setBlackHole(v);
   }
 
   // ---- Camera motion ----------------------------------------------------------------------
@@ -482,10 +519,10 @@ export class UniverseView implements Updatable {
   }
 
   /** Zoom-and-pan flight (van Wijk–Nuij), constant perceived speed. */
-  private flyTo(target: Vector3, distance: number, direction: Vector3, minS: number): Promise<void> {
+  private flyTo(target: Vector3, distance: number, direction: Vector3, minS: number, upEnd = this.up): Promise<void> {
     const t0 = this.controls.target.clone();
     const off = this.camera.position.clone().sub(t0);
-    const d0 = Math.max(off.length(), 1e-6);
+    const d0 = Math.max(off.length(), 1e-12);
     const dir0 = off.divideScalar(d0);
     const dir1 = direction.clone().normalize();
     const up0 = this.camera.up.clone();
@@ -511,7 +548,7 @@ export class UniverseView implements Updatable {
           if (dir.lengthSq() < 1e-8) dir.copy(dir1);
           dir.normalize();
           const dist = raw >= 1 ? distance : uw[1] / wpd;
-          this.camera.up.copy(up0).lerp(this.up, MathUtils.smoothstep(e, 0.1, 0.8)).normalize();
+          this.camera.up.copy(up0).lerp(upEnd, MathUtils.smoothstep(e, 0.1, 0.8)).normalize();
           this.controls.target.copy(tgt);
           this.camera.position.copy(tgt).addScaledVector(dir, dist);
           this.camera.lookAt(tgt);
@@ -539,6 +576,7 @@ export class UniverseView implements Updatable {
       tw.step(tw.ease(raw), raw);
       if (raw >= 1) {
         this.tween = null;
+        this.setOrbitUp(this.camera.up);
         this.controls.enabled = true;
         tw.done();
         if (!this.activeFlag) return;
@@ -549,8 +587,9 @@ export class UniverseView implements Updatable {
       this.controls.update();
     }
 
-    const zoom = Math.max(this.zoom, 1e-6);
-    const near = MathUtils.clamp(zoom * 0.002, 1e-5, 20);
+    const zoom = Math.max(this.zoom, 1e-12);
+    // Close to a black hole the frame is a fraction of a parsec wide.
+    const near = MathUtils.clamp(zoom * 0.002, 1e-14, 20);
     if (Math.abs(near - this.camera.near) > this.camera.near * 0.05) {
       this.camera.near = near;
       this.camera.updateProjectionMatrix();
@@ -559,6 +598,8 @@ export class UniverseView implements Updatable {
 
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     this.lgDeep.update(this.camera, ctx.time.delta, ctx.viewportHeight, this.simOn);
+    this.closeUps.update(this.camera, this.lgDeep.camera, ctx.time.delta, scale, this.simOn);
+    this.setLens(this.simOn ? null : this.closeUps.blackHole(window.innerHeight));
     if (this.simOn && this.sim) {
       if (this.simPlaying && this.sim.ready) {
         // Logarithmic in time: the early, fast-changing epochs get their share of the show.
@@ -580,6 +621,10 @@ export class UniverseView implements Updatable {
       return;
     }
     const m = this.model;
+    // Up close to one body the map is only its backdrop: the far galaxies stay, the rest steps back.
+    const close = this.closeUps.amount;
+    const rest = 1 - close;
+    this.calm += ((this.subject ? 1 : 0) - this.calm) * Math.min(1, ctx.time.delta * 1.6);
     const d = this.distance;
     const sci = this.scienceFlag;
     const fadeIn = (a: readonly [number, number]) => MathUtils.smoothstep(d, a[0], a[1]);
@@ -611,26 +656,28 @@ export class UniverseView implements Updatable {
       p.mesh.visible = k > 0.002 && u.uMap.value !== null;
     }
     m.drawMember(m.home, this.camera, 1.1 * out(8, 22), scale);
+    m.yieldPoints((n) => this.lgDeep.amount(n));
     set(m.localGroup, (sci ? 1 : 1.6) * (1 - fadeIn(UV.localGroupFade) * 0.85), 3.2);
     const gal = this.galaxiesFlag ? 1 : 0;
     // The catalogue galaxies (≥ 3 Mpc) are the sky behind the Local Group: bright up close to a
     // member (else it hangs in a black void), faint when the group itself is the subject.
     const nearMember = 1 - MathUtils.smoothstep(this.zoom, 0.25, 1.4);
-    set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * Math.max(fadeIn(UV.twoMrsFade), 0.2 + 0.7 * nearMember) * out(1500, 5000), 1.2);
+    set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * Math.max(fadeIn(UV.twoMrsFade), 0.2 + 0.7 * nearMember * rest) * out(1500, 5000) * (1 - 0.75 * close), 1.2);
     // Up close to a Local Group member the view is a few degrees wide: the SDSS galaxies behind
     // fill it as a faint deep field (they show from the map's far end otherwise).
     const deepField = 0.5 * (1 - MathUtils.smoothstep(this.zoom, 0.3, 2));
-    set(m.sdss, gal * (sci ? 1.4 : 2.4) * Math.max(fadeIn(UV.sdssFade), deepField) * out(6000, 20000), 1);
+    set(m.sdss, gal * (sci ? 1.4 : 2.4) * Math.max(fadeIn(UV.sdssFade), deepField) * out(6000, 20000) * (1 - 0.75 * close), 1);
     // Behind them all, the far universe as Hubble sees it; gone before the map of the near one fills the view.
-    m.showDeepField(gal * (sci ? 0.25 : 0.55) * out(4, 14));
+    // The same behind a body seen up close, and behind a far place once the glow of the CMB has stepped back.
+    m.showDeepField(gal * (sci ? 0.25 : 0.55) * Math.max(out(4, 14), 0.7 * close, 0.6 * this.calm * fadeIn(UV.cmbFade)));
     // Hot gas: soft glows, never crisp (it is diffuse even in the science look).
     if (m.gas) {
-      set(m.gas, (this.gasFlag ? 1 : 0) * 1.1 * fadeIn([4, 12]) * out(8000, 25000), 3.5);
+      set(m.gas, (this.gasFlag ? 1 : 0) * 1.1 * fadeIn([4, 12]) * out(8000, 25000) * rest, 3.5);
       m.gas.material.uniforms.uCrisp.value = 0;
     }
 
     if (m.density) {
-      const k = this.darkMatterFlag ? fadeIn([6, 25]) * out(1500, 5000) : 0;
+      const k = this.darkMatterFlag ? fadeIn([6, 25]) * out(1500, 5000) * rest : 0;
       const u = m.density.material.uniforms;
       u.uIntensity.value = (sci ? 1.6 : 1.3) * k;
       u.uScience.value = sci ? 1 : 0;
@@ -640,20 +687,21 @@ export class UniverseView implements Updatable {
       m.density.visible = k > 0.002;
     }
     if (m.flow) {
-      const k = this.flowFlag ? fadeIn(UV.flowFade) * out(900, 3000) : 0;
+      const k = this.flowFlag ? fadeIn(UV.flowFade) * out(900, 3000) * rest : 0;
       // Light runs down the lines in steps that suit the zoom.
       m.flow.update((sci ? 0.75 : 1) * k, sci, this.clock, MathUtils.clamp(zoom * (sci ? 0.04 : 0.1), 6, 40), this.engine.renderer.getDrawingBufferSize(this.size), this.engine.renderer.getPixelRatio());
     }
     if (m.basin) {
-      const k = this.basinFlag ? fadeIn([20, 60]) * out(2000, 6000) : 0;
+      const k = this.basinFlag ? fadeIn([20, 60]) * out(2000, 6000) * rest : 0;
       const u = m.basin.material.uniforms;
       u.uIntensity.value = (sci ? 3 : 1.5) * k;
       m.toData(this.camera.position, u.uCamObj.value);
       m.basin.visible = k > 0.002;
     }
-    this.voids.update(this.voidsFlag, d, this.camera.position);
-    m.cmb.material.uniforms.uOpacity.value = 0.55 * fadeIn(UV.cmbFade);
-    m.cmb.visible = d > UV.cmbFade[0];
+    this.voids.update(this.voidsFlag && close < 0.5, d, this.camera.position);
+    const cmb = 0.55 * fadeIn(UV.cmbFade) * (1 - 0.88 * this.calm) * rest;
+    m.cmb.material.uniforms.uOpacity.value = cmb;
+    m.cmb.visible = cmb > 0.002;
   }
 
   private readonly flowTmp = new Vector3();

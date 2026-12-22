@@ -4,6 +4,7 @@ import universe from '../../data/generated/universe.json';
 import evidence from '../../data/generated/lgevidence.json';
 import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../../config/galaxy';
 import { galactocentric, skyBasis } from '../coords';
+import { DwarfStars } from '../../galaxy/objects/DwarfStars';
 import { MemberBody, MILKY_WAY_DEPTH } from '../../galaxy/objects/MemberBody';
 import { tx } from '../../i18n/core.ts';
 
@@ -17,13 +18,14 @@ function dwarfMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: /* glsl */ `
       uniform float uViewH;
+      attribute float aBody; // has a body of stars up close (DwarfStars): the glow gives way
       varying float vA;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float d = max(-mv.z, 1e-6);
         float px = max(2.5, 1.5 * projectionMatrix[1][1] * 0.5 * uViewH / d);
         gl_PointSize = min(px, 64.0);
-        vA = 6.25 / (gl_PointSize * gl_PointSize);
+        vA = 6.25 / (gl_PointSize * gl_PointSize) * (1.0 - aBody * smoothstep(4.0, 20.0, px));
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -53,7 +55,8 @@ export interface LabelTarget {
 /**
  * The Local Group as observed (kpc, Galactocentric): members as bodies built from their photographs
  * with their published tilt (MemberBody; the depth is modelled), the Milky Way likewise from the face-on
- * disc picture in the Galactic plane; the dwarfs with measured kinematics as points.
+ * disc picture in the Galactic plane; the dwarfs with measured kinematics
+ * as points, up close as their stars (DwarfStars).
  */
 export class Galaxies {
   readonly group = new Group();
@@ -63,6 +66,7 @@ export class Galaxies {
   private readonly pending: [MemberBody, string][] = [];
   private readonly textures: Texture[] = [];
   private readonly dwarfs: Points<BufferGeometry, ShaderMaterial>;
+  private readonly dwarfStars: DwarfStars;
   private readonly home: MemberBody;
   private membersOn = true;
   private opacity = 1;
@@ -103,6 +107,19 @@ export class Galaxies {
     });
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(pts, 3));
+    const bodied = new Set<string>();
+    this.dwarfStars = new DwarfStars(1e-3, (d) => {
+      const e = evidence.dwarfs.find((x) => x.id === d.id);
+      const g = universe.localGroup.find((x) => x.name === d.name);
+      if (!e || !g) return null;
+      bodied.add(e.id);
+      const b = skyBasis(g.ra, g.dec);
+      const west = new Vector3(...b.west);
+      const north = new Vector3(...b.north);
+      return { position: new Vector3(...e.posKpc), facing: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(west, north, new Vector3().crossVectors(west, north))) };
+    });
+    this.group.add(this.dwarfStars.group);
+    geo.setAttribute('aBody', new BufferAttribute(Float32Array.from(evidence.dwarfs, (d) => (bodied.has(d.id) || lgPhotos.galaxies.some((p) => p.name === d.name) ? 1 : 0)), 1));
     this.dwarfs = new Points(geo, dwarfMaterial());
     this.dwarfs.frustumCulled = false;
     this.dwarfs.onBeforeRender = (renderer) => {
@@ -147,6 +164,8 @@ export class Galaxies {
   update(camera: PerspectiveCamera, viewportH: number): void {
     const scale = viewportH / (2 * Math.tan((camera.fov * Math.PI) / 360));
     for (const b of this.bodies) b.update(camera, b === this.home || this.membersOn ? this.opacity : 0, 1.1, scale);
+    this.dwarfStars.update(camera, scale, this.membersOn ? this.opacity : 0);
+    this.dwarfStars.scaled(scale);
   }
 
   /** X-ray lens circle in device pixels (GL origin bottom-left): photos fade inside it. */
@@ -167,6 +186,7 @@ export class Galaxies {
 
   dispose(): void {
     for (const b of this.bodies) b.dispose();
+    this.dwarfStars.dispose();
     for (const t of this.textures) t.dispose();
     this.dwarfs.geometry.dispose();
     this.dwarfs.material.dispose();

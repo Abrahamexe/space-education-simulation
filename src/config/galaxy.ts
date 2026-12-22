@@ -84,7 +84,7 @@ export const NEIGHBOURHOOD: readonly GalaxyMarker[] = [
 export const SATELLITES: readonly (GalaxyMarker & { radiusPc: number })[] = [
   { id: 'lmc', name: tx('Büyük Macellan Bulutu'), fact: tx("Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı."), l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, range: [8000, Infinity], framePc: 22_000, priority: 7 },
   { id: 'smc', name: tx('Küçük Macellan Bulutu'), fact: tx('Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.'), l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, range: [8000, Infinity], framePc: 15_000, priority: 6 },
-  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada."), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 2600, range: [8000, Infinity], framePc: 15_000, priority: 4 },
+  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada.") + ' ' + tx('Yıldızlarının tek tek yerleri ve ince dokusu temsilîdir.'), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 2600, range: [8000, Infinity], framePc: 15_000, priority: 4 },
 ];
 
 export const GALAXY_VIEW = {

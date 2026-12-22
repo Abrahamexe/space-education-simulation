@@ -1,9 +1,11 @@
 import {
+  Box2,
   LinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
   Texture,
   TextureLoader,
+  Vector2,
   type ColorSpace,
   type WebGLRenderer,
 } from 'three';
@@ -114,7 +116,38 @@ export class Loader {
 
   /** Non-critical texture, loaded in the background. */
   loadDeferred(path: string, opts: TextureOptions = {}): Promise<Texture> {
-    return this.fetch(path).then((tex) => this.configure(tex, opts));
+    return this.fetch(path).then((tex) => this.inStrips(this.configure(tex, opts), opts));
+  }
+
+  /**
+   * A 4K picture takes ~100 ms to hand to the graphics card, a visible hitch in a flight: it goes over in
+   * strips, one per frame, and is given out once it is whole.
+   */
+  private async inStrips(tex: Texture, opts: TextureOptions): Promise<Texture> {
+    const bitmap = tex.image as unknown;
+    if (typeof ImageBitmap === 'undefined' || !(bitmap instanceof ImageBitmap) || bitmap.width * bitmap.height < 4e6) return tex;
+    const { width, height } = bitmap;
+    const out = this.configure(new Texture({ width, height } as unknown as HTMLImageElement), opts);
+    out.flipY = false;
+    out.source.dataReady = false;
+    this.renderer.initTexture(out);
+    const mipmaps = out.generateMipmaps;
+    out.generateMipmaps = false;
+    const rows = Math.max(64, Math.ceil(1.6e6 / width));
+    const region = new Box2();
+    const at = new Vector2();
+    for (let y = 0; y < height; y += rows) {
+      await new Promise((ok) => setTimeout(ok, 16));
+      const end = Math.min(height, y + rows);
+      region.min.set(0, y);
+      region.max.set(width, end);
+      // The smaller copies are made once, from the whole picture.
+      if (end === height) out.generateMipmaps = mipmaps;
+      this.renderer.copyTextureToTexture(tex, out, region, at.set(0, y));
+    }
+    bitmap.close();
+    tex.dispose();
+    return out;
   }
 
   onProgress(fn: ProgressFn): () => void {

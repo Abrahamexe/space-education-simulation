@@ -4,12 +4,16 @@ import { strings } from '../i18n';
 import { PC_PER_LY } from '../config/galaxy';
 import { DEEP_SKY, MILKY_WAY_FACTS, type Category, type Facts } from '../config/deepsky';
 import { EXTRAGALACTIC } from '../config/extragalactic';
+import { mapIdOf } from '../config/closeups';
 import type { Engine } from '../core/Engine';
 import type { GalaxyTarget, GalaxyView } from '../galaxy/GalaxyView';
 import { icon } from './icons';
 import { cameraChoice, isTypingOrChord, layersPop, viewPop } from './Toolbar';
 import { layerRow, type PopButton } from './popButton';
-import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow } from './DrillMenu';
+import { DrillMenu, type DrillGroup, type DrillItem, type DrillPage, type DrillRow } from './DrillMenu';
+import { CATALOGS, CATALOG_KINDS, catalog, catalogNow, type CatalogEntry, type CatalogKind } from '../galaxy/catalog/catalogs';
+import { isKnown, partTitles, records } from '../galaxy/catalog/listing';
+import { entryDef, entryNote } from '../galaxy/catalog/entryDef';
 import { factsCard } from './cardTabs';
 import type { SearchItem } from './Search';
 import { ScalePathBar } from './ScalePathBar';
@@ -61,9 +65,24 @@ function lightYears(pc: number): string {
  * stars and planets (← → step through them), rich body cards, and layer
  * toggles for orbits (Y) and labels (E) plus the camera mode (M).
  */
+/** Hand-made nebulae by what made them; the rest of the dying stars' are planetary nebulae. */
+const SNR = ['crab', 'casa', 'veil', 'tycho', 'keplersnr'];
+const WIND = ['etacar', 'crescent'];
+const GLOBULAR = new Set(DEEP_SKY.filter((d) => d.kind === 'cluster' && d.globular).map((d) => d.id));
+/** Hand-made stars a catalogue star may be the same as. */
+const STARS = new Set(DEEP_SKY.filter((d) => ['giant', 'variable', 'runaway', 'dwarf', 'system'].includes(d.category)).map((d) => d.id));
+/** Hand-made giants that are not supergiants. */
+const ORANGE = ['aldebaran', 'arcturus'];
+
+/** A distance for the narrow column of a list. */
+const shortLy = (pc: number) => lightYears(pc).replace(/ ışık yılı$/, tx(' ıy')).replace(/ light[- ]years?$/, tx(' ıy'));
+
+/** Other names a catalogue object answers to. */
+const wordsOf = (e: CatalogEntry) => [e.name, e.get<string>('alt'), e.get<string>('wise'), e.kind === 'planetaries' ? `PN G${e.get<string>('png')}` : '', e.kind === 'pulsars' ? `PSR ${e.name}` : ''].filter(Boolean).join(' ');
+
 /** What in the picture is drawn, not observed. */
 function noteFor(t: GalaxyTarget): string | undefined {
-  if (t.kind === 'nebula') return tx('Ortadaki görüntü teleskop fotoğrafı. Çevresinde süren gaz, toz ve yıldızlar fotoğrafın renkleriyle modellendi.');
+  if (t.kind === 'nebula' && !t.id.startsWith('cat-')) return tx('Ortadaki görüntü teleskop fotoğrafı. Çevresinde süren gaz, toz ve yıldızlar fotoğrafın renkleriyle modellendi.');
   if (t.id === 'fermibubbles') return tx('Gama ışınları gözle görülmez: rengi temsilî, biçimi ve boyu ölçülmüş.');
   return undefined;
 }
@@ -95,7 +114,7 @@ export class GalaxyHud {
   };
   private nearItem!: (typeof this.items)[number];
   private lastReadout = 0;
-  private readonly systems: StarSystem[];
+  private systems: StarSystem[];
   private readonly sysNav: HTMLElement;
   /** Says that a system's planets are drawn enlarged. */
   private readonly sizeNote = document.createElement('b');
@@ -149,11 +168,34 @@ export class GalaxyHud {
     engine.canvas.addEventListener('pointerup', (e) => {
       const d = down;
       down = null;
-      if (!d || !view.active || !view.nearStars.on) return;
+      if (!d || !view.active) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 500) return;
+      const c = view.catalog.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+      if (c) return this.goCatalog(c);
+      if (!view.nearStars.on) return;
       const i = view.nearStars.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
       if (i >= 0) this.goNearStar(i);
     });
+
+    // The name of the catalogue point under the pointer.
+    this.tip.className = 'galaxy-tip';
+    this.tip.hidden = true;
+    let seen = 0;
+    engine.canvas.addEventListener('pointermove', (e) => {
+      if (!view.active || e.buttons || e.pointerType === 'touch' || performance.now() - seen < 40) return;
+      seen = performance.now();
+      const c = view.catalog.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+      this.tip.hidden = !c;
+      engine.canvas.style.cursor = c ? 'pointer' : '';
+      if (!c) return;
+      this.tip.textContent = c.title;
+      const small = document.createElement('small');
+      small.textContent = `${entryNote(c)} · ${shortLy(c.distPc)}`;
+      this.tip.append(small);
+      const x = Math.min(e.clientX + 14, window.innerWidth - this.tip.offsetWidth - 8);
+      this.tip.style.transform = `translate(${x}px, ${e.clientY + 14}px)`;
+    });
+    engine.canvas.addEventListener('pointerleave', () => (this.tip.hidden = true));
 
     this.bar = document.createElement('div');
     this.bar.className = 'galaxy-bar cluster';
@@ -176,6 +218,7 @@ export class GalaxyHud {
         layerRow('data-labels', T.labels, 'E'),
         layerRow('data-orbits', T.orbits, 'Y', { title: tx('Yıldız sistemlerindeki gezegen yörüngeleri') }),
         layerRow('data-near', tx('Komşu yıldızlar'), 'N', { title: tx('Komşu yıldızlar: Gaia ve Hipparcos, 3B') }),
+        layerRow('data-catalog', tx('Katalog cisimleri'), 'C', { title: tx('Katalogdaki 15.000 cisim, haritada birer nokta') }),
         layerRow('data-structs', tx('Büyük yapılar'), 'V', { title: tx('Yapıları haritada göster') }),
         layerRow('data-arms', tx('Sarmal kollar'), 'L'),
         layerRow('data-hz', T.habitable, 'B'),
@@ -242,7 +285,8 @@ export class GalaxyHud {
     this.sysIndicator.className = 'nav-indicator';
     this.sysIndicator.setAttribute('aria-hidden', 'true');
 
-    // The left menu: what is in the Milky Way, then other galaxies; each list from near to far.
+    // The left menu: what is in the Milky Way on one side, what is beyond it on the other; each list
+    // from near to far. What has a place on the universe map is listed there instead (closeups.ts).
     const byId = new Map(view.targets.map((t) => [t.id, t]));
     // Distance from the Sun (pc): the card's figure, or where the target sits.
     const distOf = (id: string) => {
@@ -257,74 +301,151 @@ export class GalaxyHud {
         .map((r) => {
           const t = byId.get(r.id)!;
           const type = r.type ?? t.facts?.type ?? t.fact ?? '';
-          return { id: r.id, name: r.name, meta: lightYears(distOf(r.id)).replace(/ ışık yılı$/, tx(' ıy')).replace(/ light years?$/, tx(' ıy')), title: type, note: type, run: () => this.go(t) };
+          return { id: r.id, name: r.name, meta: shortLy(distOf(r.id)), title: type, note: type, run: () => this.go(t) };
         });
     // The Magellanic Clouds are beyond the Galaxy's disc (~50 kpc).
     const inGalaxy = (d: { distPc: number }) => d.distPc < 30_000;
     const deep = (cat: Category): Item[] => DEEP_SKY.filter((d) => d.category === cat && inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }));
     const holes = deep('blackhole');
     holes.unshift({ id: 'sgr-a', name: 'Sgr A*' }, { id: 'sstars', name: tx('Sgr A* ve S yıldızları'), type: tx('Kara deliğin çevresinde dolanan yıldızlar') });
-    const gal = (m: string): Item[] => EXTRAGALACTIC.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
+    const beyond = EXTRAGALACTIC.filter((d) => !mapIdOf(d.id));
+    const gal = (m: string): Item[] => beyond.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
     // A galaxy with no picture is reached as its black hole: listed once, with the galaxies.
-    const smbh = EXTRAGALACTIC.filter((d) => d.hole && (d.image || d.category === 'blackhole')).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
-    const group = (title: string, list: Item[]): DrillGroup => ({ title, rows: rowsOf(list) });
-    const section = (id: string, title: string, hint: string, groups: DrillGroup[], live?: () => DrillGroup[]): DrillItem => ({
-      id,
-      title,
-      hint,
-      has: (x) => groups.some((n) => n.rows.some((r) => r.id === x)),
-      count: groups.reduce((n, x) => n + x.rows.length, 0),
-      fill: () => [...(live?.() ?? []), ...groups],
+    const smbh = EXTRAGALACTIC.filter((d) => d.hole && (d.image || d.category === 'blackhole') && byId.has(d.image ? `${d.id}-hole` : d.id)).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
+    // Under every sub-heading the famous ones and the record holders; all of its kind behind its last row.
+    const row = (e: CatalogEntry, note = entryNote(e)): DrillRow => ({ id: e.twin ?? e.id, name: e.title, meta: shortLy(e.distPc), note, title: note, words: wordsOf(e), run: () => this.goCatalog(e) });
+    const page = (kind: CatalogKind): DrillPage => ({
+      id: kind,
+      title: CATALOGS[kind].title,
+      count: CATALOGS[kind].count,
+      source: CATALOGS[kind].source,
+      rows: async () => {
+        const list = await catalog(kind);
+        const [known, coded] = partTitles(kind);
+        return [
+          { title: known, rows: list.filter(isKnown).map((e) => row(e)) },
+          { title: coded, rows: list.filter((e) => !isKnown(e)).map((e) => row(e)) },
+        ];
+      },
     });
-    const outside = [
-      group(tx('Macellan Bulutları’nda'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
-      group(tx('Galaksiler'), gal('galaxy')),
-      group(tx('Çarpışmalar ve tuhaf galaksiler'), gal('interacting')),
-      group(tx('Galaksi kümeleri'), gal('cluster')),
-      group(tx('Süper kütleli kara delikler'), smbh),
-      group(tx('Kuasarlar ve rekor uzak cisimler'), gal('deep')),
+    const group = (title: string | undefined, list: Item[], kind?: CatalogKind): (() => DrillGroup) => {
+      const rows = rowsOf(list);
+      return () => {
+        const all = kind && catalogNow(kind);
+        if (!all) return { title, rows, page: kind && page(kind) };
+        const best = records(kind, all);
+        const has = new Set(rows.map((r) => r.id));
+        return {
+          title,
+          rows: [
+            ...rows.map((r) => {
+              const won = best.find((x) => x.e.twin === r.id);
+              return won ? { ...r, note: `${won.note} · ${r.note}` } : r;
+            }),
+            ...best.filter((x) => !x.e.twin || !has.has(x.e.twin)).map((x) => row(x.e, x.note)),
+          ],
+          page: page(kind),
+        };
+      };
+    };
+    const section = (id: string, title: string, hint: string, groups: (() => DrillGroup)[], live?: () => DrillGroup[], kinds: CatalogKind[] = [], count?: number): DrillItem => {
+      const fixed = groups.map((x) => x());
+      return {
+        id,
+        title,
+        hint,
+        has: (x) => fixed.some((n) => n.rows.some((r) => r.id === x)) || kinds.some((k) => x.startsWith(`cat-${k}-`)),
+        count: count ?? fixed.reduce((n, x) => n + x.rows.length, 0),
+        onPage: (p) => void view.catalog.show(kinds.find((k) => k === p) ?? null).catch(() => undefined),
+        live: !!kinds.length || !!live,
+        fill: () => {
+          const wait = kinds.filter((k) => !catalogNow(k));
+          // The record holders come with the catalogues: written in when they are here.
+          if (wait.length && this.menu?.section === id) void Promise.all(wait.map((k) => catalog(k))).then(() => this.menu.refresh(id), () => undefined);
+          return [...(live?.() ?? []), ...groups.map((x) => x())];
+        },
+      };
+    };
+    const one = (id: string, title: string, hint: string, list: Item[]) => section(id, title, hint, [group(undefined, list)]);
+    const outside: DrillItem[] = [
+      one('clouds', tx('Macellan Bulutları’nda'), tx('Uydu galaksilerimizdeki bulutsular ve yıldızlar'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
+      one('galaxies', tx('Galaksiler'), tx('Yerel Grup’un ötesindeki ünlü galaksiler'), gal('galaxy')),
+      one('odd', tx('Çarpışmalar ve tuhaf galaksiler'), tx('Birleşen, dağılan ve sıra dışı galaksiler'), gal('interacting')),
+      one('gclusters', tx('Galaksi kümeleri'), tx('Yüzlerce galaksiyi bir arada tutan yapılar'), gal('cluster')),
+      one('smbh', tx('Süper kütleli kara delikler'), tx('Galaksilerin merkezindeki devler'), smbh),
+      one('far', tx('Rekor uzak cisimler'), tx('Işığı milyarlarca yıl önce yola çıkanlar'), gal('deep')),
     ];
     const items: DrillItem[] = [
       section('nebulae', tx('Bulutsular'), tx('Yıldızların doğduğu bulutlar ve ölen yıldızların bıraktıkları'), [
-        group(tx('Yıldız doğum bölgeleri'), deep('birth')),
-        group(tx('Ölen yıldızların bulutsuları'), deep('nebula')),
-      ]),
+        group(tx('Yıldız doğum bölgeleri'), deep('birth'), 'hii'),
+        group(tx('Süpernova kalıntıları'), deep('nebula').filter((d) => SNR.includes(d.id)), 'remnants'),
+        group(tx('Gezegenimsi bulutsular'), deep('nebula').filter((d) => !SNR.includes(d.id) && !WIND.includes(d.id)), 'planetaries'),
+        group(tx('Dev yıldızların püskürttüğü bulutlar'), deep('nebula').filter((d) => WIND.includes(d.id))),
+      ], undefined, ['hii', 'remnants', 'planetaries']),
       section(
         'stars',
         tx('Yıldızlar'),
         tx('Güneş’in komşuları, devler, değişen ve kaçak yıldızlar, cüceler'),
-        [
-          group(tx('Dev yıldızlar'), deep('giant')),
-          group(tx('Değişen yıldızlar'), deep('variable')),
-          group(tx('Kaçak yıldızlar'), deep('runaway')),
-          group(tx('Beyaz ve kahverengi cüceler'), deep('dwarf')),
-        ],
-        () => this.nearGroups(),
+        [],
+        () => this.starGroups((c) => rowsOf(deep(c))),
+        [],
+        (['giant', 'variable', 'runaway', 'dwarf'] as const).reduce((n, c) => n + deep(c).length, 0),
       ),
-      section('clusters', tx('Yıldız kümeleri'), tx('Birlikte doğmuş binlerce yıldız'), [{ rows: rowsOf(deep('cluster')) }]),
-      section('systems', tx('Gezegen sistemleri'), tx('Yakın yıldızlar ve gezegenleri'), [{ rows: rowsOf(deep('system')) }]),
-      section('holes', tx('Kara delikler ve nötron yıldızları'), tx('Çökmüş yıldız kalıntıları'), [group(tx('Kara delikler'), holes), group(tx('Nötron yıldızları'), deep('pulsar'))]),
-      section('structures', tx('Büyük yapılar'), tx('Kabarcıklar, dalgalar ve galaksiyi saran akıntılar'), [{ rows: rowsOf(view.structures.defs.map((d) => ({ id: d.id, name: d.short }))) }]),
-      section('galaxies', tx('Başka galaksiler'), tx('Samanyolu’nun ötesi'), outside),
+      section('clusters', tx('Yıldız kümeleri'), tx('Birlikte doğmuş binlerce yıldız'), [
+        group(tx('Küresel kümeler'), deep('cluster').filter((d) => GLOBULAR.has(d.id)), 'globulars'),
+        group(tx('Açık kümeler'), deep('cluster').filter((d) => !GLOBULAR.has(d.id)), 'open'),
+      ], undefined, ['globulars', 'open']),
+      section('systems', tx('Gezegen sistemleri'), tx('Yakın yıldızlar ve gezegenleri'), [group(undefined, deep('system'), 'systems')], undefined, ['systems']),
+      section('holes', tx('Kara delikler ve nötron yıldızları'), tx('Çökmüş yıldız kalıntıları'), [group(tx('Kara delikler'), holes, 'holes'), group(tx('Nötron yıldızları'), deep('pulsar'), 'pulsars')], undefined, ['holes', 'pulsars']),
+      section('structures', tx('Büyük yapılar'), tx('Kabarcıklar, dalgalar ve galaksiyi saran akıntılar'), [group(undefined, view.structures.defs.map((d) => ({ id: d.id, name: d.short })))]),
       'gap',
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
     ];
-    this.menu = new DrillMenu(tx('Samanyolu'), items);
+    this.menu = new DrillMenu(tx('Samanyolu'), items, { place: tx('Galaksi dışı'), items: outside });
     this.searchItems = () => {
       const out: SearchItem[] = [];
       const seen = new Set<string>();
-      for (const it of items) {
+      for (const it of [...items, ...outside]) {
         if (it === 'gap' || it.kind === 'action') continue;
         for (const x of it.fill())
           for (const r of x.rows) {
             const key = r.id ?? r.name;
-            if (seen.has(key)) continue;
+            if (seen.has(key) || key.startsWith('cat-')) continue;
             seen.add(key);
             out.push({ id: key, name: r.name, group: x.title ?? it.title, meta: r.meta, words: `${r.note ?? ''} ${byId.get(key)?.name ?? ''} ${it.title}`, go: r.run });
           }
       }
+      // Listed on the universe map: found here too, and taken there.
+      for (const d of EXTRAGALACTIC) {
+        const map = mapIdOf(d.id);
+        if (map) out.push({ id: map, name: d.name, group: tx('Evren haritasında'), meta: lightYears(d.distPc), words: `${d.short} ${d.facts.type}`, go: () => this.showOnMap(map) });
+      }
+      // The catalogues, once here: only for what is typed (nobody reads a list of 15 000).
+      for (const kind of CATALOG_KINDS) {
+        const list = catalogNow(kind);
+        if (!list) continue;
+        let part = this.found.get(kind);
+        if (!part) {
+          part = list.filter((e) => !e.twin).map((e) => ({ id: e.id, name: e.title, group: CATALOGS[kind].title, meta: shortLy(e.distPc), words: wordsOf(e), quiet: true, go: () => this.goCatalog(e) }));
+          this.found.set(kind, part);
+        }
+        out.push(...part);
+      }
+      const ns = view.nearStars;
+      if (ns.loaded) {
+        this.foundStars ??= this.starRows(ns.named()).map((r) => ({ id: `star-${r.name}`, name: r.name, group: tx('Yıldızlar'), meta: r.meta, words: `${r.note ?? ''} ${r.words ?? ''}`, quiet: true, go: r.run }));
+        out.push(...this.foundStars);
+      }
       return out;
     };
+    const catBtn = lay('[data-catalog]');
+    this.toggleCatalog = () => {
+      const on = !view.catalog.on;
+      catBtn.setAttribute('aria-pressed', String(on));
+      catBtn.setAttribute('aria-busy', String(on));
+      void view.catalog.setOn(on).catch(() => undefined).then(() => catBtn.setAttribute('aria-busy', 'false'));
+    };
+    catBtn.addEventListener('click', () => this.toggleCatalog());
     const structBtn = lay('[data-structs]');
     const syncStructs = () => structBtn.setAttribute('aria-pressed', String(view.structures.on));
     syncStructs();
@@ -410,7 +531,7 @@ export class GalaxyHud {
     left.className = 'ux-left gx-left';
     left.append(this.menu.el);
     root.append(left, this.sysNav, this.bar, top, this.card, this.credit);
-    document.body.append(this.labels, root);
+    document.body.append(this.labels, root, this.tip);
 
     window.addEventListener('keydown', (e) => {
       if (!view.active || isTypingOrChord(e)) return;
@@ -430,6 +551,7 @@ export class GalaxyHud {
       else if (e.code === 'KeyG') view.setSunPath(!view.sunPath);
       else if (e.code === 'KeyV') this.toggleStructs();
       else if (e.code === 'KeyN') this.toggleNear();
+      else if (e.code === 'KeyC') this.toggleCatalog();
       else if (e.code === 'KeyR') this.randomStar();
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
@@ -443,6 +565,7 @@ export class GalaxyHud {
     view.onActiveChange((on) => {
       if (!on) {
         this.closeCard();
+        this.tip.hidden = true;
         for (const it of this.items) this.setVisible(it, false);
         this.setSystem(null);
       }
@@ -450,73 +573,198 @@ export class GalaxyHud {
     engine.addLate({ update: () => this.update() }, 30);
   }
 
+  private readonly tip = document.createElement('div');
+  private toggleCatalog: () => void = () => {};
+  /** Search entries of the catalogues that are here. */
+  private readonly found = new Map<CatalogKind, SearchItem[]>();
+  private foundStars: SearchItem[] | null = null;
+
+  /** The catalogues the search box still waits for (null: all are here). */
+  searchMore(): Promise<unknown> | null {
+    const left = CATALOG_KINDS.filter((k) => !catalogNow(k));
+    const ns = this.view.nearStars;
+    return left.length || !ns.loaded ? Promise.allSettled([...left.map((k) => catalog(k)), ns.ready()]) : null;
+  }
+
+  /** Catalogue objects built so far, the last few: the one flown from stays until the next has been reached. */
+  private readonly built: { id: string; key: string }[] = [];
+
+  /** Card and flight for a catalogue object; one with a hand-made counterpart goes there. */
+  private goCatalog(e: CatalogEntry): void {
+    this.tip.hidden = true;
+    const view = this.view;
+    const twin = e.twin ? view.targets.find((t) => t.id === e.twin) : undefined;
+    if (twin) return this.go(twin);
+    if (!this.built.some((b) => b.id === e.id)) {
+      const key = this.built.length < 3 ? `cat-${this.built.length}` : this.built[0].key;
+      if (this.built.length >= 3) this.drop(this.built.shift()!.key);
+      const o = view.deep.setExtra(key, entryDef(e));
+      if (!o) return;
+      this.built.push({ id: e.id, key });
+      for (const t of o.targets) {
+        // Filled in by the object's first update; a flight may need it now.
+        if (t.position.lengthSq() === 0) t.position.copy(e.position);
+        view.targets.push(t);
+        this.addItem(t);
+      }
+      if (o instanceof StarSystem) {
+        o.showOrbits = this.orbitsOn;
+        this.systems.push(o);
+      }
+      this.syncGuests();
+    }
+    const t = view.targets.find((x) => x.id === e.id);
+    if (t) this.go(t);
+  }
+
+  private drop(key: string): void {
+    const view = this.view;
+    const o = view.deep.extraAt(key);
+    if (!o) return;
+    const gone = new Set<GalaxyTarget>(o.targets);
+    for (let i = view.targets.length - 1; i >= 0; i--) if (gone.has(view.targets[i])) view.targets.splice(i, 1);
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      if (!gone.has(this.items[i].t)) continue;
+      this.items[i].el.remove();
+      this.items.splice(i, 1);
+    }
+    if (this.system === (o as unknown)) this.setSystem(null);
+    this.systems = this.systems.filter((s) => s !== (o as unknown));
+    view.deep.setExtra(key, null);
+  }
+
+  /** A near star that is one of these is not drawn a second time. */
+  private syncGuests(): void {
+    const at = this.built.map((b) => this.view.targets.find((t) => t.id === b.id)?.position);
+    this.view.nearBodies.guests = at.filter((p) => !!p);
+  }
+
+  private addItem(t: GalaxyTarget): void {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'label';
+    b.tabIndex = -1;
+    b.dataset.kind = t.kind;
+    b.textContent = t.name;
+    b.addEventListener('click', () => this.go(t));
+    this.labels.appendChild(b);
+    this.items.push({ t, el: b, w: t.name.length * CHAR_PX + 22, visible: false, x: 0, y: 0 });
+  }
+
   private toggleStructs: () => void = () => {};
   private toggleNear: () => void = () => {};
   private randomStar: () => void = () => {};
+
+  /** Take a thing that is on the universe map there (set by main). */
+  showOnMap: (mapId: string) => void = () => {};
 
   /** What the search box finds here. */
   searchItems: () => SearchItem[] = () => [];
 
   private nearLists: DrillGroup[] | null = null;
 
-  /**
-   * The Sun's neighbourhood at the head of "Yıldızlar": a random star, then ready-made lists (nearest,
-   * brightest, most luminous, giants, supergiants, red dwarfs), written once the stars have loaded.
-   */
-  private nearGroups(): DrillGroup[] {
+  /** Rows for stars of the near-star catalogues. */
+  private starRows(idx: readonly number[], more: (i: number) => string = () => ''): DrillRow[] {
     const ns = this.view.nearStars;
-    const random: DrillGroup = {
-      title: tx('Güneş’in komşuları'),
-      rows: [{ name: tx('Rastgele bir yıldıza git'), meta: 'R', title: tx('Rastgele bir komşu yıldıza uç (R)'), run: () => this.randomStar() }],
-    };
-    if (this.nearLists) return [random, ...this.nearLists];
+    return idx.map((i) => {
+      const st = ns.star(i);
+      const kind = starKind(st);
+      const name = starTitle(st);
+      const made = this.madeStar(i);
+      return {
+        id: made?.id,
+        name,
+        note: [name === kind ? '' : kind, more(i)].filter(Boolean).join(' · ') || undefined,
+        meta: shortLy(st.distPc),
+        words: `${st.names?.designation ?? ''} ${st.names?.hip ? `HIP ${st.names.hip}` : ''}`,
+        title: kind,
+        run: () => (made ? this.go(made) : void ns.setOn(true).then(() => this.goNearStar(i))),
+      };
+    });
+  }
+
+  /** The hand-made destination for a bright star, if it has one (told by its place on the sky: distances differ). */
+  private madeStar(i: number): GalaxyTarget | undefined {
+    const ns = this.view.nearStars;
+    if (ns.vmagOf(i) > 6) return undefined;
+    const dir = ns.star(i).position.clone().normalize();
+    return this.view.targets.find((t) => STARS.has(t.id) && t.position.dot(dir) > t.position.length() * 0.9999998);
+  }
+
+  /**
+   * The stars by type: the hand-made ones, the best known and the record holders of the type, and every
+   * star of it that has a name or a catalogue number behind the last row (the million without are left to
+   * the map). `made`: rows of the hand-made destinations of a category.
+   */
+  private starGroups(made: (c: Category) => DrillRow[]): DrillGroup[] {
+    const ns = this.view.nearStars;
+    const random: DrillRow = { name: tx('Rastgele bir yıldıza git'), meta: 'R', title: tx('Rastgele bir komşu yıldıza uç (R)'), run: () => this.randomStar() };
+    if (this.nearLists) return this.nearLists;
+    const giants = made('giant');
+    const orange = (r: DrillRow) => ORANGE.includes(r.id ?? '');
+    const others: DrillGroup[] = [
+      { title: tx('Değişen yıldızlar'), rows: made('variable') },
+      { title: tx('Kaçak yıldızlar'), rows: made('runaway') },
+    ];
     if (!ns.loaded) {
       void ns.ready().then(() => this.menu.refresh('stars'));
-      return [{ ...random, rows: [...random.rows] }];
+      return [{ title: tx('Güneş’in komşuları'), rows: [random] }, { title: tx('Süperdevler'), rows: giants.filter((r) => !orange(r)) }, { title: tx('Dev yıldızlar'), rows: giants.filter(orange) }, ...others, { title: tx('Beyaz ve kahverengi cüceler'), rows: made('dwarf') }];
     }
-    const isLum = (lum: string, cls?: string) => (i: number) => {
-      const c = starClass(ns.absMagOf(i), ns.bvOf(i), ns.spectOf(i));
-      return c.lum === lum && (!cls || c.cls === cls);
+    const classOf = (i: number) => starClass(ns.absMagOf(i), ns.bvOf(i), ns.spectOf(i));
+    const own = (i: number) => !this.view.nearBodies.curatedAt(i) && !this.madeStar(i);
+    const dist = (i: number) => ns.distOf(i);
+    const named = ns.named().filter((i) => starTitle(ns.star(i)) !== starKind(ns.star(i)));
+    const free = named.filter(own);
+    const first = (list: readonly number[], n: number, key: (i: number) => number) => [...list].sort((x, y) => key(x) - key(y)).filter((i, k, a) => n === list.length || a.findIndex((j) => starTitle(ns.star(j)) === starTitle(ns.star(i))) === k).slice(0, n);
+    const mag = (i: number) => `${ns.vmagOf(i).toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${tx('kadir')}`;
+    const type = (id: string, title: string, is: (i: number) => boolean, front: DrillRow[] = []): DrillGroup => {
+      const all = named.filter(is);
+      const mine = all.filter(own);
+      // Known by a proper name: the brightest in our sky. Then the nearest of the type.
+      const famous = first(mine.filter((i) => ns.star(i).names?.name), 6, (i) => ns.vmagOf(i));
+      // The nearest dwarfs are in the list of neighbours above, or have planets and are listed with those.
+      const near = id === 'st-super' || id === 'st-giant' ? first(mine, 1, dist) : [];
+      const note = (i: number) => (near.includes(i) ? tx`Rekor: ${tx('en yakın')}` : '');
+      return {
+        title,
+        rows: [...front, ...this.starRows([...new Set([...famous, ...near])], note)],
+        page: all.length > famous.length
+          ? {
+              id,
+              title,
+              count: all.length,
+              source: tx('Hipparcos (HYG), Gaia DR3'),
+              rows: async () => {
+                const near = first(all, all.length, dist);
+                const has = (i: number) => !!ns.star(i).names?.name;
+                return [
+                  { title: tx('Bilinen adlar'), rows: this.starRows(near.filter(has)) },
+                  { title: tx('Yalnız katalog kodu olanlar'), rows: this.starRows(near.filter((i) => !has(i))) },
+                ];
+              },
+            }
+          : undefined,
+      };
     };
-    const N = 12;
-    // Stars without a name of their own would all read "Kırmızı cüce": left to the map.
-    const best = (key: (i: number) => number, keep: (i: number) => boolean) =>
-      ns
-        .best(N * 8, key, keep)
-        .filter((i) => {
-          const st = ns.star(i);
-          return starTitle(st) !== starKind(st);
-        })
-        .slice(0, N);
-    // Stars with a hand-built system (Alfa Centauri, Sirius, Vega…) are under "Gezegen sistemleri".
-    const own = (keep: (i: number) => boolean = () => true) => (i: number) => keep(i) && !this.view.nearBodies.curatedAt(i);
-    const lists: [string, number[], boolean][] = [
-      [tx('En yakın yıldızlar'), best((i) => ns.distOf(i), own()), false],
-      [tx('Dünya’dan en parlak görünenler'), best((i) => ns.vmagOf(i), own()), true],
-      [tx('En çok ışık saçanlar'), best((i) => ns.absMagOf(i), own((i) => ns.distOf(i) < 1000)), false],
-      [tx('En yakın devler'), best((i) => ns.distOf(i), own(isLum('giant'))), false],
-      [tx('En yakın süperdevler'), best((i) => ns.distOf(i), own(isLum('supergiant'))), false],
-      [tx('En yakın kırmızı cüceler'), best((i) => ns.distOf(i), own(isLum('dwarf', 'M'))), false],
+    const is = (lum: string, m?: boolean) => (i: number) => {
+      const c = classOf(i);
+      if (c.lum !== lum) return false;
+      // Odd entries of the catalogue: a "supergiant" or a "red dwarf" of the wrong brightness.
+      if (lum === 'supergiant' && ns.absMagOf(i) > -2) return false;
+      if (m && ns.absMagOf(i) < 7) return false;
+      return m === undefined || (c.cls === 'M') === m;
+    };
+    this.nearLists = [
+      { title: tx('Güneş’in komşuları'), rows: [random, ...this.starRows(first(free, 12, dist))] },
+      { title: tx('Dünya’dan en parlak görünenler'), rows: this.starRows(first(free, 12, (i) => ns.vmagOf(i)), mag) },
+      type('st-super', tx('Süperdevler'), is('supergiant'), giants.filter((r) => !orange(r))),
+      type('st-giant', tx('Dev yıldızlar'), is('giant'), giants.filter(orange)),
+      type('st-main', tx('Güneş benzeri ve sıcak yıldızlar'), is('dwarf', false)),
+      type('st-red', tx('Kırmızı cüceler'), is('dwarf', true)),
+      type('st-white', tx('Beyaz ve kahverengi cüceler'), is('white'), made('dwarf')),
+      ...others,
     ];
-    this.nearLists = lists.map(([title, idx, showMag]) => ({
-      title,
-      rows: idx.map((i) => {
-        const st = ns.star(i);
-        const kind = starKind(st);
-        const name = starTitle(st);
-        const mag = showMag ? `${st.vmag.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${tx('kadir')}` : '';
-        return {
-          name,
-          note: [name === kind ? '' : kind, mag].filter(Boolean).join(' · ') || undefined,
-          meta: lightYears(st.distPc).replace(/ ışık yılı$/, tx(' ıy')).replace(/ light years?$/, tx(' ıy')),
-          run: () => {
-            if (!ns.on) this.toggleNear();
-            void ns.setOn(true).then(() => this.goNearStar(i));
-          },
-        };
-      }),
-    }));
-    return [random, ...this.nearLists];
+    return this.nearLists;
   }
 
   /** Card and flight for a star of the near-star layer. */
@@ -724,12 +972,15 @@ export class GalaxyHud {
       const p = view.project(t.position, w, h);
       if (p) blockers.push({ id: t.id, x: p.x, y: p.y, r, d });
     }
+    // Destinations are named only round the place looked at: the selected one, or the middle of the view.
+    // Over the whole disc with nothing selected none are, just the arms, the great structures and the Sun.
+    const at = view.targets.find((t) => t.id === this.selected)?.position ?? view.focus;
+    const reach = this.selected || zoom < 3000 ? MathUtils.clamp(zoom * 4, 50, 1500) : 0;
     const order = [...this.items].sort((a, b) => Number(b.t.id === this.selected) - Number(a.t.id === this.selected));
     for (const it of order) {
       const t = it.t;
       const d = view.camera.position.distanceTo(t.position);
-      // Zoomed into one place, far destinations' labels would only clutter.
-      const near = (t.maxDistPc === undefined || d < t.maxDistPc) && !(t.category && d > Math.max(zoom * 20_000, 30));
+      const near = (t.maxDistPc === undefined || d < t.maxDistPc) && !(t.category && t.position.distanceTo(at) > reach);
       let show = (zoom >= t.range[0] && zoom <= t.range[1] && near) || t.id === this.selected;
       const p = show ? view.project(t.position, w, h) : null;
       if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > floor) show = false;

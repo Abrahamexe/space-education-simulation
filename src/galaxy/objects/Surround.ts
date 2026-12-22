@@ -32,7 +32,7 @@ export interface SurroundSpec {
   stars: number;
 }
 
-const GRID = 48;
+const GRID = 32;
 
 /**
  * What surrounds a nebula's photograph: gas in the colours of its own rim, dust, and the stars of the

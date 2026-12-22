@@ -30,6 +30,8 @@ void main() {
   float r = sceneRadius(aSize) * uSizeBoost;
   float rPx = r / max(-mv.z, 1e-6) / uTanHalfFov * uViewportHalfHeight;
   vAlpha = 1.0 - smoothstep(0.6, 2.0, rPx);
-  gl_PointSize = uPointSize * uPixelRatio;
-  vColor = aColor;
+  // The larger the body, the brighter and wider its point; the many small ones stay fine.
+  float k = clamp(pow(aSize / 200.0, 0.75), 0.05, 1.5);
+  gl_PointSize = (uPointSize + 2.2 * smoothstep(0.1, 1.2, k)) * uPixelRatio;
+  vColor = aColor * (0.28 + 1.5 * k);
 }

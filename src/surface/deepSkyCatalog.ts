@@ -157,7 +157,7 @@ function build(): SkyObject[] {
       g.ra,
       g.dec,
       g.distPc,
-      { folder: 'extragalactic', file: g.image.file, anchor: g.image.anchor, widthDeg: (g.image.widthPc / g.distPc) * DEG, aspect: g.image.aspect },
+      { folder: 'extragalactic', file: g.image.skyFile ?? g.image.file, anchor: g.image.anchor, widthDeg: (g.image.widthPc / g.distPc) * DEG, aspect: g.image.aspect },
       g.facts,
       'galaxy',
     );

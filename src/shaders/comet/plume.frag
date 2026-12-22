@@ -41,15 +41,19 @@ void main() {
   const int STEPS = 44;
   float dt = (t1 - t0) / float(STEPS);
   float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float air = mix(0.12, 1.0, smoothstep(0.01, 0.16, length(ro)));
   vFoot = 0.0;
   vec3 sum = vec3(0.0);
   for (int i = 0; i < STEPS; i++) {
     vec3 p = ro + rd * (t0 + (float(i) + jitter) * dt);
     float x = dot(p, A);
-    if (x < -0.02 || x > 1.05) continue;
+    if (x < -0.03 || x > 1.05) continue;
     float a = clamp(x, 0.0, 1.0);
     float y = dot(p, side);
     float z = dot(p, up);
+    // The tails leave the head as a rounded front, not a cut; from beside the nucleus they are thin air.
+    float start = smoothstep(-0.02, 0.05, x - 0.5 * length(vec2(y, z))) * air;
+    if (start <= 0.0) continue;
 
     // Ion tail.
     float kink = (vNoise(vec3(x * 5.0 - uTime * 0.12, 1.0, 2.0)) - 0.5) * 0.03 * a;
@@ -57,7 +61,7 @@ void main() {
     float qi = length(vec2(y - kink, z)) / wi;
     if (qi < 3.0) {
       float th = vRidge(vec3(y / wi * 1.1, z / wi * 1.1, x * 2.2 - uTime * 0.16), 2.0, 4);
-      sum += uIonColor * exp(-qi * qi * 0.9) * (0.25 + 1.9 * th * th) * pow(1.0 - a, 1.3) * dt * 11.0 / (1.0 + a * 5.0);
+      sum += uIonColor * exp(-qi * qi * 0.9) * (0.25 + 1.9 * th * th) * pow(1.0 - a, 1.3) * start * dt * 11.0 / (1.0 + a * 5.0);
     }
 
     // Dust tail: its axis bends back along the orbit.
@@ -69,7 +73,7 @@ void main() {
     float q = dy * dy * (dy > 0.0 ? 1.7 : 0.75) + dz * dz;
     if (q < 7.0) {
       float striae = vFbm(vec3((y + x * 0.55) * 26.0, x * 5.0, 3.0 + z * 6.0) - vec3(0.0, uTime * 0.03, 0.0), 1.0, 4);
-      sum += uDustColor * exp(-q) * (0.45 + 1.1 * striae) * pow(1.0 - a, 1.5) * dt * 6.5 / (1.0 + a * 9.0);
+      sum += uDustColor * exp(-q) * (0.45 + 1.1 * striae) * pow(1.0 - a, 1.5) * start * dt * 6.5 / (1.0 + a * 9.0);
     }
   }
   vec3 col = sum * uActivity;

@@ -7,21 +7,23 @@ import {
   Line,
   LineBasicMaterial,
   MathUtils,
-  Matrix3,
   type Mesh,
   PerspectiveCamera,
   Vector3,
   type ShaderMaterial,
   type Texture,
 } from 'three';
-import { DEEP_SKY, type Category, type SystemDef } from '../config/deepsky';
+import { DEEP_SKY, type Category, type DeepDef, type NebulaDef, type SystemDef } from '../config/deepsky';
 import { EXTRAGALACTIC } from '../config/extragalactic';
+import { movedToMap } from '../config/closeups';
+import { blackHoleView } from './blackHoleView';
 import { ExtraObject } from './objects/ExtraObject';
 import type { BlackHoleView } from '../core/effects/BlackHoleEffect';
 import type { Loader } from '../core/Loader';
-import { SCENE_TO_GALACTIC, equatorialToScene } from '../physics/frames';
+import { equatorialToScene } from '../physics/frames';
 import { makePoints } from './GalaxyModel';
 import { Cluster } from './objects/Cluster';
+import { GasCloud } from './objects/GasCloud';
 import { PulsarObject } from './objects/PulsarObject';
 import { SgrA } from './objects/SgrA';
 import { SlicedNebula } from './objects/SlicedNebula';
@@ -67,6 +69,20 @@ function flightLine(from: Vector3, to: Vector3): Line<BufferGeometry, LineBasicM
   return line;
 }
 
+/** The object that draws a destination without a picture. */
+function drawn(def: Exclude<DeepDef, NebulaDef>): DeepObject {
+  switch (def.kind) {
+    case 'system':
+      return new StarSystem(def);
+    case 'pulsar':
+      return new PulsarObject(def);
+    case 'gas':
+      return new GasCloud(def);
+    default:
+      return new Cluster(def);
+  }
+}
+
 /**
  * Every deep-sky destination, placed in the galaxy scene (pc): volumetric
  * nebulae from Hubble/Webb pictures, star systems at true scale, pulsars,
@@ -83,20 +99,12 @@ export class DeepSky {
   private readonly guides = new Group();
   private readonly order: { o: DeepObject; d: number }[] = [];
   private readonly groupsOf = new WeakMap<DeepObject, Object3D[]>();
-  private readonly tmp = new Vector3();
-  private readonly camRot = new Matrix3();
-  private readonly invRot = new Matrix3();
 
   constructor(loader: Loader) {
     this.objects.push(new SgrA());
-    for (const def of DEEP_SKY) {
-      if (def.kind === 'nebula') this.objects.push(new SlicedNebula(def, loader));
-      else if (def.kind === 'system') this.objects.push(new StarSystem(def));
-      else if (def.kind === 'pulsar') this.objects.push(new PulsarObject(def));
-      else this.objects.push(new Cluster(def));
-    }
-    // Beyond the Milky Way, out to TON 618.
-    for (const def of EXTRAGALACTIC) this.objects.push(new ExtraObject(def, loader));
+    for (const def of DEEP_SKY) this.objects.push(def.kind === 'nebula' ? new SlicedNebula(def, loader) : drawn(def));
+    // Beyond the Milky Way; the far ones with a place on the universe map are drawn there.
+    for (const def of EXTRAGALACTIC) if (!movedToMap(def)) this.objects.push(new ExtraObject(def, loader));
     for (const o of this.objects) {
       this.group.add(o.group);
       this.targets.push(...o.targets);
@@ -128,11 +136,13 @@ export class DeepSky {
     this.group.add(this.guides);
   }
 
-  /** Catalogue stars built as bodies on demand (the picked one, and those the camera comes close to), by key. */
-  private readonly extra = new Map<string, StarSystem>();
+  /** Catalogue objects built on demand (the picked ones, and the stars the camera comes close to), by key. */
+  private readonly extra = new Map<string, DeepObject>();
 
-  /** Show a star system under `key` (a catalogue star as a body), replacing what that key held; null removes it. */
-  setExtra(key: string, def: SystemDef | null): StarSystem | null {
+  /** Show an object under `key` (a catalogue entry as a body), replacing what that key held; null removes it. */
+  setExtra(key: string, def: SystemDef): StarSystem;
+  setExtra(key: string, def: Exclude<DeepDef, NebulaDef> | null): DeepObject | null;
+  setExtra(key: string, def: Exclude<DeepDef, NebulaDef> | null): DeepObject | null {
     const old = this.extra.get(key);
     if (old) {
       this.group.remove(old.group);
@@ -147,11 +157,16 @@ export class DeepSky {
       this.extra.delete(key);
     }
     if (!def) return null;
-    const sys = new StarSystem(def);
-    this.extra.set(key, sys);
-    this.objects.push(sys);
-    this.group.add(sys.group);
-    return sys;
+    const made = drawn(def);
+    this.extra.set(key, made);
+    this.objects.push(made);
+    this.group.add(made.group);
+    return made;
+  }
+
+  /** The object under a key. */
+  extraAt(key: string): DeepObject | undefined {
+    return this.extra.get(key);
   }
 
   /** Keys of the extra bodies shown. */
@@ -204,42 +219,6 @@ export class DeepSky {
   blackHole(camera: PerspectiveCamera, viewportCssHeight: number, sky: Texture | null, elapsed: number): BlackHoleView | null {
     const holes: BlackHoleInfo[] = [];
     for (const o of this.objects) holes.push(...o.blackHoles);
-    const tanHalf = Math.tan(MathUtils.degToRad(camera.fov) / 2);
-    const pxPerRad = viewportCssHeight / (2 * tanHalf);
-    let best: BlackHoleInfo | null = null;
-    let bestPx = 0.6;
-    for (const h of holes) {
-      const D = camera.position.distanceTo(h.position);
-      if (!(D > 0)) continue;
-      // Einstein radius for a background at infinity: sqrt(2 Rs / D).
-      const px = Math.sqrt((2 * h.rsPc) / D) * pxPerRad;
-      if (px < bestPx) continue;
-      // Well behind the camera: skip.
-      this.tmp.copy(h.position).applyMatrix4(camera.matrixWorldInverse);
-      if (this.tmp.z > 0 && D > h.rsPc * 60) continue;
-      best = h;
-      bestPx = px;
-    }
-    if (!best) return null;
-
-    this.invRot.copy(best.rot).transpose();
-    const camPos = camera.position.clone().sub(best.position).applyMatrix3(this.invRot).divideScalar(best.rsPc);
-    camera.updateMatrixWorld();
-    const e = camera.matrixWorld.elements;
-    const right = new Vector3(e[0], e[1], e[2]).normalize().applyMatrix3(this.invRot);
-    const up = new Vector3(e[4], e[5], e[6]).normalize().applyMatrix3(this.invRot);
-    const back = new Vector3(e[8], e[9], e[10]).normalize().applyMatrix3(this.invRot);
-    this.camRot.set(right.x, up.x, back.x, right.y, up.y, back.y, right.z, up.z, back.z);
-    const skyMat = SCENE_TO_GALACTIC.clone().multiply(best.rot);
-    return {
-      camPos,
-      camRot: this.camRot,
-      tanHalfFov: tanHalf,
-      disc: best.disc,
-      sky,
-      skyGain: best.skyGain ?? 1.4,
-      skyMat,
-      time: elapsed,
-    };
+    return blackHoleView(holes, camera, viewportCssHeight, sky, elapsed);
   }
 }
