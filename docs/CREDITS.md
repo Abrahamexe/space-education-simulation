@@ -17,13 +17,17 @@ Bu projede kullanılan tüm dış dokular, veriler ve kod parçaları burada lis
 | `public/textures/earth/4k_*` (6,3 MB) | Solar System Scope 8K kaynaklarından 4K'ya küçültüldü (`scripts/prepare-textures.mjs`) | CC BY 4.0 | Yakın planda yüklenir. 8K kaynaklar `assets-src/` altında. |
 | `public/textures/mars/2k_mars.jpg` (733 KB) | Solar System Scope | CC BY 4.0 | |
 | `public/textures/jupiter/2k_jupiter.jpg` (487 KB) | Solar System Scope | CC BY 4.0 | |
-| `public/textures/saturn/2k_saturn.jpg`, `2k_saturn_ring_alpha.png` | Solar System Scope | CC BY 4.0 | Halka dokusunun yarıçap aralığı (70 800–140 830 km) dokudaki Cassini/Encke boşluklarına göre hesaplandı. |
+| `public/textures/saturn/2k_saturn.jpg`, `8k_saturn_ring_alpha.png` | Solar System Scope | CC BY 4.0 | Halka dokusunun yarıçap aralığı (70 800–140 830 km) dokudaki Cassini/Encke boşluklarına göre hesaplandı. |
 | `public/textures/uranus/2k_uranus.jpg`, `public/textures/neptune/2k_neptune.jpg` | Solar System Scope | CC BY 4.0 | |
 | `public/textures/moon/2k_moon.jpg` (1 MB), `4k_moon.jpg` (2,6 MB, 8K kaynaktan küçültüldü) | Solar System Scope | CC BY 4.0 | Ay yüzeyi; 4K yakın planda yüklenir, uzaklaşınca bellekten atılır. |
+| `public/textures/earth/8k_earth_{daymap,nightmap,clouds}.webp`, `moon/8k_moon.webp`, `mars/8k_mars.webp`, `mercury/8k_mercury.webp` | Solar System Scope 8K haritaları, Wikimedia Commons'taki kopyalarından (`npm run planets:fetch`, `npm run planets:build`) | CC BY 4.0 | WebP'ye çevrildi; yalnızca Yüksek ve Ultra kalitede, cisme çok yaklaşınca yüklenir. |
+| `public/textures/moons/*_{low,4k}.webp` (Io, Europa, Ganymede, Callisto, Mimas, Enceladus, Tethys, Dione, Rhea, Titan, Iapetus, Phoebe, Triton, Plüton, Charon, Phobos, Deimos) | [USGS Astrogeology](https://astrogeology.usgs.gov/) küresel mozaikleri (Galileo, Voyager, Cassini, New Horizons, Viking); renkli haritası bulunanlar Wikimedia Commons'taki NASA/JPL haritalarından: Enceladus, Dione | Kamu malı (NASA/USGS) | Siyah beyaz mozaikler ölçülen ortalama renge göre renklendirildi (tahmin). Hiçbir aracın görmediği bölgeler çevrelerinden ve karşı enlemin dokusundan tahminle dolduruldu; bilgi kartında yazar. |
 
-> Atıf: "Textures by Solar System Scope (solarsystemscope.com), CC BY 4.0". Uygulamada Ayarlar menüsündeki kaynaklar metninde de gösterilir.
+> Atıf: "Textures by Solar System Scope (solarsystemscope.com), CC BY 4.0". Uygulamada sağ üstteki menünün kaynaklar metninde de gösterilir.
 
-Ay dışındaki uydular, cüce gezegenler ve Halley çekirdeği için lisansı açık küresel harita bulunmadığından yüzeyler **prosedüreldir** (Solar System Scope'un cüce gezegen dokuları 'fictional' olarak işaretli olduğu için kullanılmadı). Renkler ve özellikler yayımlanmış gözlem betimlemelerine dayanan görsel yaklaşımlardır.
+Haritası olmayan uydular, cüce gezegenler, asteroitler ve kuyruklu yıldız çekirdekleri **prosedüreldir**: şekilleri ve ortalama renkleri ölçümlere dayanır, yüzey ayrıntısı değildir (Solar System Scope'un cüce gezegen dokuları 'fictional' olarak işaretli olduğu için kullanılmadı).
+
+Yakın plandaki ince yüzey ayrıntısı, kutup ışıkları, Satürn halkasındaki buz parçaları, Satürn'ün kuzey kutbundaki altıgen ve kuyruklu yıldızların gaz örtüsü ile kuyrukları da **prosedüreldir**; buz parçaları ve kutup ışıkları gerçekte olduğundan büyük çizilir.
 
 Uranüs ve Neptün halkaları, Neptün fırtınaları ve gaz devlerindeki akış/türbülans **prosedüreldir**.
 

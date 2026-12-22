@@ -9,11 +9,13 @@
 #include <common>
 #include <logdepthbuf_pars_fragment>
 #include <space_planet>
+#include <space_value>
 
 uniform sampler2D uMap;
 uniform float uBumpStrength;
 uniform float uLommel;
 uniform vec3 uTint;
+uniform float uHaze;         // opaque haze (Titan): evens out light and detail
 
 varying vec2 vUv;
 varying vec3 vObjPos;
@@ -35,9 +37,26 @@ void main() {
   float texelsPerPx = length(fwidth(vUv * vec2(textureSize(uMap, 0))));
   float reliefFade = 1.0 - smoothstep(1.5, 4.0, texelsPerPx);
   vec3 nTs = bumpTangentNormal(uMap, vUv, normalize(vObjPos), uBumpStrength * reliefFade);
+  // Closer than the map can follow: rough ground carries on below its last pixel.
+  float fine = 1.0 - smoothstep(0.3, 1.1, texelsPerPx);
+  if (fine > 0.01 && uHaze < 0.01) {
+    vec3 p = normalize(vObjPos);
+    vFoot = length(fwidth(p));
+    float f = float(textureSize(uMap, 0).x) * 0.12;
+    vec3 T;
+    vec3 B;
+    sphereTangents(p, T, B);
+    float e = 0.35 / f;
+    float h0 = vFbm(p * f, f, 5);
+    vec2 g = vec2(vFbm((p + T * e) * f, f, 5), vFbm((p + B * e) * f, f, 5)) - h0;
+    // Rough here, smooth there: even roughness reads as leather.
+    float rough = smoothstep(0.35, 0.75, vFbm(p * f * 0.09 + 5.0, f * 0.09, 3));
+    nTs = normalize(nTs + vec3(-g * (0.15 + 0.7 * rough) * fine, 0.0));
+    albedo *= 1.0 + (h0 - 0.5) * 0.3 * fine;
+  }
   vec3 N = applyTangentNormal(Ng, vTangentW, nTs);
 
-  float day = softTerminator(dot(Ng, L), 0.03);
+  float day = softTerminator(dot(Ng, L), 0.03 + 0.22 * uHaze);
   float light = regolith(dot(N, L), dot(N, V), uLommel) * day * eclipse(vPosW);
 
   vec3 col = albedo * (uSunColor * uSunIntensity * light + uAmbient + starLight(vPosW, N));

@@ -3,9 +3,8 @@
 // Layers, from small to large scale:
 //  1. Granulation: animated Worley cells. Bright, hot cell centres with dark,
 //     cooler intergranular lanes; a domain warp makes the walls turbulent.
-//  1b. Convective plasma: a coarser, domain-warped ridged layer that keeps
-//     the disc boiling from distances where granules are sub-pixel, and
-//     fades out as the real granulation resolves.
+//  1b. Convective plasma: long warped threads that keep the disc alive from
+//     distances where granules are sub-pixel.
 //  2. Supergranulation: a slow, low-frequency brightness modulation.
 //  3. Sunspots: 4D noise (3D position + evolution time) restricted to the
 //     active-latitude belts, with umbra/penumbra and penumbral filaments.
@@ -19,6 +18,7 @@
 #include <common>
 #include <logdepthbuf_pars_fragment>
 #include <space_noise>
+#include <space_value>
 
 uniform float uTime;          // real seconds (visual motion)
 uniform float uBrightness;    // HDR multiplier
@@ -141,25 +141,13 @@ void main() {
   }
 
   // ---- 1b. Convective plasma -----------------------------------------------
-  // Footprint of one plasma cell; visible once granules average out
-  // (footprint > ~0.4) and while its own cells are still resolved.
-  float plasmaFoot = footprint * uPlasmaScale / uGranScale;
-  float plasmaVis = smoothstep(0.35, 0.9, footprint) * (1.0 - smoothstep(0.45, 1.0, plasmaFoot));
-  float plasma = 0.0;
-  if (plasmaVis > 0.0) {
-    float pt = uTime * uPlasmaSpeed;
-    vec3 pp = p * uPlasmaScale;
-    vec3 pw = pp * 0.45;
-    vec3 warp = vec3(
-      snoise(pw + vec3(0.0, 0.0, pt)),
-      snoise(pw + vec3(7.1, 0.0, pt)),
-      snoise(pw + vec3(0.0, 3.3, pt))
-    );
-    float n = fbm3(pp + warp * 1.1 + vec3(0.0, pt * 0.8, 0.0), 3);
-    // Ridged: thin bright walls of rising gas between darker cells.
-    float ridge = 1.0 - abs(n);
-    plasma = (ridge * ridge - 0.42) * plasmaVis;
-  }
+  // Long, warped threads of rising gas, as on the other stars (deepsky/star.frag): they keep the disc
+  // alive from afar and give way to the granules close up.
+  vFoot = footprint / (uGranScale * 1.1);
+  float pt = uTime * uPlasmaSpeed * 0.2;
+  vec3 pw = vWarp(p * 3.2 + pt, 3.2, 4);
+  float plasma = vRidge(p * 5.5 + pw * 3.0 + vec3(0.0, pt * 1.4, 0.0), 6.5, 7) - 0.34;
+  float mottle = vFbm(p * 13.0 + pw * 2.0 - pt, 13.0, 5) - 0.5;
 
   // ---- 2. Supergranulation -------------------------------------------------
   float sup = fbm3(p * uSuperScale + vec3(0.0, uTime * 0.004, 0.0), 2);
@@ -176,13 +164,15 @@ void main() {
     spot = (a * w + b * (1.0 - w)) / sqrt(w * w + (1.0 - w) * (1.0 - w));
     spot = mix(-1.0, spot, belt);
   }
+  // Ragged outline.
+  spot += (vFbm(p * 34.0, 34.0, 4) - 0.5) * 0.09 * step(-0.9, spot);
   float th = uSpotThreshold;
   float penumbra = smoothstep(th, th + uSpotPenumbra * 0.6, spot);
   float umbra = smoothstep(th + uSpotPenumbra * 0.9, th + uSpotPenumbra * 1.4, spot);
   // Penumbral filaments: fine streaks modulating the penumbra.
   float filaments = 0.0;
   if (penumbra > 0.0) {
-    filaments = snoise(p * uSpotScale * 55.0);
+    filaments = 2.0 * vNoise(p * 95.0) - 1.0;
   }
 
   // ---- 4. Faculae ----------------------------------------------------------
@@ -192,7 +182,7 @@ void main() {
   // ---- Compose intensity ---------------------------------------------------
   float intensity = 1.0 + uGranContrast * (gran - 0.5);
   intensity *= 1.0 + uSuperStrength * sup;
-  intensity *= 1.0 + uPlasmaStrength * plasma;
+  intensity *= 1.0 + uPlasmaStrength * plasma + 0.24 * mottle;
   intensity *= 1.0 + uFaculae * facula * (uPlageDisc + limbWeight);
 
   float penDark = uPenumbraDark * (0.85 + 0.15 * filaments);
@@ -201,7 +191,8 @@ void main() {
 
   // Temperature tint: hot granule centres are whiter, lanes warmer.
   vec3 color = mix(uColorCore, uColorHot, clamp(gran, 0.0, 1.0) * 0.6);
-  color = mix(color, uColorHot, clamp(plasma * 1.6, 0.0, 1.0) * 0.55);
+  color = mix(color, uColorHot, clamp(plasma * 2.2, 0.0, 1.0) * 0.6);
+  color = mix(color, uColorCool, clamp(-plasma * 1.6 - mottle * 0.8, 0.0, 1.0) * 0.3);
   // Spots are cooler, hence redder.
   color = mix(color, vec3(1.0, 0.42, 0.16), penumbra * 0.65);
 
@@ -215,12 +206,16 @@ void main() {
   for (int i = 0; i < MAX_FLARES; i++) {
     vec4 f = uFlares[i];
     if (f.w <= 0.0) continue;
-    float ang = acos(clamp(dot(p, f.xyz), -1.0, 1.0));
-    if (ang > uFlareSize * 3.0) continue;
-    float core = exp(-(ang * ang) / (uFlareSize * uFlareSize));
-    // Broken, ribbon-like kernel rather than a smooth blob.
-    float rib = 0.55 + 0.45 * snoise(p * 160.0 + float(i) * 13.1 + vec3(0.0, uTime * 0.4, 0.0));
-    rgb += uFlareColor * core * rib * f.w * uFlareIntensity;
+    vec3 d = p - f.xyz;
+    float L = length(d);
+    if (L > uFlareSize * 4.0) continue;
+    // Two bright ribbons that twist along a magnetic seam, in a faint glow.
+    vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), f.xyz));
+    float x = dot(d, tx) / uFlareSize;
+    float y = dot(d, cross(f.xyz, tx)) / uFlareSize;
+    float wv = 0.3 * sin(x * 3.0 + float(i) * 2.0 + uTime * 0.2) + 0.7 * (vFbm(p * 24.0, 24.0, 4) - 0.5);
+    float rib = exp(-pow((y - wv - 0.22) / 0.1, 2.0)) + 0.7 * exp(-pow((y - wv + 0.24) / 0.08, 2.0));
+    rgb += uFlareColor * (rib * exp(-x * x * 0.7) + 0.2 * exp(-x * x - y * y)) * f.w * uFlareIntensity;
   }
 
   gl_FragColor = vec4(rgb, 1.0);

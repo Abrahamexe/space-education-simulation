@@ -21,6 +21,7 @@ attribute vec3 aColor;
 varying vec3 vNormalW;
 varying vec3 vPosW;
 varying vec3 vColor;
+varying vec3 vRock;         // place on the rock, its own frame
 
 vec3 rotateAxis(vec3 v, vec3 k, float a) {
   float c = cos(a);
@@ -40,6 +41,7 @@ void main() {
   vPosW = wp.xyz;
   vNormalW = normalize(mat3(modelMatrix) * n);
   vColor = aColor;
+  vRock = position + aSpin.xyz * 7.0;
   gl_Position = projectionMatrix * viewMatrix * wp;
   #include <logdepthbuf_vertex>
 }

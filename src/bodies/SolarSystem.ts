@@ -211,6 +211,9 @@ export class SolarSystem {
       const p = this.origin.toRender(e.body.getAbsolutePosition(this.tmp), this.tmp);
       const d = p.distanceTo(renderPos) - e.body.getRadius();
       if (d < best) best = d;
+      // Inside Saturn's rings the nearest thing is a lump of ice.
+      const rings = (e.body as { rings?: { iceDistance(scale: number): number } | null }).rings;
+      if (rings) best = Math.min(best, rings.iceDistance(e.body.getRadius()));
     }
     return Math.max(best, 0);
   }

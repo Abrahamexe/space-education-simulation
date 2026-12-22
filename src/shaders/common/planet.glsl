@@ -67,6 +67,8 @@ vec3 bumpTangentNormal(sampler2D tex, vec2 uv, vec3 n, float strength) {
   float cosLat = max(length(n.xz), 0.05);
   float du = (hR - hL) / cosLat;
   float dv = (hU - hD);
+  // The same slope spans fewer pixels in a finer map: an 8K one must not read as rougher than a 4K one.
+  strength *= min(1.0, 4096.0 * texel.x);
   // Height texels are ~1/2048 of the circumference; scale to unit-ish slopes.
   return normalize(vec3(-strength * du, -strength * dv, 1.0));
 }

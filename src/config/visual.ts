@@ -70,14 +70,14 @@ export const SUN_VISUAL = {
     scale: 18,
     /** Flow speed (noise units per real second). */
     speed: 0.045,
-    strength: 0.38,
+    strength: 0.95,
   },
   spots: {
     scale: 2.6,
     /** Noise level above which a penumbra starts. Higher = fewer spots. */
     threshold: 0.42,
-    penumbraWidth: 0.1,
-    umbraDarkness: 0.92,
+    penumbraWidth: 0.15,
+    umbraDarkness: 0.84,
     penumbraDarkness: 0.55,
     /** Evolution speed in noise units per simulated day. */
     evolutionPerDay: 0.08,
@@ -113,8 +113,8 @@ export const SUN_VISUAL = {
   corona: {
     /** Billboard half-extent in solar radii. */
     extent: 7.0,
-    intensity: 0.6,
-    falloff: 2.6,
+    intensity: 0.42,
+    falloff: 2.8,
     streamerStrength: 0.85,
     streamerSharpness: 2.4,
     flowSpeed: 0.035,
@@ -384,9 +384,8 @@ export const COMET = {
   peakAtAu: 0.6,
   /** Physical tail length at full activity (AU), mapped through the scale curve. */
   tailMaxAu: 0.35,
-  widthRatio: 0.08,
-  ion: { particles: 4500, rate: 0.12, color: [0.45, 0.65, 1.0] as RGB, intensity: 1.2, particleSizeRatio: 0.008 },
-  dust: { particles: 9000, rate: 0.06, color: [1.0, 0.9, 0.72] as RGB, intensity: 0.9, particleSizeRatio: 0.011 },
+  ion: { color: [0.34, 0.56, 1.0] as RGB, intensity: 1.1 },
+  dust: { color: [1.0, 0.86, 0.66] as RGB, intensity: 1.0 },
   coma: { color: [0.85, 0.92, 1.0] as RGB, intensity: 1.2, radiusRatio: 0.045 },
 } as const;
 

@@ -11,9 +11,9 @@ import type { Engine } from '../core/Engine';
 import { radecUnit, EQ_TO_SCENE } from '../universe/UniverseModel';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
-import { strings } from '../i18n';
 import { Lab } from './lab/Lab';
-import type { LabAction } from './lab/content';
+import type { LabAction, LabTab } from './lab/content';
+import type { DrillItem, DrillRow } from './DrillMenu';
 import { EvidenceScene, evidenceNote, evidenceStates } from './evidence/EvidenceScene';
 import { AGE_NOW, scaleAt, SIM_BOX } from '../universe/CosmicWebSim';
 
@@ -31,10 +31,14 @@ function ageText(t: number): string {
   if (t < 1) return tx`${Math.round(t * 1000).toLocaleString(locale)} milyon yıl`;
   return tx`${t.toLocaleString(locale, { maximumFractionDigits: 1 })} milyar yıl`;
 }
-import { isTypingOrChord } from './Toolbar';
+import { cameraChoice, homeButton, isTypingOrChord, layersPop, viewPop } from './Toolbar';
+import { layerRow, popGroup, segmented, type PopButton } from './popButton';
+import { factsCard } from './cardTabs';
+import type { SearchItem } from './Search';
 import { ScalePathBar } from './ScalePathBar';
 import { UniverseMenu } from './UniverseMenu';
-import type { Level, UniverseScale } from './scalePath';
+import { SCALE_IDS, type Level, type UniverseScale } from './scalePath';
+import { scaleOfPlace } from '../config/universeMenu';
 import { tx, locale, pct } from '../i18n/core.ts';
 
 type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn';
@@ -101,9 +105,8 @@ interface Item {
 }
 
 /**
- * Overlay of the universe map: the bottom bar (back to the galaxy, the four
- * scales, cinematic / science look, dark matter and flow layers, labels),
- * landmark labels (click flies there and opens a card) and the card.
+ * Overlay of the universe map: the left menu, the layers on the top line, the
+ * bottom band (scales, look and camera), landmark labels (click flies there and opens a card) and the card.
  */
 export class UniverseHud {
   private readonly root: HTMLElement;
@@ -115,6 +118,9 @@ export class UniverseHud {
   private selected: string | null = null;
   private labelsOn = true;
   private lastReadout = 0;
+
+  /** "Katmanlar", shown on the top line in this view. */
+  readonly layers: PopButton;
 
   private readonly path: ScalePathBar;
 
@@ -165,51 +171,19 @@ export class UniverseHud {
     this.bar.className = 'galaxy-bar universe-bar cluster';
     this.bar.setAttribute('role', 'group');
     this.bar.setAttribute('aria-label', tx('Evren haritası'));
-    // Each string goes through tx() on its own: a translation keyed on the whole template breaks
-    // with any change to the markup.
-    const t = (s: string) => esc(tx(s));
-    this.bar.innerHTML = `
-      <button type="button" class="pill" data-back>${icon('galaxy')}<span>${t('Galaksiye dön')}</span></button>
-      <div class="segmented universe-scales" role="radiogroup" aria-label="${t('Ölçek')}">
-        ${SCALES.map((s, i) => `<button type="button" role="radio" data-scale="${s.id}" title="${esc(s.name)} (${i + 1})">${esc(s.name)}</button>`).join('')}
-      </div>
-      <p class="galaxy-readout" aria-live="off"></p>
-      <div class="segmented" role="radiogroup" aria-label="${t('Görünüm')}">
-        <button type="button" role="radio" data-look="cinematic">${t('Sinematik')}</button>
-        <button type="button" role="radio" data-look="science">${t('Bilimsel')}</button>
-      </div>
-      ${LAYERS.map(([id, name, key, sw]) => `<button type="button" class="btn-icon ux-layer" data-layer="${id}" aria-pressed="false" aria-label="${esc(name)}" title="${esc(name)} (${key})" style="--sw:${sw}"><span class="layer-label">${esc(name)}</span></button>`).join('')}
-      <div class="segmented galaxy-cam" role="radiogroup" aria-label="${strings().tools.camera}">
-        <button type="button" role="radio" data-cam="orbit" title="${strings().tools.cameraOrbit}">${strings().tools.cameraOrbit}</button>
-        <button type="button" role="radio" data-cam="free" title="${strings().tools.cameraFree} (M)">${icon('hand')}${strings().tools.cameraFree}</button>
-      </div>
-      <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="${t('Etiketler')}" title="${t('Etiketler (E)')}">${icon('labels')}<span class="layer-label">${t('Etiketler')}</span></button>`;
+    this.bar.innerHTML = `<div class="gb-left"></div><p class="galaxy-readout" aria-live="off"></p><div class="gb-right"></div>`;
     this.readout = this.bar.querySelector('.galaxy-readout') as HTMLElement;
-    const q = <T extends HTMLElement>(s: string) => this.bar.querySelector(s) as T;
-    // Free camera (M), shared with the other views: the Solar System's mouse controls.
-    const rig = engine.rig;
-    const camBtns = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-cam]')];
-    camBtns.forEach((b) => b.addEventListener('click', () => (rig.mapMode = b.dataset.cam === 'free')));
-    const syncCam = () =>
-      camBtns.forEach((b) => {
-        const on = (b.dataset.cam === 'free') === rig.mapMode;
-        b.setAttribute('aria-checked', String(on));
-        b.tabIndex = on ? 0 : -1;
-      });
-    rig.onMapModeChange(syncCam);
-    syncCam();
-    q('[data-back]').addEventListener('click', () => void view.returnHome());
-    const scaleBtns = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-scale]')];
-    scaleBtns.forEach((b) =>
-      b.addEventListener('click', () => {
-        const s = SCALES.find((x) => x.id === b.dataset.scale)!;
-        void view.goScale(s);
-        this.showScaleCard(s.id);
-      }),
+    this.layers = layersPop(
+      'lay-universe',
+      [...LAYERS.map(([id, name, key, color]) => layerRow(`data-layer="${id}"`, name, key, { color })), layerRow('data-labels', tx('Etiketler'), 'E')].join(''),
     );
-    const lookBtns = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-look]')];
-    lookBtns.forEach((b) => b.addEventListener('click', () => (view.science = b.dataset.look === 'science')));
-    const lab = q<HTMLButtonElement>('[data-labels]');
+    // The map's look and the camera (B, M).
+    const look = segmented(tx('Görünüm'), [
+      { label: tx('Sinematik'), isOn: () => !view.science, pick: () => (view.science = false) },
+      { label: tx('Bilimsel'), title: tx('Yalnızca veri: noktalar ve sayılar (B)'), isOn: () => view.science, pick: () => (view.science = true) },
+    ]);
+    this.bar.querySelector('.gb-right')?.append(viewPop(popGroup(tx('Çizim'), look.el), cameraChoice(engine.rig)), homeButton(tx('Ölçeğin tamamını göster'), () => void this.selectScale(this.here())));
+    const lab = this.layers.pop.querySelector('[data-labels]') as HTMLButtonElement;
     const layerCards: Record<LayerKey, [string, string, string]> = {
       galaxies: [tx('Galaksiler'), tx('Normal madde · yıldızlar'), GALAXIES_TEXT],
       darkMatter: [tx('Karanlık madde'), tx('Madde yoğunluğu haritası'), DARK_MATTER_TEXT],
@@ -222,11 +196,11 @@ export class UniverseHud {
       view[k] = !view[k];
       if (view[k]) this.showCard(...layerCards[k]);
     };
-    const layerRows = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-layer]')];
+    const layerRows = [...this.layers.pop.querySelectorAll<HTMLButtonElement>('[data-layer]')];
     layerRows.forEach((b) => b.addEventListener('click', () => toggleLayer(b.dataset.layer as LayerKey)));
     lab.addEventListener('click', () => this.setLabels(!this.labelsOn));
     const sync = () => {
-      lookBtns.forEach((b) => b.setAttribute('aria-checked', String((b.dataset.look === 'science') === view.science)));
+      look.sync();
       layerRows.forEach((b) => b.setAttribute('aria-pressed', String(view[b.dataset.layer as LayerKey])));
       lab.setAttribute('aria-pressed', String(this.labelsOn));
     };
@@ -235,10 +209,6 @@ export class UniverseHud {
       this.syncSim?.();
     });
     sync();
-    this.syncScale = () => {
-      const cur = view.currentScale().id;
-      scaleBtns.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.scale === cur)));
-    };
     this.syncLabelsBtn = sync;
 
     // Formation time-lapse panel.
@@ -317,46 +287,19 @@ export class UniverseHud {
     this.root.className = 'galaxy-hud universe-hud';
     // The student lab: its own drawer, apart from the map's controls.
     this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml(tx('Seçilen galaksi'), tx('2MRS kataloğu'), html));
-    // Mission layout, as in the Solar System: readout and layer switches on the top line, the places
-    // of this scale in the left column, the scale path, the look and the camera in the bottom band.
+    // As in the Solar System: readout on the top line, the places of this scale in the left menu, the
+    // scales, the look and the camera in the bottom band.
     const top = document.createElement('div');
     top.className = 'gx-top ux-top';
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
-    const toggles = document.createElement('div');
-    toggles.className = 'gx-toggles';
-    toggles.append(...layerRows, lab);
-    top.append(this.readout, rule, toggles);
+    top.append(this.readout, rule);
 
     const sub = new Map(data.localGroup.map((g) => [`lg-${g.name}`, g.group]));
     this.menu = new UniverseMenu(
       this.items.map((it) => ({ t: it.t, sub: sub.get(it.t.def.id) })),
-      [
-        {
-          title: tx('Harita'),
-          rows: [
-            { name: tx('Bu harita nedir?'), run: () => this.showAbout() },
-            { name: tx('Evren neyden yapılmış?'), run: () => this.showComposition() },
-          ],
-        },
-        {
-          title: tx('İzle ve dene'),
-          rows: [
-            { name: tx('Kozmik ağ nasıl oluştu?'), meta: tx('benzetim · O'), run: () => view.enterSim() },
-            { name: tx('Karanlık madde filmi'), meta: tx('film'), run: () => void this.lab.openFilm() },
-            { name: tx('Laboratuvar'), meta: 'T', run: () => this.lab.open() },
-          ],
-        },
-        {
-          title: tx('Karanlık madde kanıtları'),
-          rows: EVIDENCE.map((e) => ({ name: e.name, meta: e.year.split(',').pop()!.trim().slice(0, 9), run: () => this.showEvidence(e) })),
-        },
-        {
-          title: tx('Yerel Grup: kütleyi hareketten ölç'),
-          rows: LG_STOP_TITLES.map((s) => ({ name: s.title, run: () => void this.openLocalGroup(s.id) })),
-        },
-      ],
+      this.learnItems(),
       (t) =>
         t.distMpc > 0.002 && t.def.kind !== 'edge'
           ? lightYears(t.distMpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly')
@@ -366,13 +309,12 @@ export class UniverseHud {
     // The column and the layer switches follow the camera: places of this scale, layers seen from here.
     this.syncMenu = () => {
       for (const b of layerRows) b.hidden = !view.layerSeen(b.dataset.layer as LayerKey);
-      this.menu.setScale(view.currentScale().id as UniverseScale);
+      this.menu.setScale(this.here());
     };
     this.syncMenu();
     this.path = new ScalePathBar((level) => onPath?.(level));
-    this.path.el.classList.add('gx-path');
-    this.path.set(view.currentScale().id as UniverseScale);
-    this.bar.prepend(this.path.el);
+    this.path.set(this.here());
+    this.bar.querySelector('.gb-left')?.after(this.path.el);
 
     this.root.append(this.simPanel, this.bar, top, this.menu.el, this.card, credit, this.lab.el);
     document.body.append(this.labels, this.root);
@@ -381,6 +323,7 @@ export class UniverseHud {
       if (!view.active || isTypingOrChord(e)) return;
       if (e.key === 'Escape') {
         if (this.lab.isOpen) this.lab.close();
+        else if (view.simActive) view.exitSim();
         else if (this.card.dataset.open === 'true') this.closeCard();
         else void view.returnHome();
       } else if (e.code === 'KeyE') this.setLabels(!this.labelsOn);
@@ -449,7 +392,6 @@ export class UniverseHud {
     if (this.view.model.flow) this.view.model.flow.picked = f.line;
   }
 
-  private readonly syncScale: () => void;
   private readonly syncMenu: () => void;
   private readonly menu: UniverseMenu;
   /** Says that the Local Group's galaxies are drawn enlarged. */
@@ -493,12 +435,24 @@ export class UniverseHud {
     this.syncLabelsBtn();
   }
 
+  /**
+   * The scale the menu and the scale button show. Flying up to a cluster of Laniakea frames a few
+   * million light-years, a Local Group's width: it is still a place of Laniakea's list.
+   */
+  private here(): UniverseScale {
+    const now = this.view.currentScale().id as UniverseScale;
+    const t = this.selected && this.items.find((x) => x.t.def.id === this.selected)?.t;
+    if (!t || t.def.kind === 'home') return now;
+    const own = scaleOfPlace(t.def.id, t.distMpc);
+    return SCALE_IDS.indexOf(own) > SCALE_IDS.indexOf(now) ? own : now;
+  }
+
   private go(t: UniverseTarget): void {
     if (this.view.simActive) this.view.exitSim();
     void this.view.goTarget(t);
     this.selected = t.def.id;
-    const stats = t.distMpc > 0 ? tx`${lightYears(t.distMpc)} uzakta` : '';
-    this.showCard(t.def.name, [t.def.type, stats].filter(Boolean).join(' · '), t.def.text);
+    const stats: [string, string][] = t.distMpc > 0 ? [[tx('Uzaklık'), lightYears(t.distMpc)]] : [];
+    this.showCard(t.def.name, t.def.type, t.def.text, stats);
     for (const it of this.items) it.el.dataset.state = it.t.def.id === t.def.id ? 'selected' : '';
     this.menu.setCurrent(this.selected);
   }
@@ -516,16 +470,63 @@ export class UniverseHud {
     if (s) this.showCard(s.name, tx('Ölçek'), s.text);
   }
 
-  private showCard(name: string, type: string, text: string): void {
+  private showCard(name: string, type: string, text: string, stats: readonly (readonly [string, string])[] = []): void {
     this.card.dataset.wide = 'false';
-    this.card.innerHTML = `
-      <div class="galaxy-card-head">
-        <div><p class="galaxy-card-type">${esc(type)}</p><h3>${esc(name)}</h3></div>
-        <button type="button" class="btn-icon" aria-label="Kapat">${icon('close')}</button>
-      </div>
-      <p class="galaxy-card-text">${esc(text)}</p>`;
-    (this.card.querySelector('button') as HTMLElement).addEventListener('click', () => this.closeCard());
+    factsCard(this.card, { name, type, text, stats, close: [tx('Kapat'), () => this.closeCard()] });
     this.card.dataset.open = 'true';
+  }
+
+  /**
+   * The menu below the places, the same at every scale: everything that moves in one list, the evidence
+   * in one, the lab, and what the map is.
+   */
+  private learnItems(): DrillItem[] {
+    const scene = (id: string) => () => this.lab.open('interaction', id);
+    const stop = (id: StopId) => () => void this.openLocalGroup(id);
+    const title = new Map(LG_STOP_TITLES.map((s) => [s.id, s.title]));
+    const sim = tx('benzetim');
+    const drawn = tx('canlandırma');
+    const watch: DrillRow[] = [
+      { name: tx('Kozmik ağ nasıl oluştu?'), meta: `${sim} · O`, note: tx('13,8 milyar yılda düz bir evrenden bugünkü ağa'), run: () => this.view.enterSim() },
+      { name: tx('Karanlık madde filmi'), meta: tx('film'), note: tx('İlk ses dalgasından çarpışan kümelere, beş bölüm'), run: () => void this.lab.openFilm() },
+      { name: tx('İlk ses dalgaları'), meta: sim, note: tx('Galaksilerin dizilişinde kalan iz (BAO)'), run: scene('bao') },
+      { name: tx('Galaksi oluşumu'), meta: sim, note: tx('Bir karanlık madde halesinde gaz soğuyup disk oluyor'), run: scene('galaxy') },
+      { name: tx('Mermi Kümesi çarpışması'), meta: sim, note: tx('Gaz takılıyor, karanlık madde geçip gidiyor'), run: scene('bullet') },
+      { name: title.get('sgr')!, meta: drawn, note: tx('Samanyolu’nun parçaladığı galaksinin yıldız şeridi'), run: stop('sgr') },
+      { name: tx('Macellan Bulutu’nun izi'), meta: drawn, note: tx('Halede arkasında bıraktığı karanlık madde dalgası'), run: stop('lmcwake') },
+      { name: tx('Andromeda’nın geleceği'), meta: drawn, note: tx('Çarpışacak mıyız? Olası yolların hepsi'), run: stop('m31future') },
+    ];
+    const weigh: DrillRow[] = (['timing', 'dwarfs', 'leo1'] as const).map((id) => ({ name: title.get(id)!, run: stop(id) }));
+    const cosmic: DrillRow[] = EVIDENCE.map((e) => ({ name: e.name, meta: e.year.split(',').pop()!.trim().slice(0, 9), run: () => this.showEvidence(e) }));
+    const lab: [string, string, LabTab][] = [
+      [tx('Kavramlar'), tx('Denklemler ve haritanın verisiyle yapılmış hesaplar'), 'concepts'],
+      [tx('Deneyler'), tx('Değerleri değiştir, sonucu gör'), 'experiments'],
+      [tx('Karanlık ve normal madde'), tx('Dört üç boyutlu sahne'), 'interaction'],
+      [tx('Gerçek veri grafikleri'), tx('Haritanın arkasındaki ölçümler'), 'plots'],
+      [tx('Veri ve yöntem'), tx('Kaynaklar ve bilinen sınırlar'), 'data'],
+      [tx('Alıştırmalar'), tx('Çözümleriyle sorular'), 'exercises'],
+    ];
+    return [
+      { id: 'watch', title: tx('İzle'), count: watch.length, hint: tx('Bütün filmler, benzetimler ve canlandırmalar'), fill: () => [{ rows: watch }] },
+      {
+        id: 'evidence-list',
+        title: tx('Kanıtlar'),
+        count: cosmic.length + weigh.length + 1,
+        hint: tx('Karanlık maddeyi nereden biliyoruz?'),
+        fill: () => [
+          { rows: [{ name: tx('Evren neyden yapılmış?'), run: () => this.showComposition() }] },
+          { title: tx('Karanlık madde kanıtları'), rows: cosmic },
+          { title: tx('Yerel Grup: kütleyi hareketten ölç'), rows: weigh },
+        ],
+      },
+      { id: 'lab', title: tx('Laboratuvar'), count: lab.length, hint: tx('Öğrenme alanı (T)'), fill: () => [{ rows: lab.map(([name, note, tab]) => ({ name, note, run: () => this.lab.open(tab) })) }] },
+      { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() },
+    ];
+  }
+
+  /** What the search box finds here. */
+  searchItems(): SearchItem[] {
+    return this.menu.searchItems();
   }
 
   private evidenceScene: EvidenceScene | null = null;
@@ -708,9 +709,8 @@ export class UniverseHud {
       this.sizeNote.hidden = big < 1.3;
       if (big >= 1.3) this.sizeNote.textContent = tx`Yerler gerçek; galaksiler görünsün diye yaklaşık ${Math.round(big)} kat büyük çizildi. Yaklaştıkça gerçek boyutuna iner.`;
       this.root.dataset.cardTall = String(this.card.dataset.open === 'true' && this.card.getBoundingClientRect().bottom > h - 230);
-      this.syncScale();
       this.syncMenu();
-      this.path.set(this.view.currentScale().id as UniverseScale);
+      this.path.set(this.here());
     }
   }
 

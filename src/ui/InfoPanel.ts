@@ -10,6 +10,7 @@ import { TIME_RATE_PRESETS, julianToDate } from '../core/Time';
 import { buildInfo, type BodyInfo, type Comparison } from './bodyInfo';
 import { au, km, lightTime } from './format';
 import { icon } from './icons';
+import { firstSentence, statsHtml, tabsHtml, wireTabs } from './cardTabs';
 import { uiScale } from './UiScale';
 import type { UiContext } from './context';
 import { tx, locale } from '../i18n/core.ts';
@@ -138,6 +139,7 @@ export class InfoPanel {
       const entry = ctx.nav.entry(b.dataset.fly as string);
       if (entry) void ctx.nav.flyTo(entry);
     });
+    wireTabs(this.scroll);
     this.el = el;
 
     ctx.selection.onSelect((e) => this.show(e));
@@ -215,6 +217,9 @@ export class InfoPanel {
   private render(info: BodyInfo): void {
     const p = strings().panel;
     const parts: string[] = [];
+    // One sentence up front; the rest of the text is under "Hikâye".
+    const [lead, restOfFirst] = firstSentence(info.text[0] ?? '');
+    const story = [restOfFirst, ...info.text.slice(1)].filter(Boolean);
     const back = info.parent
       ? `<button type="button" class="panel-back" data-fly="${info.parent.id}" aria-label="${esc(p.backTo(info.parent.name))}">${icon('back')}${esc(info.parent.name)}</button>`
       : '';
@@ -224,6 +229,7 @@ export class InfoPanel {
         <p class="panel-type">${esc(info.typeLabel)}</p>
         <h2 class="panel-title" id="panel-title">${esc(info.name)}</h2>
         ${info.subtitle ? `<p class="panel-sub">${esc(info.subtitle)}</p>` : ''}
+        ${lead ? `<p class="ct-lead">${esc(lead)}</p>` : ''}
         <div class="panel-actions"><button type="button" class="pill" data-fly="${info.id}">${icon('target')}${p.flyTo}</button>${
           info.live
             ? `<button type="button" class="pill pill-live" data-live-toggle aria-pressed="false"><span class="live-dot" aria-hidden="true"></span>${p.live.button}</button>`
@@ -244,38 +250,33 @@ export class InfoPanel {
         ${info.perihelionJd !== null ? `<p class="panel-note">${esc(info.passageNote ?? p.watchPassageNote)}</p>` : ''}
       </header>`);
     if (info.live || info.rover) parts.push('<section class="live-obs" aria-live="polite" hidden></section>');
-    if (info.moons.length) {
-      parts.push(`
-        <section class="moons" aria-labelledby="moons-title">
-          <h3 id="moons-title">${p.moons}</h3>
-          <div class="chips">${info.moons.map((m) => `<button type="button" class="pill" data-fly="${m.id}">${esc(m.name)}</button>`).join('')}</div>
-        </section>`);
-    }
-    if (info.id !== 'sun' && !info.region) {
-      parts.push(`<div class="panel-live"><span class="k">${p.toSun}</span><span class="v" data-live="d"></span><span class="v2" data-live="t"></span></div>`);
-    }
-    if (info.craft || info.earthLive) {
-      parts.push(`<div class="panel-live"><span class="k">${p.toEarth}</span><span class="v" data-live="e"></span><span class="v2" data-live="et"></span></div>`);
-    }
-    if (info.stats.length) {
-      parts.push(
-        `<dl class="stats">${info.stats.map((s) => `<div><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`).join('')}</dl>`,
-      );
-    }
-    if (info.compare.length && info.id !== 'earth') {
-      parts.push(`
-        <section class="compare" aria-labelledby="cmp-title">
-          <h3 id="cmp-title">${p.compare}</h3>
-          ${info.compare.map(compareRow).join('')}
-          <p class="compare-note">${p.compareNote}</p>
-        </section>`);
-    }
-    if (info.text.length) {
-      parts.push(`<div class="prose">${info.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`);
-    }
-    if (info.fact) {
-      parts.push(`<aside class="fact"><h3>${p.fact}</h3><p>${esc(info.fact)}</p></aside>`);
-    }
+    const stats = info.stats.map((x) => [x.label, x.value] as const);
+    const live = (key: string, d: string, t: string) =>
+      `<div class="panel-live"><span class="k">${key}</span><span class="v" data-live="${d}"></span><span class="v2" data-live="${t}"></span></div>`;
+    const summary = [
+      statsHtml(stats.slice(0, 4), true),
+      info.id !== 'sun' && !info.region ? live(p.toSun, 'd', 't') : '',
+      info.craft || info.earthLive ? live(p.toEarth, 'e', 'et') : '',
+      info.fact ? `<aside class="fact"><h3>${p.fact}</h3><p>${esc(info.fact)}</p></aside>` : '',
+    ].join('');
+    const compare =
+      info.compare.length && info.id !== 'earth'
+        ? `<section class="compare" aria-labelledby="cmp-title"><h3 id="cmp-title">${p.compare}</h3>${info.compare.map(compareRow).join('')}<p class="compare-note">${p.compareNote}</p></section>`
+        : '';
+    const moons = info.moons.length
+      ? `<div class="ct-list">${info.moons.map((m) => `<button type="button" data-fly="${m.id}"><span>${esc(m.name)}</span>${icon('next')}</button>`).join('')}</div>`
+      : '';
+    const look = info.lookNote ? `<aside class="ct-look"><h3>${tx('Görüntü hakkında')}</h3><p>${esc(info.lookNote)}</p></aside>` : '';
+    const prose = story.length || look ? `<div class="prose">${story.map((t) => `<p>${esc(t)}</p>`).join('')}</div>${look}` : '';
+    parts.push(
+      `<div class="ct">${tabsHtml([
+        ['summary', summary],
+        ['numbers', stats.length > 4 ? statsHtml(stats) : ''],
+        ['moons', moons],
+        ['compare', compare],
+        ['story', prose],
+      ])}</div>`,
+    );
     parts.push(`<p class="panel-src">${info.source ?? p.sources}</p>`);
     this.scroll.innerHTML = parts.join('');
     [...this.scroll.children].forEach((c, i) => (c as HTMLElement).style.setProperty('--i', String(i)));

@@ -1,8 +1,8 @@
-import { groupOf, MAIN_PLACES, PLACE_GROUPS, scaleOfPlace, type PlaceGroup } from '../config/universeMenu';
+import { groupOf, PLACE_GROUPS, scaleOfPlace, type PlaceGroup } from '../config/universeMenu';
 import type { UniverseTarget } from '../universe/UniverseView';
-import type { IconName } from './icons';
-import { navFlyout, navRow, navSep, swatch } from './navFlyout';
-import { SCALE_IDS, type UniverseScale } from './scalePath';
+import { DrillMenu, type DrillItem, type DrillRow } from './DrillMenu';
+import { crumbs, SCALE_IDS, type UniverseScale } from './scalePath';
+import type { SearchItem } from './Search';
 import { tx } from '../i18n/core.ts';
 
 export interface MenuPlace {
@@ -11,26 +11,16 @@ export interface MenuPlace {
   sub?: string;
 }
 
-/** A row of the "Öğren" list. */
-export interface LearnRow {
-  name: string;
-  meta?: string;
-  run: () => void;
-}
-export interface LearnGroup {
-  title: string;
-  rows: readonly LearnRow[];
-}
-
-const GROUP_LOOK: Record<PlaceGroup, readonly [string, IconName]> = {
-  mwSats: [tx('Samanyolu’nun uyduları'), 'moon'],
-  m31Sats: [tx('Andromeda’nın uyduları'), 'moon'],
-  edge: [tx('Grubun kenarındakiler'), 'galaxy'],
-  clusters: [tx('Kümeler ve üstkümeler'), 'region'],
-  walls: [tx('Duvarlar ve yaylar'), 'path'],
-  voids: [tx('Boşluklar'), 'orbits'],
-  lights: [tx('Uzak ışıklar'), 'sparkle'],
-  evidence: [tx('Karanlık madde kümeleri'), 'atom'],
+const GROUP_NAME: Record<PlaceGroup, string> = {
+  big: tx('Büyük galaksiler'),
+  mwSats: tx('Samanyolu’nun uyduları'),
+  m31Sats: tx('Andromeda’nın uyduları'),
+  edge: tx('Grubun kenarındakiler'),
+  clusters: tx('Kümeler ve üstkümeler'),
+  walls: tx('Duvarlar ve yaylar'),
+  voids: tx('Boşluklar'),
+  lights: tx('Uzak ışıklar'),
+  evidence: tx('Karanlık madde kümeleri'),
 };
 
 /** Swatch per kind of place (the map's own colours). */
@@ -49,119 +39,81 @@ const SWATCH: Record<string, string> = {
 };
 
 /**
- * Left column of the universe map, built like the Solar System's: the places of the current scale one
- * per line, then icon groups that open a list beside the column, then "Öğren" (every lesson, film and
- * experiment in one list). Each scale has its own column; the camera's scale decides which one shows.
+ * Left menu of the universe map: the places of the scale on screen, by kind; then, apart from them and
+ * the same at every scale, everything to watch, the evidence, the lab and what the map is.
  */
 export class UniverseMenu {
   readonly el: HTMLElement;
-  private readonly navs = new Map<UniverseScale, HTMLElement>();
-  private readonly rows: { id: string; el: HTMLButtonElement }[] = [];
-  private readonly closers: (() => void)[] = [];
+  private readonly menus = new Map<UniverseScale, DrillMenu>();
+  private readonly places: SearchItem[] = [];
   private scale: UniverseScale | null = null;
 
   constructor(
     places: readonly MenuPlace[],
-    learn: readonly LearnGroup[],
+    private readonly learn: readonly DrillItem[],
     distance: (t: UniverseTarget) => string,
     onGo: (t: UniverseTarget) => void,
   ) {
     this.el = document.createElement('div');
     this.el.className = 'ux-left';
-    const byId = new Map(places.map((p) => [p.t.def.id, p]));
     const nameOf = (p: MenuPlace) => (p.t.def.kind === 'home' ? tx('Samanyolu') : p.t.def.name.replace(/ \(Wolf.*\)$/, ''));
-
+    const row = (p: MenuPlace): DrillRow => ({
+      id: p.t.def.id,
+      name: nameOf(p),
+      meta: p.t.def.kind === 'home' ? tx('biz') : distance(p.t),
+      swatch: SWATCH[p.t.def.kind] ?? '#fff',
+      title: p.t.def.type,
+      run: () => onGo(p.t),
+    });
+    const home = places.find((p) => p.t.def.kind === 'home');
     for (const scale of SCALE_IDS) {
-      const nav = document.createElement('nav');
-      nav.className = 'nav';
-      nav.setAttribute('aria-label', tx('Bu ölçekteki yerler'));
-      const main = MAIN_PLACES[scale];
-      for (const id of main) {
-        const p = byId.get(id);
-        if (!p) continue;
-        const b = navRow(nameOf(p), swatch(SWATCH[p.t.def.kind] ?? '#fff'));
-        b.title = p.t.def.type;
-        b.addEventListener('click', () => onGo(p.t));
-        this.rows.push({ id, el: b });
-        nav.append(b);
-      }
-      nav.append(navSep());
-
-      const rest = places
-        .filter((p) => scaleOfPlace(p.t.def.id, p.t.distMpc) === scale && !main.includes(p.t.def.id))
+      const here = places
+        .filter((p) => p !== home && scaleOfPlace(p.t.def.id, p.t.distMpc) === scale)
         .sort((a, b) => a.t.distMpc - b.t.distMpc);
+      const items: DrillItem[] = [];
       for (const g of PLACE_GROUPS) {
-        const list = rest.filter((p) => groupOf(p.t.def.kind, p.sub) === g);
+        const list = here.filter((p) => groupOf(p.t.def.kind, p.sub, p.t.def.id) === g);
         if (!list.length) continue;
-        const [title, ic] = GROUP_LOOK[g];
-        nav.append(
-          this.flyout(title, ic, (pop, close) => {
-            for (const p of list) {
-              const o = this.option(nameOf(p), distance(p.t), SWATCH[p.t.def.kind]);
-              o.title = p.t.def.type;
-              o.addEventListener('click', () => {
-                close();
-                onGo(p.t);
-              });
-              this.rows.push({ id: p.t.def.id, el: o });
-              pop.append(o);
-            }
-          }),
-        );
+        // Home heads the first list of every scale.
+        const rows = (items.length || !home ? list : [home, ...list]).map(row);
+        items.push({ id: g, title: GROUP_NAME[g], count: rows.length, fill: () => [{ rows }] });
+        for (const r of rows)
+          if (r.id !== home?.t.def.id || scale === 'local')
+            this.places.push({ id: r.id!, name: r.name, group: GROUP_NAME[g], meta: r.meta, words: r.title, go: r.run });
       }
-      nav.append(
-        this.flyout(tx('Öğren'), 'learn', (pop, close) => {
-          for (const g of learn) {
-            const h = document.createElement('h3');
-            h.textContent = g.title;
-            pop.append(h);
-            for (const r of g.rows) {
-              const o = this.option(r.name, r.meta ?? '', undefined);
-              o.addEventListener('click', () => {
-                close();
-                r.run();
-              });
-              pop.append(o);
-            }
-          }
-        }),
-      );
-      nav.hidden = true;
-      this.navs.set(scale, nav);
-      this.el.append(nav);
+      const menu = new DrillMenu(crumbs(scale).find((c) => c.current)!.name, [...items, 'gap', ...learn]);
+      menu.el.hidden = true;
+      this.menus.set(scale, menu);
+      this.el.append(menu.el);
     }
   }
 
-  private option(name: string, meta: string, dot: string | undefined): HTMLButtonElement {
-    const o = document.createElement('button');
-    o.type = 'button';
-    o.className = 'craft-option';
-    o.innerHTML = `${dot ? `<span class="craft-dot" aria-hidden="true" style="--swatch:${dot}"></span>` : ''}<span class="craft-name"></span><span class="craft-year"></span>`;
-    (o.querySelector('.craft-name') as HTMLElement).textContent = name;
-    (o.querySelector('.craft-year') as HTMLElement).textContent = meta;
-    return o;
+  /** Every place, film and piece of evidence, for the search box. */
+  searchItems(): SearchItem[] {
+    const out = [...this.places];
+    for (const it of this.learn) {
+      if (it === 'gap') continue;
+      if (it.kind === 'action') out.push({ id: it.id, name: it.title, group: tx('Bu harita'), go: it.run });
+      else for (const g of it.fill()) for (const r of g.rows) out.push({ id: `${it.id}-${r.name}`, name: r.name, group: it.title, meta: r.meta, words: r.note, go: r.run });
+    }
+    return out;
   }
 
-  private flyout(title: string, ic: IconName, fill: (pop: HTMLElement, close: () => void) => void): HTMLButtonElement {
-    const f = navFlyout(title, ic, fill, { others: () => this.closeLists() });
-    this.closers.push(f.close);
-    return f.button;
-  }
-
-  closeLists(): void {
-    this.closers.forEach((c) => c());
-  }
-
-  /** Show the column of a scale. */
+  /** Show the menu of a scale. */
   setScale(s: UniverseScale): void {
     if (s === this.scale) return;
+    const from = this.scale ? this.menus.get(this.scale)?.section : null;
     this.scale = s;
-    this.closeLists();
-    for (const [id, nav] of this.navs) nav.hidden = id !== s;
+    for (const [id, m] of this.menus) m.el.hidden = id !== s;
+    // An open "İzle" or "Kanıtlar" stays open across scales: they are the same everywhere.
+    const shared = from && this.learn.some((i) => i !== 'gap' && i.id === from);
+    const m = this.menus.get(s)!;
+    if (shared && m.section !== from) m.go(from);
+    else if (!shared && m.section) m.back();
   }
 
   /** Mark the selected place (null: none). */
   setCurrent(id: string | null): void {
-    for (const r of this.rows) r.el.setAttribute('aria-current', String(r.id === id));
+    for (const m of this.menus.values()) m.setCurrent(id);
   }
 }

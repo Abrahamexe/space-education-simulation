@@ -55,7 +55,8 @@
         "relief": 1.2,
         "irregularity": 0.18,
         "seed": 71,
-        "lommel": 0.8
+        "lommel": 0.8,
+        "shape": "bilobed"
       }
     },
     {
@@ -146,7 +147,8 @@
           0.047,
           0.045
         ],
-        "seed": 73
+        "seed": 73,
+        "shape": "bilobed"
       }
     },
     {

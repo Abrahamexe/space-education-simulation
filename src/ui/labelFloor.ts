@@ -35,9 +35,9 @@ export function onMenu(x: number, y: number, w: number, h: number): boolean {
     menusAt = now;
     menus = [];
     for (const el of document.querySelectorAll<HTMLElement>(
-      '.hud-left, .ux-left, .galaxy-explore, .panel[data-open="true"], .galaxy-card[data-open="true"], .galaxy-credit',
+      '.hud-left .dm, .ux-left .dm, .pb-pop[data-open="true"], .panel[data-open="true"], .galaxy-card[data-open="true"], .galaxy-credit',
     )) {
-      if (!el.offsetParent || getComputedStyle(el).visibility === 'hidden') continue;
+      if (getComputedStyle(el).visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) menus.push(r);
     }

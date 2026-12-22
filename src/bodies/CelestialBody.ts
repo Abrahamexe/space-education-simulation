@@ -34,6 +34,8 @@ import type { FlareOccluder } from '../core/PostFX';
 import type { Focusable, FrameContext, Updatable } from '../core/types';
 import { equatorialToScene } from '../physics/frames';
 import { fbm3 } from '../utils/noise';
+import { runtime } from '../config/runtime';
+import { Random } from '../utils/random';
 import { HighResSwap } from './HighResSwap';
 import { Atmosphere } from './Atmosphere';
 import type { OrbitLine } from './OrbitLine';
@@ -46,6 +48,8 @@ const DAYS_PER_CENTURY = 36525;
 /** Solar radius (km), for the real angular size of the Sun in eclipse shadows. */
 const SUN_RADIUS_KM = 695_700;
 const MAX_OCCLUDERS = 4;
+/** Camera distance (body radii) within which the 8K maps are worth their memory. */
+export const CLOSE_RADII = 4.5;
 
 let geoNear: SphereGeometry | null = null;
 let geoFar: SphereGeometry | null = null;
@@ -94,11 +98,42 @@ export interface Uniform<T> {
  * displacement function itself (not from triangles), so duplicated seam
  * vertices get identical normals and no seam shows.
  */
-function irregularGeometry(amplitude: number, seed: number): SphereGeometry {
-  const geo = new SphereGeometry(1, G.far[0], G.far[1]);
+function irregularGeometry(amplitude: number, seed: number, shape?: PlanetRender['shape']): SphereGeometry {
+  const geo = new SphereGeometry(1, 192, 128);
+  const rng = new Random(seed * 7919 + 13);
+  // A few large hollows: what is left of old impacts.
+  const pits = Array.from({ length: 16 }, (_, i) => {
+    const y = rng.next() * 2 - 1;
+    const a = rng.next() * Math.PI * 2;
+    const s = Math.sqrt(1 - y * y);
+    return { at: new Vector3(s * Math.cos(a), y, s * Math.sin(a)), r: i < 2 ? 0.5 + 0.25 * rng.next() : 0.12 + 0.22 * rng.next() };
+  });
+  const pitDepth = Math.min(0.2, amplitude * 0.9);
+  const build = (d: Vector3): number => {
+    if (shape === 'top') return Math.pow(Math.pow(Math.hypot(d.x, d.z), 1.32) + Math.pow(Math.abs(d.y), 1.32), -1 / 1.32) * 1.02;
+    if (shape === 'bilobed') {
+      // Where the ray leaves the farther of two balls, softened at the neck.
+      const out = (cx: number, r: number) => {
+        const b = d.x * cx;
+        const q = b * b - cx * cx + r * r;
+        return q > 0 ? b + Math.sqrt(q) : 0;
+      };
+      const p = out(0.46, 0.56);
+      const q = out(-0.52, 0.47);
+      return Math.pow(Math.pow(Math.max(p, 0.36), 5) + Math.pow(Math.max(q, 0.36), 5), 1 / 5);
+    }
+    return 1;
+  };
   const pos = geo.getAttribute('position') as BufferAttribute;
   const nrm = geo.getAttribute('normal') as BufferAttribute;
-  const radiusAt = (d: Vector3) => 1 + amplitude * fbm3(d.x * 1.8, d.y * 1.8, d.z * 1.8, 5, seed);
+  const radiusAt = (d: Vector3) => {
+    let r = build(d) * (1 + amplitude * fbm3(d.x * 1.8, d.y * 1.8, d.z * 1.8, 5, seed));
+    for (const c of pits) {
+      const x = c.at.distanceTo(d) / c.r;
+      if (x < 1.5) r += c.r * pitDepth * (x < 1 ? 1.16 * (x * x - 1) + 0.16 : 0.16 * Math.pow(1 - (x - 1) / 0.5, 2));
+    }
+    return r;
+  };
   const d = new Vector3();
   const t1 = new Vector3();
   const t2 = new Vector3();
@@ -119,7 +154,10 @@ function irregularGeometry(amplitude: number, seed: number): SphereGeometry {
     p2.multiplyScalar(radiusAt(p2));
     const n = p1.sub(p0).cross(p2.sub(p0)).normalize();
     if (n.dot(d) < 0) n.negate();
-    pos.setXYZ(i, p0.x, p0.y, p0.z);
+    // The measured axes scale the body afterwards: fill the unit sphere across, too.
+    const w = shape === 'bilobed' ? 1.7 : 1;
+    n.set(n.x * w, n.y, n.z).normalize();
+    pos.setXYZ(i, p0.x, p0.y * w, p0.z * w);
     nrm.setXYZ(i, n.x, n.y, n.z);
   }
   pos.needsUpdate = true;
@@ -205,7 +243,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     this.surfaceMaterial = this.createSurfaceMaterial();
     const r = desc.render;
     if (r.irregularity && r.irregularity > 0) {
-      const geo = irregularGeometry(r.irregularity, r.seed ?? 1);
+      const geo = irregularGeometry(r.irregularity, r.seed ?? 1, r.shape);
       this.lod.addLevel(new Mesh(geo, this.surfaceMaterial), 0);
     } else {
       const { near, far } = sphereGeometries();
@@ -290,6 +328,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
           uLimbDark: { value: r.limbDarkening ?? 0.4 },
           uBands: { value: r.bands ?? 0 },
           uStorms: { value: r.storms ?? 0 },
+          uHexagon: { value: r.hexagon ?? 0 },
           uRingMap: { value: null },
           uRingInner: { value: 0 },
           uRingOuter: { value: 1 },
@@ -332,6 +371,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
         uMap: this.loadTexture(r.textures!.map),
         uBumpStrength: { value: r.bumpStrength ?? 1 },
         uLommel: { value: r.lommel ?? 0 },
+        uHaze: { value: r.haze ?? 0 },
       },
     });
   }
@@ -516,7 +556,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     (u.uSunDirObj.value as Vector3).copy(local).normalize();
 
     this.atmosphere?.updateView(ctx.cameraPosition, sunRender);
-    this.rings?.updateView(ctx.cameraPosition, sunRender);
+    this.rings?.updateView(ctx.cameraPosition, sunRender, ctx.time.elapsed);
     this.updateEclipses(sunRender);
 
     // Marker: visible while the disk is only a pixel or two across.
@@ -535,6 +575,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
   }
 
   private highRes: HighResSwap | null | undefined;
+  private closeRes: HighResSwap | null = null;
 
   /** Textured bodies (rocky or gas): stream the high-resolution map close up, release it when far. */
   private maybeLoadHighResMap(cameraDistance: number): void {
@@ -549,7 +590,19 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
               r.highResWithinRadii ?? 30,
             )
           : null;
+      const close = r.texturesClose?.map;
+      if (this.highRes && close) {
+        this.closeRes = new HighResSwap(
+          this.loader,
+          [{ uniform: this.surfaceMaterial.uniforms.uMap as Uniform<Texture | null>, path: close, opts: SRGB_OPTS }],
+          CLOSE_RADII,
+          this.highRes,
+          () => runtime.closeTextures,
+        );
+      }
     }
+    // The 8K step first: it hands its slot back before the 4K one is released.
+    this.closeRes?.update(cameraDistance / this.radius);
     this.highRes?.update(cameraDistance / this.radius);
   }
 
@@ -599,6 +652,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     this.atmosphere?.dispose();
     this.rings?.dispose();
     this.orbit?.dispose();
+    this.closeRes?.dispose();
     this.highRes?.dispose();
     this.marker.geometry.dispose();
     this.marker.material.dispose();

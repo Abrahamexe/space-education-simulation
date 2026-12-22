@@ -1,10 +1,9 @@
 // Corona and chromosphere — additive, linear HDR.
 //
 //  - Inner corona: bright, steep exponential falloff just above the limb.
-//  - Outer corona: power-law falloff r^-k, broken into radial streamers by
-//    4D noise sampled on the 3D direction (angular detail) and log(r) minus
-//    time (radial flow outwards). Streamers favour the solar equator; thin
-//    polar plumes remain near the poles, as in eclipse photographs.
+//  - Outer corona: power-law falloff r^-k, broken into fine rays that keep
+//    their direction outwards. They favour the solar equator; thin polar
+//    plumes remain near the poles, as in eclipse photographs.
 //  - Magnetic loops: arcades of nested, thin semicircular arcs standing on
 //    the limb over the active latitudes, slowly brightening and fading.
 //  - Chromosphere: a thin, spiky red rim hugging the limb.
@@ -13,6 +12,7 @@
 #include <common>
 #include <logdepthbuf_pars_fragment>
 #include <space_noise>
+#include <space_value>
 
 uniform float uTime;
 uniform vec3 uAxis;
@@ -86,15 +86,12 @@ void main() {
 
   // ---- Streamers -----------------------------------------------------------
   float eq = 1.0 - abs(dot(dir, uAxis));  // 1 at equator, 0 at poles
-  float n1 = snoise(vec4(dir * 2.6, logR * 1.4 - flow));
-  // The middle octave fades out far from the limb, where the streamers are
-  // faint and broad (each 4-D lookup is costly over a screen-sized corona).
-  float w2 = 1.0 - smoothstep(3.5, 4.5, r);
-  float n2 = w2 > 0.0 ? snoise(vec4(dir * 7.5 + 3.1, logR * 2.6 - flow * 1.7)) * w2 : 0.0;
-  // Finest octave only near the limb, where it is resolvable.
-  float n3 = r < 2.5 ? snoise(vec4(dir * 21.0 - 1.7, logR * 4.0 - flow * 2.3)) : 0.0;
-  float streamNoise = 0.55 * n1 + 0.3 * n2 + 0.15 * n3;
-  float streamer = pow(clamp(0.5 + 0.5 * streamNoise, 0.0, 1.0), uStreamerSharpness);
+  // Fine rays, as in the pictures of an eclipse put together from many exposures: threads that keep
+  // their direction as they leave the Sun, over broad soft helmets.
+  vFoot = 0.0;
+  float thread = vRidge(dir * 4.6 + 3.0 + h * 0.25 - flow * 0.2, 4.6, r < 2.2 ? 6 : 4);
+  float broad = vFbm(dir * 2.4 + 9.0 - flow * 0.1, 2.4, 3);
+  float streamer = pow(thread, uStreamerSharpness) * 1.5 + pow(broad, 3.0) * 0.8;
   // Wide equatorial helmets, thinner polar plumes.
   float zone = mix(0.35, 1.0, pow(max(eq, 0.0), 1.4));
   streamer *= zone;

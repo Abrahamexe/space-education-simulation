@@ -4,4 +4,6 @@
  */
 export const runtime = {
   highResTextures: true,
+  /** The 8K maps for the last stretch of an approach (strong GPUs only). */
+  closeTextures: true,
 };

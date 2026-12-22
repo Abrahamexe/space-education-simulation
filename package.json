@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "textures": "node scripts/prepare-textures.mjs",
+    "planets:fetch": "node scripts/fetch-planet-maps.mjs",
+    "planets:build": "node scripts/build-planet-maps.mjs",
     "data": "node scripts/fetch-data.mjs",
     "hires": "node scripts/build-hires.mjs",
     "spacecraft": "node scripts/fetch-spacecraft.mjs",

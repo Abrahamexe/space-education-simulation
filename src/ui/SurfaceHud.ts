@@ -14,7 +14,9 @@ import { icon } from './icons';
 import { onMenu } from './labelFloor';
 import { SurfaceMenu } from './SurfaceMenu';
 import { directionShort, moonPhaseName, planetLook, starKind } from '../surface/skyGuide';
-import { isTypingOrChord } from './Toolbar';
+import { homeButton, isTypingOrChord, layersPop, viewPop } from './Toolbar';
+import { layerRow, popGroup, type PopButton } from './popButton';
+import type { SearchItem } from './Search';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
 import { lang, locale, tx } from '../i18n/core.ts';
@@ -142,6 +144,8 @@ export class SurfaceHud {
   private city: City | undefined = CITIES.find((c) => c.name === 'Ankara');
   private conNames = new Map<string, string>();
   private readonly menu: SurfaceMenu;
+  /** "Katmanlar", shown on the top line in this view. */
+  readonly layers: PopButton;
   /** Cursor over the sky (null: away), and the constellation last seen under it. */
   private cursor: { x: number; y: number } | null = null;
   private focusAt = 0;
@@ -201,11 +205,16 @@ export class SurfaceHud {
         <option value="" hidden>${tx('Yön')}</option>
         ${COMPASS.map(([short, name, az]) => `<option value="${az}" title="${name}">${short} ${az}°</option>`).join('')}
       </select>`;
-    bar.querySelector('.sf-time')?.after(dirGroup);
+    const bandLeft = document.createElement('div');
+    bandLeft.className = 'gb-left';
+    bandLeft.append(...bar.children, dirGroup);
+    bar.append(bandLeft);
     const path = new ScalePathBar((level) => onPath(level));
     path.set('surface');
-    path.el.classList.add('gx-path');
     bar.append(path.el);
+    const right = document.createElement('div');
+    right.className = 'gb-right';
+    bar.append(right);
 
     const top = document.createElement('div');
     top.className = 'gx-top surface-top';
@@ -216,15 +225,25 @@ export class SurfaceHud {
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
-    const toggles = document.createElement('div');
-    toggles.className = 'gx-toggles';
-    toggles.innerHTML = tx`
-      <button type="button" class="btn-icon" data-layer="lines" aria-pressed="true" title="Takımyıldız çizgileri (C)">${icon('constellation')}<span class="layer-label">Takımyıldızlar</span></button>
-      <button type="button" class="btn-icon" data-layer="art" aria-pressed="true" title="Bakılan takımyıldızın çizimi (R)">${icon('picture')}<span class="layer-label">Çizimler</span></button>
-      <button type="button" class="btn-icon" data-layer="labels" aria-pressed="true" title="Adlar (E)">${icon('labels')}<span class="layer-label">Adlar</span></button>
-      <button type="button" class="btn-icon" data-layer="atmosphere" aria-pressed="true" title="Atmosfer (A)">${icon('atmosphere')}<span class="layer-label">Atmosfer</span></button>
-      <button type="button" class="btn-icon" data-layer="ground" aria-pressed="true" title="Zemin (G)">${icon('horizon')}<span class="layer-label">Zemin</span></button>`;
-    top.append(this.readout, rule, this.timeEl, toggles);
+    const rows = [
+      ['lines', tx('Takımyıldız çizgileri'), 'C'],
+      ['names', tx('Takımyıldız adları'), 'N'],
+      ['art', tx('Bakılan takımyıldızın çizimi'), 'R'],
+      ['bounds', tx('Takımyıldız sınırları (IAU)'), 'S'],
+      ['labels', tx('Gezegen ve yıldız adları'), 'E'],
+      ['deepsky', tx('Derin gökyüzü'), 'X', tx('Derin gökyüzü: bulutsular, galaksiler, kümeler')],
+      ['satellites', tx('Yapay uydular'), 'U', tx('Uydular (ISS, Tiangong ve en parlak 150 uydu)')],
+      ['meteors', tx('Meteorlar'), 'Y', tx('Meteorlar ve meteor yağmurları')],
+      ['atmosphere', tx('Atmosfer'), 'A', tx('Atmosfer (kırılma, sönümleme, Ay ışığı)')],
+      ['ground', tx('Zemin'), 'G', tx('Zemin (ufkun altını gizle)')],
+      ['altaz', tx('Yükseklik–azimut ızgarası'), 'Z'],
+      ['equatorial', tx('Ekvatoral ızgara'), 'Q', tx('Ekvatoral ızgara ve gök ekvatoru')],
+      ['ecliptic', 'Ekliptik', 'K'],
+      ['meridian', 'Meridyen', 'M'],
+      ['galactic', 'Galaktik ekvator', 'W'],
+    ] as const;
+    this.layers = layersPop('lay-surface', rows.map(([k, name, key, title]) => layerRow(`data-layer="${k}"`, tx(name), key, { title })).join(''));
+    top.append(this.readout, this.timeEl, rule);
 
     // Location / layers panel (left).
     this.panel = document.createElement('section');
@@ -251,37 +270,17 @@ export class SurfaceHud {
       <p class="galaxy-card-type sf-sub">Işık kirliliği</p>
       <label class="sf-field"><span>Bortle ölçeği: <b data-bortle-val></b></span><input type="range" min="1" max="9" step="1" data-bortle /></label>
       <p class="sf-note" data-bortle-note></p>
-      <p class="galaxy-card-type sf-sub">Görünüm</p>
-      <label class="sf-field"><span>Projeksiyon <kbd>P</kbd></span><select data-proj>
+`;
+    // "Görünüm": how the sky is drawn, in the bottom band as in the other views.
+    const drawn = document.createElement('div');
+    drawn.className = 'sf-drawn';
+    drawn.innerHTML = tx`<label class="sf-field"><span>Projeksiyon <kbd>P</kbd></span><select data-proj>
         <option value="stereographic">Stereografik (planetaryum, 200°)</option>
         <option value="perspective">Perspektif (kamera, 120°)</option>
         <option value="fisheye">Balıkgözü (tüm gök, 220°)</option>
       </select></label>
-      <label class="sf-field"><span>Manzara</span><select data-landscape>${LANDSCAPES.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>
-      <p class="galaxy-card-type sf-sub">Katmanlar</p>
-      <div class="sf-checks">
-        ${(
-          [
-            ['lines', tx('Takımyıldız çizgileri'), 'C'],
-            ['art', tx('Bakılan takımyıldızın çizimi'), 'R'],
-            ['names', tx('Takımyıldız adları'), 'N'],
-            ['bounds', tx('Takımyıldız sınırları (IAU)'), 'S'],
-            ['labels', tx('Gezegen ve yıldız adları'), 'E'],
-            ['altaz', tx('Yükseklik–azimut ızgarası'), 'Z'],
-            ['equatorial', tx('Ekvatoral ızgara ve gök ekvatoru'), 'Q'],
-            ['ecliptic', 'Ekliptik', 'K'],
-            ['meridian', 'Meridyen', 'M'],
-            ['galactic', 'Galaktik ekvator', 'W'],
-            ['deepsky', tx('Derin gökyüzü: bulutsular, galaksiler, kümeler'), 'X'],
-            ['satellites', tx('Uydular (ISS, Tiangong ve en parlak 150 uydu)'), 'U'],
-            ['meteors', tx('Meteorlar ve meteor yağmurları'), 'Y'],
-            ['atmosphere', tx('Atmosfer (kırılma, sönümleme, Ay ışığı)'), 'A'],
-            ['ground', tx('Zemin (ufkun altını gizle)'), 'G'],
-          ] as const
-        )
-          .map(([k, label, key]) => `<label class="sf-check"><input type="checkbox" data-check="${k}" /><span>${label}</span><kbd>${key}</kbd></label>`)
-          .join('')}
-      </div>`;
+      <label class="sf-field"><span>Manzara</span><select data-landscape>${LANDSCAPES.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>`;
+    right.append(viewPop(popGroup(tx('Çizim'), drawn)), homeButton(tx('Uzaya çık'), () => view.leave(), 'Esc'));
 
     this.card = document.createElement('div');
     this.card.className = 'galaxy-card sf-card';
@@ -398,16 +397,13 @@ export class SurfaceHud {
         { maximumAge: 600_000, timeout: 15_000 },
       );
     });
-    const projSel = q<HTMLSelectElement>(this.panel, '[data-proj]');
+    const projSel = q<HTMLSelectElement>(bar, '[data-proj]');
     projSel.addEventListener('change', () => view.setProjection(projSel.value as Projection));
-    const landSel = q<HTMLSelectElement>(this.panel, '[data-landscape]');
+    const landSel = q<HTMLSelectElement>(bar, '[data-landscape]');
     landSel.addEventListener('change', () => view.setLandscape(landSel.value as LandscapeId));
     const bortleIn = q<HTMLInputElement>(this.panel, '[data-bortle]');
     bortleIn.addEventListener('input', () => view.setBortle(Number(bortleIn.value)));
-    this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) =>
-      c.addEventListener('change', () => view.setLayer(c.dataset.check as keyof SurfaceLayers, c.checked)),
-    );
-    toggles.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) =>
+    this.layers.pop.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) =>
       b.addEventListener('click', () => {
         const k = b.dataset.layer as keyof SurfaceLayers;
         view.setLayer(k, !view.layers[k]);
@@ -483,7 +479,6 @@ export class SurfaceHud {
     view.onActiveChange((on) => {
       if (!on) {
         this.setPanel(false);
-        this.menu.closeLists();
         this.hideTip();
         this.labelsEl.replaceChildren();
         this.pool.clear();
@@ -492,6 +487,11 @@ export class SurfaceHud {
     });
     engine.onFrame(() => this.frame());
     this.sync();
+  }
+
+  /** What the search box finds here. */
+  searchItems(): SearchItem[] {
+    return this.menu.searchItems();
   }
 
   private hideTip(): void {
@@ -542,7 +542,6 @@ export class SurfaceHud {
   }
 
   private setPanel(open: boolean): void {
-    if (open) this.menu?.closeLists();
     this.panel.dataset.open = String(open);
     this.root.querySelector('[data-panel]')?.setAttribute('aria-expanded', String(open));
   }
@@ -562,16 +561,15 @@ export class SurfaceHud {
   private sync(): void {
     const v = this.view;
     if (this.city?.name !== v.siteName) this.city = CITIES.find((c) => c.name === v.siteName);
-    this.panel.querySelectorAll<HTMLInputElement>('[data-check]').forEach((c) => (c.checked = v.layers[c.dataset.check as keyof SurfaceLayers]));
-    this.root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(v.layers[b.dataset.layer as keyof SurfaceLayers])));
+    this.layers.pop.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(v.layers[b.dataset.layer as keyof SurfaceLayers])));
     const citySel = this.panel.querySelector('[data-city]') as HTMLSelectElement;
     const idx = this.city ? CITIES.indexOf(this.city) : -1;
     citySel.value = idx >= 0 ? String(idx) : '';
     (this.panel.querySelector('[data-lat]') as HTMLInputElement).value = v.site.latDeg.toFixed(3);
     (this.panel.querySelector('[data-lon]') as HTMLInputElement).value = v.site.lonDeg.toFixed(3);
     (this.panel.querySelector('[data-bortle]') as HTMLInputElement).value = String(v.bortle);
-    (this.panel.querySelector('[data-proj]') as HTMLSelectElement).value = v.projection;
-    (this.panel.querySelector('[data-landscape]') as HTMLSelectElement).value = v.landscapeChoice;
+    (this.barEl.querySelector('[data-proj]') as HTMLSelectElement).value = v.projection;
+    (this.barEl.querySelector('[data-landscape]') as HTMLSelectElement).value = v.landscapeChoice;
     (this.panel.querySelector('[data-bortle-val]') as HTMLElement).textContent = String(v.bortle);
     (this.panel.querySelector('[data-bortle-note]') as HTMLElement).textContent = BORTLE_NOTES[v.bortle - 1] ?? '';
     this.syncTime();

@@ -82,7 +82,7 @@ export const tr = {
     uiSizes: { small: tx('Küçük'), normal: 'Normal', large: tx('Büyük') },
     credits: tx('Kaynaklar'),
     creditsText:
-      tx('Dokular: Solar System Scope (CC BY 4.0). Veriler: NASA GSFC, JPL Solar System Dynamics, IAU. Ayrıntılar docs/CREDITS.md dosyasında.'),
+      tx('Dokular: Solar System Scope (CC BY 4.0), USGS Astrogeology ve NASA. Veriler: NASA GSFC, JPL Solar System Dynamics, IAU. Ayrıntılar docs/CREDITS.md dosyasında.'),
   },
   readout: {
     toSun: tx("Güneş'e"),

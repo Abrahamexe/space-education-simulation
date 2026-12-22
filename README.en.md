@@ -87,7 +87,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Measured spiral arms** (`L`): from the maser parallaxes of Reid et al. (2019).
 - **Neighbouring stars** (`N`): about 620,000 stars with measured distances from Hipparcos and Gaia DR3 at their real 3D positions round the Sun.
 - **Large structures** (`V`): the Local Bubble, the Radcliffe Wave, the Gould Belt, the Fermi bubbles, the Smith Cloud, the Sagittarius and Magellanic streams.
-- **Explore menu** (`K`): 175 destinations, 122 in the Milky Way and 53 beyond, searchable by name or kind.
+- **Left menu and search** (`K` or `/`): 175 destinations, 122 in the Milky Way and 53 beyond, searchable by name or kind.
   - **In the Milky Way**: star-forming regions, star clusters, star systems and their planets, neighbouring stars, variable, runaway and giant stars, the nebulae of dying stars, white and brown dwarfs, neutron stars, black holes and the Galaxy's large structures.
   - **Beyond**: nebulae and giant stars in the Magellanic Clouds, galaxies, colliding and peculiar galaxies, galaxy clusters, supermassive black holes, quasars and the most distant known objects (TON 618, MACS0647-JD, Earendel and more).
 - **Volumetric nebulae and galaxies**: Hubble and Webb images are draped over a relief derived from each object's structure model; from Earth it is exactly the photograph, and as the camera turns to the side it becomes a ray-marched volume built from the same colours and structure model (the far side is modelled, not observed). Round the Milky Way's nebulae, volumetric gas, dust and stars modelled in the photograph's own colours carry on (the card says so); round galaxies, the DSS2 sky survey. Coming closer, the picture sharpens from 1K to 4K to tiles of up to 16K.
@@ -182,7 +182,7 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 
 | Key | Milky Way |
 |---|---|
-| `K` | Explore menu |
+| `K` | Search |
 | `H` | Overview |
 | `Y` `E` | Orbits, labels |
 | `L` `V` `N` | Spiral arms, large structures, neighbouring stars |

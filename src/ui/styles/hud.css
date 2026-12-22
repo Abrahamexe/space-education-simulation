@@ -48,7 +48,7 @@
 
 /* Interface size: every overlay root scales together (ui/UiScale.ts). The floating
    name labels keep their JS-placed positions and scale their type instead. */
-:is(.hud, .panel, .hint, .notice, .craft-menu, .galaxy-hud, .pg-panel, .pg-reopen, .pg-tip, .pg-toasts) {
+:is(.hud, .panel, .hint, .notice, .galaxy-hud, .pg-panel, .pg-reopen, .pg-tip, .pg-toasts) {
   zoom: var(--ui-zoom);
 }
 
@@ -199,11 +199,6 @@
 
 /* ---- Layer toggles and search trigger (labelled, top right) ------------------------- */
 
-.layers {
-  gap: 2px;
-}
-
-.layer,
 .search-trigger {
   display: inline-flex;
   align-items: center;
@@ -225,7 +220,6 @@
     transform var(--d-press) var(--ease-out);
 }
 
-.layer .icon,
 .search-trigger .icon {
   width: 16px;
   height: 16px;
@@ -233,19 +227,6 @@
 
 /* On: bright label, gold icon. Off: dimmed, so the state reads at a glance
    without three gold chips shouting at once. */
-.layer[aria-pressed='true'] {
-  color: var(--c-ink);
-}
-.layer[aria-pressed='true'] .icon {
-  color: var(--c-accent);
-}
-.layer[aria-pressed='false'] {
-  color: var(--c-ink-3);
-}
-.layer[aria-pressed='false'] .layer-label {
-  text-decoration: line-through;
-  text-decoration-color: var(--c-ink-3);
-}
 
 .search-trigger {
   border: 1px solid var(--c-hairline);
@@ -255,13 +236,11 @@
   padding: 0 var(--s-4) 0 14px;
 }
 
-.layer:active,
 .search-trigger:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .layer:hover,
   .search-trigger:hover {
     background: var(--c-chip-hover);
     color: var(--c-ink);
@@ -270,8 +249,7 @@
 
 /* ---- Search -------------------------------------------------------------------------- */
 
-.search,
-.help {
+.search {
   position: relative;
 }
 
@@ -365,19 +343,6 @@
 }
 
 /* ---- Help ------------------------------------------------------------------------------ */
-
-.help-pop {
-  width: 300px;
-  /* The key list is long: it scrolls instead of running off the window. */
-  max-height: calc(var(--vh) - 96px - var(--hud-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-
-.help-pop h3:not(:first-child) {
-  margin-top: var(--s-4);
-}
 
 .keys {
   display: grid;
@@ -498,118 +463,6 @@
 }
 
 /* Spacecraft button at the end of the bar, and its list. */
-.nav-sep {
-  width: 1px;
-  height: 18px;
-  margin: 0 var(--s-1);
-  background: var(--c-hairline);
-}
-
-.nav-craft .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--c-accent);
-}
-
-.nav-craft[aria-expanded='true'] {
-  color: var(--c-ink);
-  background: var(--c-chip);
-}
-
-.craft-menu {
-  position: fixed;
-  z-index: var(--z-popover);
-  width: 320px;
-  max-width: calc(var(--vw) - 16px);
-  max-height: min(calc(var(--vh) * 0.7), 520px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--s-1) 0 var(--s-2);
-  border: 1px solid var(--c-hairline);
-  border-radius: var(--r-surface);
-  background: var(--c-glass-solid);
-  transform-origin: bottom center;
-  transform: translateY(6px) scale(0.98);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 160ms var(--ease-out),
-    opacity 160ms ease,
-    visibility 0s linear 160ms;
-}
-
-.craft-menu[data-open='true'] {
-  transform: none;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    transform 180ms var(--ease-out),
-    opacity 180ms ease,
-    visibility 0s;
-}
-
-.craft-menu h3 {
-  margin: var(--s-3) var(--s-4) var(--s-1);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-  color: var(--c-ink-3);
-}
-
-.craft-option {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  width: calc(100% - var(--s-4));
-  margin: 0 var(--s-2);
-  padding: 9px var(--s-3);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--c-ink-2);
-  font: var(--t-body-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.craft-option:focus-visible {
-  outline: 1px solid var(--c-hairline-strong);
-  outline-offset: 0;
-  background: var(--c-chip-hover);
-  color: var(--c-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .craft-option:hover {
-    background: var(--c-chip-hover);
-    color: var(--c-ink);
-  }
-}
-
-.craft-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--swatch);
-}
-
-.craft-name {
-  flex: 1;
-  min-width: 0;
-}
-
-.craft-year {
-  font: var(--t-num);
-  color: var(--c-ink-3);
-}
-
-/* Mission over at the current date: dimmer, choosing it moves the clock back. */
-.craft-option[data-ended='true'] .craft-name {
-  color: var(--c-ink-3);
-}
 
 /* ---- Time controls ------------------------------------------------------------------------ */
 
@@ -685,8 +538,7 @@
 @media (prefers-reduced-transparency: reduce) {
   .panel,
   .cluster,
-  .nav,
-  .popover {
+  .nav {
     background: var(--c-glass-solid);
   }
 }
@@ -1126,25 +978,6 @@
   color: var(--c-ink);
 }
 
-.moons {
-  margin-top: var(--s-5);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--c-hairline);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-}
-
-.chips .pill {
-  height: 30px;
-  padding: 0 var(--s-3);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-}
-
 .panel-src {
   margin: var(--s-5) 0 0;
   font: var(--t-body-sm);
@@ -1267,86 +1100,6 @@
 
 /* ---- Settings popover ------------------------------------------------------------------------------ */
 
-.settings {
-  position: relative;
-}
-
-.popover {
-  position: absolute;
-  top: calc(100% + var(--s-2));
-  right: 0;
-  z-index: var(--z-popover);
-  width: 280px;
-  padding: var(--s-4);
-  border: 1px solid var(--c-hairline);
-  border-radius: var(--r-surface);
-  background: var(--c-pop);
-  transform-origin: top right;
-  transform: scale(0.97);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 160ms var(--ease-out),
-    opacity 160ms ease,
-    visibility 0s linear 160ms;
-}
-
-.popover[data-open='true'] {
-  transform: none;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    transform 180ms var(--ease-out),
-    opacity 180ms ease,
-    visibility 0s;
-}
-
-.popover h3 {
-  margin: 0 0 var(--s-2);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-  color: var(--c-ink-3);
-}
-
-.popover label + h3 {
-  margin-top: var(--s-4);
-}
-
-.popover .segmented {
-  width: 100%;
-  border: 1px solid var(--c-hairline);
-}
-
-.popover .segmented button {
-  flex: 1;
-  padding: 0;
-}
-
-.popover p {
-  margin: var(--s-4) 0 0;
-  font: var(--t-body-sm);
-  color: var(--c-ink-2);
-}
-
-.popover label {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  margin-top: var(--s-3);
-  font: var(--t-body-sm);
-  color: var(--c-ink-2);
-  cursor: pointer;
-}
-
-.popover input[type='checkbox'] {
-  accent-color: var(--c-accent);
-  width: 16px;
-  height: 16px;
-}
-
 /* ---- Notice (slow device / errors) ------------------------------------------------------------------ */
 
 .notice {
@@ -1422,7 +1175,6 @@
   border-radius: 0;
 }
 
-:root.top-compact .layer .layer-label,
 :root.top-compact .search-trigger .layer-label {
   position: absolute;
   width: 1px;
@@ -1432,13 +1184,11 @@
   white-space: nowrap;
 }
 
-:root.top-compact .layer,
 :root.top-compact .search-trigger {
   padding: 0 10px;
 }
 
-:root.top-tight .readout,
-:root.top-tight .layers .tool-optional {
+:root.top-tight .readout {
   display: none;
 }
 
@@ -1455,23 +1205,13 @@
   gap: var(--s-1);
 }
 
-:root.top-min .layer,
 :root.top-min .search-trigger {
   padding: 0 8px;
 }
 
 :root.vw-760 {
   /* The popovers open from the window edge, not from their buttons. */
-  .popover {
-    position: fixed;
-    top: calc(max(var(--s-4), env(safe-area-inset-top)) + 52px);
-    right: var(--s-2);
-    max-width: calc(var(--vw) - 16px);
-  }
   .readout {
-    display: none;
-  }
-  .layers .tool-optional {
     display: none;
   }
   .top-right {
@@ -1503,9 +1243,6 @@
   .time-rate {
     display: none;
   }
-  .tools .tool-optional {
-    display: none;
-  }
   .hint {
     display: grid;
     gap: var(--s-1);
@@ -1534,7 +1271,6 @@
   .hud [data-reveal],
   .panel,
   .panel-scroll > *,
-  .popover,
   .notice {
     transform: none !important;
   }
@@ -1566,8 +1302,7 @@
 .mode-galaxy .hud-bottom,
 .mode-galaxy .labels:not(.galaxy-labels),
 .mode-galaxy .panel,
-.mode-galaxy .hint,
-.mode-galaxy .top-right > :not(.settings):not(.help):not(.lang) {
+.mode-galaxy .hint {
   opacity: 0 !important;
   visibility: hidden;
   pointer-events: none !important;
@@ -1634,25 +1369,6 @@
 /* Names stay readable over the flow lines. */
 .universe-labels .label { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 12px #000; }
 .universe-labels .label[data-kind='attractor'] { color: var(--c-accent); }
-.universe-layers { position: relative; }
-.universe-layers-pop {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  left: 50%;
-  display: grid;
-  gap: 2px;
-  min-width: 240px;
-  padding: var(--s-2);
-  border: 1px solid var(--c-hairline);
-  border-radius: 0;
-  background: var(--c-pop);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
-  transform: translate(-50%, 6px);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 160ms ease, transform 160ms var(--ease-out), visibility 0s 160ms;
-}
-.universe-layers-pop[data-open='true'] { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: opacity 160ms ease, transform 160ms var(--ease-out); }
 .ul-row {
   display: flex;
   align-items: center;
@@ -1728,7 +1444,6 @@
 .sim-note { margin: var(--s-2) 0 0; color: var(--c-ink-3); font: var(--t-body-sm); font-size: 11px; }
 .universe-hud[data-sim='true'] .galaxy-card { display: none; }
 /* Time-lapse: the map's controls step aside. */
-.pill-lab { border-color: rgba(143, 184, 255, 0.6); color: #cfe0ff; }
 .lab {
   position: fixed;
   top: 76px;
@@ -1899,159 +1614,9 @@
   text-align: center;
   white-space: nowrap;
 }
-
-.galaxy-explore {
-  position: absolute;
-  left: 50%;
-  bottom: calc(max(var(--s-5), env(safe-area-inset-bottom)) + 66px);
-  width: min(720px, calc(var(--vw) - 2 * var(--gutter)));
-  max-height: min(calc(var(--vh) * 0.7), 620px);
-  /* Head, search and tabs stay; only the list scrolls. */
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: var(--s-4) var(--s-5) var(--s-5);
-  border: 1px solid var(--c-hairline);
-  border-radius: var(--r-surface);
-  background: var(--c-pop);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
-  transform: translate(-50%, 8px);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none !important;
-  transition: opacity 180ms ease, transform 180ms var(--ease-out), visibility 0s 180ms;
-  scrollbar-width: thin;
-}
-.galaxy-explore[data-open='true'] {
-  transform: translate(-50%, 0);
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto !important;
-  transition: opacity 180ms ease, transform 180ms var(--ease-out);
-}
-.galaxy-explore-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.galaxy-explore h2 {
-  margin: 0;
-  font: var(--t-cap-md);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-}
-.galaxy-explore h3 {
-  margin: var(--s-4) 0 var(--s-2);
-  color: var(--c-ink-3);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-}
-.galaxy-tabs { margin-top: var(--s-3); }
-.galaxy-tabs button { white-space: nowrap; }
-.xp-count {
-  margin-left: 6px;
-  color: var(--c-ink-3);
-  font: var(--t-num);
-  font-size: 11px;
-}
-.galaxy-explore[data-tab='in']:not([data-searching='true']) section[data-tab='out'],
-.galaxy-explore[data-tab='out']:not([data-searching='true']) section[data-tab='in'] { display: none; }
 /* While searching, both tabs list their matches; the tabs step back. */
-.galaxy-explore[data-searching='true'] :is(.galaxy-tabs, .xp-order) { opacity: 0.35; pointer-events: none; }
-.galaxy-explore section[hidden], .xp-item[hidden] { display: none; }
-.xp-search {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 36px;
-  margin-top: var(--s-3);
-  padding: 0 var(--s-3);
-  border: 1px solid var(--c-hairline-strong);
-  border-radius: var(--r-pill);
-  background: var(--c-chip);
-  color: var(--c-ink-3);
-}
-.xp-search:focus-within { border-color: var(--c-accent); }
-.xp-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--c-ink);
-  font: var(--t-body-sm);
-  outline: none;
-}
-.xp-search input::-webkit-search-cancel-button { filter: invert(1) opacity(0.5); }
-.xp-order {
-  margin: var(--s-2) 0 0;
-  color: var(--c-ink-3);
-  font: var(--t-body-sm);
-  font-size: 12px;
-}
-.galaxy-explore h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px var(--s-3);
-}
-.xp-hint {
-  color: var(--c-ink-3);
-  font: var(--t-body-sm);
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-  opacity: 0.85;
-}
-.xp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--s-2);
-}
-.xp-item {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px var(--s-3);
-  border: 1px solid var(--c-hairline);
-  border-radius: 0;
-  background: var(--c-chip);
-  color: var(--c-ink);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--d-hover) ease, border-color var(--d-hover) ease, transform var(--d-press) var(--ease-out);
-}
-.xp-item:hover, .xp-item:focus-visible { background: var(--c-chip-hover); border-color: var(--c-accent); outline: none; }
-.xp-item:active { transform: scale(0.98); }
-.xp-name {
-  overflow: hidden;
-  font: var(--t-body-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.xp-meta {
-  overflow: hidden;
-  color: var(--c-ink-3);
-  font: var(--t-body-sm);
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.galaxy-explore > :not(.xp-body) { flex: none; }
-.xp-body {
-  flex: 1;
-  min-height: 0;
-  margin: var(--s-2) calc(-1 * var(--s-2)) 0;
-  padding: 0 var(--s-2) var(--s-1);
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.xp-body > section:first-child h3 { margin-top: var(--s-2); }
-.xp-empty { margin: var(--s-4) 0 0; color: var(--c-ink-3); font: var(--t-body-sm); }
 .galaxy-bar .pill-accent { border-color: rgba(255, 255, 255, 0.55); }
 .galaxy-bar :is([data-orbits], [data-labels])[aria-pressed='true'] { color: var(--c-accent); }
-.galaxy-cam button { white-space: nowrap; }
 
 /* Star-system navigation (solar nav bar look), above the galaxy bar. */
 .galaxy-system {

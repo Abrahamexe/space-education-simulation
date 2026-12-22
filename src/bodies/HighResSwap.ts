@@ -33,12 +33,19 @@ export class HighResSwap {
     private readonly loader: Loader,
     private readonly slots: SwapSlot[],
     private readonly nearRadii: number,
+    /** A further step (8K) on top of another swap (4K): it waits for that one and goes before it. */
+    private readonly base?: HighResSwap,
+    private readonly allowed: () => boolean = () => runtime.highResTextures,
   ) {}
+
+  get isHigh(): boolean {
+    return this.state === 'high';
+  }
 
   /** `distanceRadii`: camera distance in units of the body's radius. */
   update(distanceRadii: number): void {
-    const wantHigh = runtime.highResTextures && distanceRadii < this.nearRadii;
-    const tooFar = !runtime.highResTextures || distanceRadii > this.nearRadii * UNLOAD_FACTOR;
+    const wantHigh = this.allowed() && distanceRadii < this.nearRadii && (!this.base || this.base.isHigh);
+    const tooFar = !this.allowed() || distanceRadii > this.nearRadii * UNLOAD_FACTOR;
     if (this.state === 'low' && wantHigh && performance.now() >= this.retryAfter) this.load();
     else if (this.state === 'loading' && tooFar) {
       this.token++; // late arrivals are disposed
@@ -50,7 +57,7 @@ export class HighResSwap {
     this.state = 'loading';
     const token = ++this.token;
     Promise.allSettled(this.slots.map((s) => this.loader.loadDeferred(s.path, s.opts)))
-      .then((results) => {
+      .then(async (results) => {
         const loaded = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
         if (loaded.length !== results.length) {
           // Partial failure: free what did load, then back off (catch below).
@@ -58,6 +65,12 @@ export class HighResSwap {
           throw new Error('high-res set incomplete');
         }
         const textures = loaded;
+        // One upload per frame: a whole 8K set in the frame that first draws it is a visible stall.
+        for (const t of textures) {
+          await new Promise(requestAnimationFrame);
+          if (token !== this.token) break;
+          this.loader.renderer.initTexture(t);
+        }
         if (token !== this.token) {
           textures.forEach((t) => t.dispose());
           return;

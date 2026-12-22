@@ -23,6 +23,7 @@ uniform float uBrightness;
 uniform vec3 uColor;         // multiplies the texture colour
 uniform vec3 uSunDirObj;     // towards the Sun, object space (unit)
 uniform vec3 uCamLocal;      // camera, object space
+uniform float uIce;          // how much the single lumps show (camera inside the ring)
 uniform float uFlattening;   // polar / equatorial radius
 
 varying vec3 vLocal;
@@ -42,6 +43,9 @@ void main() {
   float ringletAA = 1.0 - smoothstep(0.0004, 0.002, fw);
   float ringlets = snoise(vec3(r * 900.0, 0.0, 0.0)) * 0.6 + snoise(vec3(r * 2600.0, 3.0, 0.0)) * 0.4;
   alpha *= 1.0 + 0.22 * ringlets * ringletAA;
+  // Close by the sheet gives way to single lumps (RingIce).
+  float d = length(uCamLocal - vLocal);
+  alpha *= 1.0 - uIce * 0.8 * (1.0 - smoothstep(0.008, 0.03, d));
   alpha = clamp(alpha, 0.0, 1.0);
   if (alpha < 0.003) discard;
 

@@ -21,4 +21,6 @@ export interface UiContext {
   quality: QualityManager;
   playground?: Playground;
   spacecraft?: SpacecraftLayer;
+  /** The "Katmanlar" panels of the other views; each shows in its own view. */
+  viewLayers: readonly HTMLElement[];
 }

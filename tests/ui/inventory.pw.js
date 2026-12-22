@@ -1,13 +1,12 @@
 // UI inventory.
-// Every control, panel and shortcut the interface had before the redesign must still be reachable.
-// Each entry passes when ANY of its selectors is visible: old and new places are both listed, so the
-// check holds before, during and after the move. Run through the Playwright MCP tool:
+// Every control, panel and shortcut must be reachable in every view: the left menu's headings and
+// lists, "Katmanlar", "Görünüm", the menu, the scale button and the tabs of the info card. Run through the Playwright MCP tool:
 //   browser_run_code_unsafe { filename: "tests/ui/inventory.pw.js" }   (dev server on :5173)
 // Set `page.__mobile = true` beforehand for the 390×844 pass.
 async (page) => {
   const mobile = !!page.__mobile;
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1600, height: 900 });
-  await page.goto('http://localhost:5173/?inventory=' + Date.now());
+  await page.goto('http://localhost:5173/?lang=tr&inventory=' + Date.now());
   await page.waitForFunction(() => window.__space && window.__space.views, null, { timeout: 60000 });
   await page.waitForTimeout(5000);
 
@@ -43,80 +42,77 @@ async (page) => {
       for (let i = 0; i < n; i++) if (await loc.nth(i).isVisible()) return loc.nth(i).evaluate((el) => el.click());
     }
   };
+  const open = async (sel) => (await click([sel]), page.waitForTimeout(350));
+  const lists = async (view, scope, ids) => {
+    for (const [id, row] of ids) {
+      await open(`${scope} .dm-sec[data-sec="${id}"]`);
+      await has(view, `liste ${id}`, [`${scope} .dm-row${row ? `[data-id="${row}"]` : ''}`, ...(row ? [] : [`${scope} .dm-empty`])]);
+      await open(`${scope} .dm-back`);
+    }
+  };
+  const layers = async (view, scope, attrs) => {
+    await open(`${scope} .pb-btn`);
+    for (const a of attrs) await has(view, `katman ${a}`, [`${scope} [${a}]`]);
+    await esc();
+  };
   const esc = () => page.keyboard.press('Escape').then(() => page.waitForTimeout(300));
+
+  // ---- Every view ---------------------------------------------------------------------------
+  const common = async (view) => {
+    await has(view, 'ara', ['.search-trigger']);
+    await has(view, 'menü', ['.main-menu .pb-btn']);
+    await has(view, 'görünüm', ['.view-pop .pb-btn']);
+    await has(view, 'ölçek düğmesi', ['.sp [aria-current="location"]']);
+    await open('.main-menu .pb-btn');
+    for (const [n, s] of [['dil', '.lang button'], ['kalite', '.segmented button'], ['otomatik', '.pb-check input'], ['yardım', '.pb-keys summary']]) await has(view, `menü: ${n}`, [`.main-menu ${s}`]);
+    await esc();
+    await page.keyboard.press('/');
+    await page.waitForTimeout(300);
+    await has(view, 'arama kutusu', ['.search-dialog input']);
+    await has(view, 'arama sonuçları', ['.search-option']);
+    await esc();
+    const cur = await page.evaluate(() => [...document.querySelectorAll('.sp')].find((e) => e.checkVisibility({ visibilityProperty: true }))?.querySelectorAll('[data-level]').length);
+    checked++;
+    if (cur !== 7) missing.push(`${view}: yedi ölçek (${cur})`);
+  };
 
   // ---- Solar system -------------------------------------------------------------------------
   const S = 'solar';
-  if (!mobile) await has(S, 'marka', ['.brand']); // phones hid the title before the redesign too
-  if (!mobile) await has(S, 'canlı okuma', ['.readout']);
-  if (!mobile) await has(S, 'geliştirici', ['.dev-toggle']);
-  await has(S, 'ara', ['.search-trigger']);
-  for (const [i, n] of ['Galaktik', 'Yaşanabilir bölge', 'Yörüngeler', 'Etiketler'].entries())
-    await has(S, `katman ${n}`, [`.layers .layer:has-text("${n}")`, `.layers .layer[title^="${n}"]`, `[data-view-menu]`]);
-  if (!mobile) for (const n of ['Uzay araçları', 'Kuşaklar']) await has(S, `katman ${n}`, [`.layers .layer[title^="${n}"]`]);
-  await has(S, 'yardım', ['.help > .btn-icon']);
-  await has(S, 'ayarlar', ['.settings > .btn-icon']);
-  for (const id of ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'])
-    await has(S, `gezinme ${id}`, [`.nav-item[data-id="${id}"]`]);
-  await has(S, 'uzay araçları menüsü', ['.nav-craft']);
+  if (!mobile) for (const [n, s] of [['marka', '.brand'], ['canlı okuma', '.readout'], ['geliştirici', '.dev-toggle'], ['hız', '.time-rate']]) await has(S, n, [s]);
+  await common(S);
+  await layers(S, '.lay-solar', ['orbits', 'labels', 'belts', 'habitable', 'craft', 'galaxy'].map((n) => `data-layer="${n}"`));
+  await lists(S, '.hud-left', [['planet', 'pluto'], ['moon', 'europa'], ['dwarf', 'ceres'], ['asteroid', ''], ['comet', ''], ['region', ''], ['craft', 'hubble']]);
+  await has(S, 'oyun alanı', ['.hud-left [data-sec="playground"]']);
   for (const a of ['slower', 'play', 'faster', 'now']) await has(S, `zaman ${a}`, [`.time [data-act="${a}"]`]);
   await has(S, 'tarih', ['.time-date']);
-  if (!mobile) await has(S, 'hız', ['.time-rate']); // hidden on phones before the redesign too
-  await has(S, 'Sinematik/Gerçek', ['.tools .segmented[role="radiogroup"] >> nth=0']);
+  await has(S, 'genel görünüm', ['.tools > .btn-icon']);
+  await open('.tools .pb-btn');
+  await has(S, 'Sinematik/Gerçek', ['.tools .segmented >> nth=0']);
   await has(S, 'Yörünge/Serbest', ['.tools .segmented >> nth=1']);
-  await has(S, 'oyun alanı', ['.pg-launch']);
-  await has(S, 'galaksiye çık', ['.tools .btn-icon[aria-label="Galaksiye çık"]', '[data-level="milkyWay"]']);
-  await has(S, 'genel görünüm', ['.tools .btn-icon[aria-label="Genel görünüm"]', '[data-home]']);
-  await key(S, 'yörüngeler', 'y', '.layers .layer[title^="Yörüngeler"]', 'aria-pressed');
-  await key(S, 'etiketler', 'e', '.layers .layer[title^="Etiketler"]', 'aria-pressed');
-  await key(S, 'yaşanabilir bölge', 'b', '.layers .layer[title^="Yaşanabilir"]', 'aria-pressed');
+  await esc();
+  for (const [n, k] of [['orbits', 'y'], ['labels', 'e'], ['belts', 'k'], ['habitable', 'b'], ['craft', 'u'], ['galaxy', 'g']]) await key(S, n, k, `.lay-solar [data-layer="${n}"]`, 'aria-pressed');
   {
-    // The play button's state follows the clock on the next (throttled) frame: read the clock itself.
     checked++;
     const paused = () => page.evaluate(() => window.__space.engine.time.paused);
     const before = await paused();
+    await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.press('Space');
     await page.waitForTimeout(250);
     if ((await paused()) === before) missing.push(`${S}: kısayol Space (zaman)`);
     await page.keyboard.press('Space');
   }
-  await key(S, 'kamera', 'm', '.tools .segmented >> nth=1', 'class').catch(() => {});
 
   // Info panel (Mars).
-  await click(['.nav-item[data-id="mars"]']);
+  await open('.hud-left [data-sec="planet"]');
+  await click(['.dm-row[data-id="mars"]']);
   await page.waitForTimeout(4500);
   const P = 'bilgi paneli';
-  await has(P, 'panel', ['.panel']);
-  await has(P, 'kapat', ['.panel-close']);
-  await has(P, 'başlık', ['.panel-title']);
-  await has(P, 'tür', ['.panel-type']);
-  await has(P, 'yaklaş', ['.panel-actions [data-fly]']);
-  await has(P, 'uydular', ['.moons .pill']);
-  await has(P, 'Güneşe uzaklık', ['.panel-live [data-live="d"]']);
-  await has(P, 'istatistikler', ['.panel .stats']);
-  checked++;
-  const deep = await page.evaluate(() => ['.compare', '.prose', '.fact', '.panel-src'].filter((s) => !document.querySelector(`.panel ${s}`)));
-  deep.forEach((s) => missing.push(`${P}: ${s}`));
-
-  // Popovers.
-  await click(['.settings > .btn-icon']);
-  await page.waitForTimeout(300);
-  await has('ayarlar', 'kalite', ['.settings .popover .segmented:not([data-size]) button']);
-  await has('ayarlar', 'otomatik', ['.settings [data-auto]']);
-  await has('ayarlar', 'arayüz boyutu', ['.settings [data-size] button']);
-  await esc();
-  await page.keyboard.press('/');
-  await page.waitForTimeout(300);
-  await has('arama', 'arama kutusu', ['.search-dialog input']);
-  await esc();
-  await page.keyboard.press('?');
-  await page.waitForTimeout(300);
-  await has('yardım', 'kontroller', ['.help-pop']);
-  await esc();
-  await click(['.nav-craft']);
-  await page.waitForTimeout(300);
-  await has('uzay araçları', 'liste', ['.craft-menu .craft-option']);
-  await esc();
+  for (const [n, s] of [['kapat', '.panel-close'], ['başlık', '.panel-title'], ['tür', '.panel-type'], ['tek cümle', '.panel .ct-lead'], ['yaklaş', '.panel-actions [data-fly]'], ['dört sayı', '.panel .ct-main'], ['Güneşe uzaklık', '.panel-live [data-live="d"]'], ['bilgi', '.panel .fact'], ['kaynak', '.panel .panel-src']]) await has(P, n, [s]);
+  for (const [id, s] of [['numbers', '.stats'], ['moons', '.ct-list [data-fly]'], ['compare', '.compare'], ['story', '.prose']]) {
+    await open(`.panel [data-ct="${id}"]`);
+    await has(P, `sekme ${id}`, [`.panel .ct-pane ${s}`]);
+  }
+  await open('.panel [data-ct="summary"]');
   await click(['.panel-close']);
   await page.waitForTimeout(500);
 
@@ -125,67 +121,61 @@ async (page) => {
   await page.waitForFunction(() => window.__space.views.galaxy.active, null, { timeout: 40000 });
   await page.waitForTimeout(8000);
   const G = 'galaksi';
-  await has(G, 'güneş sistemine dön', ['.galaxy-hud:not(.universe-hud) [data-back]', '[data-level="solar"]']);
-  await has(G, 'keşfet', ['.galaxy-hud [data-explore]', '.galaxy-explore']);
-  await has(G, 'evrene çık', ['.galaxy-hud [data-universe]', '[data-level="local"]']);
-  await has(G, 'durdur', ['.galaxy-hud:not(.universe-hud) [data-pause]']);
-  await has(G, 'hız', ['.galaxy-hud [data-speed]']);
-  if (!mobile) await has(G, 'uzaklık', ['.galaxy-hud:not(.universe-hud) .galaxy-readout']);
-  await has(G, 'yörüngeler', ['.galaxy-hud:not(.universe-hud) [data-orbits]']);
-  await has(G, 'etiketler', ['.galaxy-hud:not(.universe-hud) [data-labels]']);
-  await has(G, 'kamera', ['.galaxy-cam']);
-  await has(G, 'yaşanabilir', ['.galaxy-hud [data-hz]']);
-  await has(G, 'Samanyolu hakkında', ['.galaxy-hud:not(.universe-hud) [data-info]']);
-  await has(G, 'genel görünüm', ['.galaxy-hud [data-overview]']);
-  if (!mobile) await has(G, 'kaynaklar', ['.galaxy-hud:not(.universe-hud) .galaxy-credit']); // phones: hidden before too
-  await key(G, 'etiketler', 'e', '.galaxy-hud:not(.universe-hud) [data-labels]', 'aria-pressed');
-  await key(G, 'yörüngeler', 'y', '.galaxy-hud:not(.universe-hud) [data-orbits]', 'aria-pressed');
-  const exploreOpen = await attr('.galaxy-explore', 'data-open');
-  if (exploreOpen !== 'true') {
-    await page.keyboard.press('k');
-    await page.waitForTimeout(600);
-  }
-  await has(G, 'keşfet arama', ['.galaxy-explore .xp-search, .galaxy-explore input']);
-  await has(G, 'keşfet sekmeleri', ['.galaxy-explore [role="tab"], .galaxy-explore .xp-order, .galaxy-explore .segmented button']);
-  await has(G, 'keşfet satırları', ['.galaxy-explore .xp-item', '.galaxy-explore .xp-sec']); // categories open on click
-  if (exploreOpen !== 'true') await esc();
-  await click(['.galaxy-hud:not(.universe-hud) [data-info]']);
-  await page.waitForTimeout(500);
+  await common(G);
+  const gx = '.gx-left';
+  await lists(G, gx, [['nebulae', 'orion'], ['stars', ''], ['clusters', ''], ['systems', ''], ['holes', 'sgr-a'], ['structures', ''], ['galaxies', '']]);
+  await layers(G, '.lay-galaxy', ['data-labels', 'data-orbits', 'data-near', 'data-structs', 'data-arms', 'data-hz', 'data-sunpath']);
+  for (const s of ['data-pause', 'data-speed', 'data-overview']) await has(G, s, [`.galaxy-hud:not(.universe-hud) [${s}]`]);
+  if (!mobile) for (const s of ['.galaxy-readout', '.galaxy-credit']) await has(G, s, [`.galaxy-hud:not(.universe-hud) ${s}`]);
+  for (const [a, k] of [['data-labels', 'e'], ['data-orbits', 'y'], ['data-structs', 'v'], ['data-arms', 'l'], ['data-hz', 'b']]) await key(G, a, k, `.lay-galaxy [${a}]`, 'aria-pressed');
+  await page.keyboard.press('k');
+  await page.waitForTimeout(400);
+  await has(G, 'K ile arama', ['.search-dialog input']);
+  await esc();
+  await open(`${gx} [data-sec="about"]`);
   await has(G, 'Samanyolu kartı', ['.galaxy-hud:not(.universe-hud) .galaxy-card']);
 
   // ---- Universe ----------------------------------------------------------------------------------
   await page.evaluate(() => window.__space.views.goToUniverse());
   await page.waitForFunction(() => window.__space.views.inUniverse, null, { timeout: 40000 });
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(5000);
   const U = 'evren';
-  await has(U, 'galaksiye dön', ['.universe-hud [data-back]', '[data-level="milkyWay"]']);
-  for (const id of ['local', 'laniakea', 'web', 'observable']) await has(U, `ölçek ${id}`, [`.universe-hud [data-scale="${id}"]`, `.universe-hud [data-level="${id}"]`]);
-  if (!mobile) await has(U, 'uzaklık', ['.universe-hud .galaxy-readout']);
-  await has(U, 'sinematik/bilimsel', ['.universe-hud [data-look="cinematic"]']);
-  await has(U, 'katmanlar', ['.universe-hud [data-layers]']);
-  await has(U, 'bileşim', ['.universe-hud [data-composition]']);
-  await has(U, 'oluşum', ['.universe-hud [data-sim]']);
-  await has(U, 'laboratuvar', ['.universe-hud [data-lab]']);
-  await has(U, 'film', ['.universe-hud [data-film]']);
-  await has(U, 'kanıtlar', ['.universe-hud [data-evidence-btn]']);
-  await has(U, 'etiketler', ['.universe-hud [data-labels]']);
-  await has(U, 'bu harita nedir', ['.universe-hud [data-info]']);
-  if (!mobile) await has(U, 'kaynaklar', ['.universe-hud .galaxy-credit']);
-  await click(['.universe-hud [data-layers]']);
-  await page.waitForTimeout(300);
-  for (const l of ['galaxies', 'darkMatter', 'gas', 'flow', 'basin']) await has(U, `katman ${l}`, [`.universe-hud [data-layer="${l}"]`]);
-  await click(['.universe-hud [data-layers]']);
-  await click(['.universe-hud [data-evidence-btn]']);
-  await page.waitForTimeout(300);
-  await has(U, 'kanıt listesi', ['.universe-hud [data-evidence]']);
-  await click(['.universe-hud [data-evidence-btn]']);
-  await page.waitForTimeout(300);
+  await common(U);
+  const un = '.universe-hud .dm:not([hidden])';
+  await lists(U, un, [['watch', ''], ['evidence-list', ''], ['lab', '']]);
+  await open(`${un} [data-sec="watch"]`);
+  checked++;
+  const films = await page.locator(`${un} .dm-row`).count();
+  if (films !== 8) missing.push(`${U}: İzle altında 8 film (${films})`);
+  await open(`${un} .dm-back`);
+  await layers(U, '.lay-universe', ['galaxies', 'darkMatter', 'gas', 'flow', 'basin'].map((l) => `data-layer="${l}"`).concat('data-labels'));
+  await open('.universe-bar .pb-btn');
+  await has(U, 'sinematik/bilimsel', ['.universe-bar .segmented >> nth=0']);
+  await has(U, 'kamera', ['.universe-bar .segmented >> nth=1']);
+  await esc();
+  if (!mobile) for (const s of ['.galaxy-readout', '.galaxy-credit']) await has(U, s, [`.universe-hud ${s}`]);
+  await open(`${un} [data-sec="about"]`);
+  await has(U, 'bu harita nedir', ['.universe-hud .galaxy-card']);
   await page.keyboard.press('t');
   await page.waitForTimeout(1200);
   await has('laboratuvar', 'pencere', ['.lab[data-open="true"]']);
-  await has('laboratuvar', 'kapat', ['.lab [data-lab-close]']);
   await click(['.lab [data-lab-close]']);
   await page.waitForTimeout(500);
+
+  // ---- Sky -----------------------------------------------------------------------------------------
+  await page.evaluate(() => window.__space.views.navigateTo('surface'));
+  await page.waitForFunction(() => window.__space.views.level === 'surface', null, { timeout: 60000 });
+  await page.waitForTimeout(5000);
+  const K = 'gökyüzü';
+  await common(K);
+  await lists(K, '.sf-left', [['bodies', 'Moon'], ['constellations', ''], ['stars', ''], ['deepsky', ''], ['showers', ''], ['satellites', '']]);
+  await layers(K, '.lay-surface', ['lines', 'names', 'art', 'bounds', 'labels', 'deepsky', 'satellites', 'meteors', 'atmosphere', 'ground', 'altaz', 'equatorial', 'ecliptic', 'meridian', 'galactic'].map((l) => `data-layer="${l}"`));
+  for (const s of ['data-pause', 'data-rate', 'data-now', 'data-date', 'data-dir']) await has(K, s, [`.surface-bar [${s}]`]);
+  await open('.surface-bar .pb-btn');
+  for (const s of ['data-proj', 'data-landscape']) await has(K, s, [`.surface-bar [${s}]`]);
+  await esc();
+  await open('.sf-left [data-sec="settings"]');
+  await has(K, 'konum paneli', ['.sf-panel [data-city]']);
 
   return { ok: missing.length === 0, missing, checked, mobile };
 }

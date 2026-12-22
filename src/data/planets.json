@@ -72,7 +72,10 @@
           "map": "textures/mercury/4k_mercury.jpg"
         },
         "bumpStrength": 2.2,
-        "lommel": 0.75
+        "lommel": 0.75,
+        "texturesClose": {
+          "map": "textures/mercury/8k_mercury.webp"
+        }
       }
     },
     {
@@ -170,7 +173,7 @@
         },
         "limbDarkening": 0.25,
         "atmosphere": {
-          "thickness": 0.035,
+          "thickness": 0.02,
           "rayleigh": [
             0.14,
             0.13,
@@ -280,6 +283,11 @@
           "visualScale": 2.6,
           "g": 0.76,
           "intensity": 5
+        },
+        "texturesClose": {
+          "day": "textures/earth/8k_earth_daymap.webp",
+          "night": "textures/earth/8k_earth_nightmap.webp",
+          "clouds": "textures/earth/8k_earth_clouds.webp"
         }
       }
     },
@@ -368,6 +376,9 @@
           "mieHeight": 0.12,
           "g": 0.65,
           "intensity": 2.5
+        },
+        "texturesClose": {
+          "map": "textures/mars/8k_mars.webp"
         }
       }
     },
@@ -581,7 +592,7 @@
         },
         "limbDarkening": 0.4,
         "rings": {
-          "texture": "textures/saturn/2k_saturn_ring_alpha.png",
+          "texture": "textures/saturn/8k_saturn_ring_alpha.png",
           "_radii": "Texture span fitted to its features: B-ring outer edge 117,580 km, A-ring outer edge 136,775 km, Encke Gap 133,589 km, C-ring inner edge 74,658 km all land on the image.",
           "innerKm": 70800,
           "outerKm": 140830,
@@ -605,7 +616,8 @@
           "mieHeight": 0.12,
           "g": 0.6,
           "intensity": 1.5
-        }
+        },
+        "hexagon": 1
       }
     },
     {

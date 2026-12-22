@@ -19,6 +19,7 @@ import { PLANETS } from '../config/visual';
 import { sunUniforms } from '../core/lighting';
 import type { Loader } from '../core/Loader';
 import type { RingConfig } from './planetTypes';
+import { RingIce } from './RingIce';
 
 const R = PLANETS.rings;
 
@@ -96,6 +97,7 @@ export class Rings {
         uSunDirObj: { value: new Vector3(1, 0, 0) },
         uCamLocal: { value: new Vector3() },
         uFlattening: { value: flattening },
+        uIce: { value: 0 },
       },
       transparent: true,
       premultipliedAlpha: true,
@@ -105,6 +107,12 @@ export class Rings {
     this.mesh = new Mesh(geo, material);
     this.mesh.name = 'rings';
     this.mesh.renderOrder = 30;
+
+    // Broad rings of ice dissolve into single lumps close by (Saturn).
+    if (cfg.texture) {
+      this.ice = new RingIce(material.uniforms, this.inner, this.outer);
+      this.mesh.add(this.ice.mesh);
+    }
 
     if (cfg.texture) {
       loader
@@ -128,15 +136,27 @@ export class Rings {
     return this.mesh.material.uniforms.uOpacity.value as number;
   }
 
-  updateView(cameraPos: Vector3, sunPos: Vector3): void {
+  private ice: RingIce | null = null;
+
+  updateView(cameraPos: Vector3, sunPos: Vector3, elapsed: number): void {
     const u = this.mesh.material.uniforms;
     const cam = this.mesh.worldToLocal(this.tmp.copy(cameraPos));
     (u.uCamLocal.value as Vector3).copy(cam);
+    if (this.ice) u.uIce.value = this.ice.update(cam, elapsed);
     const sun = this.mesh.worldToLocal(this.tmp2.copy(sunPos));
     (u.uSunDirObj.value as Vector3).copy(sun).normalize();
   }
 
+  /** Render-space distance from the camera to the sheet of ice; Infinity for rings without lumps. */
+  iceDistance(scale: number): number {
+    if (!this.ice) return Infinity;
+    const c = this.mesh.material.uniforms.uCamLocal.value as Vector3;
+    const r = Math.hypot(c.x, c.z);
+    return Math.max(Math.abs(c.y) - 0.0008, this.inner - r, r - this.outer, 0.0004) * scale;
+  }
+
   dispose(): void {
+    this.ice?.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this.texture?.dispose();

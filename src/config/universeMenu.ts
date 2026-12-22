@@ -1,31 +1,12 @@
 import type { UniverseScale } from '../ui/scalePath';
 
-/**
- * The universe map's left menu, per scale: the places listed one per line (like the planets), near to
- * far. Everything else of that scale sits in the groups below them (`groupOf`).
- */
-export const MAIN_PLACES: Readonly<Record<UniverseScale, readonly string[]>> = {
-  local: [
-    'mw',
-    'lg-Büyük Macellan Bulutu',
-    'lg-Küçük Macellan Bulutu',
-    'lg-NGC 6822',
-    'lg-IC 1613',
-    'lg-Andromeda (M31)',
-    'lg-IC 10',
-    'lg-Üçgen (M33)',
-    'lg-NGC 55',
-    'lg-NGC 300',
-  ],
-  laniakea: ['mw', 'virgo', 'centaurus', 'hydra', 'ga', 'perseus', 'coma', 'shapley'],
-  web: ['mw', 'cfa2wall', 'shapley', 'bootes', 'vela', 'sloanwall', 'giantvoid', '3c273'],
-  observable: ['mw', 'saraswati', 'giantarc', 'hugelqg', 'hcbwall', 'ton618', 'gnz11', 'jades14', 'cmb'],
-};
+/** The Local Group's three spirals: a list of their own at the head of its menu. */
+const BIG: ReadonlySet<string> = new Set(['mw', 'lg-Andromeda (M31)', 'lg-Üçgen (M33)']);
 
-export type PlaceGroup = 'mwSats' | 'm31Sats' | 'edge' | 'clusters' | 'walls' | 'voids' | 'lights' | 'evidence';
+export type PlaceGroup = 'big' | 'mwSats' | 'm31Sats' | 'edge' | 'clusters' | 'walls' | 'voids' | 'lights' | 'evidence';
 
 /** The groups in the order they are listed. */
-export const PLACE_GROUPS: readonly PlaceGroup[] = ['mwSats', 'm31Sats', 'edge', 'clusters', 'walls', 'voids', 'lights', 'evidence'];
+export const PLACE_GROUPS: readonly PlaceGroup[] = ['big', 'mwSats', 'm31Sats', 'edge', 'clusters', 'walls', 'voids', 'lights', 'evidence'];
 
 /** Farthest distance (Mpc) of each scale's own places. */
 const REACH: Readonly<Record<UniverseScale, number>> = { local: 5, laniakea: 215, web: 1300, observable: Infinity };
@@ -39,10 +20,10 @@ export function scaleOfPlace(id: string, distMpc: number): UniverseScale {
   return distMpc < REACH.web ? 'web' : 'observable';
 }
 
-/** The group of a place that has no line of its own. `sub` is the Local Group catalogue's subgroup. */
-export function groupOf(kind: string, sub?: string): PlaceGroup | null {
+/** The heading a place is listed under. `sub` is the Local Group catalogue's subgroup. */
+export function groupOf(kind: string, sub?: string, id?: string): PlaceGroup {
+  if (kind === 'home' || (id && BIG.has(id))) return 'big';
   if (sub !== undefined) return sub === 'MW' ? 'mwSats' : sub === 'M31' ? 'm31Sats' : 'edge';
-  if (kind === 'home') return null;
   if (kind === 'wall') return 'walls';
   if (kind === 'void') return 'voids';
   if (kind === 'evidence') return 'evidence';

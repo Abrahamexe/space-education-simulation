@@ -14,6 +14,7 @@
 #include <common>
 #include <logdepthbuf_pars_fragment>
 #include <space_planet>
+#include <space_value>
 
 uniform sampler2D uDay;
 uniform sampler2D uNight;
@@ -46,6 +47,16 @@ void main() {
   float ocean = texture2D(uSpecular, vUv).r;
   vec3 day = texture2D(uDay, vUv).rgb;
   vec3 nightLights = texture2D(uNight, vUv).rgb;
+
+  // Closer than the map can follow: finer ground on land, long swell on the sea.
+  float texelsPerPx = length(fwidth(vUv * vec2(textureSize(uDay, 0))));
+  float fine = 1.0 - smoothstep(0.35, 1.2, texelsPerPx);
+  if (fine > 0.01) {
+    vec3 q = normalize(vObjPos) * 700.0;
+    vFoot = length(fwidth(q)) / 700.0;
+    float g = vFbm(q, 700.0, 4) - 0.5;
+    day *= 1.0 + g * mix(0.7, 0.16, ocean) * fine;
+  }
 
   // Relief on land only.
   vec3 nTs = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;

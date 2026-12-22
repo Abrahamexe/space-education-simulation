@@ -85,6 +85,7 @@ export class QualityManager {
     this.system.applyQuality(level);
     this.starfield.setStarCount(q.stars);
     runtime.highResTextures = q.highResTextures;
+    runtime.closeTextures = q.closeTextures;
   }
 
   private sample(): void {

@@ -114,6 +114,12 @@ export interface PlanetRender {
   textures?: Record<string, string>;
   texturesHigh?: Record<string, string>;
   highResWithinRadii?: number;
+  /** 8K maps for the last stretch (strong GPUs only). */
+  texturesClose?: Record<string, string>;
+  /** Opaque haze over the surface map (Titan), 0..1. */
+  haze?: number;
+  /** Saturn's six-sided jet stream round the north pole, 0..1. */
+  hexagon?: number;
   tint?: Triplet;
   bumpStrength?: number;
   lommel?: number;
@@ -144,4 +150,6 @@ export interface PlanetRender {
   seed?: number;
   /** Lumpy, non-spherical small bodies: displacement amplitude (radii). */
   irregularity?: number;
+  /** Known build: a spinning top (Bennu, Ryugu) or two lobes grown together (67P, Itokawa, Arrokoth). */
+  shape?: 'top' | 'bilobed';
 }

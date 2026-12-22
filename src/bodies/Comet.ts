@@ -1,16 +1,19 @@
 import {
   AdditiveBlending,
+  BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
+  Mesh,
   Points,
   ShaderMaterial,
+  SphereGeometry,
   Vector3,
   type Group,
   type Object3D,
 } from 'three';
-import tailVert from '../shaders/comet/tail.vert?raw';
-import tailFrag from '../shaders/comet/tail.frag?raw';
+import plumeVert from '../shaders/comet/plume.vert?raw';
+import plumeFrag from '../shaders/comet/plume.frag?raw';
 import comaVert from '../shaders/comet/coma.vert?raw';
 import comaFrag from '../shaders/comet/coma.frag?raw';
 import { KM_PER_AU } from '../config/astro';
@@ -21,7 +24,6 @@ import type { Loader } from '../core/Loader';
 import type { FrameContext } from '../core/types';
 import { ECLIPTIC_TO_SCENE } from '../physics/frames';
 import { positionFromEccentricAnomaly, solveKepler, type OrbitModel } from '../physics/orbits';
-import { Random } from '../utils/random';
 import { Planet, type HeliocentricBodyData } from './Planet';
 
 /**
@@ -31,15 +33,13 @@ import { Planet, type HeliocentricBodyData } from './Planet';
  * dust tail curving back along the orbit.
  */
 export class Comet extends Planet {
-  private readonly ion: Points<BufferGeometry, ShaderMaterial>;
-  private readonly dust: Points<BufferGeometry, ShaderMaterial>;
+  private readonly plume: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly coma: Points<BufferGeometry, ShaderMaterial>;
   private readonly shared = {
     uNucleus: { value: new Vector3() },
     uAntiSun: { value: new Vector3(1, 0, 0) },
     uVelocity: { value: new Vector3(0, 0, 1) },
     uLength: { value: 1 },
-    uWidth: { value: 0.1 },
     uActivity: { value: 0 },
     uTime: { value: 0 },
     uProjScale: { value: 1000 },
@@ -60,37 +60,28 @@ export class Comet extends Planet {
     renderSpace: Object3D,
   ) {
     super(data, model, world, origin, loader);
-    const rng = new Random(0xc0e7);
-    const makeTail = (count: number, ion: boolean): Points<BufferGeometry, ShaderMaterial> => {
-      const seeds = new Float32Array(count * 4);
-      for (let i = 0; i < seeds.length; i++) seeds[i] = rng.next();
-      const g = new BufferGeometry();
-      g.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3));
-      g.setAttribute('aSeed', new BufferAttribute(seeds, 4));
-      const c = ion ? COMET.ion : COMET.dust;
-      const m = new ShaderMaterial({
-        vertexShader: tailVert,
-        fragmentShader: tailFrag,
-        defines: ion ? { ION: '' } : {},
+    this.plume = new Mesh(
+      new SphereGeometry(1, 24, 16),
+      new ShaderMaterial({
+        vertexShader: plumeVert,
+        fragmentShader: plumeFrag,
         uniforms: {
           ...this.shared,
-          uRate: { value: c.rate },
-          uParticleSize: { value: 0.1 },
-          uColor: { value: new Color(...c.color) },
-          uIntensity: { value: c.intensity },
+          uBallCentre: { value: new Vector3() },
+          uBallRadius: { value: 1 },
+          uIonColor: { value: new Color(...COMET.ion.color).multiplyScalar(COMET.ion.intensity) },
+          uDustColor: { value: new Color(...COMET.dust.color).multiplyScalar(COMET.dust.intensity) },
         },
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
-      });
-      const p = new Points(g, m);
-      p.frustumCulled = false;
-      p.renderOrder = 45;
-      renderSpace.add(p);
-      return p;
-    };
-    this.ion = makeTail(COMET.ion.particles, true);
-    this.dust = makeTail(COMET.dust.particles, false);
+        // The far side of the ball: the view may stand inside the tail.
+        side: BackSide,
+      }),
+    );
+    this.plume.frustumCulled = false;
+    this.plume.renderOrder = 45;
+    renderSpace.add(this.plume);
 
     const cg = new BufferGeometry();
     cg.setAttribute('position', new BufferAttribute(new Float32Array(3), 3));
@@ -150,18 +141,20 @@ export class Comet extends Planet {
     const tailKm = this.activity * C.tailMaxAu * KM_PER_AU;
     const length = Math.max(scale.distance(rKm + tailKm) - scale.distance(rKm), 1e-6);
     s.uLength.value = length;
-    s.uWidth.value = length * C.widthRatio;
     s.uActivity.value = this.activity;
     s.uTime.value = ctx.time.elapsed;
     s.uProjScale.value = ctx.viewportHeight / 2 / Math.tan((ctx.camera.fov * Math.PI) / 360);
-    this.ion.material.uniforms.uParticleSize.value = length * C.ion.particleSizeRatio;
-    this.dust.material.uniforms.uParticleSize.value = length * C.dust.particleSizeRatio;
+    // One ball round both tails: the curved one reaches back along the orbit.
+    const ball = this.plume.position.copy(nucleus).addScaledVector(s.uAntiSun.value, length * 0.5).addScaledVector(s.uVelocity.value, -length * 0.22);
+    (this.plume.material.uniforms.uBallCentre.value as Vector3).copy(ball);
+    this.plume.material.uniforms.uBallRadius.value = length * 0.78;
+    this.plume.scale.setScalar(length * 0.78);
     const cu = this.coma.material.uniforms;
     cu.uRadius.value = length * C.coma.radiusRatio;
     cu.uIntensity.value = this.activity * C.coma.intensity;
 
     const on = this.activity > 0.001;
-    this.ion.visible = this.dust.visible = this.coma.visible = on;
+    this.plume.visible = this.coma.visible = on;
     this.viewRadius = on ? Math.max(this.getRadius(), length * 0.5) : this.getRadius();
   }
 }

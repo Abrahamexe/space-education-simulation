@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { angularDiameterDeg, frameLabel } from './angular';
+import { onMenu } from './labelFloor';
 import type { UiContext } from './context';
 
 const MIN_R_PX = 24;
@@ -61,6 +62,9 @@ export class TargetFrame {
       const name = nav.entry(body.id)?.name ?? body.id;
       const text = frameLabel(name, angularDiameterDeg(2 * rScene, depth));
       if (this.label.textContent !== text) this.label.textContent = text;
+      // Not over the menu or the card: there the name is already written.
+      const b = this.label.getBoundingClientRect();
+      this.label.style.visibility = onMenu(b.x, b.y, b.width, b.height) ? 'hidden' : '';
     }
   }
 }

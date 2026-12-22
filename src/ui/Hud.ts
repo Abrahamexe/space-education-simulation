@@ -1,5 +1,4 @@
 import { strings } from '../i18n';
-import { LangSwitch } from './LangSwitch';
 import { science } from '../core/Science';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { KM_PER_AU } from '../config/astro';
@@ -7,11 +6,12 @@ import { au, lightTime } from './format';
 import { Hint } from './Hint';
 import { InfoPanel } from './InfoPanel';
 import { Labels } from './Labels';
-import { NavBar } from './NavBar';
+import { MainMenu } from './MainMenu';
+import { SolarMenu } from './SolarMenu';
 import { TimeControls } from './TimeControls';
-import { Help } from './Help';
 import { Search } from './Search';
-import { Layers, Settings, Toolbar } from './Toolbar';
+import { Layers, Toolbar } from './Toolbar';
+import { closePops } from './popButton';
 import { uiScale } from './UiScale';
 import { ScalePathBar } from './ScalePathBar';
 import { TargetFrame } from './TargetFrame';
@@ -23,8 +23,8 @@ const NOTICE_MS = 5000;
 const MOBILE_MAX_WIDTH = 760;
 
 /**
- * The overlay shell: brand, live distance readout, search, layer
- * toggles, help and settings on top; time controls / navigation / scale
+ * The overlay shell: brand, live distance readout, search, layers and
+ * the menu on top; the left menu; time controls / navigation / scale
  * along the bottom, the info panel,
  * floating labels and the first-run hint. Elements arrive with a short
  * stagger once the opening shot is under way.
@@ -32,6 +32,8 @@ const MOBILE_MAX_WIDTH = 760;
 export class Hud {
   readonly root: HTMLElement;
   readonly labels: Labels;
+  /** Find anything in the view on screen; the other views add their own places. */
+  readonly search: Search;
   private readonly readout: HTMLElement;
   private readonly path: ScalePathBar;
   private readonly hint = new Hint();
@@ -106,7 +108,10 @@ export class Hud {
       layers.sync();
       if (on) this.showNotice(t.tools.galaxyNotice);
     });
-    right.append(new Search(ctx).el, layers.el, new LangSwitch().el, new Help().el, new Settings(ctx).el);
+    this.search = new Search(ctx);
+    right.append(this.search.el, layers.el, new MainMenu(ctx).el);
+    // The other views put their own "Katmanlar" in the same place.
+    for (const el of ctx.viewLayers) layers.el.after(el);
     const id = document.createElement('div');
     id.className = 'hud-id';
     id.append(brand, this.readout);
@@ -121,9 +126,8 @@ export class Hud {
     // Left column: the bodies (and spacecraft). Bottom band: time · scale path · view tools.
     const left = document.createElement('div');
     left.className = 'hud-left';
-    left.append(new NavBar(ctx, () => setCraftMode(true)).el);
+    left.append(new SolarMenu(ctx, () => setCraftMode(true)).el);
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
-    this.path.el.classList.add('cluster');
     this.path.el.dataset.reveal = '';
     this.path.el.style.setProperty('--i', '3');
     this.path.set('solar');
@@ -151,6 +155,14 @@ export class Hud {
     document.body.append(this.labels.el, root, new InfoPanel(ctx).el, this.hint.el, this.notice);
     this.root = root;
     uiScale.fit();
+    let mode = '';
+    new MutationObserver(() => {
+      const now = document.body.className.split(' ').filter((c) => c.startsWith('mode-')).join(' ');
+      if (now === mode) return;
+      mode = now;
+      closePops();
+      uiScale.fit();
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     ctx.engine.onFrame(() => this.updateReadout());
     // Keep the focused body in the open part of the screen while the panel shows.
@@ -207,7 +219,6 @@ export class Hud {
     const focus = this.ctx.engine.rig.focusTarget;
     const entry = this.ctx.system.focusables.find((f) => f.body === focus);
     let text = '';
-    this.path.set('solar', entry?.name ?? '');
     if (entry && focus instanceof CelestialBody) {
       const d = focus.heliocentricDistanceKm;
       text = `<b>${entry.name}</b>${r.toSun} ${au(d / KM_PER_AU)} · ${r.byLight} ${lightTime(d)}`;

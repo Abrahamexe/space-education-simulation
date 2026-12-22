@@ -456,7 +456,8 @@
         "relief": 0.9,
         "irregularity": 0.12,
         "seed": 85,
-        "lommel": 0.7
+        "lommel": 0.7,
+        "shape": "top"
       },
       "group": "nea"
     },
@@ -505,7 +506,8 @@
         "relief": 0.9,
         "irregularity": 0.12,
         "seed": 86,
-        "lommel": 0.7
+        "lommel": 0.7,
+        "shape": "top"
       },
       "group": "nea"
     },
@@ -604,7 +606,8 @@
         "relief": 0.5,
         "irregularity": 0.12,
         "seed": 88,
-        "lommel": 0.4
+        "lommel": 0.4,
+        "shape": "bilobed"
       },
       "group": "kuiper"
     },
@@ -709,7 +712,8 @@
         "relief": 0.9,
         "irregularity": 0.16,
         "seed": 91,
-        "lommel": 0.6
+        "lommel": 0.6,
+        "shape": "bilobed"
       }
     },
     {
@@ -772,7 +776,8 @@
         "relief": 0.7,
         "irregularity": 0.05,
         "seed": 92,
-        "lommel": 0.6
+        "lommel": 0.6,
+        "shape": "top"
       }
     },
     {
@@ -975,7 +980,8 @@
         "relief": 0.8,
         "irregularity": 0.18,
         "seed": 93,
-        "lommel": 0.4
+        "lommel": 0.4,
+        "shape": "bilobed"
       }
     },
     {
@@ -1331,7 +1337,7 @@
       "type": "asteroid",
       "radiusKm": {
         "equatorial": 200,
-        "polar": 184.0
+        "polar": 184
       },
       "rotation": {
         "kind": "period",

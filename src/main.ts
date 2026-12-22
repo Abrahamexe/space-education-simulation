@@ -3,6 +3,7 @@ import './ui/styles/base.css';
 import './ui/styles/hud.css';
 import './ui/styles/mission.css';
 import './ui/styles/surface.css';
+import './ui/styles/menu.css';
 import { LinearMipmapLinearFilter, MathUtils } from 'three';
 import WebGL from 'three/addons/capabilities/WebGL.js';
 import { registerShaderChunks } from './shaders/chunks';
@@ -125,12 +126,12 @@ async function boot(): Promise<void> {
   const views = new ViewSwitch(engine, galaxy, sun, nav, selection);
   const universe = new UniverseView(engine, loader);
   views.attachUniverse(universe);
-  new GalaxyHud(engine, galaxy, () => views.goToUniverse(), (level) => views.navigateTo(level));
+  const galaxyHud = new GalaxyHud(engine, galaxy, (level) => views.navigateTo(level));
   const universeHud = new UniverseHud(engine, universe, (level) => views.navigateTo(level));
   views.scaleHandler = (id) => universeHud.selectScale(id);
   const surface = new SurfaceView(engine, loader);
   views.attachSurface(surface);
-  new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id), (id) => views.showInGalaxy(id));
+  const surfaceHud = new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id), (id) => views.showInGalaxy(id));
 
   const quality = new QualityManager(engine, system, starfield);
   const syncGalaxyQuality = () => {
@@ -156,7 +157,11 @@ async function boot(): Promise<void> {
   views.onChange((on) => on && playground.exit());
   // The playground is its own world: zooming out to light-years stays here.
   playground.onChange(() => spacecraft.setPlayground(playground.active));
-  const hud = new Hud({ engine, system, galactic, views, selection, nav, scaleTransition, quality, playground, spacecraft });
+  const hud = new Hud({ engine, system, galactic, views, selection, nav, scaleTransition, quality, playground, spacecraft, viewLayers: [galaxyHud.layers.el, universeHud.layers.el, surfaceHud.layers.el] });
+  hud.search.add({ on: () => universe.active, items: () => universeHud.searchItems() });
+  hud.search.add({ on: () => galaxy.active, items: () => galaxyHud.searchItems() });
+  hud.search.add({ on: () => surface.active, items: () => surfaceHud.searchItems() });
+  galaxyHud.openSearch = () => hud.search.open();
   new PlaygroundPanel(engine, playground);
   views.onChange((on) => on && hud.showNotice(strings().galaxy.enterNotice));
   engine.rig.onMapModeChange((on) => on && hud.showNotice(strings().tools.cameraFreeNotice));

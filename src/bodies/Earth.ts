@@ -18,7 +18,9 @@ import { sunUniforms } from '../core/lighting';
 import type { FloatingOrigin } from '../core/FloatingOrigin';
 import type { Loader } from '../core/Loader';
 import type { FrameContext } from '../core/types';
-import { sphereGeometries } from './CelestialBody';
+import { runtime } from '../config/runtime';
+import { CLOSE_RADII, sphereGeometries } from './CelestialBody';
+import { Aurora } from './Aurora';
 import { Planet, type HeliocentricBodyData } from './Planet';
 import type { OrbitModel } from '../physics/orbits';
 
@@ -51,6 +53,7 @@ const UNIFORM_FOR: Record<EarthMap, string> = {
 export class Earth extends Planet {
   readonly clouds: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly cloudMaterial: ShaderMaterial;
+  readonly aurora: Aurora;
 
   constructor(data: HeliocentricBodyData, model: OrbitModel, world: Group, origin: FloatingOrigin, loader: Loader) {
     super(data, model, world, origin, loader);
@@ -76,6 +79,9 @@ export class Earth extends Planet {
     this.clouds.name = 'earth-clouds';
     this.clouds.renderOrder = 15;
     this.body.add(this.clouds);
+    // Geomagnetic north pole (IGRF-14, 2025): 80.8° N, 72.8° W.
+    this.aurora = new Aurora(80.8, -72.8);
+    this.body.add(this.aurora.mesh);
   }
 
   protected override createSurfaceMaterial(): ShaderMaterial {
@@ -107,30 +113,39 @@ export class Earth extends Planet {
 
   override updateView(ctx: FrameContext, sunRender: Vector3, fadeNear: number): void {
     super.updateView(ctx, sunRender, fadeNear);
+    this.aurora.updateView(ctx.cameraPosition, sunRender, ctx.time.elapsed);
     this.earthHighRes ??= this.createHighResSwap();
-    this.earthHighRes?.update(this.getRenderPosition(this.tmp).distanceTo(ctx.cameraPosition) / this.radius);
+    const radii = this.getRenderPosition(this.tmp).distanceTo(ctx.cameraPosition) / this.radius;
+    this.earthClose?.update(radii);
+    this.earthHighRes?.update(radii);
   }
 
   private earthHighRes: HighResSwap | null | undefined;
+  private earthClose: HighResSwap | null = null;
 
   /** 2K maps at start; the 4K set streams in close up and is released when far. */
   private createHighResSwap(): HighResSwap | null {
     const r = this.desc.render;
     if (!r.texturesHigh) return null;
     const u = this.surfaceMaterial.uniforms;
-    const slots = (Object.keys(TEXTURE_SPACES) as EarthMap[])
-      .filter((key) => r.texturesHigh![key])
-      .map((key) => ({
-        uniform: u[UNIFORM_FOR[key]] as { value: Texture | null },
-        path: r.texturesHigh![key],
-        opts: { colorSpace: TEXTURE_SPACES[key], wrapRepeatS: true },
-      }));
-    return new HighResSwap(this.loader, slots, r.highResWithinRadii ?? 40);
+    const slots = (set: Record<string, string>) =>
+      (Object.keys(TEXTURE_SPACES) as EarthMap[])
+        .filter((key) => set[key])
+        .map((key) => ({
+          uniform: u[UNIFORM_FOR[key]] as { value: Texture | null },
+          path: set[key],
+          opts: { colorSpace: TEXTURE_SPACES[key], wrapRepeatS: true },
+        }));
+    const high = new HighResSwap(this.loader, slots(r.texturesHigh), r.highResWithinRadii ?? 40);
+    if (r.texturesClose) this.earthClose = new HighResSwap(this.loader, slots(r.texturesClose), CLOSE_RADII, high, () => runtime.closeTextures);
+    return high;
   }
 
   override dispose(): void {
     super.dispose();
     this.cloudMaterial.dispose();
+    this.aurora.dispose();
+    this.earthClose?.dispose();
     this.earthHighRes?.dispose();
   }
 }

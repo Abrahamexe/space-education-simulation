@@ -124,6 +124,7 @@ class UiScale {
     const brand = top.querySelector('.hud-id') ?? top.querySelector('.brand');
     const right = top.querySelector('.top-right');
     if (brand && right) step(TOP_STEPS, () => fits(top, [brand, right]));
+    if (right) root.style.setProperty('--top-right-w', `${right.getBoundingClientRect().width / this.zoom}px`);
     const parts = [...bottom.children];
     step(BOTTOM_STEPS, () => fits(bottom, parts));
 

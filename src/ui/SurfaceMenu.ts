@@ -4,15 +4,14 @@ import { mulMat3Vec, observer, radecToVec, refract, riseTransitSet, altAz, type 
 import { directionShort, moonPhaseName, planetLook, whereInSky } from '../surface/skyGuide';
 import type { SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
-import { icon, type IconName } from './icons';
-import { navFlyout, navRow, navSep, swatch } from './navFlyout';
+import { DrillMenu, type DrillItem } from './DrillMenu';
+import type { SearchItem } from './Search';
 import { lang, locale, tx } from '../i18n/core.ts';
 
 /**
- * Left column of the sky view, built like the Solar System's: "Şu an gökte" (what is up right now from
- * this site) as one line per body — the Moon and the planets with where they stand — then icon groups
- * whose lists open beside the column (constellations and stars well up, meteor showers, satellites,
- * deep sky), then the settings. Every entry turns the camera to its object.
+ * Left menu of the sky view. "Ay ve gezegenler" says where each stands right now from this site; the
+ * other headings list what is well up at this moment (written again each time they open). Every entry
+ * turns the camera to its object.
  */
 
 const DEG = Math.PI / 180;
@@ -28,9 +27,6 @@ const LOOK: Record<(typeof BODIES)[number], [string, string]> = {
   Neptune: [tx('Neptün'), '#6f8dff'],
 };
 
-function esc(s: string): string {
-  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-}
 const n1 = (x: number) => x.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
 interface Row {
@@ -42,9 +38,7 @@ interface Row {
 
 export class SurfaceMenu {
   readonly el: HTMLElement;
-  private readonly rows = new Map<SkyBodyId, { el: HTMLButtonElement; meta: HTMLElement }>();
-  private readonly day: HTMLElement;
-  private readonly closers: (() => void)[] = [];
+  private readonly menu: DrillMenu;
   private brightestByCon: Map<string, number> | null = null;
   private lastSync = 0;
   /** Rise times and the end of daylight: worked out again only when the clock has moved on. */
@@ -59,41 +53,47 @@ export class SurfaceMenu {
   ) {
     this.el = document.createElement('div');
     this.el.className = 'ux-left sf-left';
-    const nav = document.createElement('nav');
-    nav.className = 'nav';
-    nav.setAttribute('aria-label', tx('Şu an gökte'));
-    for (const id of BODIES) {
-      const b = navRow(LOOK[id][0], swatch(LOOK[id][1]));
-      const meta = document.createElement('span');
-      meta.className = 'nav-meta';
-      b.append(meta);
-      b.addEventListener('click', () => view.select({ kind: 'body', id }, { look: true, fov: id === 'Moon' ? 6 : 30 }));
-      this.rows.set(id, { el: b, meta });
-      nav.append(b);
-    }
-    nav.append(navSep());
-    nav.append(
-      this.group(tx('Takımyıldızlar'), 'constellation', () => this.constellations(), tx('Yüksekte belirgin bir takımyıldız yok.')),
-      this.group(tx('En parlak yıldızlar'), 'sparkle', () => this.stars(), tx('Bu ışık kirliliğinde parlak yıldız seçilmiyor.')),
-      this.group(tx('Derin gökyüzü'), 'galaxy', () => this.deepSky(), tx('Şu an ufkun üstünde derin gökyüzü cismi yok.')),
-      this.group(tx('Meteor yağmurları'), 'comet', () => this.showers(), tx('Bu tarihte etkin bir meteor yağmuru yok.')),
-      this.group(tx('Yapay uydular'), 'craft', () => this.satellites(), tx('Şu an Güneş ışığı alan ve ufkun üstünde parlak bir uydu yok.')),
-      navSep(),
-    );
-    const settings = navRow(tx('Konum ve ayarlar'), icon('gear'));
-    settings.dataset.panel = '';
-    settings.title = tx('Konum, ışık kirliliği ve katmanlar (L)');
-    settings.setAttribute('aria-expanded', 'false');
-    settings.addEventListener('click', on.settings);
-    const leave = navRow(tx('Uzaya çık'), icon('back'));
-    leave.title = tx('Güneş Sistemi\'ne dön (Esc)');
-    leave.addEventListener('click', on.leave);
-    nav.append(settings, leave);
-    this.day = document.createElement('p');
-    this.day.className = 'sf-day';
-    this.el.append(nav, this.day);
+    const live = (id: string, title: string, rows: () => Row[], empty: string): DrillItem => ({
+      id,
+      title,
+      live: true,
+      empty,
+      fill: () => [{ rows: rows().map((r) => ({ name: r.title, note: [r.where, r.note].filter(Boolean).join(' · '), run: r.go })) }],
+    });
+    this.menu = new DrillMenu(tx('Gökyüzü'), [
+      {
+        id: 'bodies',
+        title: tx('Ay ve gezegenler'),
+        count: BODIES.length,
+        hint: tx('Şu an gökte'),
+        fill: () => [
+          {
+            rows: BODIES.map((id) => ({
+              id,
+              name: LOOK[id][0],
+              swatch: LOOK[id][1],
+              run: () => view.select({ kind: 'body', id }, { look: true, fov: id === 'Moon' ? 6 : 30 }),
+            })),
+          },
+        ],
+      },
+      live('constellations', tx('Takımyıldızlar'), () => this.constellations(), tx('Yüksekte belirgin bir takımyıldız yok.')),
+      live('stars', tx('En parlak yıldızlar'), () => this.stars(), tx('Bu ışık kirliliğinde parlak yıldız seçilmiyor.')),
+      live('deepsky', tx('Derin gökyüzü'), () => this.deepSky(), tx('Şu an ufkun üstünde derin gökyüzü cismi yok.')),
+      live('showers', tx('Meteor yağmurları'), () => this.showers(), tx('Bu tarihte etkin bir meteor yağmuru yok.')),
+      live('satellites', tx('Yapay uydular'), () => this.satellites(), tx('Şu an Güneş ışığı alan ve ufkun üstünde parlak bir uydu yok.')),
+      'gap',
+      { kind: 'action', id: 'settings', title: tx('Konum ve ayarlar'), meta: 'L', hint: tx('Konum, bakış yönü ve ışık kirliliği (L)'), run: on.settings },
+      { kind: 'action', id: 'leave', title: tx('Uzaya çık'), meta: 'Esc', hint: tx('Güneş Sistemi\'ne dön (Esc)'), run: on.leave },
+    ]);
+    this.el.append(this.menu.el);
+    let list: string | null = null;
     engine.onFrame(() => {
-      if (view.active && !this.hidden && performance.now() - this.lastSync > 1000) this.sync();
+      if (!view.active || this.hidden) return;
+      // At once when the list opens, then every second.
+      if (this.menu.section === list && performance.now() - this.lastSync < 1000) return;
+      list = this.menu.section;
+      this.sync();
     });
   }
 
@@ -103,42 +103,24 @@ export class SurfaceMenu {
 
   setHidden(off: boolean): void {
     this.el.dataset.off = String(off);
-    if (off) this.closeLists();
-    else this.sync();
+    if (!off) this.sync();
   }
 
-  closeLists(): void {
-    this.closers.forEach((c) => c());
-  }
-
-  private group(title: string, ic: IconName, rows: () => Row[], empty: string): HTMLButtonElement {
-    const f = navFlyout(
-      title,
-      ic,
-      (pop, close) => {
-        const list = rows();
-        if (!list.length) {
-          const p = document.createElement('p');
-          p.className = 'sf-note';
-          p.textContent = empty;
-          pop.append(p);
-        }
-        for (const r of list) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'sf-tn-row';
-          b.innerHTML = `<span class="sf-tn-title">${esc(r.title)}</span><span class="sf-tn-where">${esc(r.where)}</span>${r.note ? `<span class="sf-tn-note">${esc(r.note)}</span>` : ''}`;
-          b.addEventListener('click', () => {
-            close();
-            r.go();
-          });
-          pop.append(b);
-        }
-      },
-      { live: true, others: () => this.closeLists(), className: 'sf-list' },
-    );
-    this.closers.push(f.close);
-    return f.button;
+  /** Bodies, constellations, named stars, deep sky and satellites up now, for the search box. */
+  searchItems(): SearchItem[] {
+    const of = (group: string, rows: Row[]) => rows.map((r) => ({ id: r.title, name: r.title, group, meta: r.where, words: r.note, go: r.go }));
+    return [
+      ...BODIES.map((id) => ({
+        id,
+        name: LOOK[id][0],
+        group: tx('Ay ve gezegenler'),
+        go: () => this.view.select({ kind: 'body', id }, { look: true, fov: id === 'Moon' ? 6 : 30 }),
+      })),
+      ...of(tx('Takımyıldızlar'), this.constellations(true)),
+      ...of(tx('En parlak yıldızlar'), this.stars(true)),
+      ...of(tx('Derin gökyüzü'), this.deepSky(true)),
+      ...(this.view.layers.satellites && !this.view.satellites.outOfRange ? of(tx('Yapay uydular'), this.satellites()) : []),
+    ];
   }
 
   /** Where every body stands now. */
@@ -152,7 +134,8 @@ export class SurfaceMenu {
       const dark = s.bodies.Sun.alt > -6 ? A.SearchAltitude(A.Body.Sun, observer(v.site), -1, s.date, 1.2, -12) : null;
       this.slow = { at: s.date.getTime(), site, rise: new Map(), dark: dark?.date ?? null };
     }
-    for (const [id, r] of this.rows) {
+    this.menu.setCurrent(v.selected?.kind === 'body' ? v.selected.id : null);
+    for (const id of this.menu.section === 'bodies' ? BODIES : []) {
       const b = s.bodies[id];
       const up = b.alt > -0.5;
       let meta: string;
@@ -162,18 +145,16 @@ export class SurfaceMenu {
         const rise = this.slow.rise.get(id);
         meta = rise ? `↑ ${this.clock(rise)}` : '—';
       }
-      if (r.meta.textContent !== meta) r.meta.textContent = meta;
-      r.el.dataset.up = String(up);
       const kind = id === 'Moon' ? `${moonPhaseName(b.phase, A.MoonPhase(s.date) < 180)} (%${Math.round(b.phase * 100)})` : `${n1(b.mag)} ${tx('kadir')} · ${planetLook(id, b.mag)}`;
-      r.el.title = `${up ? whereInSky(b.az, b.alt) : `${tx('ufkun altında')}${meta === '—' ? '' : ` · ${tx`${meta.slice(2)} sularında doğar`}`}`}\n${kind}`;
-      r.el.setAttribute('aria-current', String(v.selected?.kind === 'body' && v.selected.id === id));
+      const title = `${up ? whereInSky(b.az, b.alt) : `${tx('ufkun altında')}${meta === '—' ? '' : ` · ${tx`${meta.slice(2)} sularında doğar`}`}`}\n${kind}`;
+      this.menu.patch(id, { meta, title, dim: !up });
     }
     // The sky is shown as at night whatever the hour; say so when it is really light out.
     const day =
       s.bodies.Sun.alt > -6
         ? `${tx('Şu an gerçekte hava aydınlık; gökyüzü, Güneş yokmuş gibi gece hâliyle gösteriliyor.')}${this.slow.dark ? ` ${tx`Hava ${this.clock(this.slow.dark)} sularında kararıyor.`}` : ''}`
         : '';
-    if (this.day.textContent !== day) this.day.textContent = day;
+    this.menu.setFoot(day || null);
   }
 
   /** View-frame direction of a J2000 position. */
@@ -193,8 +174,8 @@ export class SurfaceMenu {
     return (this.brightestByCon = m);
   }
 
-  /** Constellations well up, ordered by their brightest star. */
-  private constellations(): Row[] {
+  /** Constellations well up, ordered by their brightest star (all: everything above the horizon). */
+  private constellations(all = false): Row[] {
     const v = this.view;
     const st = v.stars;
     if (!st || !v.sky) return [];
@@ -205,9 +186,9 @@ export class SurfaceMenu {
         const i = best.get(c.id);
         return { c, d, aa: altAz(d), i, mag: i === undefined ? 9 : st.data[i * STAR_STRIDE + 2] };
       })
-      .filter((x) => x.aa.alt > 12 && x.mag < 3.2)
+      .filter((x) => x.aa.alt > (all ? 0 : 12) && (all || x.mag < 3.2))
       .sort((a, b) => a.mag - b.mag)
-      .slice(0, 20)
+      .slice(0, all ? 99 : 20)
       .map((x) => {
         const star = x.i !== undefined ? v.starMeta.get(x.i)?.name : '';
         return {
@@ -223,7 +204,7 @@ export class SurfaceMenu {
       });
   }
 
-  private stars(): Row[] {
+  private stars(all = false): Row[] {
     const v = this.view;
     const st = v.stars;
     if (!st || !v.sky) return [];
@@ -231,7 +212,7 @@ export class SurfaceMenu {
     for (const m of v.starMeta.values()) {
       if (!m.name) continue;
       const mag = st.data[m.i * STAR_STRIDE + 2];
-      if (mag > 1.7 || mag > v.limit) continue;
+      if (mag > (all ? 6 : 1.7) || mag > v.limit) continue;
       const aa = altAz(refract(mulMat3Vec(v.sky.eqjToView, st.dirEqj(m.i))));
       if (aa.alt < 5) continue;
       const ly = m.distPc ? m.distPc * 3.2616 : 0;
@@ -241,20 +222,20 @@ export class SurfaceMenu {
         note: ly ? tx`${Math.round(ly)} ışık yılı uzakta` : '',
         go: () => v.select({ kind: 'star', i: m.i }, { look: true, fov: 40 }),
       });
-      if (out.length >= 14) break;
+      if (!all && out.length >= 14) break;
     }
     return out;
   }
 
-  private deepSky(): Row[] {
+  private deepSky(all = false): Row[] {
     const v = this.view;
     if (!v.sky) return [];
     return v.dso.items
-      .filter((it) => it.obj.mag < 9)
+      .filter((it) => all || it.obj.mag < 9)
       .map((it) => ({ it, aa: altAz(this.dir(it.obj.ra, it.obj.dec)) }))
       .filter((x) => x.aa.alt > 8)
       .sort((a, b) => a.it.obj.mag - b.it.obj.mag)
-      .slice(0, 16)
+      .slice(0, all ? 200 : 16)
       .map(({ it, aa }) => ({
         title: it.obj.name,
         where: whereInSky(aa.az, aa.alt),

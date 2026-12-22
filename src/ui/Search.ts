@@ -7,11 +7,33 @@ import { locale } from '../i18n/core.ts';
 
 const GROUP_ORDER: FocusEntry['kind'][] = ['star', 'planet', 'dwarf', 'asteroid', 'comet', 'moon', 'region', 'craft'];
 
+/** One thing that can be found. */
+export interface SearchItem {
+  id: string;
+  name: string;
+  /** Heading it is listed under. */
+  group: string;
+  /** Short words on the right. */
+  meta?: string;
+  /** Other words it answers to (its kind, its catalogue name). */
+  words?: string;
+  /** Name of the body it belongs to: found by that name too, after the rest. */
+  parent?: string;
+  go: () => void;
+}
+
+/** The things of one view; the first source that is on answers. */
+export interface SearchSource {
+  on: () => boolean;
+  items: () => SearchItem[];
+}
+
 /** Match quality, lower is better; moons of a matching planet come last. */
 const enum Rank {
   Prefix,
   WordPrefix,
   Substring,
+  Words,
   ParentMatch,
 }
 
@@ -26,9 +48,9 @@ const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
 /**
- * Find-a-body box (top right): every focusable body (moons, dwarf planets
- * and the comet included, which have no button of their own) by typing a
- * few letters. Combobox + listbox semantics; ↑/↓ move, Enter flies, Esc
+ * Find anything in the view on screen by typing a few letters: bodies and
+ * spacecraft in the Solar System, stars and nebulae in the galaxy, places on
+ * the universe map, everything in the sky. Combobox + listbox semantics; ↑/↓ move, Enter flies, Esc
  * closes. Opens with "/" or Ctrl+K. No open/close animation: it is a
  * keyboard-driven tool and must feel instant.
  */
@@ -38,7 +60,9 @@ export class Search {
   private readonly dialog: HTMLElement;
   private readonly input: HTMLInputElement;
   private readonly list: HTMLElement;
-  private results: FocusEntry[] = [];
+  private results: SearchItem[] = [];
+  private pool: SearchItem[] = [];
+  private readonly sources: SearchSource[] = [];
   private active = 0;
 
   constructor(private readonly ctx: UiContext) {
@@ -80,7 +104,7 @@ export class Search {
       if (this.isOpen && !el.contains(e.target as Node)) this.close(false);
     });
     window.addEventListener('keydown', (e) => {
-      if (this.isOpen || document.body.classList.contains('mode-surface')) return;
+      if (this.isOpen || document.querySelector('.dm-film, .dm-stage-full, .lg-scene')) return;
       const slash = e.key === '/' && !isTypingOrChord(e);
       const ctrlK = (e.ctrlKey || e.metaKey) && e.code === 'KeyK';
       if (slash || ctrlK) {
@@ -88,6 +112,11 @@ export class Search {
         this.open();
       }
     });
+  }
+
+  /** Another view's things. */
+  add(source: SearchSource): void {
+    this.sources.push(source);
   }
 
   get isOpen(): boolean {
@@ -98,6 +127,7 @@ export class Search {
     this.dialog.dataset.open = 'true';
     this.button.setAttribute('aria-expanded', 'true');
     this.input.value = '';
+    this.pool = this.sources.find((x) => x.on())?.items() ?? this.bodies();
     this.update(true);
     this.input.focus();
   }
@@ -129,28 +159,43 @@ export class Search {
     if (!entry) return;
     this.close(false);
     this.input.blur();
-    void this.ctx.nav.flyTo(entry);
+    entry.go();
   }
 
-  /** Rank every body against the query; an empty query lists everything by group. */
-  private match(query: string): FocusEntry[] {
-    // Spacecraft not yet launched (or past their data) cannot be flown to.
-    const all = this.ctx.system.focusables.filter((e) => !(e.body as { hidden?: boolean }).hidden);
+  /** The Solar System's own: bodies by kind, then spacecraft. */
+  private bodies(): SearchItem[] {
+    const t = strings().search;
+    const all = this.ctx.system.focusables;
+    const names = new Map(all.map((e) => [e.id, e.name]));
+    return all
+      // Spacecraft not yet launched (or past their data) cannot be flown to.
+      .filter((e) => !(e.body as { hidden?: boolean }).hidden)
+      .sort((a, b) => GROUP_ORDER.indexOf(a.kind) - GROUP_ORDER.indexOf(b.kind))
+      .map((e) => {
+        const parent = e.parent ? (names.get(e.parent) ?? '') : undefined;
+        return { id: e.id, name: e.name, group: t.groups[e.kind], meta: parent, parent, go: () => void this.ctx.nav.flyTo(e) };
+      });
+  }
+
+  /** Rank everything against the query; an empty query lists it all by group. */
+  private match(query: string): SearchItem[] {
     const q = fold(query.trim());
-    const groupOf = (e: FocusEntry) => GROUP_ORDER.indexOf(e.kind);
-    if (!q) return [...all].sort((a, b) => groupOf(a) - groupOf(b));
-    const nameOf = new Map(all.map((e) => [e.id, fold(e.name)]));
-    const ranked: { e: FocusEntry; rank: Rank; i: number }[] = [];
-    all.forEach((e, i) => {
-      const name = nameOf.get(e.id) as string;
+    if (!q) return this.pool;
+    const ranked: { e: SearchItem; rank: Rank; i: number }[] = [];
+    this.pool.forEach((e, i) => {
+      const name = fold(e.name);
       let rank: Rank | null = null;
       if (name.startsWith(q)) rank = Rank.Prefix;
-      else if (name.split(/[\s'-]+/).some((w) => w.startsWith(q))) rank = Rank.WordPrefix;
+      else if (name.split(/[\s'’-]+/).some((w) => w.startsWith(q))) rank = Rank.WordPrefix;
       else if (name.includes(q)) rank = Rank.Substring;
-      else if (e.parent && (nameOf.get(e.parent) ?? '').startsWith(q)) rank = Rank.ParentMatch;
+      else if (e.words && fold(e.words).includes(q)) rank = Rank.Words;
+      else if (e.parent && fold(e.parent).startsWith(q)) rank = Rank.ParentMatch;
       if (rank !== null) ranked.push({ e, rank, i });
     });
-    ranked.sort((a, b) => a.rank - b.rank || groupOf(a.e) - groupOf(b.e) || a.i - b.i);
+    // Each heading once: the group of the best match first, its best matches first.
+    ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);
+    const groups = [...new Set(ranked.map((r) => r.e.group))];
+    ranked.sort((a, b) => groups.indexOf(a.e.group) - groups.indexOf(b.e.group) || a.rank - b.rank || a.i - b.i);
     return ranked.map((r) => r.e);
   }
 
@@ -163,16 +208,15 @@ export class Search {
       this.input.removeAttribute('aria-activedescendant');
       return;
     }
-    const names = new Map(this.ctx.system.focusables.map((e) => [e.id, e.name]));
     let html = '';
-    let lastKind: FocusEntry['kind'] | null = null;
+    let last: string | null = null;
     this.results.forEach((e, i) => {
-      if (e.kind !== lastKind) {
-        html += `<p class="search-group" role="presentation">${t.groups[e.kind]}</p>`;
-        lastKind = e.kind;
+      if (e.group !== last) {
+        html += `<p class="search-group" role="presentation">${esc(e.group)}</p>`;
+        last = e.group;
       }
-      const meta = e.parent ? `<span class="search-meta">${esc(names.get(e.parent) ?? '')}</span>` : '';
-      html += `<div class="search-option" role="option" id="search-opt-${e.id}" data-index="${i}" aria-selected="false"><span>${esc(e.name)}</span>${meta}</div>`;
+      const meta = e.meta ? `<span class="search-meta">${esc(e.meta)}</span>` : '';
+      html += `<div class="search-option" role="option" id="search-opt-${i}" data-index="${i}" aria-selected="false"><span>${esc(e.name)}</span>${meta}</div>`;
     });
     this.list.innerHTML = html;
     this.setActive(this.active, true);

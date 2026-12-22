@@ -22,6 +22,24 @@ import { tx } from '../i18n/core.ts';
  * missing from the sources is simply not shown.
  */
 
+const GREY = tx('Haritası siyah beyaz uzay aracı fotoğraflarından; renkler, ölçülen ortalama renge göre verilmiş bir tahmin.');
+const PART = tx('Haritanın bir bölümünü hiçbir uzay aracı fotoğraflamadı; o yerlerin dokusu tahminle dolduruldu.');
+/** Worlds whose map is grey (coloured by us), partly unseen, or both (scripts/build-planet-maps.mjs). */
+const GREY_MAPS = new Set(['europa', 'ganymede', 'callisto', 'mimas', 'tethys', 'rhea', 'iapetus', 'phoebe', 'pluto', 'phobos', 'deimos']);
+const PART_MAPS = new Set(['europa', 'ganymede', 'callisto', 'phoebe', 'triton', 'pluto', 'charon']);
+const LOOK: Record<string, string> = {
+  titan: tx('Titan’ın yüzeyi kalın sisin ardındadır; harita kızılötesi ölçümlerden, renkler tahmin.'),
+  earth: tx('Kutup ışıkları gerçekte olduğundan yüksek ve parlak çizildi.'),
+  saturn: tx('Halkaya çok yaklaşınca görünen buz parçaları gerçekte olduğundan çok büyük çizildi; gerçekleri santimetre ile birkaç metre arasında.'),
+};
+
+function lookNote(id: string, kind: FocusEntry['kind']): string | undefined {
+  if (LOOK[id]) return LOOK[id];
+  const s = [GREY_MAPS.has(id) ? GREY : '', PART_MAPS.has(id) ? PART : ''].filter(Boolean).join(' ');
+  if (s) return s;
+  return kind === 'comet' ? tx('Kuyruk ve gaz örtüsü bir hacim modelidir: biçimi Güneş’e uzaklıktan hesaplanır, parlaklığı abartılıdır.') : undefined;
+}
+
 export interface Stat {
   label: string;
   value: string;
@@ -56,6 +74,8 @@ export interface BodyInfo {
   passageNote?: string;
   /** Close passes: how long before the moment the clock is set (days); time then runs an hour a second. */
   passageLeadDays?: number;
+  /** What in the picture is an estimate or drawn larger than it is. */
+  lookNote?: string;
   /** Spacecraft: also show the live distance (and signal delay) from Earth. */
   craft?: boolean;
   /** A small body whose distance from Earth matters (Apophis): live Earth distance too. */
@@ -156,6 +176,7 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
     moons: system.focusables.filter((f) => f.parent === e.id),
     parent: e.parent ? (system.focusables.find((p) => p.id === e.parent) ?? null) : null,
     perihelionJd: null,
+    lookNote: lookNote(e.id, e.kind),
   };
   const stats = info.stats;
   if (e.kind === 'craft') {

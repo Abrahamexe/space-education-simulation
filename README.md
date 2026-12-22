@@ -66,7 +66,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Meteorlar** (`Y`): büyük meteor yağmurları radyantlarından, gerçek etkinlik takvimiyle (ZHR).
 - **Şu an gökte** (`T`): sol listede Ay ve gezegenler, her birinin yönü ve yüksekliği ya da doğuş saati; açılan listelerde takımyıldızlar, parlak yıldızlar, derin gökyüzü, meteor yağmurları ve geçen uydular.
 - **Takımyıldızlar** (`C`): bakılan ya da üzerine gelinen takımyıldız çizimi ve adıyla öne çıkar, ötekiler geride kalır.
-- **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz). Bakış yönü ve yüksekliği ayarlar menüsünden sayıyla da girilebilir.
+- **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz). Bakış yönü ve yüksekliği sol menüdeki "Konum ve ayarlar"dan sayıyla da girilebilir.
 
 ### Güneş Sistemi
 - **Canlı Güneş**: hareketli plazma yüzeyi, diferansiyel dönme, güneş lekeleri, korona, fışkırmalar ve patlamalar; tamamı prosedürel shader'larla.
@@ -87,7 +87,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Ölçülmüş sarmal kollar** (`L`): Reid ve diğ. (2019) maser paralakslarından.
 - **Komşu yıldızlar** (`N`): Hipparcos ve Gaia DR3'ten uzaklığı ölçülmüş yaklaşık 620 bin yıldız, Güneş'in çevresinde gerçek 3B konumlarında.
 - **Büyük yapılar** (`V`): Yerel Kabarcık, Radcliffe Dalgası, Gould Kuşağı, Fermi kabarcıkları, Smith Bulutu, Yay ve Macellan akıntıları.
-- **Keşfet menüsü** (`K`): 175 hedef; Samanyolu'nda 122, ötesinde 53. Ad ya da türle aranabilir.
+- **Sol menü ve arama** (`K` ya da `/`): 175 hedef; Samanyolu'nda 122, ötesinde 53. Ad ya da türle aranabilir.
   - **Samanyolu'nda**: yıldız doğum bölgeleri, yıldız kümeleri, yıldız sistemleri ve gezegenleri, komşu yıldızlar, değişen, kaçak ve dev yıldızlar, ölen yıldızların bulutsuları, beyaz ve kahverengi cüceler, nötron yıldızları, kara delikler ve galaksinin büyük yapıları.
   - **Ötesinde**: Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, galaksiler, çarpışan ve tuhaf galaksiler, galaksi kümeleri, süper kütleli kara delikler, kuasarlar ve bilinen en uzak cisimler (TON 618, MACS0647-JD, Earendel ve diğerleri).
 - **Hacimli bulutsular ve galaksiler**: Hubble ve Webb görüntüleri, nesnenin yapı modelinden çıkarılan bir kabartmaya serilir; Dünya'dan bakınca birebir fotoğraftır, kamera yana döndükçe aynı renklerden ve yapı modelinden kurulan, içinden ışın geçirilen bir hacme dönüşür (arka yüz gözlem değil, modeldir). Samanyolu'ndaki bulutsuların çevresinde, fotoğrafın kendi renkleriyle modellenen hacimli gaz, toz ve yıldızlar sürer (kartta yazar); galaksilerin çevresinde DSS2 gök taraması. Yaklaştıkça 1K'dan 4K'ya ve 16K'ya kadar karolara geçilir.
@@ -182,7 +182,7 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 
 | Tuş | Samanyolu |
 |---|---|
-| `K` | Keşfet menüsü |
+| `K` | Ara |
 | `H` | Genel görünüm |
 | `Y` `E` | Yörüngeler, etiketler |
 | `L` `V` `N` | Sarmal kollar, büyük yapılar, komşu yıldızlar |
