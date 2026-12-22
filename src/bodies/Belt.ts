@@ -5,6 +5,8 @@ import {
   IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
   LineSegments,
   Matrix3,
   Mesh,
@@ -50,10 +52,12 @@ const SCALE_SLOPE_STEP = 1e-4;
  * Draw a rock mesh only if that rock could be at least this many device
  * pixels in radius at the nearest point of the belt. Below that the dust
  * layer alone carries it (dust.vert hands over between 0.6 and 2 px), and
- * the mesh is pure vertex cost. Bodies are stored largest first, so the
- * drawable ones are always a prefix and the instance count does the culling.
+ * the mesh is pure vertex cost. Bodies are stored largest first, so only a
+ * prefix has to be looked through; those to draw are packed together each frame.
  */
 const ROCKS_MIN_RADIUS_PX = 0.6;
+/** Numbers per rock on the graphics card: centre 3, velocity 3, size 1, spin 4, shape 3, colour 3. */
+const ROCK_STRIDE = 17;
 /** Straight pieces in each trail. */
 const TRAIL_STEPS = 6;
 /** Bodies that carry the haze. */
@@ -100,7 +104,9 @@ export class Belt implements Updatable {
   private readonly centers: Float32Array;
   /** Scene units per day at the epoch, for GPU extrapolation. */
   private readonly velocities: Float32Array;
-  private readonly rockAttrs: InstancedBufferAttribute[];
+  private readonly trailAttrs: InstancedBufferAttribute[];
+  private readonly packed: InstancedInterleavedBuffer;
+  private readonly looks: Float32Array;
   private readonly dustAttrs: BufferAttribute[];
   /** Fastest mean motion among the bodies (rad/day). */
   private readonly maxMeanMotion: number;
@@ -176,16 +182,26 @@ export class Belt implements Updatable {
     const geo = new InstancedBufferGeometry();
     geo.setAttribute('position', base.getAttribute('position'));
     geo.setAttribute('normal', base.getAttribute('normal'));
-    const rockCenters = new InstancedBufferAttribute(this.centers, 3).setUsage(DynamicDrawUsage);
-    const rockVel = new InstancedBufferAttribute(this.velocities, 3).setUsage(DynamicDrawUsage);
-    this.rockAttrs = [rockCenters, rockVel];
-    geo.setAttribute('aCenter', rockCenters);
-    geo.setAttribute('aVelocity', rockVel);
-    geo.setAttribute('aSize', new InstancedBufferAttribute(sizes, 1));
-    geo.setAttribute('aSpin', new InstancedBufferAttribute(spin, 4));
-    geo.setAttribute('aShape', new InstancedBufferAttribute(shape, 3));
-    geo.setAttribute('aColor', new InstancedBufferAttribute(color, 3));
-    geo.instanceCount = n;
+    const packed = new InstancedInterleavedBuffer(new Float32Array(n * ROCK_STRIDE), ROCK_STRIDE);
+    packed.setUsage(DynamicDrawUsage);
+    this.packed = packed;
+    const part = (name: string, size: number, at: number) => geo.setAttribute(name, new InterleavedBufferAttribute(packed, size, at));
+    part('aCenter', 3, 0);
+    part('aVelocity', 3, 3);
+    part('aSize', 1, 6);
+    part('aSpin', 4, 7);
+    part('aShape', 3, 11);
+    part('aColor', 3, 14);
+    // What never changes about a rock, laid out as on the card.
+    this.looks = new Float32Array(n * (ROCK_STRIDE - 6));
+    for (let i = 0; i < n; i++) {
+      const at = i * (ROCK_STRIDE - 6);
+      this.looks[at] = sizes[i];
+      this.looks.set(spin.subarray(i * 4, i * 4 + 4), at + 1);
+      this.looks.set(shape.subarray(i * 3, i * 3 + 3), at + 5);
+      this.looks.set(color.subarray(i * 3, i * 3 + 3), at + 8);
+    }
+    geo.instanceCount = 0;
     this.rocks = new Mesh(
       geo,
       new ShaderMaterial({
@@ -248,6 +264,8 @@ export class Belt implements Updatable {
     this.haze.geometry.setAttribute('aVelocity', dustVel);
     this.haze.frustumCulled = false;
     this.haze.name = `${name}-haze`;
+    // At rest its strength is zero: not drawn at all (dress() shows it), or thousands of black patches fill the screen.
+    this.haze.visible = false;
     world.add(this.haze);
 
     // ---- Trails: the stretch of orbit each body has just come along ----------------------------
@@ -255,9 +273,12 @@ export class Belt implements Updatable {
     const seg: number[] = [];
     for (let k = 0; k < TRAIL_STEPS; k++) seg.push(k / TRAIL_STEPS, 0, 0, (k + 1) / TRAIL_STEPS, 0, 0);
     tg.setAttribute('position', new BufferAttribute(new Float32Array(seg), 3));
-    tg.setAttribute('aCenter', rockCenters);
-    tg.setAttribute('aVelocity', rockVel);
-    tg.setAttribute('aSize', geo.getAttribute('aSize'));
+    const centers = new InstancedBufferAttribute(this.centers, 3).setUsage(DynamicDrawUsage);
+    const velocities = new InstancedBufferAttribute(this.velocities, 3).setUsage(DynamicDrawUsage);
+    this.trailAttrs = [centers, velocities];
+    tg.setAttribute('aCenter', centers);
+    tg.setAttribute('aVelocity', velocities);
+    tg.setAttribute('aSize', new InstancedBufferAttribute(sizes, 1));
     tg.setAttribute('aColor', new InstancedBufferAttribute(tint, 3));
     this.trails = new LineSegments(
       tg,
@@ -280,7 +301,6 @@ export class Belt implements Updatable {
     const c = Math.max(0, Math.min(n, this.capacity));
     this.count = c;
     this.epochDays = Number.NaN; // solve the newly visible ones
-    this.rocks.geometry.instanceCount = c;
     this.dust.geometry.setDrawRange(0, c);
     this.haze.geometry.setDrawRange(0, Math.min(c, HAZE_MAX));
     this.trails.geometry.instanceCount = c;
@@ -393,7 +413,7 @@ export class Belt implements Updatable {
     this.extent.inner = inner;
     this.extent.outer = outer;
     this.extent.halfHeight = halfHeight;
-    for (const attr of [...this.rockAttrs, ...this.dustAttrs]) {
+    for (const attr of [...this.trailAttrs, ...this.dustAttrs]) {
       attr.clearUpdateRanges();
       attr.addUpdateRange(0, this.count * 3);
       attr.needsUpdate = true;
@@ -406,12 +426,13 @@ export class Belt implements Updatable {
   }
 
   /**
-   * Length of the prefix (largest rocks first) that contains every rock
-   * spanning ROCKS_MIN_RADIUS_PX. Quick exit when even the largest rock at
-   * the belt's nearest point (an annulus around the ecliptic) is too small;
-   * otherwise each rock's extrapolated distance is checked (cheap: no trig).
+   * Pack the rocks that span ROCKS_MIN_RADIUS_PX in front of the camera, and
+   * say how many. Quick exit when even the largest rock at the belt's nearest
+   * point (an annulus around the ecliptic) is too small; otherwise each rock's
+   * extrapolated distance is checked (cheap: no trig). Drawing the whole prefix
+   * instead was up to 14 000 rocks (3 million vertices) for the 300 in view.
    */
-  private resolvableRocks(ctx: FrameContext): number {
+  private packRocks(ctx: FrameContext): number {
     const c = this.camAbs.copy(ctx.cameraPosition).sub(this.world.position); // heliocentric scene
     const rho = Math.hypot(c.x, c.z);
     const { inner, outer, halfHeight } = this.extent;
@@ -436,16 +457,32 @@ export class Belt implements Updatable {
     const cen = this.centers;
     const vel = this.velocities;
     const dt = this.extrapolation.value;
-    let last = -1;
+    const e = ctx.camera.matrixWorld.elements;
+    const out = this.packed.array as Float32Array;
+    const looks = this.looks;
+    const L = ROCK_STRIDE - 6;
+    let drawn = 0;
     for (let i = 0; i < lo; i++) {
       const j = i * 3;
       const x = cen[j] + vel[j] * dt - c.x;
       const y = cen[j + 1] + vel[j + 1] * dt - c.y;
       const z = cen[j + 2] + vel[j + 2] * dt - c.z;
-      const maxDist = (this.sceneRadii[i] * boost) / k;
-      if (x * x + y * y + z * z <= maxDist * maxDist) last = i;
+      const r = this.sceneRadii[i] * boost;
+      const maxDist = r / k;
+      if (x * x + y * y + z * z > maxDist * maxDist) continue;
+      // Behind the camera (which looks down its -z), stretch included.
+      if (x * e[8] + y * e[9] + z * e[10] > r * 2) continue;
+      let at = drawn++ * ROCK_STRIDE;
+      for (let m = 0; m < 3; m++) out[at++] = cen[j + m];
+      for (let m = 0; m < 3; m++) out[at++] = vel[j + m];
+      for (let m = 0, s = i * L; m < L; m++) out[at++] = looks[s + m];
     }
-    return last + 1;
+    if (drawn) {
+      this.packed.clearUpdateRanges();
+      this.packed.addUpdateRange(0, drawn * ROCK_STRIDE);
+      this.packed.needsUpdate = true;
+    }
+    return drawn;
   }
 
   update(ctx: FrameContext): void {
@@ -468,7 +505,7 @@ export class Belt implements Updatable {
         scale.blend !== this.epochBlend;
       if (stale) this.propagate(days);
       this.extrapolation.value = days - this.epochDays;
-      const drawn = this.resolvableRocks(ctx);
+      const drawn = this.packRocks(ctx);
       this.rocks.geometry.instanceCount = drawn;
       this.rocks.visible = drawn > 0;
     }

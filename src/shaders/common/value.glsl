@@ -2,6 +2,9 @@
 // every octave fades to its mean before it gets smaller than a pixel (vFoot: size of a pixel on the unit sphere).
 
 float vFoot = 0.0;
+// Always 0, which the compiler cannot know: it then keeps the loops below as loops. Written out in full
+// (every octave of every call) one planet took an integrated graphics card over ten seconds to compile.
+uniform int vNone;
 const mat3 V_TURN = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
 
 float vHash(vec3 p) {
@@ -31,7 +34,7 @@ float vFbm(vec3 p, float f, int n) {
   float a = 0.5;
   float s = 0.0;
   float t = 0.0;
-  for (int i = 0; i < n; i++) {
+  for (int i = 0; i < n + vNone; i++) {
     float w = 1.0 - smoothstep(0.35, 0.9, f * vFoot);
     s += a * (w > 0.0 ? mix(0.5, vNoise(p), w) : 0.5);
     t += a;
@@ -48,7 +51,7 @@ float vRidge(vec3 p, float f, int n) {
   float s = 0.0;
   float t = 0.0;
   float g = 1.0;
-  for (int i = 0; i < n; i++) {
+  for (int i = 0; i < n + vNone; i++) {
     float w = 1.0 - smoothstep(0.35, 0.9, f * vFoot);
     float v = 0.35;
     if (w > 0.0) {
@@ -66,5 +69,10 @@ float vRidge(vec3 p, float f, int n) {
 }
 
 vec3 vWarp(vec3 p, float f, int n) {
-  return vec3(vFbm(p, f, n), vFbm(p + 7.7, f, n), vFbm(p + 15.3, f, n)) - 0.5;
+  vec3 r = vec3(-0.5);
+  for (int k = 0; k < 3 + vNone; k++) {
+    float at = k == 0 ? 0.0 : k == 1 ? 7.7 : 15.3;
+    r += vFbm(p + at, f, n) * vec3(equal(ivec3(k), ivec3(0, 1, 2)));
+  }
+  return r;
 }

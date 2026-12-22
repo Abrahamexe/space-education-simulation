@@ -47,7 +47,8 @@ const flatCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 /** A disc galaxy's face-on map (discface.frag), worked out again whenever a sharper photograph arrives. */
 class DiscFace {
   private readonly target: WebGLRenderTarget;
-  private readonly quad: Mesh<PlaneGeometry, ShaderMaterial>;
+  /** Hidden in the scene, so that its shader is compiled along with the volume's. */
+  readonly quad: Mesh<PlaneGeometry, ShaderMaterial>;
   private from: Texture | null = null;
 
   constructor(uniforms: ShaderMaterial['uniforms'], edge: boolean, size: number) {
@@ -66,6 +67,7 @@ class DiscFace {
       }),
     );
     this.quad.frustumCulled = false;
+    this.quad.visible = false;
   }
 
   get texture(): Texture {
@@ -81,7 +83,9 @@ class DiscFace {
     const auto = renderer.autoClear;
     renderer.autoClear = false;
     renderer.setRenderTarget(this.target);
+    this.quad.visible = true;
     renderer.render(this.quad, flatCamera);
+    this.quad.visible = false;
     renderer.setRenderTarget(target);
     renderer.autoClear = auto;
   }
@@ -160,6 +164,7 @@ export class PhotoVolume {
       const face = new DiscFace(this.mesh.material.uniforms, b.model === 2, faceSize);
       this.face = face;
       this.mesh.material.uniforms.uFace.value = face.texture;
+      this.mesh.add(face.quad);
       this.mesh.onBeforeRender = (renderer) => face.sync(renderer);
     }
     // The gas model's ellipsoid is centred on the picture, the galaxies' on their nucleus.

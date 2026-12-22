@@ -89,12 +89,6 @@ export function lambdaCgs(T: number): number {
   return LAMBDA_GRID[k] * (1 - w) + LAMBDA_GRID[k + 1] * w;
 }
 
-/** Cooling rate per unit mass in erg/g/s for hydrogen density nH [cm^-3] and temperature T [K]. */
-export function coolRateCgs(nH: number, T: number): number {
-  const rho = (nH * MP) / XH;
-  return (nH * nH * lambdaCgs(T)) / rho;
-}
-
 /** erg/g/s -> (kpc/Gyr)^2 / Gyr */
 const COOL_UNIT = GYR_S / (CMS * CMS);
 /** d u/dt [sim] = COOL_COEF * rho[sim] * Lambda(T): (X/mp)^2 rho_cgs Lambda ... (see coolRateSim). */
@@ -102,10 +96,6 @@ const COOL_COEF = ((XH / MP) ** 2 * RHO_CGS * COOL_UNIT) * 1; // times Lambda ->
 /** Cooling rate (positive number) in sim units for density rho [Msun/kpc^3] and specific energy u. */
 export function coolRateSim(rho: number, u: number): number {
   return COOL_COEF * rho * lambdaCgs(u * U_TO_T);
-}
-
-export function temperatureOf(u: number): number {
-  return u * U_TO_T;
 }
 
 // ---------------------------------------------------------------------------------------

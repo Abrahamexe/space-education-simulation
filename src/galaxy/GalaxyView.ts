@@ -104,6 +104,11 @@ export class GalaxyView implements Updatable {
   readonly targets: GalaxyTarget[] = [];
   private activeFlag = false;
   private tween: Tween | null = null;
+  /** The camera is on a flight. */
+  get moving(): boolean {
+    return this.tween !== null;
+  }
+
 
   /** Stops the current flight; its promise settles so nothing waits on it for ever. */
   private dropTween(): void {
@@ -311,10 +316,6 @@ export class GalaxyView implements Updatable {
     return this.activeFlag;
   }
 
-  get isAnimating(): boolean {
-    return this.tween !== null;
-  }
-
   /** Camera distance from the Sun (pc). */
   get sunDistance(): number {
     return this.camera.position.length();
@@ -398,6 +399,11 @@ export class GalaxyView implements Updatable {
     return this.controls.target;
   }
 
+  /** Shown, or someone is on the way: what it still loads is needed now. */
+  get wanted(): boolean {
+    return this.activeFlag || this.entering;
+  }
+
   get zoom(): number {
     return this.camera.position.distanceTo(this.controls.target);
   }
@@ -434,6 +440,9 @@ export class GalaxyView implements Updatable {
   // ---- Enter / leave ------------------------------------------------------------------
 
   private warm: Promise<void> | null = null;
+  /** Someone has asked for the galaxy: the warm-up stops being gentle and waits no longer for a slow network. */
+  private entering = false;
+  private hurry: () => void = () => undefined;
 
   /**
    * Get the galaxy ready in the background, once: fetch and decode the
@@ -444,15 +453,22 @@ export class GalaxyView implements Updatable {
    */
   warmUp(): Promise<void> {
     if (this.warm) return this.warm;
-    this.warm = this.deep
-      .preload(new Vector3())
-      .then(() => this.engine.postfx.precompile(this.scene, this.camera))
+    const late = new Promise<void>((r) => (this.hurry = () => void window.setTimeout(r, PREPARE_MAX_MS)));
+    this.warm = Promise.race([this.deep.preload(new Vector3(), () => this.entering), late])
+      .then(() => {
+        // What the first frames show, as they will be seen: those shaders come first.
+        if (this.activeFlag) return;
+        this.camera.position.set(0, 0, GV.entryPc);
+        this.deep.update(0, this.deepClock, this.camera, this.zoom);
+      })
+      .then(() => Promise.all([this.scene, this.model.volume.scene, this.model.sky.scene].map((s) => this.engine.postfx.precompileGently(s, this.camera, () => this.entering))))
+      .then(() => undefined)
       .catch(() => undefined);
     // GPU uploads too, a texture per frame, long before anyone clicks — but after the opening shot
     // (each 4K upload is a ~50–90 ms frame). Not part of `warm`: an early click does them itself.
     void this.warm
       .then(() => new Promise((r) => window.setTimeout(r, Math.max(0, UPLOAD_AFTER_MS - performance.now()))))
-      .then(() => this.engine.postfx.uploadTextures(this.scene))
+      .then(() => this.dress(() => this.entering))
       .catch(() => undefined);
     return this.warm;
   }
@@ -462,10 +478,22 @@ export class GalaxyView implements Updatable {
    * shaders (normally compiled already) and the textures' GPU uploads.
    */
   async prepareEntry(): Promise<void> {
-    // Entered right after start: wait for the warm-up, but not for a slow network.
-    await Promise.race([this.warmUp(), new Promise((r) => window.setTimeout(r, PREPARE_MAX_MS))]);
+    this.entering = true;
+    // Entered right after start: the shaders are always waited for (a frame that needs one stops until it is made).
+    const warm = this.warmUp();
+    this.hurry();
+    await warm;
     // Whatever is left goes up a texture per frame, under the outbound flight (never one long stall).
-    await this.engine.postfx.uploadTextures(this.scene);
+    await this.dress(() => true);
+  }
+
+  /** Textures and buffers on the graphics card, every object drawn once. */
+  private async dress(hurry: () => boolean): Promise<void> {
+    const fx = this.engine.postfx;
+    for (const s of [this.scene, this.model.volume.scene, this.model.sky.scene]) {
+      await fx.uploadTextures(s, hurry);
+      await fx.rehearse(s, this.camera, hurry);
+    }
   }
 
   /**

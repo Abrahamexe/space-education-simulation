@@ -5,6 +5,7 @@ import { BlendFunction, BloomEffect, EffectComposer, EffectPass, NoiseEffect, Re
 import { QUALITY_PRESETS, type QualityLevel } from '../../../config/quality';
 import { SanitizeEffect } from '../../../core/effects/SanitizeEffect';
 import { holdMainRender, mainQuality } from '../gate';
+import { GpuMeter } from '../../../core/gpuBudget';
 import { BG } from './palette';
 import { MatterField } from './MatterField';
 
@@ -26,6 +27,8 @@ export class Stage {
   private readonly level: QualityLevel;
   private readonly field: MatterField;
   private readonly holds: boolean;
+  /** An even frame rate, as in the main view; beside it, that one's meter decides. */
+  private readonly meter: GpuMeter | null;
   private raf = 0;
   private last = 0;
   private time = 0;
@@ -40,6 +43,7 @@ export class Stage {
     this.holds = opts.hold ?? true;
     const q = QUALITY_PRESETS[this.level];
     this.renderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
+    this.meter = this.holds ? new GpuMeter(this.renderer) : null;
     this.renderer.toneMapping = NoToneMapping;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
     this.renderer.setClearColor(new Color(BG), 1);
@@ -97,11 +101,14 @@ export class Stage {
     this.last = performance.now();
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
+      if (this.meter && !this.meter.due(now)) return;
+      this.meter?.begin();
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
       this.time += dt;
       for (const fn of this.updates) fn(dt, this.time);
       this.render(dt);
+      this.meter?.end();
     };
     this.raf = requestAnimationFrame(loop);
   }

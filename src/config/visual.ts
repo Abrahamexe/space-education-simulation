@@ -207,7 +207,6 @@ export const CAMERA = {
   /** Orbit-controls feel. */
   dampingFactor: 0.06,
   rotateSpeed: 0.55,
-  zoomSpeed: 0.9,
   panSpeed: 0.8,
   /** Closest approach as a multiple of the focus body's radius. */
   minDistanceRadii: 1.25,

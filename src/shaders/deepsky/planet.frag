@@ -161,13 +161,19 @@ void main() {
   float cloud = 0.0;
 
 #if TYPE <= 4
-  float h = height(p);
   // Slope of the relief, from three neighbouring heights.
   float e = max(vFoot * 1.2, 0.0012);
   vec3 tx = normalize(abs(p.y) < 0.95 ? cross(vec3(0.0, 1.0, 0.0), p) : cross(vec3(1.0, 0.0, 0.0), p));
   vec3 ty = cross(p, tx);
-  float hx = height(normalize(p + tx * e));
-  float hy = height(normalize(p + ty * e));
+  float h = 0.0;
+  float hx = 0.0;
+  float hy = 0.0;
+  for (int i = 0; i < 3 + vNone; i++) {
+    float x = height(i == 0 ? p : normalize(p + (i == 1 ? tx : ty) * e));
+    if (i == 0) h = x;
+    else if (i == 1) hx = x;
+    else hy = x;
+  }
   vec2 slope = vec2(hx - h, hy - h) / e;
 #endif
 
@@ -219,13 +225,18 @@ void main() {
   vec3 ice = mix(vec3(0.72, 0.82, 0.9), vec3(0.93, 0.95, 0.97), soil) * (1.0 - 0.4 * floe * (1.0 - land));
   float snow = max(cold, smoothstep(0.72, 0.95, alt + 0.3 * uIce) * step(0.15, uIce));
   base = mix(mix(water, ground, land), ice, snow);
-  cloud = clouds(p);
+  // The clouds' shadow falls a little to the side away from the star.
+  float shadow = 0.0;
+  for (int i = 0; i < 2 + vNone; i++) {
+    float x = clouds(i == 0 ? p : normalize(p + uSun * 0.022));
+    if (i == 0) cloud = x;
+    else shadow = x;
+  }
 #if TYPE == 3
   cloud *= smoothstep(-0.25, 0.35, ndl0);
 #endif
   cloud *= min(1.0, uCloud * 1.7);
-  // The clouds' shadow falls a little to the side away from the star.
-  float shadow = clouds(normalize(p + uSun * 0.022)) * min(1.0, uCloud * 1.7);
+  shadow *= min(1.0, uCloud * 1.7);
   shade = 1.0 - 0.5 * shadow * (1.0 - cloud);
   // Sunlight glinting off open water.
   vec3 hv = normalize(uSun + v);
@@ -242,13 +253,19 @@ void main() {
   base = mix(base, vec3(0.4, 0.25, 0.17), min(1.0, crack * 1.5) * 0.65);
   atm = uTint * 0.5;
 #else
-  float t;
-  base = gas(p, t);
-  // Cloud tops stand in relief.
+  // Cloud tops stand in relief: looked up twice, here and a little towards the star.
+  float t = 0.0;
+  float t2 = 0.0;
   float a = max(vFoot * 1.5, 0.004);
-  float t2;
   vec3 side = normalize(uSun - p * ndl0 + 1e-4);
-  gas(normalize(p + side * a), t2);
+  for (int i = 0; i < 2 + vNone; i++) {
+    float x;
+    vec3 g = gas(i == 0 ? p : normalize(p + side * a), x);
+    if (i == 0) {
+      base = g;
+      t = x;
+    } else t2 = x;
+  }
   shade = clamp(1.0 + (t - t2) / a * (TYPE == 5 ? 0.012 : 0.03), 0.65, 1.35);
 #if TYPE == 7
   // Measured hot Jupiters are darker than coal; what they show is mostly their own glow, hottest a

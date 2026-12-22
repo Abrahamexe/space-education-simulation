@@ -18,14 +18,15 @@ import {
   RedFormat,
   ShaderMaterial,
   SphereGeometry,
-  SRGBColorSpace,
-  TextureLoader,
   UnsignedByteType,
   Vector2,
   Vector3,
   type PerspectiveCamera,
+  type Texture,
 } from 'three';
-import { unzlibSync } from 'three/addons/libs/fflate.module.js';
+import type { Loader } from '../core/Loader';
+import { sendTexture } from '../core/uploads';
+import { inflate } from '../utils/inflate.ts';
 import data from '../data/generated/universe.json';
 import { CMB_RADIUS_MPC, comovingMpc, EVIDENCE } from '../config/universe';
 import lgPhotos from '../data/generated/localgroup.json';
@@ -37,6 +38,7 @@ import { MemberBody, MILKY_WAY_DEPTH } from '../galaxy/objects/MemberBody';
 import { besideHost, enlargement, wantedPx } from './enlarge';
 import galVert from '../shaders/universe/galaxies.vert?raw';
 import galFrag from '../shaders/universe/galaxies.frag?raw';
+import { LowRes } from '../core/LowRes';
 import densVert from '../shaders/universe/density.vert?raw';
 import densFrag from '../shaders/universe/density.frag?raw';
 import { FlowField } from './FlowField';
@@ -197,7 +199,7 @@ export class UniverseModel {
   /** Scene-frame extras (the Milky Way disc); added next to `group`. */
   readonly sceneGroup = new Group();
 
-  constructor() {
+  constructor(private readonly loader: Loader) {
     this.group.matrixAutoUpdate = false;
     this.group.matrix.copy(EQ_TO_SCENE);
 
@@ -229,17 +231,12 @@ export class UniverseModel {
     this.localGroup.material.uniforms.uMinPx.value = 1.5;
 
     // The CMB.
-    const tex = new TextureLoader().load(`${BASE}textures/universe/cmb.webp`);
-    tex.colorSpace = SRGBColorSpace;
-    // No mipmaps: they draw seams at the poles and l = 0 of the equirectangular map.
-    tex.generateMipmaps = false;
-    tex.minFilter = LinearFilter;
     this.cmb = new Mesh(
       new SphereGeometry(CMB_RADIUS_MPC, 128, 64),
       new ShaderMaterial({
         vertexShader: cmbVert,
         fragmentShader: cmbFrag,
-        uniforms: { uMap: { value: tex }, uEqToGal: { value: EQ_TO_GAL }, uOpacity: { value: 0 } },
+        uniforms: { uMap: { value: null }, uEqToGal: { value: EQ_TO_GAL }, uOpacity: { value: 0 } },
         side: BackSide,
         depthWrite: false,
       }),
@@ -269,7 +266,6 @@ export class UniverseModel {
 
     // Local Group photos: each quad faces the Milky Way, north up and east to
     // the left as on the sky, so from home it looks like the photograph.
-    const loader = new TextureLoader();
     const dirU = new Vector3();
     const north = new Vector3();
     const west = new Vector3();
@@ -292,7 +288,7 @@ export class UniverseModel {
       const body = MemberBody.of(p, W);
       this.sceneGroup.add(mesh, body.group);
       this.photos.push({ mesh, name: p.name, widthMpc: W, centre, facing, lightMpc: 2 * p.r90 * W, vmag: g.vmag ?? -12, host: null, enlarge: 1, show: 1, body });
-      this.pendingPhotos.push([mesh, `${BASE}textures/localgroup/${p.file}`, body]);
+      this.pendingPhotos.push([mesh, `textures/localgroup/${p.file}`, body]);
     }
 
     // Evidence stops: their pictures facing the Milky Way, like the Local Group's.
@@ -314,7 +310,7 @@ export class UniverseModel {
       mesh.visible = false;
       this.group.add(mesh);
       this.evidencePhotos.push({ mesh, name: ev.id, widthMpc: W, centre });
-      this.pendingPhotos.push([mesh, `${BASE}textures/evidence/${ev.id === 'coma' ? 'coma' : ev.id === 'lensing' ? 'a1689' : 'bullet'}_space.webp`]);
+      this.pendingPhotos.push([mesh, `textures/evidence/${ev.id === 'coma' ? 'coma' : ev.id === 'lensing' ? 'a1689' : 'bullet'}_space.webp`]);
     }
 
     // The Milky Way: the face-on disc picture in the Galactic plane (scene frame).
@@ -326,7 +322,7 @@ export class UniverseModel {
     this.milkyWayDisc.frustumCulled = false;
     this.milkyWayDisc.visible = false;
     const homeBody = new MemberBody('lg-mw', MILKY_WAY_DEPTH, Wd);
-    this.pendingPhotos.push([this.milkyWayDisc, `${BASE}${DISC_IMAGE.high}`, homeBody]);
+    this.pendingPhotos.push([this.milkyWayDisc, DISC_IMAGE.high, homeBody]);
     this.sceneGroup.add(this.milkyWayDisc, homeBody.group);
     this.home = { mesh: this.milkyWayDisc, name: 'The Galaxy', widthMpc: Wd, centre: GAL.centre.clone().multiplyScalar(1e-6), facing: discFacing, lightMpc: MW_LIGHT_MPC, vmag: MW_VMAG, host: null, enlarge: 1, show: 1, body: homeBody };
     const m31 = this.photos.find((p) => p.name.startsWith('Andromeda (M31'));
@@ -334,7 +330,6 @@ export class UniverseModel {
       const g = data.localGroup.find((x) => x.name === p.name);
       if (p !== m31) p.host = g?.group === 'MW' ? this.home : g?.group === 'M31' ? (m31 ?? null) : null;
     }
-    this.loader = loader;
   }
 
   private readonly qTurn = new Quaternion();
@@ -346,10 +341,7 @@ export class UniverseModel {
     const u = this.deepField.material.uniforms;
     if (k > 0.002 && !this.deepFieldAsked) {
       this.deepFieldAsked = true;
-      new TextureLoader().load(`${BASE}textures/universe/deepfield.webp`, (t) => {
-        t.colorSpace = SRGBColorSpace;
-        u.uMap.value = t;
-      });
+      this.loader.loadDeferred('textures/universe/deepfield.webp').then((t) => (u.uMap.value = t), () => undefined);
     }
     u.uOpacity.value = k;
     this.deepField.visible = k > 0.002 && u.uMap.value !== null;
@@ -402,15 +394,13 @@ export class UniverseModel {
     p.mesh.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
   }
 
-  private readonly loader: TextureLoader;
   private readonly pendingPhotos: [Mesh<PlaneGeometry, ShaderMaterial>, string, MemberBody?][] = [];
 
   /** Load the galaxy photos (once). */
   private loadPhotos(): Promise<void> {
     return Promise.all(
       this.pendingPhotos.map(([mesh, url, body]) =>
-        this.loader.loadAsync(url).then((t) => {
-          t.colorSpace = SRGBColorSpace;
+        this.loader.loadDeferred(url).then((t) => {
           mesh.material.uniforms.uMap.value = t;
           body?.setMap(t);
         }),
@@ -421,20 +411,27 @@ export class UniverseModel {
   /** Fetch and build the catalogue layers (once). */
   load(): Promise<void> {
     return (this.loading ??= Promise.all([
-      this.loadPhotos().then(() => new ArrayBuffer(0)),
+      Promise.all([this.loadPhotos(), this.loadShapes(), this.loadCmb()]).then(() => new ArrayBuffer(0)),
       this.fetch(data.twomrs.file),
       this.fetch(data.sdss.file),
-      this.fetch(data.density.file),
+      this.fetch(data.density.file).then(inflate),
       this.fetch(data.flow.file),
       this.fetch(data.basin.file),
       this.fetch(data.gas.file),
-    ]).then(([, mrs, sdss, dens, flow, basin, gas]) => {
-      this.buildGas(new Float32Array(gas));
-      this.build2mrs(new Float32Array(mrs));
-      this.buildSdss(new Int16Array(sdss));
-      this.buildDensity(unzlibSync(new Uint8Array(dens)));
-      this.buildFlow(new Float32Array(flow));
-      this.buildBasin(new Uint8Array(basin));
+    ]).then(async ([, mrs, sdss, dens, flow, basin, gas]) => {
+      // A frame between the steps: the galaxy is still flying while this map is put together.
+      const steps = [
+        () => this.buildGas(new Float32Array(gas)),
+        () => this.build2mrs(new Float32Array(mrs)),
+        () => this.buildSdss(new Int16Array(sdss)),
+        () => this.buildDensity(dens),
+        () => this.buildFlow(new Float32Array(flow)),
+        () => this.buildBasin(new Uint8Array(basin)),
+      ];
+      for (const step of steps) {
+        step();
+        await new Promise((ok) => setTimeout(ok));
+      }
       this.loadWeb().catch((e) => console.warn('web', e));
     }));
   }
@@ -474,10 +471,8 @@ export class UniverseModel {
     }
     this.twoMrs.geometry.setAttribute('aShape', new BufferAttribute(shape, 4));
     const m = this.twoMrs.material;
-    const shapes = this.loader.load(`${BASE}textures/universe/galaxies.webp`);
-    shapes.colorSpace = SRGBColorSpace;
     m.defines = { SHAPES: 1 };
-    (m.uniforms as Record<string, { value: unknown }>).uShapes = { value: shapes };
+    (m.uniforms as Record<string, { value: unknown }>).uShapes = { value: this.shapes };
     this.twoMrsBase = pos.slice();
     this.group.add(this.twoMrs);
   }
@@ -605,12 +600,24 @@ export class UniverseModel {
     );
     this.density.frustumCulled = false;
     this.density.renderOrder = -5;
+    LowRes.apply(this.density);
     this.group.add(this.density);
   }
 
   /** The fine cosmic web (scripts/build-web.mjs), after the rest: the smooth measured field shows until it is in. */
+  private shapes: Texture | null = null;
+  private async loadShapes(): Promise<void> {
+    this.shapes = await this.loader.loadDeferred('textures/universe/galaxies.webp');
+  }
+
+  private async loadCmb(): Promise<void> {
+    // No mipmaps: they draw seams at the poles and l = 0 of the equirectangular map.
+    this.cmb.material.uniforms.uMap.value = await this.loader.loadDeferred('textures/universe/cmb.webp', { mipmaps: false });
+  }
+
+  /** The fine cosmic web (scripts/build-web.mjs), after the rest: the smooth measured field shows until it is in. */
   private async loadWeb(): Promise<void> {
-    const d = unzlibSync(new Uint8Array(await this.fetch('web.bin.z')));
+    const d = await inflate(await this.fetch('web.bin.z'));
     if (!this.density) return;
     const N = data.density.n;
     const tex = new Data3DTexture(d, N, N, N);
@@ -619,6 +626,7 @@ export class UniverseModel {
     tex.minFilter = tex.magFilter = LinearFilter;
     tex.unpackAlignment = 1;
     tex.needsUpdate = true;
+    await sendTexture(this.loader.renderer, tex);
     const u = this.density.material.uniforms;
     u.uWeb.value = tex;
     u.uHasWeb.value = 1;
@@ -665,6 +673,7 @@ export class UniverseModel {
     );
     this.basin.frustumCulled = false;
     this.basin.renderOrder = -4;
+    LowRes.apply(this.basin);
     this.basin.visible = false;
     this.group.add(this.basin);
   }

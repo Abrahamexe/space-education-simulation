@@ -35,6 +35,11 @@ const DIVE_SWAP = 0.8;
 export class ViewSwitch {
   private swapping = false;
   private leaving = false;
+  /** On the way from one view to another. */
+  get moving(): boolean {
+    return this.swapping || this.leaving;
+  }
+
   private readonly listeners = new Set<(galaxy: boolean) => void>();
   private universe: UniverseView | null = null;
   private surface: SurfaceView | null = null;
@@ -73,31 +78,18 @@ export class ViewSwitch {
   }
 
   /**
-   * Swap views behind a dissolve: right after this frame is drawn, copy it
-   * to an overlay, switch, and fade the copy out over the new view.
+   * Swap views behind a dissolve: right after this frame is drawn, keep it,
+   * switch, and fade it out over the new view. It keeps moving the way the
+   * camera was going (`zoom`), so the swap never reads as a stop.
    */
   private crossfade(swap: () => void, ms = 1500, zoom = 1): void {
     if (this.swapping) return;
     this.swapping = true;
     const off = this.engine.onFrame(() => {
       off();
-      const src = this.engine.canvas;
-      const shot = document.createElement('canvas');
-      shot.width = src.width;
-      shot.height = src.height;
-      shot.getContext('2d')?.drawImage(src, 0, 0);
-      shot.className = 'view-dissolve';
-      shot.style.transitionDuration = `${ms}ms`;
-      // The copy keeps moving the way the camera was going, so the swap never reads as a stop.
-      if (zoom !== 1) shot.style.transitionProperty = 'opacity, transform';
-      document.body.appendChild(shot);
+      this.engine.postfx.dissolve.start(ms, zoom);
       swap();
       this.swapping = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        shot.style.opacity = '0';
-        if (zoom !== 1) shot.style.transform = `scale(${zoom})`;
-      }));
-      window.setTimeout(() => shot.remove(), ms + 200);
     });
   }
 
@@ -142,7 +134,6 @@ export class ViewSwitch {
         const back = this.nav.entry(this.surfaceReturnId) ?? this.nav.entry('earth');
         this.surfaceReturnId = 'earth';
         if (back) void this.nav.flyTo(back);
-        this.surfaceListeners.forEach((fn) => fn(false));
       }),
     );
   }
@@ -187,11 +178,6 @@ export class ViewSwitch {
     });
   }
 
-  private readonly surfaceListeners = new Set<(on: boolean) => void>();
-  onSurfaceChange(fn: (on: boolean) => void): () => void {
-    this.surfaceListeners.add(fn);
-    return () => this.surfaceListeners.delete(fn);
-  }
 
   get inSurface(): boolean {
     return !!this.surface?.active;
@@ -226,7 +212,6 @@ export class ViewSwitch {
         this.engine.postfx.setFlareSource(null);
         document.body.classList.add('mode-surface');
         s.enter();
-        this.surfaceListeners.forEach((fn) => fn(true));
       }, 1700, 1.5);
     });
   }

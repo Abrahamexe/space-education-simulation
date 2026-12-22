@@ -25,6 +25,7 @@ import { makePoints } from './GalaxyModel';
 import { Cluster } from './objects/Cluster';
 import { GasCloud } from './objects/GasCloud';
 import { PulsarObject } from './objects/PulsarObject';
+import { calm } from '../core/calm';
 import { SgrA } from './objects/SgrA';
 import { SlicedNebula } from './objects/SlicedNebula';
 import { StarSystem } from './objects/StarSystem';
@@ -169,11 +170,6 @@ export class DeepSky {
     return this.extra.get(key);
   }
 
-  /** Keys of the extra bodies shown. */
-  extraKeys(): string[] {
-    return [...this.extra.keys()];
-  }
-
   scaled(): ShaderMaterial[] {
     const out: ShaderMaterial[] = [this.markers.material];
     for (const o of this.objects) out.push(...o.scaled());
@@ -181,8 +177,17 @@ export class DeepSky {
   }
 
   /** Every picture the objects would load seen from `from`; resolves when all have settled. */
-  preload(from: Vector3): Promise<void> {
-    return Promise.all(this.objects.map((o) => o.preload?.(from).catch(() => undefined))).then(() => undefined);
+  /** One object after the other, or, once `hurry` says so, the rest together. */
+  async preload(from: Vector3, hurry: () => boolean): Promise<void> {
+    const rest: Promise<unknown>[] = [];
+    for (const o of this.objects) {
+      await calm(hurry);
+      const job = o.preload?.(from).catch(() => undefined);
+      if (!job) continue;
+      if (hurry()) rest.push(job);
+      else await job;
+    }
+    await Promise.all(rest);
   }
 
   update(dt: number, elapsed: number, camera: PerspectiveCamera, zoom: number): void {

@@ -3,12 +3,15 @@ import { AU_PER_PC, RS_KM_PER_SUN, type ClusterDef } from '../../config/deepsky'
 import { KM_PER_AU } from '../../config/astro';
 import { equatorialToScene } from '../../physics/frames';
 import { Random } from '../../utils/random';
-import { GAL, makePoints } from '../GalaxyModel';
+import { GAL, makePoints, thinOut } from '../GalaxyModel';
 import { GasBody } from './GasBody';
 import { rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { StarDots } from './StarDots';
 import { makeGlow } from './StarGlow';
 import { tx } from '../../i18n/core.ts';
+
+/** Stars a cluster keeps however small it is on screen. */
+const FEWEST = 6000;
 
 type Pop = 'old' | 'intermediate' | 'young' | 'massive';
 
@@ -83,6 +86,7 @@ export class Cluster implements DeepObject {
   private readonly clouds: StarPoints[] = [];
   private readonly glows: ReturnType<typeof makeGlow>[] = [];
   private dots: StarDots | null = null;
+  private readonly fieldLight: number;
   private gas: GasBody | null = null;
   private brightGroup: Group | null = null;
 
@@ -121,8 +125,9 @@ export class Cluster implements DeepObject {
       size.push(a * (def.globular ? 0.006 + 0.014 * lum : 0.016 + 0.05 * lum));
     }
     // Resolved star by star, down to the crowded middle.
+    this.fieldLight = def.globular ? 0.42 : 0.8;
     const field = makePoints(pos, col, size, {
-      brightness: def.globular ? 0.42 : 0.8,
+      brightness: this.fieldLight,
       nearFade: a * (def.globular ? 0.02 : 0.05),
       minPx: 0,
       maxPx: def.globular ? 5 : 7,
@@ -254,8 +259,14 @@ export class Cluster implements DeepObject {
   update(ctx: DeepContext): void {
     const dist = ctx.camera.position.distanceTo(this.position);
     this.group.visible = dist < this.def.scalePc * 4000;
-    if (this.group.visible) this.dots?.update(ctx.camera, 1.3);
-    if (this.group.visible) this.gas?.update(ctx.camera, 1 - MathUtils.smoothstep(dist, this.def.framePc * 30, this.def.framePc * 90));
+    if (!this.group.visible) return;
+    // A globular a few dozen pixels wide has several of its 160 000 stars in each: fewer carry the same light.
+    const px = ((this.def.scalePc / Math.max(dist, 1e-9)) * (window.innerHeight / 2)) / Math.tan(MathUtils.degToRad(ctx.camera.fov) / 2);
+    const field = this.clouds[0];
+    const all = field.geometry.getAttribute('position').count;
+    if (all > 2 * FEWEST) thinOut(field, Math.min(1, Math.max(FEWEST / all, (px / 90) ** 2)), this.fieldLight);
+    this.dots?.update(ctx.camera, 1.3);
+    this.gas?.update(ctx.camera, 1 - MathUtils.smoothstep(dist, this.def.framePc * 30, this.def.framePc * 90));
     // The bright members only matter close up (each is a draw call).
     if (this.brightGroup) this.brightGroup.visible = dist < this.def.scalePc * 400;
   }

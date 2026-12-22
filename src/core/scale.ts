@@ -118,10 +118,6 @@ class ScaleSystem {
   /** Bumped by configure(), so caches keyed on the blend also see curve changes. */
   version = 0;
 
-  setMode(mode: ScaleMode): void {
-    this.setBlend(mode === 'real' ? 1 : 0);
-  }
-
   /** Body radius (km) → scene units. */
   radius(km: number): number {
     return logLerp(cinematicRadius(km), realLength(km), this._t);

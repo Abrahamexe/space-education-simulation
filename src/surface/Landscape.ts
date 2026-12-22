@@ -122,7 +122,7 @@ export class Landscape {
     const file = `${id}_${this.sharp && this.loader.renderer.capabilities.maxTextureSize >= 8192 ? '8k' : '4k'}`;
     let p = this.cache.get(file);
     if (!p) {
-      p = this.loader.load(`textures/surface/landscapes/${file}.webp`, { wrapRepeatS: true }).catch(() => null);
+      p = this.loader.loadDeferred(`textures/surface/landscapes/${file}.webp`, { wrapRepeatS: true }).catch(() => null);
       this.cache.set(file, p);
     }
     const tex = await p;

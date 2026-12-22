@@ -8,6 +8,9 @@ import { LinearMipmapLinearFilter, MathUtils } from 'three';
 import WebGL from 'three/addons/capabilities/WebGL.js';
 import { registerShaderChunks } from './shaders/chunks';
 import { Engine } from './core/Engine';
+import { LowRes } from './core/LowRes';
+import { setWarmer } from './core/warm';
+import { calm, setMotion } from './core/calm';
 import { Loader } from './core/Loader';
 import { directionToPose, type OrbitPose } from './core/CameraRig';
 import { Sun } from './bodies/Sun';
@@ -90,8 +93,8 @@ async function boot(): Promise<void> {
 
   const grids = new SkyGrids(engine.sky);
   const sun = new Sun(engine.world, engine.origin);
-  engine.add(sun);
-  engine.addLate(sun.viewUpdater);
+  engine.add(sun, 0, true);
+  engine.addLate(sun.viewUpdater, 0, true);
   engine.postfx.setFlareSource(sun);
 
   const belts = await beltBodies;
@@ -114,7 +117,7 @@ async function boot(): Promise<void> {
   galactic.onChange((on) => system.setGalacticFrame(on));
   galactic.enabled = true;
   // After the system's view update (focus uniforms are set there).
-  engine.addLate(galactic);
+  engine.addLate(galactic, 0, true);
 
   // ---- Interaction --------------------------------------------------------------
   const selection = new Selection();
@@ -130,6 +133,13 @@ async function boot(): Promise<void> {
   const views = new ViewSwitch(engine, galaxy, sun, nav, selection);
   const universe = new UniverseView(engine, loader);
   views.attachUniverse(universe);
+  setWarmer(async (o) => {
+    await calm(() => galaxy.wanted);
+    await engine.postfx.precompileObject(o, galaxy.camera, galaxy.scene);
+    await engine.postfx.uploadTextures(o);
+    await engine.postfx.rehearse(o, galaxy.camera);
+  });
+  setMotion(() => engine.rig.isFlying || views.moving || galaxy.moving || universe.moving);
   const galaxyHud = new GalaxyHud(engine, galaxy, (level) => views.navigateTo(level));
   const universeHud = new UniverseHud(engine, universe, (level) => views.navigateTo(level));
   views.scaleHandler = (id) => universeHud.selectScale(id);
@@ -143,6 +153,7 @@ async function boot(): Promise<void> {
   const syncGalaxyQuality = () => {
     galaxy.model.volume.quality = QUALITY_PRESETS[quality.level].volume;
     galaxy.model.sky.quality = QUALITY_PRESETS[quality.level].sky;
+    LowRes.scale = QUALITY_PRESETS[quality.level].gas;
     PhotoVolume.steps = QUALITY_PRESETS[quality.level].bodySteps;
     surface.landscape.sharp = quality.level !== 'low';
     universe.simDetail = QUALITY_PRESETS[quality.level].simPoints;
@@ -202,14 +213,16 @@ async function boot(): Promise<void> {
   engine.start();
 
   void loading.finish();
-  // The galaxy's shaders compile in the background during the opening shot.
-  window.setTimeout(() => void galaxy.warmUp(), 3000);
-  // Then the sky view's stars and shaders, so going there never waits.
-  window.setTimeout(() => void surface.prepare().catch(() => undefined), 12000);
   // Opening shot: approach the Sun, hold a beat, then settle
   // into the system overview, unless the user has already taken control.
   let userTookOver = false;
-  const takeOver = () => (userTookOver = true);
+  let introOver = () => {};
+  // Nothing loads or compiles behind it: that is what made it stutter.
+  loader.quiet = new Promise((r) => (introOver = r));
+  const takeOver = () => {
+    userTookOver = true;
+    introOver();
+  };
   const offInterrupt = engine.rig.onInterrupt(takeOver);
   for (const ev of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(ev, takeOver, { once: true });
   void engine.rig.flyPose(intro.from, intro.to, CAMERA.intro.durationS).then(() => {
@@ -219,6 +232,21 @@ async function boot(): Promise<void> {
       if (!userTookOver && !selection.selected && !engine.rig.isFlying && !views.inGalaxy && !views.inUniverse) void nav.home();
     }, CAMERA.intro.holdS * 1000);
   });
+  /** What the other views need, one thing after the other, while the camera rests. */
+  const prepareViews = async () => {
+    await new Promise((r) => window.setTimeout(r, 400));
+    // Before any waiting: a flight already on its way may itself be waiting for what loads now.
+    introOver();
+    await calm();
+    await galaxy.warmUp();
+    await calm();
+    // The sky view's stars and shaders, so going there never waits.
+    await surface.prepare().catch(() => undefined);
+    await calm();
+    // ~25 MB of catalogues: fetched ahead only where data is not counted.
+    if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) await universe.warmUp().catch(() => undefined);
+  };
+  window.setTimeout(() => void prepareViews(), (CAMERA.intro.durationS + CAMERA.intro.holdS) * 1000 + 200);
   // HUD arrives while the camera settles.
   window.setTimeout(() => hud.reveal(), CAMERA.intro.durationS * 1000 * CAMERA.intro.hudRevealAt);
 

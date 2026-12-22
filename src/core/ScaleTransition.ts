@@ -22,10 +22,6 @@ export class ScaleTransition implements Updatable {
     return this.target;
   }
 
-  get animating(): boolean {
-    return this.anim !== null;
-  }
-
   set(mode: ScaleMode): void {
     if (mode === this.target) return;
     this.target = mode;

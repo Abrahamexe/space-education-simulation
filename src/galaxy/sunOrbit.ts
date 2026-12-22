@@ -34,8 +34,3 @@ export function sunAt(tMyr: number, out = new Vector3()): Vector3 {
     .addScaledVector(GAL.ys, R0_PC * Math.sin(th))
     .addScaledVector(GAL.n, z);
 }
-
-/** Height above the mid-plane (pc) `tMyr` million years from now. */
-export function sunHeight(tMyr: number): number {
-  return Z_AMP * Math.sin(NU * tMyr + Z_PHASE);
-}

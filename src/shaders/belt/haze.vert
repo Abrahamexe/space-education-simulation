@@ -23,4 +23,6 @@ void main() {
   gl_PointSize = clamp(px, 1.0, 420.0);
   // From within there is no glow: the belt is empty space.
   vColor = aColor * smoothstep(0.25, 0.9, -mv.z / R) * min(1.0, px / 14.0) * (1.0 - smoothstep(260.0, 420.0, px));
+  // A patch without light costs as much fill as a bright one: off the screen with it.
+  if (max(vColor.r, max(vColor.g, vColor.b)) <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }

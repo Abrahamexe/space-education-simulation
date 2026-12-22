@@ -10,6 +10,8 @@ import {
 import { CAMERA, RENDER } from '../config/visual';
 import { CameraRig } from './CameraRig';
 import { FloatingOrigin } from './FloatingOrigin';
+import { GpuMeter } from './gpuBudget';
+import './hiddenMatrices';
 import { PostFX } from './PostFX';
 import { Time } from './Time';
 import type { FrameContext, Updatable } from './types';
@@ -20,6 +22,8 @@ const VIEW_SHIFT_RATE = 6;
 interface Entry {
   item: Updatable;
   priority: number;
+  /** Only while the Solar System is the view. */
+  solarOnly: boolean;
 }
 
 /**
@@ -52,6 +56,8 @@ export class Engine {
   private readonly contextLostFns = new Set<() => void>();
   private rafId = 0;
   private running = false;
+  private readonly gpu: GpuMeter;
+  private solar = true;
   private width = 1;
   private height = 1;
   private pixelRatioCap: number = RENDER.maxPixelRatio;
@@ -71,6 +77,9 @@ export class Engine {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, RENDER.maxPixelRatio));
     this.renderer.outputColorSpace = SRGBColorSpace;
+    // Reading a program's log waits for its compile to end (stalls): only when asked, with ?shaderlog.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV && location.search.includes('shaderlog');
+    this.gpu = new GpuMeter(this.renderer);
     this.renderer.toneMapping = NoToneMapping; // done by ToneMappingEffect
     this.renderer.setClearColor(RENDER.clearColor, 1);
 
@@ -105,15 +114,18 @@ export class Engine {
     this.resize();
   }
 
-  /** Register a per-frame update. Lower priority runs first. */
-  add(item: Updatable, priority = 0): void {
-    this.updatables.push({ item, priority });
+  /**
+   * Register a per-frame update. Lower priority runs first. `solarOnly`: rests while another view (galaxy,
+   * universe, sky) is shown, and catches up on the way back.
+   */
+  add(item: Updatable, priority = 0, solarOnly = false): void {
+    this.updatables.push({ item, priority, solarOnly });
     this.updatables.sort((a, b) => a.priority - b.priority);
   }
 
   /** Updates that need the final camera of this frame (billboards, flare). */
-  addLate(item: Updatable, priority = 0): void {
-    this.lateUpdatables.push({ item, priority });
+  addLate(item: Updatable, priority = 0, solarOnly = false): void {
+    this.lateUpdatables.push({ item, priority, solarOnly });
     this.lateUpdatables.sort((a, b) => a.priority - b.priority);
   }
 
@@ -139,7 +151,7 @@ export class Engine {
     const loop = (now: number) => {
       if (!this.running) return;
       this.rafId = requestAnimationFrame(loop);
-      this.frame(now);
+      if (this.gpu.due(now)) this.frame(now);
     };
     this.rafId = requestAnimationFrame(loop);
   }
@@ -160,6 +172,10 @@ export class Engine {
   setView(scene: Scene = this.scene, camera: PerspectiveCamera = this.camera): void {
     this.postfx.composer.setMainScene(scene);
     this.postfx.composer.setMainCamera(camera);
+    const solar = scene === this.scene;
+    // Back in the Solar System: the bodies have rested, and whoever flies to one now needs where it is today.
+    if (solar && !this.solar) for (const e of this.updatables) if (e.solarOnly) e.item.update(this.ctx);
+    this.solar = solar;
   }
 
   /** Render one frame synchronously (used to warm up shaders under the loader). */
@@ -168,19 +184,21 @@ export class Engine {
   }
 
   private frame(now: number): void {
+    this.gpu.begin();
     this.time.tick(now);
     const ctx = this.ctx;
 
-    for (const e of this.updatables) e.item.update(ctx);
+    for (const e of this.updatables) if (this.solar || !e.solarOnly) e.item.update(ctx);
 
     this.rig.update();
     this.applyViewShift();
     this.camera.updateMatrixWorld();
 
-    for (const e of this.lateUpdatables) e.item.update(ctx);
+    for (const e of this.lateUpdatables) if (this.solar || !e.solarOnly) e.item.update(ctx);
 
     this.postfx.update(ctx);
     this.postfx.render(this.time.delta);
+    this.gpu.end();
 
     this.frameListeners.forEach((fn) => fn());
   }

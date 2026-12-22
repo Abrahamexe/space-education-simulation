@@ -69,15 +69,6 @@ export function planetLook(id: string, mag: number): string {
   return `${bright} · ${look[id] ?? ''}`;
 }
 
-/** Twilight phase from the Sun's altitude. */
-export function skyPhase(sunAlt: number): string {
-  if (sunAlt > 0) return tx('Gündüz');
-  if (sunAlt > -6) return tx('Sivil alacakaranlık');
-  if (sunAlt > -12) return tx('Denizcilik alacakaranlığı');
-  if (sunAlt > -18) return tx('Astronomik alacakaranlık');
-  return tx('Gece');
-}
-
 const STAR_COLOR: Record<string, string> = {
   O: tx('mavi'),
   B: tx('mavi-beyaz'),

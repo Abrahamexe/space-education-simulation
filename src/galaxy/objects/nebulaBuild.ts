@@ -3,6 +3,8 @@ import type { DepthSpec } from '../../config/deepsky';
 import { Random } from '../../utils/random';
 import { edgeAlpha } from './edgeMask';
 import { workerOptions } from '../../i18n/core.ts';
+import { memberStars } from './memberStars';
+import { surroundData, type SurroundData } from './surroundData';
 
 const DEG = Math.PI / 180;
 
@@ -143,6 +145,10 @@ export interface NebulaBuildInput {
   particleSize: number;
   /** Its gas goes on round the picture (edgeMask). */
   wide?: boolean;
+  /** Spread stars like the picture's light (memberStars.ts). */
+  members?: boolean;
+  /** Stars of the disc round it (surroundData.ts); null: nothing round it. */
+  surroundStars?: number | null;
 }
 
 export interface NebulaBuildOutput {
@@ -155,6 +161,10 @@ export interface NebulaBuildOutput {
   /** The nebula's mean colour (linear RGB, sky removed, weighted by its outline), for its glow round it. */
   mean: [number, number, number];
   zRange: number;
+  /** The picture's own stars (findStars). */
+  stars: number[];
+  members: number[][] | null;
+  surround: SurroundData | null;
   pos: Float32Array;
   col: Float32Array;
   size: Float32Array;
@@ -281,7 +291,35 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
     mw += w;
   }
   for (let c = 0; c < 3; c++) mean[c] /= Math.max(mw, 1e-6);
-  return { depth, cover, sky, mean, zRange, pos: pos.slice(0, n * 3), col: col.slice(0, n * 3), size: size.slice(0, n) };
+  const members = inp.members && d.model === 'ellipsoid' ? memberStars(px, N, d, [ax, ay], inp.aspect, inp.W, inp.seed) : null;
+  const surround = inp.surroundStars == null ? null : surroundData(px, N, inp.W, inp.H, inp.seed, inp.surroundStars);
+  return { depth, cover, sky, mean, zRange, stars: findStars(px, N), members, surround, pos: pos.slice(0, n * 3), col: col.slice(0, n * 3), size: size.slice(0, n) };
+}
+
+/**
+ * Point sources in a picture: pixels much brighter than the ring round them and the brightest in
+ * their 3×3 neighbourhood. Flat list of x, y (0..1, y down), r, g, b (0..1) and brightness.
+ */
+function findStars(px: Uint8ClampedArray, N: number): number[] {
+  const lum = (k: number) => (px[k * 4] + px[k * 4 + 1] + px[k * 4 + 2]) / 765;
+  const out: number[] = [];
+  for (let y = 4; y < N - 4; y++) {
+    for (let x = 4; x < N - 4; x++) {
+      const k = y * N + x;
+      const l = lum(k);
+      if (l < 0.35) continue;
+      let peak = true;
+      for (let dy = -1; dy <= 1 && peak; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && lum(k + dy * N + dx) > l) peak = false;
+      if (!peak) continue;
+      let ring = 0;
+      for (let a = 0; a < 8; a++) ring += lum((y + Math.round(4 * Math.sin(a * 0.785))) * N + x + Math.round(4 * Math.cos(a * 0.785)));
+      ring /= 8;
+      if (l < ring * 1.8 + 0.08) continue;
+      out.push((x + 0.5) / N, (y + 0.5) / N, px[k * 4] / 255, px[k * 4 + 1] / 255, px[k * 4 + 2] / 255, Math.min(1, (l - ring) * 1.5));
+      if (out.length >= 6 * 1500) return out;
+    }
+  }
+  return out;
 }
 
 let worker: Worker | null = null;

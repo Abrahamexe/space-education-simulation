@@ -19,7 +19,6 @@ import {
   type Texture,
 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { KM_PER_AU } from '../config/astro';
 import type { Axis, CraftDef } from '../config/spacecraft';
 import { scale } from '../core/scale';
 import type { Focusable, FrameContext } from '../core/types';
@@ -773,8 +772,4 @@ export class Spacecraft implements Focusable {
     }
   }
 
-  /** Kilometres → AU, for the info card. */
-  get heliocentricDistanceAu(): number {
-    return this.heliocentricDistanceKm / KM_PER_AU;
-  }
 }

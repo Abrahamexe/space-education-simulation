@@ -79,6 +79,23 @@ export function markerPosition(m: GalaxyMarker, out = new Vector3()): Vector3 {
 
 type StarPoints = Points<BufferGeometry, ShaderMaterial>;
 
+const floats = (a: ArrayLike<number>) => (a instanceof Float32Array ? a : Float32Array.from(a));
+
+/** Light a star point must add to be drawn at all. */
+const STAR_LEAST = 0.001;
+
+/**
+ * A cloud of stars in random order, small on screen: its first `share` carries the light of all, and
+ * what was too faint to draw stays so.
+ */
+export function thinOut(points: StarPoints, share: number, brightness: number): void {
+  const count = points.geometry.getAttribute('position').count;
+  const n = Math.min(count, Math.max(1, Math.round(count * share)));
+  points.geometry.setDrawRange(0, n);
+  points.material.uniforms.uBrightness.value = brightness * (count / n);
+  points.material.uniforms.uLeast.value = STAR_LEAST * (count / n);
+}
+
 export function makePoints(
   pos: ArrayLike<number>,
   col: ArrayLike<number>,
@@ -86,9 +103,9 @@ export function makePoints(
   o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'haze'; cloudPc?: number; glow?: number },
 ): StarPoints {
   const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(Float32Array.from(pos), 3));
-  g.setAttribute('aColor', new BufferAttribute(Float32Array.from(col), 3));
-  g.setAttribute('aSize', new BufferAttribute(Float32Array.from(size), 1));
+  g.setAttribute('position', new BufferAttribute(floats(pos), 3));
+  g.setAttribute('aColor', new BufferAttribute(floats(col), 3));
+  g.setAttribute('aSize', new BufferAttribute(floats(size), 1));
   const pts = new Points(
     g,
     new ShaderMaterial({
@@ -101,6 +118,7 @@ export function makePoints(
         uBrightness: { value: o.brightness },
         uNearFade: { value: o.nearFade },
         uExposure: { value: 0 },
+        uLeast: { value: STAR_LEAST },
         ...(o.soft
           ? {
               uDesat: { value: 0.4 },

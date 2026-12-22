@@ -43,7 +43,7 @@ const CIRCLE = (() => {
  */
 export class Guides {
   readonly group = new Group();
-  private readonly rings: { line: LineLoop<BufferGeometry, LineBasicMaterial>; el: HTMLElement; km: number }[] = [];
+  private readonly rings: { line: LineLoop<BufferGeometry, LineBasicMaterial>; el: HTMLElement; km: number; width: number }[] = [];
   private readonly root: HTMLElement;
   private readonly tmp = new Vector3();
 
@@ -61,7 +61,7 @@ export class Guides {
       el.className = 'label pg-guide';
       el.textContent = r.label;
       this.root.appendChild(el);
-      this.rings.push({ line, el, km: r.km });
+      this.rings.push({ line, el, km: r.km, width: 0 });
     }
     this.applyScale();
     scale.onChange(() => this.applyScale());
@@ -107,7 +107,9 @@ export class Guides {
       const show = k > 0.3 && !behind && x > 0 && x < w - 40 && y > 0 && y < h && Math.abs(x - lastX) > lastW + 12;
       if (show) {
         lastX = x;
-        lastW = r.el.offsetWidth || 90;
+        // Measured once: asking lays the page out again, every frame.
+        r.width ||= r.el.offsetWidth;
+        lastW = r.width || 90;
       }
       r.el.dataset.visible = String(show);
       if (show) r.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;

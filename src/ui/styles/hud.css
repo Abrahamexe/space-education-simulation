@@ -560,7 +560,7 @@
   z-index: 2;
 }
 
-/* Content staggers in on first open; switching bodies while open is a
+/* Switching bodies while open is a
    quick cross-fade (it happens often while exploring). */
 .panel-scroll > * {
   transition:
@@ -568,9 +568,10 @@
     transform 160ms var(--ease-out);
 }
 
+/* Opening, the content rides in with the panel: a dozen parts moving on their own inside a moving panel
+   each got a layer, ~100 ms in which the scene stood still. */
 .panel[data-entering='true'] .panel-scroll > * {
-  transition-duration: 260ms;
-  transition-delay: calc(var(--i, 0) * var(--stagger));
+  transition: none;
 }
 
 /* Bottom-sheet drag: follow the finger, no transition while dragging. */
@@ -1309,19 +1310,6 @@
   transition: opacity var(--d-fade) ease, visibility 0s var(--d-fade);
 }
 
-/* View change (Solar System <-> galaxy): the last frame dissolves into the new view. */
-.view-dissolve {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 5;
-  pointer-events: none;
-  opacity: 1;
-  transition-property: opacity;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 .galaxy-labels .label {
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
 }
@@ -1897,7 +1885,6 @@
 }
 .pg-toast.out { opacity: 0; }
 @keyframes pg-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.pg-launch[aria-pressed='true'] { color: var(--c-accent); }
 
 .pg-masses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .pg-arrive { width: 100%; margin: 0; color: #8fb4ff; font: var(--t-body-sm); }

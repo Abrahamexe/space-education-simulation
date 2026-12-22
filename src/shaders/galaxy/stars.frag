@@ -1,6 +1,8 @@
 #include <common>
 #include <logdepthbuf_pars_fragment>
 
+uniform float uLeast;
+
 varying vec3 vColor;
 varying float vAlpha;
 
@@ -14,6 +16,6 @@ void main() {
 #else
   float a = vAlpha * exp(-r2 * 3.0) * step(r2, 1.0);
 #endif
-  if (isnan(a) || !(a >= 0.001)) discard;
+  if (isnan(a) || !(a >= uLeast)) discard;
   gl_FragColor = vec4(vColor * a, 1.0);
 }

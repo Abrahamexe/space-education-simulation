@@ -86,7 +86,7 @@ export class Labels {
     const rank = (i: Item) => PRIORITY[i.entry.kind] + (i.path ? 0.5 : 0);
     this.items.sort((a, b) => rank(a) - rank(b));
     this.el = el;
-    ctx.engine.addLate({ update: () => this.update() }, 10);
+    ctx.engine.addLate({ update: () => this.update() }, 10, true);
     ctx.selection.onSelect(() => this.restyle());
     ctx.selection.onHover(() => this.restyle());
   }

@@ -3,7 +3,7 @@ import starVert from '../../../shaders/darkmatter/particle.vert?raw';
 import starFrag from '../../../shaders/darkmatter/particle.frag?raw';
 import fieldVert from '../../../shaders/darkmatter/field.vert?raw';
 import fieldFrag from '../../../shaders/darkmatter/field.frag?raw';
-import { FIELD_LAYER } from './MatterField';
+import { FIELD_LAYER, fieldPass } from './MatterField';
 import { columnScale, spacingOf } from './smoothing';
 
 export type ParticleKind = 'dm' | 'gas' | 'star';
@@ -100,6 +100,7 @@ export class ParticleLayer {
           uScale: { value: 500 },
           uMaxPx: { value: star ? 90 : (opts.maxPx ?? 220) },
           uTone: { value: opts.tone ?? 1 },
+          uRes: { value: 1 },
           uNear: { value: 0.05 },
           uChannel: { value: channel },
         },
@@ -125,6 +126,7 @@ export class ParticleLayer {
     p.frustumCulled = false;
     p.onBeforeRender = (renderer, _scene, camera) => {
       m.uniforms.uScale.value = pointScale(renderer, (camera as { fov?: number }).fov ?? 50);
+      if (m.uniforms.uRes) m.uniforms.uRes.value = fieldPass.res;
       m.uniformsNeedUpdate = true;
     };
     this.materials.push(m);

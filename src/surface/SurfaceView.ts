@@ -232,8 +232,8 @@ export class SurfaceView implements Updatable {
     this.scene.add(this.landscape.mesh);
     this.scene.add(this.art.group, this.satellites.points, this.meteors.streaks);
     this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.camera);
-    void loader
-      .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
+    this.panorama = loader
+      .loadDeferred('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
       .then((t) => this.milkyWay.setTexture(t))
       .catch(() => undefined);
     const eqGrid = new SkyLines(gridPoints(15, 15), 0x3f6d9a, 0.35);
@@ -256,6 +256,8 @@ export class SurfaceView implements Updatable {
     this.syncLayers();
     engine.addLate(this, 20);
   }
+
+  private readonly panorama: Promise<void>;
 
   get active(): boolean {
     return this.activeFlag;
@@ -304,8 +306,9 @@ export class SurfaceView implements Updatable {
       this.scene.add(this.figures.mesh);
       this.syncLayers();
       this.setPoints(this.grid.bounds, bounds);
-      await this.engine.postfx.precompile(this.scene, this.camera);
-      await this.engine.postfx.uploadTextures(this.scene);
+      await this.engine.postfx.precompileObject(this.scene, this.camera, this.scene);
+      await this.panorama;
+      await this.dress();
     })();
     return this.loading;
   }
@@ -313,7 +316,12 @@ export class SurfaceView implements Updatable {
   /** The surroundings too, decoded and on the GPU, so the first frames of the view run smoothly. */
   async prepareEntry(): Promise<void> {
     await Promise.all([this.prepare(), this.landscape.set(this.landscapeId())]);
+    await this.dress();
+  }
+
+  private async dress(): Promise<void> {
     await this.engine.postfx.uploadTextures(this.scene);
+    await this.engine.postfx.rehearse(this.scene, this.camera);
   }
 
   private setPoints(l: SkyLines, pts: number[]): void {

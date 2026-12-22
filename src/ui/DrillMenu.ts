@@ -136,16 +136,6 @@ export class DrillMenu {
     return this.open?.id ?? null;
   }
 
-  /** New headings (another scale, data that has arrived). */
-  setItems(items: readonly DrillItem[]): void {
-    this.items = items;
-    this.filled.clear();
-    const id = this.open?.id;
-    this.turn(null);
-    this.open = (items.find((i) => i !== 'gap' && i.kind !== 'action' && i.id === id) as DrillSection | undefined) ?? null;
-    this.render(false);
-  }
-
   /** Writes a section's list again (its data has arrived or changed), keeping the scroll. */
   refresh(id: string): void {
     this.filled.delete(id);

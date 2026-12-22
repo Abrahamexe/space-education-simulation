@@ -42,8 +42,9 @@ vec3 stars(vec2 p0, float R, float gen, float px, vec2 away, float squash) {
     vec2 g = floor(p / s);
     for (int j = 0; j <= 1; j++) for (int i = 0; i <= 1; i++) {
       vec2 q = g + vec2(i, j) - step(fract(p / s), vec2(0.5));
-      vec2 r = h2(q + lev * 77.0 + seed);
       float m = h1(vec3(q, lev + 3.0 + seed));
+      if (m < 0.5) continue; // under 0.003: not to be seen
+      vec2 r = h2(q + lev * 77.0 + seed);
       vec2 d = (p - (q + 0.25 + r * 0.5) * s) / px;
       d += et * dot(er, d) * shear;
       d = vec2(dot(d, vec2(-e.y, e.x)), dot(d, e) * squash);
@@ -92,8 +93,12 @@ void main() {
       float px = t * uPix * 1.15;
       // How foreshortened the disc is: a star keeps its round dot on the warp too.
       float sq = max(abs(rd.z - tilt * length(rd.xy)), 0.12);
-      vec3 st = stars(s.xy, R, 0.0, px, away, sq) * flowWeight(0.0) + stars(s.xy, R, 0.5, px, away, sq) * flowWeight(0.5);
-      col += st * sqrt(v.a) * (0.05 + 1.5 * L) * smoothstep(21.0, 13.0, R) * (1.0 - smoothstep(3.0, 0.8, R) * 0.8);
+      float show = sqrt(v.a) * (0.05 + 1.5 * L) * smoothstep(21.0, 13.0, R) * (1.0 - smoothstep(3.0, 0.8, R) * 0.8);
+      // The two flows take turns; one that is out, or stars too faint to see, are not worked out.
+      float w0 = flowWeight(0.0) * show;
+      float w1 = flowWeight(0.5) * show;
+      if (w0 > 0.0015) col += stars(s.xy, R, 0.0, px, away, sq) * w0;
+      if (w1 > 0.0015) col += stars(s.xy, R, 0.5, px, away, sq) * w1;
     }
   }
   col *= 1.35;

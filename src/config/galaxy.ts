@@ -13,10 +13,6 @@ import { tx } from '../i18n/core.ts';
 export const R0_PC = 8178;
 /** Height of the Sun above the Galactic mid-plane (Bennett & Bovy 2019). */
 export const Z0_PC = 20.8;
-/** Thin-disc scale height (Bland-Hawthorn & Gerhard 2016). */
-export const DISC_SCALE_HEIGHT_PC = 300;
-/** Bulge: vertical extent of the boxy/peanut bulge (Wegg & Gerhard 2013), pc. */
-export const BULGE_HEIGHT_PC = 700;
 
 export const PC_PER_LY = 0.306_601_4;
 
@@ -88,11 +84,8 @@ export const SATELLITES: readonly (GalaxyMarker & { radiusPc: number })[] = [
 ];
 
 export const GALAXY_VIEW = {
-  /** Solar view → galaxy once the camera is this many Kuiper-belt distances (50 AU, scene-mapped) from the Sun. */
-  enterKuiperMultiple: 8,
-  /** Galaxy camera distance from the Sun at the switch, and below which it returns (pc). */
+  /** Galaxy camera distance from the Sun at the switch (pc). */
   entryPc: 0.02,
-  exitPc: 0.012,
   /** Pull-out after the switch: final view (pc, deg). */
   overviewDistancePc: 42_000,
   overviewElevationDeg: 58,
@@ -109,7 +102,5 @@ export const GALAXY_VIEW = {
   glowFade: [900, 7000] as const,
   /** Star particles fade in over this camera distance (pc); nearer, the painted sky shows the Galaxy. */
   fieldFade: [40, 700] as const,
-  /** The disc image fades in over this camera distance (pc). */
-  glowIntensity: 0.9,
   brightness: 1.0,
 } as const;

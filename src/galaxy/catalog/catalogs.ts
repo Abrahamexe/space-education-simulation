@@ -1,9 +1,9 @@
-import { unzlibSync } from 'three/addons/libs/fflate.module.js';
 import { Vector3 } from 'three';
 import { DEEP_SKY, type Category } from '../../config/deepsky';
 import { equatorialToScene } from '../../physics/frames';
 import made from '../../data/generated/catalogs.json';
 import { tx } from '../../i18n/core.ts';
+import { inflate } from '../../utils/inflate.ts';
 
 /**
  * The Milky Way's full catalogues (scripts/build-catalogs.mjs): some 15 000 objects with a measured
@@ -96,7 +96,7 @@ export function catalog(kind: CatalogKind): Promise<readonly CatalogEntry[]> {
 async function read(kind: CatalogKind): Promise<readonly CatalogEntry[]> {
   const r = await fetch(`${import.meta.env.BASE_URL}data/catalog/${kind}.json.z`);
   if (!r.ok) throw new Error(`${r.status} ${kind}.json.z`);
-  const { cols, rows } = JSON.parse(new TextDecoder().decode(unzlibSync(new Uint8Array(await r.arrayBuffer())))) as { cols: string[]; rows: Cell[][] };
+  const { cols, rows } = JSON.parse(new TextDecoder().decode(await inflate(await r.arrayBuffer()))) as { cols: string[]; rows: Cell[][] };
   const at = new Map(cols.map((c, i) => [c, i]));
   const alt = at.get('alt');
   const { cats, deg } = TWINS[kind];

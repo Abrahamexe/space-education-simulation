@@ -143,8 +143,8 @@ export class SolarSystem {
     // ---- Belts ----------------------------------------------------------------------
     this.asteroidBelt = new Belt('asteroid-belt', belts.main, engine.world, { seed: 7 });
     this.kuiperBelt = new Belt('kuiper-belt', belts.kuiper, engine.world, { seed: 11 });
-    engine.add(this.asteroidBelt);
-    engine.add(this.kuiperBelt);
+    engine.add(this.asteroidBelt, 0, true);
+    engine.add(this.kuiperBelt, 0, true);
     engine.world.add(this.heliosphere.group);
     engine.world.add(this.oort.points);
     const earth = this.byId.get('earth');
@@ -187,14 +187,14 @@ export class SolarSystem {
       { id: 'oort', name: tx('Oort bulutu'), kind: 'region', body: this.oort },
     );
 
-    engine.addLate({ update: (ctx) => this.updateView(ctx) });
+    engine.addLate({ update: (ctx) => this.updateView(ctx) }, 0, true);
     this.applyOrbitVisibility();
   }
 
   private register(body: CelestialBody, kind: BodyKind, priority: number, parent?: string): void {
     this.byId.set(body.id, body);
     this.entries.push({ id: body.id, name: body.name, kind, body, parent });
-    this.engine.add(body, priority);
+    this.engine.add(body, priority, true);
     this.engine.postfx.addOccluder(body);
   }
 

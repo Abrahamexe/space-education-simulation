@@ -2,6 +2,8 @@
 // from icy (cool) through violet to orange (hot), starlight warm white. Brightness follows the log of
 // the column density, so filaments and cores both keep their detail. Adds the softened colour layer.
 uniform sampler2D uField;   // R dark matter, G gas, B gas × tone, A stars
+uniform sampler2D uWide;    // the same from the wide clouds, a quarter the size
+uniform vec2 uWideTexel;
 uniform sampler2D uSoft;
 uniform float uSoftOn;
 uniform vec2 uTexel;
@@ -10,8 +12,25 @@ varying vec2 vUv;
 
 float level(float s) { return log(1.0 + 6.0 * max(s, 0.0)) / 4.8; }
 
+// Cubic B-spline in four samples: no trace of the small map's grid.
+vec4 wide(vec2 uv) {
+  vec2 p = uv / uWideTexel - 0.5;
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  vec2 g = 1.0 - f;
+  vec2 w0 = g * g * g / 6.0;
+  vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f);
+  vec2 w3 = f * f * f / 6.0;
+  vec2 w2 = 1.0 - w0 - w1 - w3;
+  vec2 a = w0 + w1;
+  vec2 b = w2 + w3;
+  vec2 ua = (i - 0.5 + w1 / a) * uWideTexel;
+  vec2 ub = (i + 1.5 + w3 / b) * uWideTexel;
+  return a.y * (a.x * texture2D(uWide, ua) + b.x * texture2D(uWide, vec2(ub.x, ua.y))) + b.y * (a.x * texture2D(uWide, vec2(ua.x, ub.y)) + b.x * texture2D(uWide, ub));
+}
+
 void main() {
-  vec4 f = texture2D(uField, vUv);
+  vec4 f = texture2D(uField, vUv) + wide(vUv);
 
   float d = level(f.r);
   vec3 dm = mix(vec3(0.05, 0.11, 0.5), mix(vec3(0.16, 0.36, 1.0), vec3(0.5, 0.72, 1.0), smoothstep(0.65, 1.25, d)), smoothstep(0.1, 0.65, d));

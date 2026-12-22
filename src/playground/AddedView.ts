@@ -3,7 +3,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   SphereGeometry,
-  SRGBColorSpace,
+  type Object3D,
   Vector3,
   type PerspectiveCamera,
   type ShaderMaterial,
@@ -34,6 +34,10 @@ export class AddedView implements Focusable {
   private pulsar: PulsarBeams | null = null;
   private planet: Mesh<SphereGeometry, MeshStandardMaterial> | null = null;
   private readonly absolute = new Vector3();
+  /** Only its point of light shows until its picture and shaders are ready (`show`). */
+  private waiting = true;
+  /** The picture has arrived (or there is none). */
+  readonly loaded: Promise<void>;
   private elapsed = 0;
   /** A black hole currently tearing a star apart. */
   feeding = false;
@@ -72,6 +76,7 @@ export class AddedView implements Focusable {
     this.marker = makeGlow(c, 1, quasar ? 4 : 1.6, quasar ? 9 : preset.look === 'hole' ? 8 : 5, quasar ? 0.45 : preset.look === 'star' ? 0.3 : 0.1);
     this.group.add(this.marker);
 
+    let loaded: Promise<void> = Promise.resolve();
     if (preset.look === 'star') {
       this.star = new AnimatedStar(1, 1, preset.tempK ?? 5772, starKind(preset.tempK ?? 5772, preset.radiusKm / 695_700, false), id.length * 97 + 5);
       this.group.add(this.star.group);
@@ -81,21 +86,32 @@ export class AddedView implements Focusable {
     } else if (preset.look === 'planet') {
       const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
       if (preset.texture) {
-        void loader
-          .load(preset.texture)
+        loaded = loader
+          .loadDeferred(preset.texture)
           .then((t) => {
-            t.colorSpace = SRGBColorSpace;
             mat.map = t;
             mat.needsUpdate = true;
           })
-          .catch(() => mat.color.setRGB(c[0], c[1], c[2]));
+          .catch(() => void mat.color.setRGB(c[0], c[1], c[2]));
       } else mat.color.setRGB(c[0], c[1], c[2]);
       this.planet = new Mesh(SPHERE, mat);
       this.tide.add(this.untide);
       this.untide.add(this.planet);
       this.group.add(this.tide);
     }
+    this.loaded = loaded;
     this.applyScale();
+    for (const o of this.bodies()) o.visible = false;
+  }
+
+  private bodies(): Object3D[] {
+    return [this.star?.group, this.pulsar?.group, this.planet ? this.tide : null].filter((o) => !!o);
+  }
+
+  /** Ready to be drawn without a stall. */
+  show(): void {
+    this.waiting = false;
+    for (const o of this.bodies()) o.visible = true;
   }
 
   /** Largest drawn radius allowed (scene units); see Playground.capHoles. */
@@ -119,6 +135,7 @@ export class AddedView implements Focusable {
     if (this.star) {
       this.group.remove(this.star.group);
       this.star = new AnimatedStar(r, 1, this.preset.tempK ?? 5772, this.star.kind, this.id.length * 97 + 5);
+      this.star.group.visible = !this.waiting;
       this.group.add(this.star.group);
     }
     if (this.planet) this.planet.scale.setScalar(r);
@@ -161,7 +178,7 @@ export class AddedView implements Focusable {
     const d = camera.position.distanceTo(renderPos);
     const r = this.radius;
     // The marker guides from afar and steps aside once the body is resolved.
-    this.marker.visible = this.preset.look === 'hole' ? d > r * 150 : d > r * 40;
+    this.marker.visible = this.waiting || d > r * (this.preset.look === 'hole' ? 150 : 40);
     this.star?.update(dt, this.elapsed, camera);
     this.pulsar?.update(this.elapsed, camera);
     if (this.planet) this.planet.rotation.y += dt * 0.15;

@@ -464,14 +464,6 @@ export class NBody {
     return dx * dx + dy * dy + dz * dz <= front * front;
   }
 
-  /** Days until `src`'s field reaches `b` (0 if it has). */
-  delayTo(src: SimBody, b: SimBody): number {
-    if (!src.addPos || src.fieldFull) return 0;
-    const p = src.addPos;
-    const d = Math.hypot(b.pos[0] - p[0], b.pos[1] - p[1], b.pos[2] - p[2]);
-    return Math.max(0, d / C_AU_DAY - (this.jd - (src.addJd ?? 0)));
-  }
-
   /** Destroyed by heat or radiation (main thread's damage model): a debris cloud. */
   shatter(id: string, text: string): void {
     const j = this.bodies.findIndex((b) => b.id === id && b.alive);

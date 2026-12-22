@@ -28,6 +28,11 @@ export const orbitFocusUniforms = {
   uFocusPos: { value: new Vector3() },
 };
 
+/** Orbits redrawn in one frame at most: with time running fast they all come due together (20 ms). */
+const REBUILDS = 3;
+let frameDay = Number.NaN;
+let left = REBUILDS;
+
 /** Maps a point from the orbit's reference frame (AU or km) to scene units, in place. */
 export type OrbitPointMapper = (p: Vector3) => void;
 
@@ -115,7 +120,15 @@ export class OrbitLine {
   }
 
   update(daysSinceJ2000: number, planetPhase: number, fadeNear: number): void {
-    if (!(Math.abs(daysSinceJ2000 - this.builtAtDays) < O.rebuildEveryDays)) this.rebuild(daysSinceJ2000);
+    if (daysSinceJ2000 !== frameDay) {
+      frameDay = daysSinceJ2000;
+      left = REBUILDS;
+    }
+    // Hidden ones catch up when shown.
+    if (this.line.visible && !(Math.abs(daysSinceJ2000 - this.builtAtDays) < O.rebuildEveryDays) && (left > 0 || Number.isNaN(this.builtAtDays))) {
+      left--;
+      this.rebuild(daysSinceJ2000);
+    }
     const u = this.line.material.uniforms;
     u.uPlanetPhase.value = planetPhase;
     u.uFadeNear.value = fadeNear;

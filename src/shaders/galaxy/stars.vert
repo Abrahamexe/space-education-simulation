@@ -11,6 +11,7 @@ uniform float uMaxPx;
 uniform float uMinPx;      // floor for marker points (0 for the field)
 uniform float uBrightness;
 uniform float uNearFade;   // pc
+uniform float uLeast;      // light below this is not drawn (stars.frag)
 uniform float uExposure;   // > 0: a long exposure for sub-pixel points (faint stars show, bright ones saturate)
 #ifdef HAZE
 uniform float uCloudPc;    // size of one particle's cloud of light (pc)
@@ -60,6 +61,7 @@ void main() {
   vColor = aColor;
 #endif
   vAlpha = alpha;
-  gl_Position = projectionMatrix * mv;
+  // Fainter than the fragment shader keeps: left out here, before it costs any pixels.
+  gl_Position = alpha < uLeast ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }

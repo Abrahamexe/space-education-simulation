@@ -32,6 +32,7 @@ import vert from '../shaders/galaxy/discSky.vert?raw';
 import frag from '../shaders/galaxy/discSky.frag?raw';
 import { DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
 import { GAL } from './GalaxyModel';
+import { gpuBudget } from '../core/gpuBudget';
 import { galaxyNoise } from './noise';
 
 /** Size of the baked sky, jittered passes averaged in it, and rows drawn a frame. */
@@ -69,7 +70,7 @@ export class DiscSky {
   private readonly bakeQuad: Mesh;
   private readonly probe: ShaderMaterial;
   private readonly probeTarget = new WebGLRenderTarget(PROBE[0], PROBE[1], { type: HalfFloatType, depthBuffer: false });
-  private readonly scene = new Scene();
+  readonly scene = new Scene();
   private readonly ortho = new OrthographicCamera();
   private readonly skies: (Sky | null)[] = [null, null];
   private current = 0;
@@ -213,8 +214,11 @@ export class DiscSky {
 
   private strip(renderer: WebGLRenderer): void {
     const job = this.job!;
-    const { width: w, passes, rows } = job.q;
+    const { width: w, passes } = job.q;
     const h = w / 2;
+    // The band of the disc costs several times what the poles do; a slower screen leaves a frame more time, a busy card less.
+    const band = Math.abs((job.row + job.q.rows / 2) / h - 0.5) < 0.17;
+    const rows = Math.round(job.q.rows * (band ? 0.35 : 1.35) * gpuBudget.piece * MathUtils.clamp(gpuBudget.refresh / 7, 1, 2.2)) || 1;
     let sky = this.skies[job.slot];
     if (!sky || sky.target.width !== w) {
       sky?.target.dispose();

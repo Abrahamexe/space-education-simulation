@@ -1,14 +1,14 @@
 import {
-  Box2,
   LinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
   Texture,
   TextureLoader,
-  Vector2,
   type ColorSpace,
   type WebGLRenderer,
 } from 'three';
+import { decodePicture, PICTURE_WORKERS } from './pictures';
+import { fillInStrips, STRIPS_FROM } from './uploads';
 
 export interface TextureOptions {
   colorSpace?: ColorSpace;
@@ -18,6 +18,15 @@ export interface TextureOptions {
 }
 
 type ProgressFn = (ratio: number) => void;
+
+function readPixels(image: CanvasImageSource, n: number): Uint8ClampedArray | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = n;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(image, 0, 0, n, n);
+  return g.getImageData(0, 0, n, n).data;
+}
 
 /**
  * Texture loading with progress reporting.
@@ -114,37 +123,39 @@ export class Loader {
     return p;
   }
 
+  /** Background loads start once this is over (the opening shot). */
+  quiet: Promise<void> = Promise.resolve();
+
   /** Non-critical texture, loaded in the background. */
   loadDeferred(path: string, opts: TextureOptions = {}): Promise<Texture> {
-    return this.fetch(path).then((tex) => this.inStrips(this.configure(tex, opts), opts));
+    return this.loadSampled(path, 0, opts).then((r) => r.tex);
   }
 
-  /**
-   * A 4K picture takes ~100 ms to hand to the graphics card, a visible hitch in a flight: it goes over in
-   * strips, one per frame, and is given out once it is whole.
-   */
+  /** The same, with the picture's pixels at n×n (sRGB, rows top-down) for whoever builds from them. */
+  async loadSampled(path: string, n: number, opts: TextureOptions = {}): Promise<{ tex: Texture; px: Uint8ClampedArray | null }> {
+    await this.quiet;
+    let tex: Texture;
+    let px: Uint8ClampedArray | null = null;
+    if (PICTURE_WORKERS) {
+      const p = await decodePicture(this.url(path), n);
+      tex = new Texture(p.bitmap);
+      tex.flipY = false;
+      px = p.px;
+    } else {
+      tex = await this.fetch(path);
+      if (n) px = readPixels(tex.image as CanvasImageSource, n);
+    }
+    return { tex: await this.inStrips(this.configure(tex, opts), opts), px };
+  }
+
+  /** A 4K picture takes ~100 ms to hand to the graphics card: it goes over in strips and is given out whole. */
   private async inStrips(tex: Texture, opts: TextureOptions): Promise<Texture> {
     const bitmap = tex.image as unknown;
-    if (typeof ImageBitmap === 'undefined' || !(bitmap instanceof ImageBitmap) || bitmap.width * bitmap.height < 4e6) return tex;
+    if (typeof ImageBitmap === 'undefined' || !(bitmap instanceof ImageBitmap) || bitmap.width * bitmap.height < STRIPS_FROM) return tex;
     const { width, height } = bitmap;
     const out = this.configure(new Texture({ width, height } as unknown as HTMLImageElement), opts);
     out.flipY = false;
-    out.source.dataReady = false;
-    this.renderer.initTexture(out);
-    const mipmaps = out.generateMipmaps;
-    out.generateMipmaps = false;
-    const rows = Math.max(64, Math.ceil(1.6e6 / width));
-    const region = new Box2();
-    const at = new Vector2();
-    for (let y = 0; y < height; y += rows) {
-      await new Promise((ok) => setTimeout(ok, 16));
-      const end = Math.min(height, y + rows);
-      region.min.set(0, y);
-      region.max.set(width, end);
-      // The smaller copies are made once, from the whole picture.
-      if (end === height) out.generateMipmaps = mipmaps;
-      this.renderer.copyTextureToTexture(tex, out, region, at.set(0, y));
-    }
+    await fillInStrips(this.renderer, tex, out);
     bitmap.close();
     tex.dispose();
     return out;

@@ -41,7 +41,6 @@ function fits(box: Element, parts: Element[]): boolean {
 class UiScale {
   private id: UiSizeId = 'normal';
   private readonly listeners = new Set<(id: UiSizeId) => void>();
-  private readonly layoutListeners = new Set<() => void>();
   private frame = 0;
 
   constructor() {
@@ -89,12 +88,6 @@ class UiScale {
     return () => this.listeners.delete(fn);
   }
 
-  /** Called after every re-measure (anything placed from the bars' positions follows them). */
-  onLayout(fn: () => void): () => void {
-    this.layoutListeners.add(fn);
-    return () => this.layoutListeners.delete(fn);
-  }
-
   /** Re-measure on the next frame (many resize events, one layout). */
   fit(): void {
     if (this.frame) return;
@@ -129,7 +122,6 @@ class UiScale {
     step(BOTTOM_STEPS, () => fits(bottom, parts));
 
     root.style.setProperty('--hud-bottom', `${(window.innerHeight - bottom.getBoundingClientRect().top) / this.zoom}px`);
-    this.layoutListeners.forEach((fn) => fn());
   }
 }
 

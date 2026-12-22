@@ -548,7 +548,6 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
    * orbit trail.
    */
   updateView(ctx: FrameContext, sunRender: Vector3, fadeNear: number): void {
-    this.root.updateWorldMatrix(true, true);
     const u = this.surfaceMaterial.uniforms;
 
     // Sun direction in the body's (shape → spherical) object space.
@@ -569,6 +568,8 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     mu.uVisibility.value = (1 - MathUtils.smoothstep(radiusPx, m.fadeFromPx, m.fadeToPx)) * this.markerWeight(ctx);
     mu.uPixelRatio.value = ctx.pixelRatio;
     this.marker.visible = mu.uVisibility.value > 0.001;
+    // Half a pixel wide it would only flicker: the marker stands for it.
+    this.lod.visible = radiusPx > 0.25;
 
     this.orbit?.update(ctx.time.daysSinceJ2000, this.orbitPhase, fadeNear);
     this.maybeLoadHighResMap(dist);

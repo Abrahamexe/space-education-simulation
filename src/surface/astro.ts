@@ -40,11 +40,6 @@ export const BODY_RADIUS_KM: Record<SkyBodyId, number> = {
 const KM_PER_AU = 149_597_870.7;
 const DEG = Math.PI / 180;
 
-/** HOR (north, west, zenith) → view (east, zenith, south). */
-export function horToView(v: Vec3): Vec3 {
-  return [-v[1], v[2], -v[0]];
-}
-
 export function observer(site: Site): A.Observer {
   return new A.Observer(site.latDeg, site.lonDeg, site.heightM);
 }

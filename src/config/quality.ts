@@ -31,6 +31,8 @@ export interface QualityPreset {
   volume: { scale: number; maxMp: number; steps: number };
   /** The Milky Way behind an object inside it, made once: width of the sky, passes, rows a frame. */
   sky: { width: number; passes: number; rows: number };
+  /** Ray-marched gas (core/LowRes.ts): share of the screen's resolution. */
+  gas: number;
   /** Nebulae and galaxies as bodies: steps along each line of sight. */
   bodySteps: number;
   /** Black-hole ray march: step as a fraction of the radius. */
@@ -40,10 +42,10 @@ export interface QualityPreset {
 }
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { pixelRatio: 1, renderScale: 1, antialias: 0, bloomLevels: 5, asteroids: 4000, kuiper: 1500, stars: 4000, highResTextures: false, closeTextures: false, volume: { scale: 0.34, maxMp: 0.17, steps: 40 }, sky: { width: 1536, passes: 5, rows: 64 }, bodySteps: 36, lensStep: 0.13, simPoints: 300_000 },
-  medium: { pixelRatio: 1.25, renderScale: 1, antialias: 1, bloomLevels: 6, asteroids: 8000, kuiper: 2500, stars: 6000, highResTextures: true, closeTextures: false, volume: { scale: 0.45, maxMp: 0.3, steps: 48 }, sky: { width: 2048, passes: 6, rows: 128 }, bodySteps: 52, lensStep: 0.1, simPoints: 600_000 },
-  high: { pixelRatio: 2, renderScale: 1, antialias: 2, bloomLevels: 8, asteroids: 14000, kuiper: 4000, stars: 9000, highResTextures: true, closeTextures: true, volume: { scale: 0.6, maxMp: 0.55, steps: 60 }, sky: { width: 3072, passes: 8, rows: 128 }, bodySteps: 60, lensStep: 0.07, simPoints: 1_000_000 },
-  ultra: { pixelRatio: 2, renderScale: 1, antialias: 3, bloomLevels: 9, asteroids: 20000, kuiper: 6000, stars: 12000, highResTextures: true, closeTextures: true, volume: { scale: 0.8, maxMp: 0.95, steps: 84 }, sky: { width: 4096, passes: 8, rows: 128 }, bodySteps: 90, lensStep: 0.07, simPoints: 1_600_000 },
+  low: { pixelRatio: 1, renderScale: 1, antialias: 0, bloomLevels: 5, asteroids: 4000, kuiper: 1500, stars: 4000, highResTextures: false, closeTextures: false, volume: { scale: 0.34, maxMp: 0.17, steps: 40 }, sky: { width: 1536, passes: 5, rows: 64 }, gas: 0.36, bodySteps: 36, lensStep: 0.13, simPoints: 300_000 },
+  medium: { pixelRatio: 1.25, renderScale: 1, antialias: 1, bloomLevels: 6, asteroids: 8000, kuiper: 2500, stars: 6000, highResTextures: true, closeTextures: false, volume: { scale: 0.45, maxMp: 0.3, steps: 48 }, sky: { width: 2048, passes: 6, rows: 64 }, gas: 0.42, bodySteps: 52, lensStep: 0.1, simPoints: 600_000 },
+  high: { pixelRatio: 2, renderScale: 1, antialias: 2, bloomLevels: 8, asteroids: 14000, kuiper: 4000, stars: 9000, highResTextures: true, closeTextures: true, volume: { scale: 0.52, maxMp: 0.42, steps: 48 }, sky: { width: 3072, passes: 8, rows: 48 }, gas: 0.5, bodySteps: 60, lensStep: 0.07, simPoints: 1_000_000 },
+  ultra: { pixelRatio: 2, renderScale: 1, antialias: 3, bloomLevels: 9, asteroids: 20000, kuiper: 6000, stars: 12000, highResTextures: true, closeTextures: true, volume: { scale: 0.8, maxMp: 0.95, steps: 84 }, sky: { width: 4096, passes: 8, rows: 64 }, gas: 0.7, bodySteps: 90, lensStep: 0.07, simPoints: 1_600_000 },
 };
 
 export const QUALITY_ORDER: readonly QualityLevel[] = ['low', 'medium', 'high', 'ultra'];

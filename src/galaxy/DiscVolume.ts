@@ -22,6 +22,7 @@ import vert from '../shaders/galaxy/volume.vert?raw';
 import frag from '../shaders/galaxy/volume.frag?raw';
 import outFrag from '../shaders/galaxy/volumeOut.frag?raw';
 import { DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
+import { gpuBudget } from '../core/gpuBudget';
 import { galaxyNoise } from './noise';
 import { DISC_KPC_GLSL } from './discWave';
 import { DISC_WAVE, GAL } from './GalaxyModel';
@@ -50,7 +51,7 @@ export class DiscVolume {
   /** Fermi bubbles, Smith Cloud, Sagittarius stream: strength (Structures.ts). */
   readonly structures = new Vector3();
   private readonly march: ShaderMaterial;
-  private readonly scene = new Scene();
+  readonly scene = new Scene();
   private readonly ortho = new OrthographicCamera();
   private targets: WebGLRenderTarget[] = [];
   private frame = 0;
@@ -158,11 +159,10 @@ export class DiscVolume {
       return;
     }
     renderer.getDrawingBufferSize(this.size);
-    const s0 = Math.min(this.quality.scale, Math.sqrt((this.quality.maxMp * 1e6) / Math.max(1, this.size.x * this.size.y)));
+    const s0 = Math.min(this.quality.scale, Math.sqrt((this.quality.maxMp * 1e6) / Math.max(1, this.size.x * this.size.y))) * gpuBudget.detail;
     const w = Math.max(64, Math.round(this.size.x * s0));
     const h = Math.max(64, Math.round(this.size.y * s0));
-    if (this.targets[0]?.width !== w || this.targets[0]?.height !== h) {
-      this.targets.forEach((t) => t.dispose());
+    if (!this.targets.length) {
       this.targets = [0, 1].map(() => new WebGLRenderTarget(w, h, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }));
       this.fresh = true;
     }
@@ -193,7 +193,9 @@ export class DiscVolume {
     u.uFrame.value = this.frame;
     u.uSteps.value = this.quality.steps;
     u.uPix.value = (2 * tan) / h;
+    // A new size: the buffer to draw into takes it now, the other one, still the old size, carries the picture over.
     const to = this.targets[this.frame % 2];
+    if (to.width !== w || to.height !== h) to.setSize(w, h);
     u.uHist.value = this.targets[(this.frame + 1) % 2].texture;
     const old = renderer.getRenderTarget();
     renderer.setRenderTarget(to);

@@ -196,11 +196,6 @@ export class Sun implements Updatable, Focusable, FlareSource {
     return this.radius;
   }
 
-  /** Scene-space direction of the Sun's north rotation pole. */
-  getPole(out: Vector3): Vector3 {
-    return out.copy(this.poleWorld);
-  }
-
   // ---- Per frame ---------------------------------------------------------------
   update(ctx: FrameContext): void {
     const { time } = ctx;

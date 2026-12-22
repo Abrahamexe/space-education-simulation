@@ -19,15 +19,19 @@ uniform float uRhoMax;
 uniform float uTemp;
 uniform float uTone;
 uniform float uNear;
+uniform float uRes;       // this map's size relative to the fine one: 1, or a quarter for the wide clouds
 uniform vec4 uChannel;    // which channel: dark matter, gas, (gas × tone), stars
 
 varying vec4 vSum;
+
+// Clouds this wide (px of the fine map) go to the small map, those in between to both, shared out.
+const vec2 WIDE = vec2(28.0, 40.0);
 
 void main() {
   vec4 mv = modelViewMatrix * vec4(mix(position, positionB, uMix), 1.0);
   float depth = max(-mv.z, 1e-3);
   float r = max(mix(hA, hB, uMix) * uSmooth, 1e-6);
-  float toPx = 2.0 * uUnit * uScale / depth;
+  float toPx = 2.0 * uUnit * uScale / uRes / depth;
   float px = clamp(r * toPx, 3.0, uMaxPx);
   r = px / toPx;
   float w = uWeight / (r * r);
@@ -37,8 +41,10 @@ void main() {
   float tone = uTemp > 0.5 ? clamp((mix(tA, tB, uMix) - 4.0) / 2.0, 0.0, 1.0) : uTone;
   // Hot halo gas is thin; lifted so that it still shows beside the dense cool disc.
   if (uTemp > 0.5) w *= 1.0 + 14.0 * tone * tone;
+  float wide = smoothstep(WIDE.x, WIDE.y, px);
+  w *= uRes < 1.0 ? wide : 1.0 - wide;
   vSum = uChannel * w;
   vSum.b *= tone;
-  gl_PointSize = px;
+  gl_PointSize = px * uRes;
   gl_Position = w > 0.0 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
 }

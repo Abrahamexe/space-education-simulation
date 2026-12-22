@@ -3,6 +3,7 @@ import vert from '../../shaders/deepsky/surround.vert?raw';
 import frag from '../../shaders/deepsky/gasbody.frag?raw';
 import gasNoise from '../../shaders/deepsky/gasnoise.glsl?raw';
 import { galaxyNoise } from '../noise';
+import { LowRes } from '../../core/LowRes';
 import { PhotoVolume } from './PhotoVolume';
 
 /** The shapes gasbody.frag knows, by its MODEL number. */
@@ -71,6 +72,8 @@ export class GasBody {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2.95;
     this.mesh.visible = false;
+    // The nebulae of the catalogue are looked at up close; the rest is a backdrop of thin gas.
+    LowRes.apply(this.mesh, MODELS[o.model] >= 9 ? 1.4 : o.model === 'stream' || o.model === 'dwarf' ? 0.7 : 1);
     galaxyNoise()
       .then((n) => {
         this.mesh.material.uniforms.uN.value = n.smooth;

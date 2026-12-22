@@ -524,6 +524,14 @@ export class Playground {
     view.feeding = p.kind === 'quasar';
     this.views.set(id, view);
     this.placeView(view, spec.posAu);
+    const { postfx, scene, camera } = this.engine;
+    void view.loaded
+      .then(() => postfx.precompileObject(view.group, camera, scene))
+      .then(() => postfx.uploadTextures(view.group))
+      // (A planet's shader depends on the scene's light: drawn alone it would be made anew.)
+      .then(() => (p.look === 'planet' ? undefined : postfx.rehearse(view.group, camera)))
+      .catch(() => undefined)
+      .then(() => view.show());
     const massText = p.unit === 'sun' ? tx`${fmt(spec.massSun)} Güneş kütlesi` : p.unit === 'jup' ? tx`${fmt(spec.massSun / 9.5458e-4)} Jüpiter kütlesi` : tx`${fmt(spec.massSun / 3.003e-6)} Dünya kütlesi`;
     this.pushLog({ jd: this.simJd, text: tx`${name} eklendi (${massText}, Güneş'e ${fmt(spec.posAu.length())} AU, Güneş'e göre ${fmt(spec.velKmS.length())} km/s).`, type: 'added' });
     if (p.kind === 'bh')

@@ -1,5 +1,5 @@
 import { Data3DTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three';
-import { unzlibSync } from 'three/addons/libs/fflate.module.js';
+import { inflate } from '../utils/inflate.ts';
 
 const N = 64;
 const M = 128;
@@ -16,7 +16,7 @@ export function galaxyNoise(): Promise<GalaxyNoise> {
   return (loading ??= (async () => {
     const r = await fetch(`${import.meta.env.BASE_URL}data/galaxy/noise.bin.z`);
     if (!r.ok) throw new Error(`${r.status} noise.bin.z`);
-    const d = unzlibSync(new Uint8Array(await r.arrayBuffer()));
+    const d = await inflate(await r.arrayBuffer());
     const make = (data: Uint8Array, n: number, red: boolean) => {
       const t = new Data3DTexture(data as Uint8Array<ArrayBuffer>, n, n, n);
       t.format = red ? RedFormat : RGBAFormat;

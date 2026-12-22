@@ -272,10 +272,6 @@ export class CameraRig {
     return () => this.mapModeFns.delete(fn);
   }
 
-  get isFree(): boolean {
-    return this.focus === null;
-  }
-
   /** Called when the camera lets go of its body (zoomed far out, or flight keys). */
   onRelease(fn: () => void): () => void {
     this.releaseFns.add(fn);
@@ -645,7 +641,7 @@ export class CameraRig {
     if (!this.focus) return;
     const r = this.focus.getViewRadius?.() ?? this.focus.getRadius();
     const halfFov = MathUtils.degToRad(this.camera.fov) / 2;
-    const px = (r / Math.max(this.distance, 1e-9) / Math.tan(halfFov)) * (this.dom.clientHeight / 2);
+    const px = (r / Math.max(this.distance, 1e-9) / Math.tan(halfFov)) * (window.innerHeight / 2);
     if (px < FREE.releasePx) this.release();
   }
 

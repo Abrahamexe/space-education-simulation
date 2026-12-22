@@ -56,12 +56,17 @@ export class UniverseView implements Updatable {
   readonly scene = new Scene();
   readonly camera: PerspectiveCamera;
   readonly controls: OrbitControls;
-  readonly model = new UniverseModel();
+  readonly model: UniverseModel;
   readonly targets: UniverseTarget[];
   /** Supergalactic north pole, scene frame. */
   readonly up = sceneDir(283.75, 15.71);
   private activeFlag = false;
   private tween: Tween | null = null;
+  /** The camera is on a flight. */
+  get moving(): boolean {
+    return this.tween !== null;
+  }
+
 
   /** Stops the current flight; its promise settles so nothing waits on it for ever. */
   private dropTween(): void {
@@ -143,6 +148,7 @@ export class UniverseView implements Updatable {
     private readonly engine: Engine,
     loader: Loader,
   ) {
+    this.model = new UniverseModel(loader);
     this.camera = new PerspectiveCamera(RENDER.fovDeg, 1, 1e-4, 1e6);
     this.camera.up.copy(this.up);
     this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.sgGrid);
@@ -280,11 +286,6 @@ export class UniverseView implements Updatable {
     return this.simOn && !this.sim?.ready;
   }
 
-  /** Parameters of the current time-lapse. */
-  get simParams(): { amp: number; om: number } {
-    return { amp: this.sim?.amp ?? 1, om: this.sim?.om ?? 0.31 };
-  }
-
   exitSim(): void {
     if (!this.simOn) return;
     this.simOn = false;
@@ -382,9 +383,36 @@ export class UniverseView implements Updatable {
     return this.camera.position.distanceTo(this.controls.target);
   }
 
-  /** Data and textures, ahead of the hand-over. */
+  /** Someone is on the way here: the preparation no longer waits for a quiet moment. */
+  private wanted = false;
+  private ready: Promise<void> | null = null;
+
+  /** Data, shaders and textures, in the background. */
+  warmUp(): Promise<void> {
+    const fx = this.engine.postfx;
+    const hurry = () => this.wanted;
+    return (this.ready ??= this.model
+      .load()
+      .then(() => fx.precompileGently(this.scene, this.camera, hurry))
+      .then(() => fx.uploadTextures(this.scene, hurry))
+      .then(() => fx.rehearse(this.scene, this.camera, hurry))
+      .then(() => {
+        // The far places' own go on behind it.
+        void fx
+          .precompileGently(this.closeUps.scene, this.camera, () => false)
+          .then(() => fx.rehearse(this.closeUps.scene, this.camera, () => false))
+          .catch(() => undefined);
+      })
+      .catch((e: unknown) => {
+        this.ready = null;
+        throw e;
+      }));
+  }
+
+  /** The same, ahead of the hand-over. */
   prepare(): Promise<void> {
-    return this.model.load().then(() => this.engine.postfx.uploadTextures(this.scene)).then(() => void this.engine.postfx.precompile(this.closeUps.scene, this.camera));
+    this.wanted = true;
+    return this.warmUp();
   }
 
   /** Take over from the galaxy view: `dir` is Milky Way → camera (scene frame). */

@@ -52,8 +52,8 @@ export class SpacecraftLayer {
     }
     // Positions after planets and moons have moved this frame (the camera follows them);
     // sizes, paths and light once the camera has moved too.
-    engine.add({ update: (ctx) => this.update(ctx) }, 2);
-    engine.addLate({ update: (ctx) => this.updateView(ctx) }, 0);
+    engine.add({ update: (ctx) => this.update(ctx) }, 2, true);
+    engine.addLate({ update: (ctx) => this.updateView(ctx) }, 0, true);
   }
 
   get visible(): boolean {

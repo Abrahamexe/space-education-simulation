@@ -89,14 +89,6 @@ export class Navigator {
     return this.engine.rig.flyTo(sun.body, { distance, direction });
   }
 
-  /** The overview at once, no flight (arriving from the galaxy under the view dissolve). */
-  homeNow(): void {
-    this.selection.select(null);
-    const { direction, distance } = this.homeView();
-    this.engine.rig.setFocus(this.entry('sun')!.body);
-    this.engine.rig.setPose(directionToPose(direction, distance));
-  }
-
   /**
    * Arriving from the galaxy: start far out along `dir` (from the Sun) and
    * fly in to the overview, slowing down as the system grows.

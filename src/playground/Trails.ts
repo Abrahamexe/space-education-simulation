@@ -1,19 +1,51 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Line, LineBasicMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, Line, ShaderMaterial, Vector3 } from 'three';
 
 const POINTS = 1200;
+/** Room for twice that: a new point is only appended; when full, the last ones move to the front. */
+const ROOM = POINTS * 2;
+
+const INDEX = new BufferAttribute(
+  Float32Array.from({ length: ROOM }, (_, i) => i),
+  1,
+);
+
+const VERT = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float aIndex;
+uniform vec2 uRange; // first point drawn, how many
+varying float vFade;
+void main() {
+  vFade = pow(clamp((aIndex - uRange.x + 1.0) / uRange.y, 0.0, 1.0), 1.6) * 0.55;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  #include <logdepthbuf_vertex>
+}`;
+
+const FRAG = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uColor;
+varying float vFade;
+void main() {
+  #include <logdepthbuf_fragment>
+  gl_FragColor = vec4(uColor * vFade, 1.0);
+}`;
+
+const trailMaterial = (color: readonly [number, number, number]) =>
+  new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG,
+    uniforms: { uColor: { value: new Color(...color) }, uRange: { value: [0, 1] } }, transparent: true, depthWrite: false, blending: AdditiveBlending });
 
 interface Trail {
-  line: Line<BufferGeometry, LineBasicMaterial>;
-  pts: Float32Array;
+  line: Line<BufferGeometry, ShaderMaterial>;
+  /** The newest point, and how many are drawn up to it. */
   head: number;
   count: number;
-  color: Color;
   last: Vector3;
 }
 
 /**
  * Where each body has been (absolute scene coordinates, under `world`):
- * a ring buffer per body drawn as a line that fades towards its tail.
+ * a line per body that fades towards its tail.
  * Replaces the Kepler ellipses, which no longer hold once anything is
  * added to the system.
  */
@@ -24,6 +56,10 @@ export class Trails {
   constructor(world: Group) {
     this.group.name = 'playground-trails';
     world.add(this.group);
+    // Never drawn: its shader is made with the scene's at start, not in the frame that opens the sandbox.
+    const seed = new Line(new BufferGeometry(), trailMaterial([1, 1, 1]));
+    seed.visible = false;
+    this.group.add(seed);
   }
 
   /** Record a position; a point is only added once the body has moved `minStep`. */
@@ -31,13 +67,13 @@ export class Trails {
     let t = this.trails.get(id);
     if (!t) {
       const g = new BufferGeometry();
-      g.setAttribute('position', new BufferAttribute(new Float32Array(POINTS * 3), 3));
-      g.setAttribute('color', new BufferAttribute(new Float32Array(POINTS * 3), 3));
+      g.setAttribute('position', new BufferAttribute(new Float32Array(ROOM * 3), 3).setUsage(DynamicDrawUsage));
+      g.setAttribute('aIndex', INDEX);
       g.setDrawRange(0, 0);
-      const line = new Line(g, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
+      const line = new Line(g, trailMaterial(color));
       line.frustumCulled = false;
       this.group.add(line);
-      t = { line, pts: new Float32Array(POINTS * 3), head: 0, count: 0, color: new Color(...color), last: p.clone() };
+      t = { line, head: -1, count: 0, last: p.clone() };
       this.trails.set(id, t);
       this.write(t, p);
       return;
@@ -52,29 +88,28 @@ export class Trails {
   }
 
   private write(t: Trail, p: Vector3, replaceHead = false): void {
+    const { geometry, material } = t.line;
+    const pos = geometry.getAttribute('position') as BufferAttribute;
+    const a = pos.array as Float32Array;
+    let from = t.head;
     if (!replaceHead || t.count === 0) {
-      t.head = (t.head + 1) % POINTS;
+      if (++t.head === ROOM) {
+        a.copyWithin(0, (ROOM - POINTS + 1) * 3);
+        t.head = POINTS - 1;
+        from = 0;
+      } else from = t.head;
       t.count = Math.min(t.count + 1, POINTS);
     }
-    t.pts.set([p.x, p.y, p.z], t.head * 3);
-    // Unroll oldest → newest into the geometry with a fading colour.
-    const pos = t.line.geometry.getAttribute('position') as BufferAttribute;
-    const col = t.line.geometry.getAttribute('color') as BufferAttribute;
-    const arr = pos.array as Float32Array;
-    const carr = col.array as Float32Array;
-    for (let k = 0; k < t.count; k++) {
-      const src = ((t.head - t.count + 1 + k + POINTS) % POINTS) * 3;
-      arr[k * 3] = t.pts[src];
-      arr[k * 3 + 1] = t.pts[src + 1];
-      arr[k * 3 + 2] = t.pts[src + 2];
-      const f = Math.pow((k + 1) / t.count, 1.6) * 0.55;
-      carr[k * 3] = t.color.r * f;
-      carr[k * 3 + 1] = t.color.g * f;
-      carr[k * 3 + 2] = t.color.b * f;
-    }
+    a[t.head * 3] = p.x;
+    a[t.head * 3 + 1] = p.y;
+    a[t.head * 3 + 2] = p.z;
+    // Only what changed goes to the card.
+    pos.addUpdateRange(from * 3, (t.head - from + 1) * 3);
     pos.needsUpdate = true;
-    col.needsUpdate = true;
-    t.line.geometry.setDrawRange(0, t.count);
+    const first = t.head - t.count + 1;
+    geometry.setDrawRange(first, t.count);
+    (material.uniforms.uRange.value as number[])[0] = first;
+    (material.uniforms.uRange.value as number[])[1] = t.count;
   }
 
   remove(id: string): void {

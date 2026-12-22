@@ -18,8 +18,6 @@ export type StopId = 'timing' | 'dwarfs' | 'leo1' | 'sgr' | 'lmcwake' | 'm31futu
 export type LayerLabel = 'gözlem' | 'simülasyon';
 
 /** Per-frame hook of a scene part: dt and time (s). */
-export type SceneUpdate = (dt: number, t: number) => void;
-
 /**
  * The Local Group as its own full-screen scene (kpc, Galactocentric, Milky Way centre at the origin)
  * on the dark-matter Stage engine. Entered from the universe map; Esc or "Evrene dön" leaves.
