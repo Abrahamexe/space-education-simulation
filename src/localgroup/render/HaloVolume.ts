@@ -32,7 +32,7 @@ export class HaloVolume {
           uR200: { value: R },
           uRs: { value: rs(h) },
           uAmp: { value: (rhoS(h) * rs(h)) / sigmaRef },
-          uGain: { value: 0.11 },
+          uGain: { value: 0.36 },
           uOpacity: { value: 1 },
           uLens: { value: new Vector3(0, 0, 0) },
           uLensOn: { value: 0 },

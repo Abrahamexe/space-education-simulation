@@ -38,7 +38,7 @@ export function placeMenu(pop: HTMLElement, button: HTMLElement): void {
   const z = uiScale.zoom;
   const r = button.getBoundingClientRect();
   const w = pop.getBoundingClientRect().width;
-  if (button.closest('.hud-left') && getComputedStyle(button.parentElement as HTMLElement).flexDirection === 'column') {
+  if (button.closest('.hud-left, .ux-left') && getComputedStyle(button.parentElement as HTMLElement).flexDirection === 'column') {
     // Between the top bar and the bottom band.
     const lo = window.innerHeight - BOTTOM_CLEAR_PX * z;
     const maxH = Math.min(lo - TOP_CLEAR_PX * z, 560 * z);

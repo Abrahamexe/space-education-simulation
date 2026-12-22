@@ -7,7 +7,7 @@ const MODEL_MAX = 4096;
 /**
  * Tidal streams in the observation layer: Sagittarius members from Gaia (observed, warm white),
  * the live particle-spray model (orange, only while the Sagittarius stop is open) and the
- * Magellanic Stream's H I (pink: gas), brightness following its column density.
+ * Magellanic Stream's H I (gas), brightness following its column density.
  */
 export class Streams {
   readonly group = new Group();
@@ -20,7 +20,8 @@ export class Streams {
   private readonly modelVis = new Float32Array(MODEL_MAX);
 
   constructor() {
-    this.model = new ParticleLayer({ count: MODEL_MAX, color: '#ffa04a', size: 0.9, opacity: 0, kind: 'star', maxPx: 6 });
+    this.model = new ParticleLayer({ count: MODEL_MAX, color: '#ffa04a', size: 0.9, opacity: 0.5, kind: 'star', maxPx: 6 });
+    this.model.setLight(0);
     this.group.add(this.model.points);
   }
 
@@ -35,7 +36,7 @@ export class Streams {
     );
     const s = new Float32Array(sgr);
     this.sgrPositions = s;
-    this.sgr = new ParticleLayer({ count: s.length / 3, color: '#fff0d8', size: 0.35, opacity: 0.55, kind: 'star', maxPx: 4 });
+    this.sgr = new ParticleLayer({ count: s.length / 3, color: '#fff0d8', size: 0.35, opacity: 0.2, kind: 'star', maxPx: 4, gain: 4, smooth: 3.2 });
     this.sgr.setFrames(s, s, 0);
     const m = new Float32Array(ms);
     const n = m.length / 4;
@@ -46,7 +47,7 @@ export class Streams {
       // log N_HI 18 … 20 → 0.15 … 1
       vis[i] = Math.min(1, Math.max(0.15, (m[4 * i + 3] - 18) / 2));
     }
-    this.ms = new ParticleLayer({ count: n, color: '#ff6fc8', size: 3.2, opacity: 0.22, kind: 'gas', maxPx: 60 });
+    this.ms = new ParticleLayer({ count: n, kind: 'gas', gain: 0.35, tone: 0.75, smooth: 4 });
     this.ms.setFrames(pos, pos, 0);
     this.ms.setVisibility(vis, vis);
     this.group.add(this.sgr.points, this.ms.points);
@@ -55,7 +56,7 @@ export class Streams {
   /** Model stream stars (xyz triplets, kpc); null hides the model. */
   setModel(stars: Float32Array | null): void {
     if (!stars) {
-      this.model.setOpacity(0);
+      this.model.setLight(0);
       return;
     }
     const n = Math.min(MODEL_MAX, stars.length / 3);
@@ -67,7 +68,7 @@ export class Streams {
     const v = this.modelVis.slice();
     this.model.setFrames(p, p, 0);
     this.model.setVisibility(v, v);
-    this.model.setOpacity(0.9);
+    this.model.setLight(1);
   }
 
   dispose(): void {

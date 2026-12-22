@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, PerspectiveCamera, Scene, Vector3 } from 'three';
+import type { FlowHit } from './FlowField';
+import { BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, PerspectiveCamera, Scene, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { RENDER } from '../config/visual';
@@ -9,7 +10,7 @@ import type { Engine } from '../core/Engine';
 import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
 import { EQ_TO_SCENE, radecUnit, UniverseModel } from './UniverseModel';
-import { AGE_NOW, CosmicWebSim } from './CosmicWebSim';
+import { AGE_NOW, CosmicWebSim, type SimDetail } from './CosmicWebSim';
 import { VoidShells } from './VoidShells';
 import { LocalGroupDeep } from './LocalGroupDeep';
 
@@ -77,6 +78,7 @@ export class UniverseView implements Updatable {
   /** Look: cinematic glow or a plain scientific map. */
   private scienceFlag = false;
   private darkMatterFlag = true;
+  private readonly size = new Vector2();
   private flowFlag = true;
   private basinFlag = true;
   private voidsFlag = true;
@@ -228,7 +230,7 @@ export class UniverseView implements Updatable {
   /** Open the formation time-lapse: the map gives way to a 300 Mpc box of matter. */
   enterSim(): void {
     if (this.simOn) return;
-    this.sim ??= new CosmicWebSim();
+    this.sim ??= new CosmicWebSim(7, { detail: this.simDetail });
     if (!this.sim.group.parent) this.scene.add(this.sim.group);
     this.simOn = true;
     this.simT = SIM_T0;
@@ -236,8 +238,9 @@ export class UniverseView implements Updatable {
     this.sim.group.visible = true;
     this.model.group.visible = false;
     this.model.sceneGroup.visible = false;
+    this.voids.group.visible = false;
     // Looking down on the slab (the box's z axis), slightly tilted.
-    void this.flyTo(new Vector3(), 330, new Vector3(0.12, 0.2, 1).normalize(), 0);
+    void this.flyTo(new Vector3(), 265, new Vector3(0.12, 0.2, 1).normalize(), 0);
     this.settingFns.forEach((f) => f());
   }
 
@@ -245,18 +248,23 @@ export class UniverseView implements Updatable {
   rebuildSim(opts: { amp: number; om: number }): void {
     if (this.sim) {
       this.scene.remove(this.sim.group);
-      for (const p of [this.sim.darkMatter, this.sim.gas, this.sim.galaxies]) {
-        p.geometry.dispose();
-        p.material.dispose();
-      }
+      this.sim.dispose();
     }
-    this.sim = new CosmicWebSim(7, opts);
+    this.sim = new CosmicWebSim(7, { ...opts, detail: this.simDetail });
     this.scene.add(this.sim.group);
     if (!this.simOn) this.enterSim();
     this.sim.group.visible = true;
     this.simT = AGE_NOW;
     this.simPlaying = false;
     this.settingFns.forEach((f) => f());
+  }
+
+  /** Points of the time-lapse, by quality level (used by the next run). */
+  simDetail: SimDetail = 600_000;
+
+  /** The time-lapse is still working out its matter field. */
+  get simLoading(): boolean {
+    return this.simOn && !this.sim?.ready;
   }
 
   /** Parameters of the current time-lapse. */
@@ -270,6 +278,7 @@ export class UniverseView implements Updatable {
     if (this.sim) this.sim.group.visible = false;
     this.model.group.visible = true;
     this.model.sceneGroup.visible = true;
+    this.voids.group.visible = true;
     void this.goScale(SCALES[1]);
     this.settingFns.forEach((f) => f());
   }
@@ -324,6 +333,35 @@ export class UniverseView implements Updatable {
       : k === 'basin' ? [30, 5000]
       : this.voids.span();
     return d > range[0] && d < range[1];
+  }
+
+  /** Radius (CSS px) of the light drawn for a Local Group galaxy, at most 70; 0 for other places. */
+  lightRadiusPx(t: UniverseTarget, h: number): number {
+    const m = this.model;
+    const p = t.def.kind === 'home' ? m.home : t.def.id.startsWith('lg-') ? m.photos.find((x) => x.name === this.lgName(t)) : undefined;
+    if (!p || this.distance > 20 || p.show < 0.5) return 0;
+    const px = h / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
+    return Math.min(70, (0.5 * p.lightMpc * p.enlarge * px) / Math.max(this.camera.position.distanceTo(p.centre), 1e-6));
+  }
+
+  /** A satellite hidden for now inside the enlarged picture of its galaxy. */
+  swallowed(t: UniverseTarget): boolean {
+    if (!t.def.id.startsWith('lg-') || this.distance > 20) return false;
+    const p = this.model.photos.find((x) => x.name === this.lgName(t));
+    return !!p && p.show < 0.5;
+  }
+
+  private lgName(t: UniverseTarget): string {
+    return t.def.id.slice(3);
+  }
+
+  /** How many times larger than life the Milky Way and Andromeda are drawn (1: true size). */
+  get localGroupEnlarged(): number {
+    if (!this.activeFlag || this.simOn || this.distance >= 12) return 1;
+    // The galaxy the view turns about: up close that one, not the far ones behind it.
+    let near = this.model.home;
+    for (const p of this.model.photos) if (p.centre.distanceToSquared(this.controls.target) < near.centre.distanceToSquared(this.controls.target)) near = p;
+    return near.enlarge;
   }
 
   /** Camera distance to the pivot (Mpc). */
@@ -522,7 +560,7 @@ export class UniverseView implements Updatable {
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     this.lgDeep.update(this.camera, ctx.time.delta, ctx.viewportHeight, this.simOn);
     if (this.simOn && this.sim) {
-      if (this.simPlaying) {
+      if (this.simPlaying && this.sim.ready) {
         // Logarithmic in time: the early, fast-changing epochs get their share of the show.
         const lt = Math.log10(this.simT) + ctx.time.delta * SIM_DECADES_PER_S;
         this.simT = Math.min(10 ** lt, AGE_NOW);
@@ -536,13 +574,9 @@ export class UniverseView implements Updatable {
       s.setScale(scale);
       // Gas joins after recombination, falling into the wells dark matter has already dug.
       const gasIn = MathUtils.smoothstep(Math.log10(this.simT), Math.log10(0.04), Math.log10(0.6));
-      s.darkMatter.material.uniforms.uBrightness.value = this.simLayers.darkMatter ? 0.42 : 0;
-      s.gas.material.uniforms.uBrightness.value = this.simLayers.gas ? 0.12 * gasIn : 0;
-      s.galaxies.material.uniforms.uBrightness.value = this.simLayers.galaxies ? 1.6 : 0;
-      s.setSlab(this.simLayers.slab ? 22 : 0);
-      s.darkMatter.visible = this.simLayers.darkMatter;
-      s.gas.visible = this.simLayers.gas;
-      s.galaxies.visible = this.simLayers.galaxies;
+      const on = this.simLayers;
+      s.setLight(on.darkMatter ? 0.017 : 0, on.gas ? 0.075 * gasIn : 0, on.galaxies ? 0.5 : 0);
+      s.setSlab(on.slab ? 22 : 0);
       return;
     }
     const m = this.model;
@@ -559,13 +593,15 @@ export class UniverseView implements Updatable {
       u.uMinPx.value = sci ? Math.max(minPx, 1.6) : minPx;
       p.visible = b > 0.002;
     };
-    // The Milky Way's glow gives way to its disc picture up close.
-    set(m.milkyWay, 1.6 * MathUtils.smoothstep(d, 0.15, 1.2), 5);
+    // The Local Group: galaxies enlarged to a readable size from afar (enlarge.ts), true up close.
     const lgK = 1 - fadeIn(UV.localGroupFade);
+    m.placeLocalGroup(this.camera.position, scale, out(7, 18));
+    // Beyond, the Milky Way is a plain glow that marks home.
+    set(m.milkyWay, 1.6 * MathUtils.smoothstep(d, 8, 20), 5);
     for (const p of m.photos) {
       const u = p.mesh.material.uniforms;
       // Up close the 3-D version takes over (LocalGroupDeep).
-      u.uOpacity.value = (sci ? 0.9 : 1.25) * lgK * (1 - this.lgDeep.amount(p.name));
+      u.uOpacity.value = (sci ? 0.9 : 1.25) * lgK * p.show * (1 - this.lgDeep.amount(p.name));
       p.mesh.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
     }
     // Evidence pictures: from a few dozen of their own widths in (the data frame equals scene up to rotation).
@@ -578,18 +614,21 @@ export class UniverseView implements Updatable {
     }
     {
       const u = m.milkyWayDisc.material.uniforms;
-      u.uOpacity.value = 1.1 * (1 - MathUtils.smoothstep(d, 3, 12));
+      u.uOpacity.value = 1.1 * out(8, 22);
       m.milkyWayDisc.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
     }
-    set(m.localGroup, (sci ? 1 : 1.6) * (1 - fadeIn(UV.localGroupFade) * 0.85), 2);
+    set(m.localGroup, (sci ? 1 : 1.6) * (1 - fadeIn(UV.localGroupFade) * 0.85), 3.2);
     const gal = this.galaxiesFlag ? 1 : 0;
-    // Inside the Local Group the nearest catalogue galaxies (≥ 3 Mpc) stay on as the sky behind
-    // its members (else a member seen face on, away from home, hangs in a black void).
-    set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * Math.max(fadeIn(UV.twoMrsFade), 0.9) * out(1500, 5000), 1.2);
+    // The catalogue galaxies (≥ 3 Mpc) are the sky behind the Local Group: bright up close to a
+    // member (else it hangs in a black void), faint when the group itself is the subject.
+    const nearMember = 1 - MathUtils.smoothstep(this.zoom, 0.25, 1.4);
+    set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * Math.max(fadeIn(UV.twoMrsFade), 0.2 + 0.7 * nearMember) * out(1500, 5000), 1.2);
     // Up close to a Local Group member the view is a few degrees wide: the SDSS galaxies behind
     // fill it as a faint deep field (they show from the map's far end otherwise).
     const deepField = 0.5 * (1 - MathUtils.smoothstep(this.zoom, 0.3, 2));
     set(m.sdss, gal * (sci ? 1.4 : 2.4) * Math.max(fadeIn(UV.sdssFade), deepField) * out(6000, 20000), 1);
+    // Behind them all, the far universe as Hubble sees it; gone before the map of the near one fills the view.
+    m.showDeepField(gal * (sci ? 0.25 : 0.55) * out(4, 14));
     // Hot gas: soft glows, never crisp (it is diffuse even in the science look).
     if (m.gas) {
       set(m.gas, (this.gasFlag ? 1 : 0) * 1.1 * fadeIn([4, 12]) * out(8000, 25000), 3.5);
@@ -601,35 +640,37 @@ export class UniverseView implements Updatable {
       const u = m.density.material.uniforms;
       u.uIntensity.value = (sci ? 1.6 : 1.3) * k;
       u.uScience.value = sci ? 1 : 0;
+      // The web is drawn as a thick slice round what the camera looks at: depth, not a tangle.
+      u.uFocus.value = this.camera.position.distanceTo(this.controls.target);
       m.toData(this.camera.position, u.uCamObj.value);
       m.density.visible = k > 0.002;
     }
     if (m.flow) {
       const k = this.flowFlag ? fadeIn(UV.flowFade) * out(900, 3000) : 0;
-      const u = m.flow.material.uniforms;
-      u.uOpacity.value = (sci ? 0.6 : 0.55) * k;
-      u.uScience.value = sci ? 1 : 0;
-      u.uTime.value = this.clock;
-      // Pulses / arrows spaced for the zoom.
-      u.uPeriod.value = MathUtils.clamp(zoom * 0.04, 3, 40);
-      m.flow.visible = k > 0.002;
-      // Drifting galaxies: the motion itself (cinematic only; the science look keeps the arrows).
-      if (m.flowParticles) {
-        const kp = sci ? 0 : k;
-        set(m.flowParticles, 0.9 * kp, 1);
-        m.updateParticles(ctx.time.delta, MathUtils.clamp(zoom / 60, 0.5, 6));
-      }
+      // Light runs down the lines in steps that suit the zoom.
+      m.flow.update((sci ? 0.75 : 1) * k, sci, this.clock, MathUtils.clamp(zoom * (sci ? 0.04 : 0.1), 6, 40), this.engine.renderer.getDrawingBufferSize(this.size), this.engine.renderer.getPixelRatio());
     }
     if (m.basin) {
       const k = this.basinFlag ? fadeIn([20, 60]) * out(2000, 6000) : 0;
       const u = m.basin.material.uniforms;
-      u.uIntensity.value = (sci ? 3 : 4) * k;
+      u.uIntensity.value = (sci ? 3 : 1.5) * k;
       m.toData(this.camera.position, u.uCamObj.value);
       m.basin.visible = k > 0.002;
     }
     this.voids.update(this.voidsFlag, d, this.camera.position);
     m.cmb.material.uniforms.uOpacity.value = 0.55 * fadeIn(UV.cmbFade);
     m.cmb.visible = d > UV.cmbFade[0];
+  }
+
+  private readonly flowTmp = new Vector3();
+
+  /** The flow line under a screen point (CSS px), or null. */
+  pickFlow(x: number, y: number): FlowHit | null {
+    const f = this.model.flow;
+    if (!f?.group.visible || this.simOn) return null;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return f.pick(x, y, (p) => this.project(this.flowTmp.copy(p).applyMatrix4(EQ_TO_SCENE), w, h));
   }
 
   /** Screen position (CSS px) of a scene point, or null when behind the camera. */

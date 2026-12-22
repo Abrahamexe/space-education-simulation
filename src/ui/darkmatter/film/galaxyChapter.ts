@@ -54,15 +54,15 @@ export async function buildGalaxy(stage: Stage, overlay: HTMLElement): Promise<C
     return f;
   };
 
-  const dm = new ParticleLayer({ count: d1 - d0, color: DM, size: 0.9, opacity: 0.004, kind: 'dm', scale: SCALE, maxPx: 90 });
-  const gas = new ParticleLayer({ count: nBar, color: '#ffffff', size: 0.14, opacity: 0.22, kind: 'gas', scale: SCALE, maxPx: 36 });
-  const star = new ParticleLayer({ count: nBar, color: STAR, size: 0.05, opacity: 1.4, kind: 'star', scale: SCALE });
+  const dm = new ParticleLayer({ count: d1 - d0, kind: 'dm', gain: 0.45, scale: SCALE });
+  const gas = new ParticleLayer({ count: nBar, kind: 'gas', gain: 0.1, smooth: 2.4, scale: SCALE });
+  const star = new ParticleLayer({ count: nBar, kind: 'star', gain: 0.08, color: STAR, size: 0.05, opacity: 0.28, scale: SCALE });
   stage.scene.add(dm.points, gas.points, star.points);
 
   overlay.innerHTML = tx`
     <ul class="dm-legend">
       <li><i style="background:${DM}"></i>Karanlık madde (gerçekte görünmez)</li>
-      <li><i class="dm-legend-temp"></i>Gaz: soğuk (mavi) → sıcak (pembe)</li>
+      <li><i class="dm-legend-temp"></i>Gaz: soğuk (açık mavi) → sıcak (turuncu)</li>
       <li><i style="background:${STAR}"></i>Yıldızlar</li>
     </ul>
     <span class="dm-clock" data-clock></span>`;
@@ -82,7 +82,7 @@ export async function buildGalaxy(stage: Stage, overlay: HTMLElement): Promise<C
       star.setVisibility(a.star, b.star);
       clock.textContent = ts < 1 ? tx`t = ${Math.round(ts * 1000)} milyon yıl` : tx`t = ${ts.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyar yıl`;
       // 33–36 s: hide the dark matter; 41–44 s: bring part of it back.
-      dm.setOpacity(0.004 * (1 - ramp(t, 33, 36) + 0.4 * ramp(t, 41, 44)));
+      dm.setLight(1 - ramp(t, 33, 36) + 0.5 * ramp(t, 41, 44));
     },
     dispose() {
       stage.scene.remove(dm.points, gas.points, star.points);

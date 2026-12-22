@@ -6,6 +6,7 @@ import { QUALITY_PRESETS, type QualityLevel } from '../../../config/quality';
 import { SanitizeEffect } from '../../../core/effects/SanitizeEffect';
 import { holdMainRender, mainQuality } from '../gate';
 import { BG } from './palette';
+import { MatterField } from './MatterField';
 
 type Update = (dt: number, time: number) => void;
 
@@ -23,6 +24,8 @@ export class Stage {
   private readonly updates = new Set<Update>();
   private readonly ro: ResizeObserver;
   private readonly level: QualityLevel;
+  private readonly field: MatterField;
+  private readonly holds: boolean;
   private raf = 0;
   private last = 0;
   private time = 0;
@@ -31,9 +34,10 @@ export class Stage {
 
   constructor(
     private readonly host: HTMLElement,
-    opts: { level?: QualityLevel; fov?: number } = {},
+    opts: { level?: QualityLevel; fov?: number; /** false: a small scene beside the main view, which keeps running. */ hold?: boolean } = {},
   ) {
     this.level = opts.level ?? mainQuality();
+    this.holds = opts.hold ?? true;
     const q = QUALITY_PRESETS[this.level];
     this.renderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
     this.renderer.toneMapping = NoToneMapping;
@@ -43,6 +47,8 @@ export class Stage {
     host.classList.add('dm-stage');
     host.appendChild(this.renderer.domElement);
     this.scene.background = new Color(BG);
+    this.field = new MatterField(this.renderer, this.level === 'low' ? 0.35 : 0.5);
+    this.scene.add(this.field.quad);
 
     this.camera = new PerspectiveCamera(opts.fov ?? 45, 16 / 9, 0.01, 200);
     this.camera.position.set(0, 1.3, 5.4);
@@ -57,7 +63,7 @@ export class Stage {
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.55, luminanceSmoothing: 0.4, intensity: 0.9, radius: 0.75, levels: q.bloomLevels });
     const noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
-    noise.blendMode.opacity.value = 0.035 * 4;
+    noise.blendMode.opacity.value = 0.07;
     this.composer.addPass(
       new EffectPass(
         this.camera,
@@ -87,7 +93,7 @@ export class Stage {
 
   start(): void {
     if (this.disposed || this.raf) return;
-    this.release ??= holdMainRender();
+    if (this.holds) this.release ??= holdMainRender();
     this.last = performance.now();
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
@@ -109,6 +115,7 @@ export class Stage {
 
   render(dt = 0): void {
     this.controls.update(dt);
+    this.field.update(this.renderer, this.scene, this.camera);
     this.composer.render(dt);
   }
 
@@ -164,6 +171,7 @@ export class Stage {
     document.removeEventListener('keydown', this.onKey);
     this.ro.disconnect();
     this.controls.dispose();
+    this.field.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

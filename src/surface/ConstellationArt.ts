@@ -9,7 +9,7 @@ import { projUniforms, SKY_PROJECT } from './projection';
  * positions (x, y, 1) to their J2000 unit vectors is applied to a grid over the picture and every point
  * normalised back onto the sphere, as Stellarium does. Shown additively and faintly, under the stick
  * figures; refraction lifts them like the stars, and the ground hides what is below the horizon.
- * Pictures load the first time the layer is turned on.
+ * A picture loads the first time its constellation is looked at, all of them with the layer.
  */
 
 interface ArtDef {
@@ -76,31 +76,35 @@ export class ConstellationArt {
     ...projUniforms,
     uEq: { value: new Matrix3() },
     uRefract: { value: 1 },
-    uOpacity: { value: 0.32 },
     uTint: { value: new Vector3(0.75, 0.82, 1.0) },
   };
-  private loading: Promise<void> | null = null;
+  private defs: Promise<ArtDef[]> | null = null;
+  private readonly wanted = new Set<string>();
+  private readonly meshes = new Map<string, Mesh<PlaneGeometry, ShaderMaterial>>();
 
-  constructor(private readonly loader: Loader) {
-    this.group.visible = false;
+  constructor(private readonly loader: Loader) {}
+
+  /** Fetch the picture of one constellation (once). */
+  async want(id: string): Promise<void> {
+    if (this.wanted.has(id)) return;
+    this.wanted.add(id);
+    this.defs ??= fetch(`${import.meta.env.BASE_URL}data/stars/conart.json`).then((r) => r.json() as Promise<ArtDef[]>);
+    const def = (await this.defs).find((d) => d.id === id);
+    const tex = def && (await this.loader.load(`textures/surface/conart/${def.file}`).catch(() => null));
+    if (!def || !tex) return;
+    const mesh = this.build(def, tex);
+    this.meshes.set(id, mesh);
+    this.group.add(mesh);
   }
 
-  /** Fetch the anchors and pictures (once). */
-  load(): Promise<void> {
-    this.loading ??= (async () => {
-      const base = import.meta.env.BASE_URL;
-      const defs = (await fetch(`${base}data/stars/conart.json`).then((r) => r.json())) as ArtDef[];
-      await Promise.all(
-        defs.map(async (def) => {
-          const tex = await this.loader.load(`textures/surface/conart/${def.file}`).catch(() => null);
-          if (tex) this.group.add(this.build(def, tex));
-        }),
-      );
-    })();
-    return this.loading;
+  setOpacity(id: string, v: number): void {
+    const m = this.meshes.get(id);
+    if (!m) return;
+    m.visible = v > 0.004;
+    m.material.uniforms.uOpacity.value = v;
   }
 
-  private build(def: ArtDef, tex: Texture): Mesh {
+  private build(def: ArtDef, tex: Texture): Mesh<PlaneGeometry, ShaderMaterial> {
     // M · (x, y, 1)ᵀ = anchor vector: M = V · P⁻¹ (columns per anchor).
     const P: number[] = [];
     const V: number[] = [];
@@ -129,7 +133,7 @@ export class ConstellationArt {
     const mat = new ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { ...this.uniforms, uMap: { value: tex } },
+      uniforms: { ...this.uniforms, uMap: { value: tex }, uOpacity: { value: 0 } },
       transparent: true,
       blending: AdditiveBlending,
       side: DoubleSide,

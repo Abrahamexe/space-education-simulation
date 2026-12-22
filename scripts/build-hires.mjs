@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, createWriteS
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
-const UA = { 'User-Agent': 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
+const UA = { 'User-Agent': process.env.FETCH_UA ?? 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
 const SRC = 'assets-src/hires';
 const OUT = 'public/tiles';
 const MAX_LONG = 16384;
@@ -37,6 +37,17 @@ const FILES = {
   ngc1300: 'File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg',
   stephan: "File:Stephan's Quintet taken by James Webb Space Telescope.jpg",
   m82: 'File:M82 HST ACS 2006-14-a-large web.jpg',
+  // 2026-12-22 additions.
+  carinaneb: 'File:The spectacular star-forming Carina Nebula imaged by the VLT Survey Telescope.jpg',
+  eagle: 'File:Eagle Nebula from ESO.jpg',
+  rhooph: 'File:Rho Ophiuchi (NIRCam Image) (2023-128).png',
+};
+
+/** Straight from the observatories' archives (CC BY 4.0). */
+const DIRECT = {
+  tarantula: 'https://cdn.esawebb.org/archives/images/large/weic2212a.jpg',
+  m33: 'https://cdn.eso.org/images/large/eso1424a.jpg',
+  m81: 'https://cdn.esahubble.org/archives/images/large/heic0710a.jpg',
 };
 
 async function original(title) {
@@ -61,15 +72,19 @@ const only = process.argv.slice(2);
 const indexFile = `${OUT}/index.json`;
 const index = existsSync(indexFile) ? JSON.parse((await import('node:fs')).readFileSync(indexFile, 'utf8')) : {};
 
-for (const [id, title] of Object.entries(FILES)) {
+for (const [id, title] of [...Object.entries(FILES), ...Object.entries(DIRECT)]) {
   if (only.length && !only.includes(id)) continue;
-  const info = await original(title);
-  const ext = info.url.split('.').pop().toLowerCase();
-  const src = `${SRC}/${id}.${ext}`;
-  if (!existsSync(src)) {
-    console.log(id.padEnd(12), `downloading ${(info.size / 1e6).toFixed(0)} MB`);
+  // A source already on disk is not asked for again (older downloads carry the query in their name).
+  let src = readdirSync(SRC).find((f) => f.startsWith(`${id}.`));
+  if (src) src = `${SRC}/${src}`;
+  else {
+    const direct = title.startsWith('https:');
+    const info = direct ? { url: title } : await original(title);
+    src = `${SRC}/${id}.${new URL(info.url).pathname.split('.').pop().toLowerCase()}`;
+    console.log(id.padEnd(12), 'downloading', info.size ? `${(info.size / 1e6).toFixed(0)} MB` : '');
     await download(info.url, src);
   }
+  const info = await sharp(src, { limitInputPixels: false }).metadata();
   const long = Math.min(MAX_LONG, Math.max(info.width, info.height));
   const scale = long / Math.max(info.width, info.height);
   const w = Math.round(info.width * scale);
@@ -80,7 +95,8 @@ for (const [id, title] of Object.entries(FILES)) {
   // DeepZoom: level L holds the image at 2^(L - maxLevel) of full size.
   await sharp(src, { limitInputPixels: false })
     .resize(w, h, { kernel: 'lanczos3' })
-    .webp({ quality: 86, effort: 4 })
+    // Fields full of single stars cost four times as much at the same quality.
+    .webp({ quality: id === 'm33' || id === 'm81' ? 74 : 86, effort: 4 })
     .tile({ size: TILE, overlap: 0, layout: 'dz', container: 'fs' })
     .toFile(`${dir}/dz`);
   const maxLevel = Math.ceil(Math.log2(Math.max(w, h)));

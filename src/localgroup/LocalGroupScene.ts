@@ -12,7 +12,7 @@ import { Panel } from './stops/Panel';
 import { STOPS } from './stops/index';
 import { TimeMode } from './TimeMode';
 import { SMALL_SCALE } from './stops/smallScale';
-import { tx } from '../i18n/core.ts';
+import { tx, locale } from '../i18n/core.ts';
 
 export type StopId = 'timing' | 'dwarfs' | 'leo1' | 'sgr' | 'lmcwake' | 'm31future';
 export type LayerLabel = 'gözlem' | 'simülasyon';
@@ -119,6 +119,7 @@ export class LocalGroupScene {
       <header class="lg-top">
         <p class="lg-title">Yerel Grup</p>
         <span class="lg-layer" data-lg-layer data-kind="obs">Gözlem</span>
+        <span class="lg-size" data-lg-size hidden></span>
         <span class="hud-rule" aria-hidden="true"></span>
         <div class="lg-tools"></div>
         <button type="button" class="pill" data-lg-close>${icon('close')}<span>Evrene dön</span></button>
@@ -195,12 +196,26 @@ export class LocalGroupScene {
     stage.onUpdate(() => {
       this.frameBesidePanel();
       galaxies.face(stage.camera.quaternion);
+      this.noteSize(galaxies.enlarge(stage.camera.position.distanceTo(stage.controls.target)));
       this.placeLabels();
     });
     stage.start();
     const [g, st] = await Promise.allSettled([galaxies.load(), streams.load()]);
     if (g.status === 'rejected') this.status(tx('Galaksi fotoğrafları yüklenemedi.'));
     else if (st.status === 'rejected') this.status(tx('Akıntı verisi yüklenemedi.'));
+  }
+
+  private shownSize = '';
+
+  /** Says when the galaxies are drawn larger than they are. */
+  private noteSize(k: number): void {
+    const text = k > 1.05 ? tx`Galaksiler ${k.toLocaleString(locale, { maximumFractionDigits: 1 })} kat büyük çizildi` : '';
+    if (text === this.shownSize) return;
+    this.shownSize = text;
+    const el = this.root?.querySelector<HTMLElement>('[data-lg-size]');
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = !text;
   }
 
   /** Observation layer on/off (the simulation layer replaces it). */

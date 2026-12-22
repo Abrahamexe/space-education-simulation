@@ -8,122 +8,76 @@ import {
   Quaternion,
   ShaderMaterial,
   SphereGeometry,
-  Vector2,
   Vector3,
   Vector4,
   type PerspectiveCamera,
 } from 'three';
-import sunData from '../../data/sun.json';
-import surfaceVert from '../../shaders/sun/surface.vert?raw';
-import surfaceFrag from '../../shaders/sun/surface.frag?raw';
+import surfaceVert from '../../shaders/deepsky/star.vert?raw';
+import surfaceFrag from '../../shaders/deepsky/star.frag?raw';
 import coronaVert from '../../shaders/deepsky/corona.vert?raw';
-import coronaFrag from '../../shaders/sun/corona.frag?raw';
+import coronaFrag from '../../shaders/deepsky/starcorona.frag?raw';
 import { SUN_VISUAL as V } from '../../config/visual';
-import { Prominences } from '../../bodies/Prominences';
 import { Random } from '../../utils/random';
 import { temperatureColor } from './common';
 
 const SPHERE = new SphereGeometry(1, 160, 112);
 const QUAD = new PlaneGeometry(2, 2);
-const SUN_TEFF = 5772;
 const FL = V.flares;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * How a star's surface behaves, by type:
- *  - dwarf: red dwarf, a flare star (Proxima, TRAPPIST-1): many spots,
- *    frequent strong flares;
- *  - sunlike: the Sun's own look, recoloured;
- *  - giant: red supergiant (Betelgeuse, UY Scuti): a few huge convection
- *    cells boiling slowly, no spots, faint loops;
- *  - hot: hot star (Sirius A, R136a1): radiative envelope, almost no
- *    granulation, no spots, a thin bluish corona;
- *  - brown: brown dwarf (Luhman 16, WISE 0855): no fusion, dim, broad
- *    slowly drifting cloud bands instead of granulation, no corona or loops.
+ * How a star looks up close, by type (star.frag, starcorona.frag):
+ *  - dwarf: red dwarf, a flare star (Proxima, TRAPPIST-1): large starspots, frequent strong flares;
+ *  - sunlike: granulation, spot groups, a rayed corona;
+ *  - giant: red supergiant (Betelgeuse, UY Scuti): a few huge convection cells, lumpy, shedding gas;
+ *  - hot: hot star (Sirius A, R136a1): radiative envelope, smooth, a thin wind;
+ *  - white: white dwarf: a small, dense, featureless globe;
+ *  - brown: brown dwarf (Luhman 16, WISE 0855): no fusion, dim, banded clouds, no corona.
  */
-export type StarKind = 'dwarf' | 'sunlike' | 'giant' | 'hot' | 'brown';
+export type StarKind = 'dwarf' | 'sunlike' | 'giant' | 'hot' | 'white' | 'brown';
 
 export function starKind(tempK: number, radiusSun: number, supergiant: boolean): StarKind {
   if (supergiant) return 'giant';
-  if (tempK >= 8000) return 'hot';
+  // The size of a planet and hotter than any brown dwarf.
+  if (radiusSun < 0.03 && tempK > 3000) return 'white';
+  if (tempK >= 7600) return 'hot';
   // Below ~2300 K (L and T types) nothing fuses: a brown dwarf.
   if (tempK < 2300) return 'brown';
   if (tempK < 3900 && radiusSun < 0.7) return 'dwarf';
+  // Red and orange giants: few, large cells as well.
+  if (tempK < 5000 && radiusSun > 15) return 'giant';
   return 'sunlike';
 }
 
+const KIND_INDEX: Record<StarKind, number> = { giant: 0, sunlike: 1, dwarf: 2, hot: 3, white: 4, brown: 5 };
+
 interface Look {
   brightness: number;
-  granScale: number;
-  granContrast: number;
-  granSpeed: number;
-  plasmaScale: number;
-  plasmaStrength: number;
-  plasmaSpeed: number;
-  superStrength: number;
-  spotThreshold: number;
   flareEvery: [number, number];
   flareIntensity: number;
   flareSize: number;
-  prominences: number;
-  promIntensity: number;
   corona: number;
   coronaExtent: number;
+  /** How far a giant's cells push it out of round (fraction of the radius). */
+  lump: number;
   /** Visual rotation period (real seconds). */
   spinS: number;
 }
 
 const LOOKS: Record<StarKind, Look> = {
-  sunlike: {
-    brightness: 1.0, granScale: V.granule.scale, granContrast: V.granule.contrast, granSpeed: V.granule.speed,
-    plasmaScale: V.plasma.scale, plasmaStrength: V.plasma.strength, plasmaSpeed: V.plasma.speed, superStrength: V.supergranule.strength,
-    spotThreshold: V.spots.threshold, flareEvery: [FL.intervalMin, FL.intervalMax], flareIntensity: FL.intensity, flareSize: FL.size,
-    prominences: 12, promIntensity: V.prominences.intensity, corona: V.corona.intensity, coronaExtent: V.corona.extent, spinS: 90,
-  },
-  dwarf: {
-    brightness: 1.0, granScale: 80, granContrast: 0.35, granSpeed: 0.2,
-    plasmaScale: 14, plasmaStrength: 0.42, plasmaSpeed: 0.06, superStrength: 0.2,
-    spotThreshold: 0.3, flareEvery: [3, 8], flareIntensity: 6, flareSize: 0.09,
-    prominences: 10, promIntensity: 2.2, corona: 0.7, coronaExtent: 6, spinS: 40,
-  },
-  giant: {
-    brightness: 0.75, granScale: 3.2, granContrast: 0.75, granSpeed: 0.03,
-    plasmaScale: 2.4, plasmaStrength: 0.55, plasmaSpeed: 0.012, superStrength: 0.35,
-    spotThreshold: 9, flareEvery: [25, 60], flareIntensity: 1.2, flareSize: 0.18,
-    prominences: 6, promIntensity: 0.5, corona: 0.35, coronaExtent: 3.2, spinS: 600,
-  },
-  brown: {
-    brightness: 0.45, granScale: 4, granContrast: 0.5, granSpeed: 0.04,
-    plasmaScale: 2.2, plasmaStrength: 0.65, plasmaSpeed: 0.015, superStrength: 0.45,
-    spotThreshold: 9, flareEvery: [60, 120], flareIntensity: 0.4, flareSize: 0.08,
-    prominences: 0, promIntensity: 0, corona: 0.05, coronaExtent: 1.4, spinS: 25,
-  },
-  hot: {
-    brightness: 1.35, granScale: 140, granContrast: 0.06, granSpeed: 0.3,
-    plasmaScale: 10, plasmaStrength: 0.1, plasmaSpeed: 0.08, superStrength: 0.05,
-    spotThreshold: 9, flareEvery: [30, 80], flareIntensity: 1.5, flareSize: 0.05,
-    prominences: 0, promIntensity: 0, corona: 0.4, coronaExtent: 4, spinS: 30,
-  },
+  sunlike: { brightness: 1.0, flareEvery: [FL.intervalMin, FL.intervalMax], flareIntensity: 2.2, flareSize: 0.07, corona: 1, coronaExtent: 5, lump: 0, spinS: 120 },
+  dwarf: { brightness: 1.1, flareEvery: [3, 8], flareIntensity: 3, flareSize: 0.13, corona: 1, coronaExtent: 4.5, lump: 0, spinS: 60 },
+  giant: { brightness: 1.25, flareEvery: [1e6, 1e6], flareIntensity: 0, flareSize: 0.1, corona: 1, coronaExtent: 5, lump: 0.055, spinS: 900 },
+  brown: { brightness: 0.9, flareEvery: [60, 120], flareIntensity: 0.3, flareSize: 0.06, corona: 1, coronaExtent: 1.6, lump: 0, spinS: 30 },
+  hot: { brightness: 1.0, flareEvery: [1e6, 1e6], flareIntensity: 0, flareSize: 0.05, corona: 1, coronaExtent: 4.5, lump: 0, spinS: 40 },
+  white: { brightness: 1.0, flareEvery: [1e6, 1e6], flareIntensity: 0, flareSize: 0.05, corona: 1, coronaExtent: 5, lump: 0, spinS: 40 },
 };
 
-/** The Sun's warm palette recoloured to a temperature; hot stars use the blackbody colour. */
-function palette(tempK: number): { core: Color; hot: Color; cool: Color } {
-  const tc = temperatureColor(tempK);
-  const sunTc = temperatureColor(SUN_TEFF);
-  const ratio = new Color(tc.r / sunTc.r, tc.g / sunTc.g, tc.b / sunTc.b);
-  const norm = (c: Color) => c.multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1e-6));
-  const warm = {
-    core: norm(new Color(...V.colorCore).multiply(ratio)),
-    hot: norm(new Color(...V.colorHot).multiply(ratio)),
-    cool: norm(new Color(...V.colorCool).multiply(ratio)).multiplyScalar(0.9),
-  };
-  const white = {
-    core: tc.clone(),
-    hot: temperatureColor(tempK * 1.1),
-    cool: tc.clone().multiply(new Color(0.85, 0.78, 0.8)),
-  };
-  const k = MathUtils.smoothstep(tempK, SUN_TEFF, 7800);
-  return { core: warm.core.lerp(white.core, k), hot: warm.hot.lerp(white.hot, k), cool: warm.cool.lerp(white.cool, k) };
+/** The colour of a temperature, deepened below ~7000 K so that a surface has room for lighter and darker parts. */
+function starTint(tempK: number): Color {
+  const c = temperatureColor(tempK);
+  const k = tempK < 5700 ? MathUtils.lerp(1.9, 3.3, MathUtils.smoothstep(tempK, 3800, 5600)) : MathUtils.lerp(3.3, 1, MathUtils.smoothstep(tempK, 5700, 7800));
+  return c.setRGB(c.r ** k, c.g ** k, c.b ** k);
 }
 
 interface Flare {
@@ -132,10 +86,8 @@ interface Flare {
 }
 
 /**
- * A star animated like the Sun (galaxy view): the solar photosphere shader
- * (granulation, boiling plasma, spots, faculae, flares), the corona and
- * prominence loops, recoloured to its temperature and tuned to its type.
- * Lives in a parent group in AU; `radiusAu` scales the unit-sphere parts.
+ * A star up close (galaxy view, lab): its surface, corona and flares, by type and temperature. Lives
+ * in a parent group in AU; `radiusAu` scales the unit-sphere parts. Its spin axis is the group's +Y.
  */
 export class AnimatedStar {
   readonly group = new Group();
@@ -145,7 +97,6 @@ export class AnimatedStar {
   private radiusFactor = 1;
   private baseBrightness = 1;
   private readonly corona: Mesh<PlaneGeometry, ShaderMaterial>;
-  private readonly prominences: Prominences | null = null;
   private readonly look: Look;
   private readonly rng: Random;
   private readonly flares: Flare[] = [];
@@ -154,6 +105,7 @@ export class AnimatedStar {
   private readonly tmp2 = new Vector3();
   private readonly tmpQ = new Quaternion();
   private readonly axisW = new Vector3();
+  private readonly bursts = [new Vector4(), new Vector4()];
 
   constructor(
     private readonly radiusAu: number,
@@ -161,14 +113,16 @@ export class AnimatedStar {
     tempK: number,
     readonly kind: StarKind,
     seed: number,
+    /** Spun flat: polar over equatorial radius (Vega 0.89). */
+    private readonly squash = 1,
   ) {
     const L = (this.look = LOOKS[kind]);
     this.rng = new Random(seed);
     this.nextFlareIn = this.rng.range(1, L.flareEvery[1]);
-    const pal = palette(tempK);
-    const dr = sunData.differentialRotationDegPerDay;
-    const band = sunData.activeLatitudeBandDeg;
-    this.spin.scale.setScalar(radiusAu);
+    const tint = starTint(tempK);
+    const defines = { KIND: KIND_INDEX[kind] };
+    const uSeed = { value: (seed % 89) * 0.37 };
+    this.spin.scale.set(radiusAu, radiusAu * squash, radiusAu);
     this.group.add(this.spin);
 
     this.surface = new Mesh(
@@ -176,81 +130,44 @@ export class AnimatedStar {
       new ShaderMaterial({
         vertexShader: surfaceVert,
         fragmentShader: surfaceFrag,
+        defines,
         uniforms: {
           uTime: { value: 0 },
-          // The galaxy view's exposure is brighter than the solar view's.
-          uBrightness: { value: V.brightness * L.brightness * 0.55 },
-          uColorCore: { value: pal.core },
-          uColorHot: { value: pal.hot },
-          uColorCool: { value: pal.cool },
-          uLimbExp: { value: new Vector3(...V.limbExponents) },
-          uGranScale: { value: L.granScale },
-          uGranSpeed: { value: L.granSpeed },
-          uGranContrast: { value: L.granContrast },
-          uGranFine: { value: V.granule.fineWeight },
-          uGranWarp: { value: V.granule.warp },
-          uSuperScale: { value: kind === 'giant' ? 1.6 : V.supergranule.scale },
-          uSuperStrength: { value: L.superStrength },
-          uSpotScale: { value: V.spots.scale },
-          uSpotThreshold: { value: L.spotThreshold },
-          uSpotPenumbra: { value: V.spots.penumbraWidth },
-          uUmbraDark: { value: V.spots.umbraDarkness },
-          uPenumbraDark: { value: V.spots.penumbraDarkness },
-          uSpotTime: { value: new Vector2() },
-          uSpotDays: { value: new Vector2() },
-          uSpotMix: { value: 0.5 },
-          uDiffRot: { value: new Vector3(dr.A, dr.B, dr.C) },
-          uActiveBand: { value: new Vector2(MathUtils.degToRad(band[0]), MathUtils.degToRad(band[1])) },
-          uFaculae: { value: kind === 'hot' ? 0 : V.faculae.strength },
-          uPlageDisc: { value: kind === 'hot' ? 0 : V.faculae.discStrength },
-          uPlasmaScale: { value: L.plasmaScale },
-          uPlasmaSpeed: { value: L.plasmaSpeed },
-          uPlasmaStrength: { value: L.plasmaStrength },
+          uBrightness: { value: L.brightness },
+          uTint: { value: tint },
+          uSeed,
+          uLump: { value: L.lump },
+          // von Zeipel: gravity, and with it the light, falls towards a flattened star's equator.
+          uGravity: { value: Math.min(0.65, (1 - squash) * 4.5) },
           uFlares: { value: Array.from({ length: FL.maxActive }, () => new Vector4()) },
           uFlareSize: { value: L.flareSize },
           uFlareIntensity: { value: L.flareIntensity },
-          uFlareColor: { value: new Color(...FL.color).lerp(pal.hot, 0.4) },
+          uFlareColor: { value: new Color(1, 0.86, 0.78) },
         },
       }),
     );
     this.surface.frustumCulled = false;
-    this.baseBrightness = this.surface.material.uniforms.uBrightness.value as number;
+    this.baseBrightness = L.brightness;
     this.spin.add(this.surface);
 
-    if (L.prominences > 0) {
-      this.prominences = new Prominences({
-        count: L.prominences,
-        intensity: L.promIntensity,
-        color: new Color(...V.prominences.color).lerp(pal.cool, 0.35),
-        seed,
-      });
-      this.spin.add(this.prominences.group);
-    }
-
-    const c = V.corona;
     this.corona = new Mesh(
       QUAD,
       new ShaderMaterial({
         vertexShader: coronaVert,
         fragmentShader: coronaFrag,
+        defines,
         uniforms: {
           uTime: { value: 0 },
           uAxis: { value: this.axisW },
           uExtent: { value: L.coronaExtent },
           uLimbRadius: { value: 1 },
           uIntensity: { value: L.corona },
-          uFalloff: { value: c.falloff },
-          uStreamerStrength: { value: kind === 'giant' ? 0.4 : c.streamerStrength },
-          uStreamerSharpness: { value: c.streamerSharpness },
-          uFlowSpeed: { value: c.flowSpeed },
-          uColor: { value: new Color(...c.color).lerp(pal.core, 0.6) },
-          uInnerColor: { value: new Color(...c.innerColor).lerp(pal.hot, 0.6) },
-          uChromoColor: { value: new Color(...c.chromosphereColor).lerp(pal.cool, 0.5) },
-          uChromoIntensity: { value: kind === 'hot' ? 0.3 : c.chromosphereIntensity },
           uSwirl: { value: 0 },
           uBreath: { value: 1 },
-          // Coronal arcades read as rings on other scales: subtle, none on giants / hot stars.
-          uLoopStrength: { value: kind === 'hot' || kind === 'giant' ? 0 : c.loopStrength * 0.4 },
+          uSeed,
+          uSquash: { value: squash },
+          uTint: { value: tint },
+          uBurst: { value: this.bursts },
         },
         transparent: true,
         depthWrite: false,
@@ -267,7 +184,8 @@ export class AnimatedStar {
   /** A pulsating variable's swing: radius and surface light as fractions of the mean. */
   pulse(radiusFactor: number, lightFactor: number): void {
     this.radiusFactor = radiusFactor;
-    this.spin.scale.setScalar(this.radiusAu * radiusFactor);
+    const r = this.radiusAu * radiusFactor;
+    this.spin.scale.set(r, r * this.squash, r);
     this.surface.material.uniforms.uBrightness.value = this.baseBrightness * lightFactor;
   }
 
@@ -280,15 +198,7 @@ export class AnimatedStar {
     const dt = this.lastElapsed < 0 ? 0 : Math.min(Math.max(elapsed - this.lastElapsed, 0), 0.1);
     this.lastElapsed = elapsed;
     this.spin.rotation.y = ((elapsed / L.spinS) % 1) * Math.PI * 2;
-    // Spots evolve on a pseudo day clock (the Sun's crossfaded wrap).
-    const days = elapsed * 0.4;
-    const period = V.spots.wrapPeriodDays;
-    const f = (((days / period) % 1) + 1) % 1;
-    const su = this.surface.material.uniforms;
-    su.uTime.value = elapsed;
-    (su.uSpotDays.value as Vector2).set(f * period, ((f + 0.5) % 1) * period);
-    (su.uSpotTime.value as Vector2).set(f * period * V.spots.evolutionPerDay, ((f + 0.5) % 1) * period * V.spots.evolutionPerDay + 17);
-    su.uSpotMix.value = 1 - Math.abs(2 * f - 1);
+    this.surface.material.uniforms.uTime.value = elapsed;
 
     // View-dependent parts, camera-relative.
     this.group.updateMatrixWorld(true);
@@ -305,13 +215,13 @@ export class AnimatedStar {
 
     this.spin.getWorldQuaternion(this.tmpQ).invert();
     const localView = this.tmp2.copy(camera.position).sub(center).applyQuaternion(this.tmpQ).normalize();
-    if (this.prominences) {
-      this.prominences.sunCenterV.value.copy(center).applyMatrix4(camera.matrixWorldInverse);
-      this.prominences.sunRadius.value = rView;
-      this.prominences.localViewDir.copy(localView);
-      this.prominences.update(dt, elapsed);
-    }
     this.updateFlares(dt, localView);
+    this.spin.getWorldQuaternion(this.tmpQ);
+    const slots = this.surface.material.uniforms.uFlares.value as Vector4[];
+    this.bursts.forEach((b, i) => {
+      const d = this.tmp2.set(slots[i].x, slots[i].y, slots[i].z).applyQuaternion(this.tmpQ);
+      b.set(d.x, d.y, d.z, slots[i].w * Math.min(1, L.flareIntensity));
+    });
   }
 
   private updateFlares(dt: number, localView: Vector3): void {

@@ -1,8 +1,8 @@
 import { MathUtils, PerspectiveCamera, Scene, Vector3, type WebGLRenderer } from 'three';
 import lgPhotos from '../data/generated/localgroup.json';
 import universe from '../data/generated/universe.json';
-import { SlicedNebula } from '../galaxy/objects/SlicedNebula';
-import { lgDepth } from '../config/localgroupDeep';
+import type { SlicedNebula } from '../galaxy/objects/SlicedNebula';
+import { groupMember } from '../galaxy/objects/groupMember';
 import { equatorialToScene } from '../physics/frames';
 import type { Loader } from '../core/Loader';
 
@@ -41,35 +41,8 @@ export class LocalGroupDeep {
     for (const p of lgPhotos.galaxies) {
       const g = universe.localGroup.find((x) => x.name === p.name);
       if (!g) continue;
-      const distPc = g.dMpc * PC;
-      const neb = new SlicedNebula(
-        {
-          kind: 'nebula',
-          // Not the galaxy view's ids: no survey cut-out round them (it would hang Milky Way
-          // foreground stars in intergalactic space).
-          id: `lg-${p.id}`,
-          name: p.name,
-          short: p.name,
-          category: 'galaxy',
-          ra: g.ra,
-          dec: g.dec,
-          distPc,
-          framePc: p.full.widthPc,
-          facts: { type: '', stats: [], text: '' },
-          image: p.id,
-          folder: 'localgroup',
-          aspect: p.full.aspect,
-          widthPc: p.full.widthPc,
-          anchor: p.full.anchor as [number, number],
-          depth: lgDepth(p.id, p),
-          brightness: 1,
-          particles: 20_000,
-          particleSize: 1 / 280,
-          particleGain: 0.05,
-          visibleWidths: 40,
-        },
-        loader,
-      );
+      const neb = groupMember(p.id, loader);
+      if (!neb) continue;
       neb.fade = 0;
       this.scene.add(neb.group);
       const it: Item = { name: p.name, neb, pos: equatorialToScene(g.ra, g.dec).multiplyScalar(g.dMpc), widthMpc: p.full.widthPc / PC, k: 0 };
@@ -112,8 +85,9 @@ export class LocalGroupDeep {
     this.anyVisible = false;
     for (const it of this.items) {
       const dist = cam.position.distanceTo(it.pos);
-      // Hand over from ~25 picture widths in; the relief must be built first (no empty frame).
-      const want = off ? 0 : 1 - MathUtils.smoothstep(dist, it.widthMpc * 10, it.widthMpc * 25);
+      // Hand over once the flat picture is back to its true size (it is enlarged from afar,
+      // enlarge.ts); the relief must be built first (no empty frame).
+      const want = off ? 0 : 1 - MathUtils.smoothstep(dist, it.widthMpc * 3, it.widthMpc * 7);
       it.k += ((it.neb.ready ? want : 0) - it.k) * ease;
       if (it.k < 0.002 && want === 0) it.k = 0;
       it.neb.fade = it.k;

@@ -31,7 +31,9 @@ import { makePoints } from '../GalaxyModel';
 import { DEG, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { makeGlow } from './StarGlow';
 import { PulsarBeams } from './PulsarBeams';
+import { Surround, type SurroundSpec } from './Surround';
 import { DetailWindow } from './DetailWindow';
+import { PhotoVolume } from './PhotoVolume';
 import { buildNebula, type NebulaBuildInput, type NebulaBuildOutput } from './nebulaBuild';
 
 /** Depth layers the build normalises over (nebulaBuild). */
@@ -86,6 +88,16 @@ export class SlicedNebula implements DeepObject {
   /** The picture's mean colour (linear, sky removed), to match the survey's level to it. */
   private photoMean: [number, number, number] | null = null;
   private particles: StarPoints | null = null;
+  /** The gas, dust and stars it sits in (nebulae of the Milky Way). */
+  private surround: Surround | null = null;
+  /** The object as a body, for every side but the one it was photographed from. */
+  private volume: PhotoVolume | null = null;
+  /** The disc galaxies' own axis (world, unit). */
+  private discAxis: Vector3 | null = null;
+  /** How far above its plane a disc's photograph still holds: a steeply tilted one was drawn out to get there. */
+  private discHold = 0.45;
+  /** The 512 px picture, kept until the surroundings are built. */
+  private photoPx: Uint8ClampedArray | null = null;
   private readonly glows: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
   private readonly pulsar: PulsarBeams | null = null;
   private lowState: 'none' | 'loading' | 'ready' = 'none';
@@ -98,6 +110,14 @@ export class SlicedNebula implements DeepObject {
   private depthReady = false;
   /** 0..1 from outside: the universe map crossfades its flat photo into this (1 in the galaxy view). */
   fade = 1;
+
+  /** How much it matters on screen now: its angular size, the object in focus before all. */
+  private weight = 0;
+
+  /** Pictures of whole clusters or deep fields hold many far-apart galaxies: no single body. */
+  private get hasBody(): boolean {
+    return !(this.def.depth.model === 'flat' && this.def.widthPc > 170_000);
+  }
 
   /** The relief is built: it can be shown. */
   get ready(): boolean {
@@ -124,8 +144,12 @@ export class SlicedNebula implements DeepObject {
     const local = new Matrix4().makeTranslation(-c.x, -c.y, 0);
     if (def.depth.model === 'disc') {
       const a = def.depth.majorDeg * DEG;
-      const t = Math.tan(def.depth.incDeg * DEG);
+      const d0 = def.depth.incDeg * DEG;
+      const t = Math.tan(d0);
       const shear = new Matrix4().makeBasis(new Vector3(1, 0, -Math.sin(a) * t), new Vector3(0, 1, Math.cos(a) * t), new Vector3(0, 0, 1));
+      const ti = Math.tan(d0);
+      this.discHold = d0 > 50 * DEG ? 2 : 0.45;
+      this.discAxis = new Vector3(Math.sin(a) * ti, -Math.cos(a) * ti, 1).normalize().transformDirection(this.frame);
       local.premultiply(new Matrix4().makeTranslation(c.x, c.y, 0).multiply(shear).multiply(new Matrix4().makeTranslation(-c.x, -c.y, 0)));
     }
     this.group.matrixAutoUpdate = false;
@@ -257,6 +281,7 @@ export class SlicedNebula implements DeepObject {
     const out: ShaderMaterial[] = this.glows.map((g) => g.material);
     if (this.particles) out.push(this.particles.material);
     if (this.stars) out.push(this.stars.material);
+    if (this.surround) out.push(this.surround.stars.material);
     if (this.pulsar) out.push(this.pulsar.glow.material);
     return out;
   }
@@ -384,6 +409,8 @@ export class SlicedNebula implements DeepObject {
     g2d.drawImage(image, 0, 0, N, N);
     const px = g2d.getImageData(0, 0, N, N).data;
     this.photoStars = findStars(px, N);
+    // A copy: the worker takes the original.
+    this.photoPx = px.slice();
     const input: NebulaBuildInput = {
       px,
       N,
@@ -395,10 +422,11 @@ export class SlicedNebula implements DeepObject {
       W: this.W,
       H: this.H,
       seed: d.id.length * 7919 + Math.round(d.distPc),
-      count: d.particles ?? 120_000,
+      count: this.hasBody ? 0 : (d.particles ?? 120_000),
       particleSize: d.particleSize ?? 1 / 160,
+      wide: d.category === 'birth' && !d.folder,
     };
-    void buildNebula(input).then((out) => this.applyBuild(out));
+    void buildNebula(input, () => this.weight).then((out) => this.applyBuild(out));
   }
 
   private applyBuild(out: NebulaBuildOutput): void {
@@ -417,8 +445,20 @@ export class SlicedNebula implements DeepObject {
     (this.uniforms.uSky.value as Vector3).set(...out.sky);
     this.photoMean = out.mean;
     this.buildRelief(out.zRange * this.W, out.cover);
+    if (this.hasBody) {
+      this.volume = new PhotoVolume(d, this.W, [this.ax, this.ay], out.zRange, this.uniforms);
+      this.group.add(this.volume.mesh);
+    }
+    const spec = surroundOf(d);
+    if (spec && this.photoPx) {
+      this.surround = new Surround(this.photoPx, N, this.W, this.H, d.id.length * 7919 + Math.round(d.distPc), spec, edgeTex);
+      this.group.add(this.surround.group);
+    }
+    this.photoPx = null;
+    this.depthReady = true;
+    if (this.hasBody) return;
 
-    // At grazing views (where the relief thins out) soft particles from the same depth model carry
+    // Without a body: at grazing views (where the relief thins out) soft particles from the same depth model carry
     // the shape; many fine splats read as gas from the side.
     const pts = makePoints(out.pos, out.col, out.size, {
       brightness: (d.particleGain ?? 0.12) * d.brightness,
@@ -434,7 +474,6 @@ export class SlicedNebula implements DeepObject {
     pts.visible = false;
     this.particles = pts;
     this.group.add(pts);
-    this.depthReady = true;
   }
 
   /** The draped picture and its veil (one relief mesh, shared), and the picture's stars as points. */
@@ -505,34 +544,54 @@ export class SlicedNebula implements DeepObject {
     const cam = ctx.camera.position;
     const dist = cam.distanceTo(this.position);
     const W = this.W;
+    this.weight = W / Math.max(dist, 1e-9) + (ctx.focusId?.startsWith(this.def.id) ? 1e6 : 0);
     if (this.lowState === 'none' && dist < W * 2 * (this.def.visibleWidths ?? 1500)) this.loadLow();
     if (this.hiState === 'none' && dist < W * 25) this.loadHigh();
     else if (this.hiState !== 'none' && dist > W * 120) this.dropHigh();
     this.group.visible = this.lowState === 'ready' && this.fade > 0.002 && dist < W * (this.def.visibleWidths ?? 1500);
     if (!this.group.visible) return;
     // Deep inside (at a galaxy's black hole, say) the picture means nothing: fade it.
-    const inside = MathUtils.smoothstep(dist, W * 0.002, W * 0.05) * this.fade;
-    this.uniforms.uIntensity.value = 0.95 * this.def.brightness * inside;
+    // Looking at something within or beside this cloud (the Pillars in the Eagle): it stays a faint veil, not a wall.
+    const veil = ctx.focusId && !ctx.focusId.startsWith(this.def.id) ? MathUtils.lerp(0.12, 1, MathUtils.smoothstep(dist, W * 0.7, W * 2)) : 1;
+    const inside = veil * MathUtils.smoothstep(dist, W * 0.002, W * 0.05) * this.fade;
     const toCam = cam.clone().sub(this.position);
-    const facing = Math.abs(toCam.clone().normalize().dot(this.toSun));
+    const view = toCam.clone().normalize();
+    const facing = Math.abs(view.dot(this.toSun));
+    const px0 = (W / Math.max(dist, 1e-9)) * (window.innerHeight / 2) / Math.tan(MathUtils.degToRad(ctx.camera.fov) / 2);
+    // The photograph holds from the Sun's side (a flat disc: from anywhere well above its plane, either
+    // side); from elsewhere the body made from it takes over. A few pixels wide, it stays the photograph.
+    let photo = 1;
+    if (this.volume?.ready) {
+      const signed = view.dot(this.toSun);
+      photo = this.discAxis
+        ? Math.max(MathUtils.smoothstep(signed, 0.95, 0.99), MathUtils.smoothstep(Math.abs(view.dot(this.discAxis)), this.discHold, this.discHold + 0.27))
+        : this.def.category === 'galaxy'
+          ? MathUtils.smoothstep(signed, 0.93, 0.99)
+          : MathUtils.smoothstep(signed, 0.8, 0.96);
+      photo = Math.max(photo, 1 - MathUtils.smoothstep(px0, 24, 70));
+    }
+    this.volume?.update(ctx.camera, (1 - photo) * inside, 0.95 * this.def.brightness, px0);
+    this.uniforms.uIntensity.value = 0.95 * this.def.brightness * inside * photo;
     // On (or near) the Earth-side axis the relief is scaled by its depth so it lines up with the
     // photograph exactly.
     const along = toCam.dot(this.toSun);
     const onAxis = MathUtils.smoothstep(facing, 0.9, 0.99);
     this.uniforms.uEye.value = along > 0 && onAxis > 0 ? along / onAxis : 0;
     // What the picture hides of what lies behind: up close it fades (inside), and so does that.
-    this.coverAmount.value = inside * MathUtils.smoothstep(facing, 0.5, 0.9);
+    this.coverAmount.value = inside * photo * MathUtils.smoothstep(facing, 0.5, 0.9);
     // In focus, the picture is opaque wherever it shows: nothing behind shines through it.
     const focused = ctx.focusId === this.def.id;
     this.cover.material.uniforms.uOpaque.value = MathUtils.lerp(this.cover.material.uniforms.uOpaque.value as number, focused ? 1 : 0, Math.min(1, ctx.dt * 3 || 1));
     this.cover.visible = this.depthReady && this.coverAmount.value > 0.004;
 
     // The survey round the picture, once the picture has its depth map (for the level match).
-    if (this.depthReady && this.ctxState === 'none' && dist < W * 300) this.loadContext();
+    // Round a nebula its own gas goes on instead (Surround): the survey's colours never matched.
+    if (this.depthReady && !this.surround && this.ctxState === 'none' && dist < W * 300) this.loadContext();
     // A survey is a flat picture of a whole region: from inside that region it would be a fog over
     // everything (and over the Milky Way behind), so it gives way as the camera comes close to it.
     const ctxSize = this.ctxGas.material.uniforms.uSize.value as number;
-    this.ctxK.value = inside * MathUtils.smoothstep(dist, ctxSize * 0.12, ctxSize * 0.35);
+    // It is flat, too: it goes as the photograph gives way to the body.
+    this.ctxK.value = inside * photo * MathUtils.smoothstep(dist, ctxSize * 0.12, ctxSize * 0.35);
     this.ctxGas.visible = this.ctxDust.visible = this.ctxState === 'ready' && this.ctxK.value > 0.003;
 
     // At grazing views the relief thins out and the particles carry the shape.
@@ -549,9 +608,21 @@ export class SlicedNebula implements DeepObject {
       pts.geometry.setDrawRange(0, n);
       pts.material.uniforms.uBrightness.value = b * (count / n);
     }
+    if (this.surround) {
+      const px = (W / Math.max(dist, 1e-9)) * (window.innerHeight / 2) / Math.tan(MathUtils.degToRad(ctx.camera.fov) / 2);
+      this.surround.update(ctx.camera, inside, px);
+    }
     if (this.hiState === 'ready') this.detail.update(ctx.camera, this.group, ctx.dt);
     this.pulsar?.update(ctx.elapsed, ctx.camera);
   }
+}
+
+/** What to draw round a picture: a star-forming region lies in gas, a dying star's shell in almost none. */
+function surroundOf(d: NebulaDef): SurroundSpec | null {
+  if (d.category === 'galaxy' || d.folder) return null;
+  if (d.category === 'birth') return { gas: 2.6, dust: 2.6, stars: 12_000 };
+  // Close-ups and small shells: the stars of the disc, a trace of gas.
+  return { gas: 0.6, dust: 0.9, stars: 9000 };
 }
 
 /**

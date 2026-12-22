@@ -1,0 +1,91 @@
+// The accumulated volume over the scene (light added, background dimmed by its dust), with the
+// disc's stars at full resolution.
+
+precision highp float;
+
+uniform sampler2D uVol;
+uniform sampler2D uImg;
+uniform float uWidth;
+uniform float uLod;
+uniform vec3 uCam;
+uniform vec3 uRight;
+uniform vec3 uUp;
+uniform vec3 uFwd;
+uniform float uPix;        // angle of one screen pixel (rad)
+uniform float uK;          // fade
+uniform float uCoarse;     // how much coarser the volume's pixels are (mip levels)
+uniform float uWaveOn;
+uniform float uWaveT;
+
+varying vec2 vNdc;
+
+float h1(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+vec2 h2(vec2 p) { return vec2(h1(vec3(p, 1.7)), h1(vec3(p, 9.2))); }
+float lu(vec3 c) { return dot(c, vec3(0.3, 0.5, 0.2)); }
+
+// Stars on the mid-plane in cells that keep their size on screen: levels fade into each other as the
+// camera moves in, so none pop.
+vec3 stars(vec2 p, float px, float squash) {
+  vec3 c = vec3(0.0);
+  float l = log2(px);
+  float base = floor(l);
+  for (int k = 0; k < 3; k++) {
+    float lev = base + float(k) * 1.0;
+    float w = k == 0 ? 1.0 - fract(l) : k == 2 ? fract(l) : 1.0;
+    float s = exp2(lev) * 9.0;
+    vec2 g = floor(p / s);
+    for (int j = 0; j <= 1; j++) for (int i = 0; i <= 1; i++) {
+      vec2 q = g + vec2(i, j) - step(fract(p / s), vec2(0.5));
+      vec2 r = h2(q + lev * 77.0);
+      float m = h1(vec3(q, lev + 3.0));
+      vec2 d = (p - (q + 0.25 + r * 0.5) * s) / px;
+      d.y *= squash;
+      float b = pow(m, 9.0) * 1.7;
+      c += mix(vec3(1.0, 0.78, 0.55), vec3(0.62, 0.78, 1.0), h1(vec3(q, 8.0))) * b * exp(-dot(d, d) * 1.3) * w;
+    }
+  }
+  return c;
+}
+
+// The outer disc's warp and wave (discWave.ts), kpc.
+float wave(vec2 p, float R) {
+  if (uWaveOn < 0.5 || R < 9.0) return 0.0;
+  float phi = atan(-p.x, -p.y);
+  float d = max(R - 12.2, 0.0);
+  float warp = d > 0.0 ? 0.148 * pow(d, 1.33) * sin(phi - 0.30543 - 6.2831853 * uWaveT / 565.0) : 0.0;
+  float env = 0.18 * smoothstep(9.0, 11.0, R) * (1.0 - smoothstep(18.0, 22.0, R));
+  return warp + env * sin(6.2831853 * (R - 0.02 * uWaveT) / 3.5 + 0.5 * phi);
+}
+
+void main() {
+  vec4 v = texture2D(uVol, vNdc * 0.5 + 0.5);
+  vec3 col = v.rgb;
+  vec3 rd = normalize(uFwd + uRight * vNdc.x + uUp * vNdc.y);
+  float slope = abs(rd.z) < 1e-5 ? 1e-5 : rd.z;
+  float t = -uCam.z / slope;
+  if (t > 0.0) {
+    vec3 s = uCam + rd * t;
+    float R = length(s.xy);
+    // Onto the warped disc.
+    if (R < 23.0 && abs(rd.z) > 0.08) {
+      t += wave(s.xy, R) / slope;
+      s = uCam + rd * t;
+      R = length(s.xy);
+    }
+    if (R < 21.0) {
+      // The picture's own fine detail at screen resolution, over the coarser volume.
+      float l0 = log2(max(t * uPix * 4096.0 / uWidth, 0.5));
+      vec2 uv = s.xy / uWidth + 0.5;
+      float fine = lu(textureLod(uImg, uv, max(l0 - 0.3 + uLod, 0.0)).rgb);
+      float base = lu(textureLod(uImg, uv, max(l0 + uCoarse + 1.7 + uLod, 0.0)).rgb);
+      float sharp = clamp((fine + 0.004) / (base + 0.004), 0.35, 2.6);
+      col *= mix(1.0, sharp, 0.8 * smoothstep(0.1, 0.4, abs(rd.z)) * smoothstep(-0.6, 0.6, l0));
+      float L = lu(textureLod(uImg, uv, max(1.5 + uLod, 0.0)).rgb);
+      col += stars(s.xy, t * uPix * 1.15, max(abs(rd.z), 0.12)) * sqrt(v.a) * (0.05 + 1.5 * L) * smoothstep(21.0, 13.0, R) * (1.0 - smoothstep(3.0, 0.8, R) * 0.8);
+    }
+  }
+  col *= 1.35;
+  float l = lu(col);
+  col = max(mix(vec3(l), col, 1.3), 0.0) * pow(max(l, 1e-4) / 0.35, 0.16);
+  gl_FragColor = vec4(col * uK, mix(1.0, v.a, uK));
+}

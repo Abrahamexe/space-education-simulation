@@ -3,7 +3,7 @@ import { decodeBake, groupRange, type Baked } from '../bake/format';
 import { deflectionField, projectSigma } from '../lensing';
 import { LensedBackground } from '../render/LensedBackground';
 import { ParticleLayer } from '../render/ParticleLayer';
-import { DM, GAS, STAR } from '../render/palette';
+import { BULLET_GAIN, DM, GAS, STAR } from '../render/palette';
 import type { Stage } from '../render/Stage';
 import type { ChapterRuntime } from './chapters';
 import { simTime } from './timeline';
@@ -58,10 +58,10 @@ export async function buildBullet(stage: Stage, overlay: HTMLElement): Promise<C
     return v;
   };
 
-  const dm = new ParticleLayer({ count: dm1 - dm0, color: DM, size: 0.42, opacity: 0.004, kind: 'dm' });
-  const gas = new ParticleLayer({ count: g1 - g0, color: GAS, size: 0.2, opacity: 0.16, kind: 'gas' });
-  const gal = new ParticleLayer({ count: s1 - s0, color: STAR, size: 0.025, opacity: 2.2, kind: 'star' });
-  const lensed = new LensedBackground({ count: 5000, seed: 7, half: LENS_HALF, depth: 5 });
+  const dm = new ParticleLayer({ count: dm1 - dm0, kind: 'dm', gain: BULLET_GAIN.dm });
+  const gas = new ParticleLayer({ count: g1 - g0, kind: 'gas', gain: BULLET_GAIN.gas });
+  const gal = new ParticleLayer({ count: s1 - s0, color: STAR, size: 0.045, opacity: 0.75, kind: 'star' });
+  const lensed = new LensedBackground({ count: 2600, seed: 7, half: LENS_HALF, depth: 5 });
   lensed.setStrength(0.12);
   stage.scene.add(lensed.object, dm.points, gas.points, gal.points);
   const rho0 = Array.from(frameAt(0).rho).sort((a, b) => a - b);
@@ -123,7 +123,7 @@ export async function buildBullet(stage: Stage, overlay: HTMLElement): Promise<C
       clock.textContent = tx`t = ${ts.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyar yıl`;
 
       // 26–33 s: dark matter fades (it is invisible), the lensed background takes over.
-      dm.setOpacity(0.004 * (1 - 0.85 * ramp(t, 26, 31)));
+      dm.setLight(1 - 0.75 * ramp(t, 26, 31) + 0.35 * ramp(t, 33, 35));
       lensed.setOpacity(ramp(t, 25, 30));
       const fi = Math.round(i + mix);
       if (Math.abs(h.times[fi] - lensT) >= LENS_EVERY - 1e-9) {

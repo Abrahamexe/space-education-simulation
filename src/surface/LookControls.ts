@@ -18,7 +18,7 @@ export class LookControls {
   readonly up = new Vector3(0, 1, 0);
   private lastWheel = 0;
   private down: { x: number; y: number; az: number; alt: number } | null = null;
-  private target: { az: number; alt: number; fov: number } | null = null;
+  private target: { az: number; alt: number; fov: number; rate: number } | null = null;
   private readonly onInteract = new Set<() => void>();
 
   static readonly MIN_FOV = 0.25;
@@ -149,9 +149,9 @@ export class LookControls {
   }
 
   /** Glide to a direction (and optionally a field of view). */
-  lookAt(dir: Vec3, fov?: number): void {
+  lookAt(dir: Vec3, fov?: number, rate = 5): void {
     const { alt, az } = altAz(dir);
-    this.target = { az, alt, fov: fov ?? this.fov };
+    this.target = { az, alt, fov: fov ?? this.fov, rate };
   }
 
   /** Follow a moving direction: keep a running glide (and its zoom) aimed at it, or point at it. */
@@ -172,7 +172,7 @@ export class LookControls {
   update(dt: number): void {
     const t = this.target;
     if (t) {
-      const k = 1 - Math.exp(-dt * 5);
+      const k = 1 - Math.exp(-dt * t.rate);
       let dAz = t.az - this.az;
       if (dAz > 180) dAz -= 360;
       if (dAz < -180) dAz += 360;

@@ -1,15 +1,15 @@
 // Landscapes for the surface (planetarium) sky: real 360° panoramas with the sky cut out.
 //
-// Source: Poly Haven HDRIs (CC0), 4K equirectangular Radiance .hdr (linear light). The sky is found by
+// Source: Poly Haven HDRIs (CC0), 8K equirectangular Radiance .hdr (linear light). The sky is found by
 // colour (blue or grey, never the green and brown of leaves and ground) and brightness (against the
 // median sky), above the horizon only, so gaps between leaves open onto the stars too; its edge is
 // softened by one pixel. The ground keeps its daylight colours, normalised so its median is mid-grey: the app lights it
 // with the night's own light (moonlight, the glow of towns), as Stellarium does.
 //
-// Outputs: public/textures/surface/landscapes/<id>.webp, 4096 wide, the whole panorama (+90° to −90°)
-// (rows linear in altitude), alpha = ground.
+// Outputs: public/textures/surface/landscapes/<id>_8k.webp and <id>_4k.webp, from `top` to −45° (rows
+// linear in altitude; below that the app fades to dark), alpha = ground.
 //
-// Run: node scripts/build-landscapes.mjs   (npm run landscapes)
+// Run: node scripts/build-landscapes.mjs [id …]   (npm run landscapes)
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,21 +20,21 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'assets-src', 'landscapes');
 const OUT = join(ROOT, 'public', 'textures', 'surface', 'landscapes');
 export const LANDSCAPES = [
-  // id, Poly Haven asset, sky threshold (fraction of the column's sky brightness)
-  ['meadow', 'meadow', 0.45],
-  ['forest', 'forest_slope', 0.4],
-  ['mountain', 'drakensberg_solitary_mountain', 0.5],
-  ['lake', 'lakeside', 0.45],
+  // id, Poly Haven asset, sky threshold (fraction of the column's sky brightness), top altitude (config in Landscape.ts)
+  ['meadow', 'immenstadter_horn', 0.45, 60],
+  ['forest', 'forest_slope', 0.4, 90],
+  ['mountain', 'alps_field', 0.5, 60],
+  ['plateau', 'drakensberg_solitary_mountain', 0.5, 60],
+  ['lake', 'lakeside', 0.45, 60],
 ];
-const TOP = 90;
-const BOTTOM = -90;
-const OUT_W = 4096;
+const BOTTOM = -45;
+const OUT_W = 8192;
 
 async function cached(asset) {
-  const p = join(SRC, `${asset}_4k.hdr`);
+  const p = join(SRC, `${asset}_8k.hdr`);
   if (!existsSync(p)) {
     mkdirSync(SRC, { recursive: true });
-    const url = `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/${asset}_4k.hdr`;
+    const url = `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/${asset}_8k.hdr`;
     console.log('download', url);
     const r = await fetch(url);
     if (!r.ok) throw new Error(`${asset}: HTTP ${r.status}`);
@@ -89,7 +89,9 @@ const lum = (rgb, i) => 0.2126 * rgb[i * 3] + 0.7152 * rgb[i * 3 + 1] + 0.0722 *
 const toSrgb = (x) => Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
 
 mkdirSync(OUT, { recursive: true });
-for (const [id, asset, thr] of LANDSCAPES) {
+const only = process.argv.slice(2);
+for (const [id, asset, thr, TOP] of LANDSCAPES) {
+  if (only.length && !only.includes(id)) continue;
   const { w, h, rgb } = readHdr(await cached(asset));
   const rowOf = (alt) => Math.round(((90 - alt) / 180) * (h - 1));
   // Sky colour test: blue or grey, not the green and brown of sunlit leaves, bark and ground.
@@ -141,6 +143,8 @@ for (const [id, asset, thr] of LANDSCAPES) {
       px[o + 3] = Math.round((a / 9) * 255);
     }
   }
-  await sharp(px, { raw: { width: OUT_W, height: outH, channels: 4 } }).webp({ quality: 82, alphaQuality: 90 }).toFile(join(OUT, `${id}.webp`));
+  const raw = { raw: { width: OUT_W, height: outH, channels: 4 } };
+  await sharp(px, raw).webp({ quality: 80, alphaQuality: 90 }).toFile(join(OUT, `${id}_8k.webp`));
+  await sharp(px, raw).resize(OUT_W / 2).webp({ quality: 82, alphaQuality: 90 }).toFile(join(OUT, `${id}_4k.webp`));
   console.log(`${id}: ${asset} → ${OUT_W}×${outH}`);
 }

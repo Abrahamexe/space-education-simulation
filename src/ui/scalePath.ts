@@ -6,6 +6,8 @@ import { tx } from '../i18n/core.ts';
  * Pure: no DOM, no Three.js.
  */
 export type UniverseScale = 'observable' | 'web' | 'laniakea' | 'local';
+/** The universe map's scales, near to far. */
+export const SCALE_IDS: readonly UniverseScale[] = ['local', 'laniakea', 'web', 'observable'];
 export type Level = UniverseScale | 'milkyWay' | 'solar' | 'surface';
 
 export const LEVEL_ORDER: readonly Level[] = ['observable', 'web', 'laniakea', 'local', 'milkyWay', 'solar', 'surface'];

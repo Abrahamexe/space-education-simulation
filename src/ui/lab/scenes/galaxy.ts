@@ -14,7 +14,7 @@ import type { FromWorker, Stats, ToWorker } from './galaxy.worker';
 import { GridHelper } from 'three';
 import { Stage } from '../../darkmatter/render/Stage';
 import { ParticleLayer } from '../../darkmatter/render/ParticleLayer';
-import { DM, STAR } from '../../darkmatter/render/palette';
+import { STAR } from '../../darkmatter/render/palette';
 import { tx, locale, pct, workerOptions } from '../../../i18n/core.ts';
 
 // ---------------------------------------------------------------- constants
@@ -46,9 +46,10 @@ const mNFW = (x: number): number => Math.log(1 + x) - x / (1 + x);
 
 /** Worker snapshots arrive about this often (ms): the GPU blends across the gap. */
 const SNAP_MS = 150;
-const DM_OPACITY = 0.012;
-const GAS_OPACITY = 0.22;
-const STAR_OPACITY = 1.4;
+/** Brightness of the smooth matter (ParticleLayer gain). */
+const DM_GAIN = 0.45;
+const GAS_GAIN = 0.1;
+const STAR_GAIN = 0.08;
 
 // ---------------------------------------------------------------- mount
 
@@ -82,7 +83,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
     <h4 class="gal-h">Dönme eğrisi</h4>
     <div data-rot></div>
     <div class="gal-legend">
-      <span><i style="background:#7fffc4"></i>toplam</span><span><i style="background:#5d8dff"></i>karanlık madde</span><span><i style="background:#ff6fc8"></i>gaz</span><span><i style="background:#ffd27a"></i>yıldızlar</span><span><i class="gal-dot"></i>ölçülen ortalama hız (soğuk gaz + yıldız, diskte)</span>
+      <span><i style="background:#7fffc4"></i>toplam</span><span><i style="background:#5d8dff"></i>karanlık madde</span><span><i style="background:#ff8a4a"></i>gaz</span><span><i style="background:#ffd27a"></i>yıldızlar</span><span><i class="gal-dot"></i>ölçülen ortalama hız (soğuk gaz + yıldız, diskte)</span>
     </div>
     <p class="note" data-rotnote></p>
     <h4 class="gal-h">Karanlık madde yoğunluk profili</h4>
@@ -127,7 +128,7 @@ export function mountGalaxyFormation(container: HTMLElement): void {
   // ---- 3D view (1 scene unit = 10 kpc)
 
   const stage = new Stage(stageHost);
-  stage.camera.position.set(0, 6, 14);
+  stage.camera.position.set(0, 4.2, 9.5);
   stage.controls.maxDistance = 40;
   const grid = new GridHelper(24, 12, 0x2a3350, 0x161c2e);
   grid.position.y = -6;
@@ -150,9 +151,9 @@ export function mountGalaxyFormation(container: HTMLElement): void {
     }
     layers3d = {
       n,
-      dm: new ParticleLayer({ count: n, color: DM, size: 0.9, opacity: DM_OPACITY, kind: 'dm', scale: 0.1, maxPx: 90 }),
-      gas: new ParticleLayer({ count: n, color: '#ffffff', size: 0.14, opacity: GAS_OPACITY, kind: 'gas', scale: 0.1, maxPx: 36 }),
-      star: new ParticleLayer({ count: n, color: STAR, size: 0.05, opacity: STAR_OPACITY, kind: 'star', scale: 0.1 }),
+      dm: new ParticleLayer({ count: n, kind: 'dm', gain: DM_GAIN, scale: 0.1 }),
+      gas: new ParticleLayer({ count: n, kind: 'gas', gain: GAS_GAIN, smooth: 2.4, scale: 0.1 }),
+      star: new ParticleLayer({ count: n, kind: 'star', gain: STAR_GAIN, color: STAR, size: 0.05, opacity: 0.28, scale: 0.1 }),
     };
     stage.scene.add(layers3d.dm.points, layers3d.gas.points, layers3d.star.points);
     prev = cur = null;
@@ -161,9 +162,9 @@ export function mountGalaxyFormation(container: HTMLElement): void {
 
   function applyLayers(): void {
     if (!layers3d) return;
-    layers3d.dm.setOpacity(layer('dm') ? DM_OPACITY : 0);
-    layers3d.gas.setOpacity(layer('gas') ? GAS_OPACITY : 0);
-    layers3d.star.setOpacity(layer('star') ? STAR_OPACITY : 0);
+    layers3d.dm.setLight(layer('dm') ? 1 : 0);
+    layers3d.gas.setLight(layer('gas') ? 1 : 0);
+    layers3d.star.setLight(layer('star') ? 1 : 0);
   }
 
   /** A worker snapshot as GPU-ready arrays: xyz, per-kind visibility masks and log T. */

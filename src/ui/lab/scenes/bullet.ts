@@ -4,7 +4,7 @@ import { Stage } from '../../darkmatter/render/Stage';
 import { ParticleLayer } from '../../darkmatter/render/ParticleLayer';
 import { LensedBackground } from '../../darkmatter/render/LensedBackground';
 import { deflectionField, projectSigma } from '../../darkmatter/lensing';
-import { DM, GAS, STAR } from '../../darkmatter/render/palette';
+import { BULLET_GAIN, DM, GAS, STAR } from '../../darkmatter/render/palette';
 import { cicDensity, sampleDensity } from '../../darkmatter/bake/density';
 import { COUNTS, type BulletDiag, type BulletFrame, type BulletReady, type FromWorker, type ToWorker } from './bullet.worker';
 import { tx, locale, workerOptions } from '../../../i18n/core.ts';
@@ -94,10 +94,6 @@ function percentile(a: Float32Array, q: number): number {
   return v.length ? v[Math.min(v.length - 1, Math.floor(q * v.length))] : 0;
 }
 
-const DM_OPACITY = 0.004;
-const GAS_OPACITY = 0.16;
-const GAL_OPACITY = 2.2;
-
 export function mountBullet(container: HTMLElement): void {
   container.classList.add('bullet');
   container.innerHTML = tx`
@@ -137,14 +133,14 @@ export function mountBullet(container: HTMLElement): void {
   const stage = new Stage(stageEl);
   const nDm = COUNTS.dmMain + COUNTS.dmSub;
   const nGas = COUNTS.gasMain + COUNTS.gasSub;
-  const dmLayer = new ParticleLayer({ count: nDm, color: DM, size: 0.42, opacity: DM_OPACITY, kind: 'dm' });
-  const gasLayer = new ParticleLayer({ count: nGas, color: GAS, size: 0.2, opacity: GAS_OPACITY, kind: 'gas' });
-  const galLayer = new ParticleLayer({ count: COUNTS.galMain + COUNTS.galSub, color: STAR, size: 0.025, opacity: GAL_OPACITY, kind: 'star' });
+  const dmLayer = new ParticleLayer({ count: nDm, kind: 'dm', gain: BULLET_GAIN.dm });
+  const gasLayer = new ParticleLayer({ count: nGas, kind: 'gas', gain: BULLET_GAIN.gas });
+  const galLayer = new ParticleLayer({ count: COUNTS.galMain + COUNTS.galSub, color: STAR, size: 0.045, opacity: 0.75, kind: 'star' });
   const grid = new GridHelper(10, 10, 0x2a3350, 0x161c2e);
   grid.position.y = -2.2;
   const contourGeo = new BufferGeometry();
   const contourLines = new LineSegments(contourGeo, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthTest: false }));
-  const lensed = new LensedBackground({ count: 5000, seed: 7, half: LENS_HALF, depth: 5 });
+  const lensed = new LensedBackground({ count: 2600, seed: 7, half: LENS_HALF, depth: 5 });
   lensed.setStrength(LENS_SHIFT);
   let lensT = -Infinity;
   stage.scene.add(lensed.object, grid, dmLayer.points, gasLayer.points, galLayer.points, contourLines);
@@ -369,9 +365,9 @@ export function mountBullet(container: HTMLElement): void {
   }
 
   function applyLayers(): void {
-    dmLayer.setOpacity(layers.dm ? DM_OPACITY : 0);
-    gasLayer.setOpacity(layers.gas ? GAS_OPACITY : 0);
-    galLayer.setOpacity(layers.gal ? GAL_OPACITY : 0);
+    dmLayer.setLight(layers.dm ? 1 : 0);
+    gasLayer.setLight(layers.gas ? 1 : 0);
+    galLayer.setLight(layers.gal ? 1 : 0);
     contourLines.visible = layers.lens;
     lensed.setOpacity(layers.lens ? 1 : 0);
   }

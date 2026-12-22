@@ -111,6 +111,11 @@ export class Lab {
     });
   }
 
+  /** The galaxy inspector takes clicks on the map. */
+  get inspecting(): boolean {
+    return this.inspector;
+  }
+
   get isOpen(): boolean {
     return this.el.dataset.open === 'true';
   }
@@ -131,18 +136,31 @@ export class Lab {
 
   private show(tab: LabTab, anchor?: string): void {
     this.tab = tab;
+    // The 3-D scenes take the whole width; the other tabs leave the map in view beside them.
+    this.el.dataset.wide = String(tab === 'interaction');
     this.el.querySelectorAll<HTMLButtonElement>('[data-lab-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.labTab === tab)));
     for (const [id, p] of this.panes) p.hidden = id !== tab;
     if (!this.rendered.has(tab)) {
       this.rendered.add(tab);
       this.ready.set(tab, this.render(tab));
     }
-    if (anchor) {
+    if (tab === 'interaction') this.pickScene(anchor ?? this.scene);
+    else if (anchor) {
       const scroll = () => this.panes.get(tab)!.querySelector(`[data-anchor="${anchor}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       requestAnimationFrame(scroll);
       // A first render mounts scenes that change the height above the anchor: scroll again when done.
       void this.ready.get(tab)?.then(() => requestAnimationFrame(scroll));
     } else this.body.scrollTop = 0;
+  }
+
+  private scene = 'bao';
+
+  /** One scene at a time fills the lab; the others stop drawing while hidden. */
+  private pickScene(id: string): void {
+    const p = this.panes.get('interaction')!;
+    this.scene = id;
+    p.querySelectorAll<HTMLElement>('[data-anchor]').forEach((s) => (s.hidden = s.dataset.anchor !== id));
+    p.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === id)));
   }
 
   private act(a: LabAction): void {
@@ -184,28 +202,38 @@ export class Lab {
     await this.film.open(chapterId);
   }
 
-  /** Four scenes; the heavy ones (simulations in workers) load only when this tab opens. */
+  /** Film and four scenes, one at a time; the heavy ones (simulations in workers) load only when this tab opens. */
   private async renderInteraction(p: HTMLElement): Promise<void> {
+    const pick = (id: string, name: string) => `<button type="button" data-pick="${id}">${name}</button>`;
     p.innerHTML = tx`
-      <section class="lab-card lab-film-card" data-anchor="film"><h3>Film · Karanlık madde ile normal madde</h3><p>Evrenin ilk ses dalgasından karanlık maddenin ağına, ağın düğümünde doğan bir galaksiye, fazla hızlı dönen yıldızlara; son olarak iki galaksi kümesi çarpışıyor: gaz yavaşlıyor, karanlık madde geçip gidiyor ve onu yalnızca ışığın bükülmesinden buluyoruz. Simülasyonlardan ve modellerden sinematik anlatım; her bölümün yöntemi ekranda yazıyor.</p><div class="lab-acts"><button type="button" class="pill pill-accent" data-film-open>Filmi izle</button></div></section>
-      <p class="lab-intro">Karanlık madde ile normal madde yalnızca kütleçekimiyle etkileşir; bütün farkı normal maddenin çarpışabilmesi, ışınım yapıp soğuyabilmesi ve basınç oluşturabilmesi yaratır. Dört sahnede bunun sonuçlarını izle.</p>
-      <section class="lab-card" data-anchor="bao"><h3>Sahne 1 · Erken evren: ses dalgası ve çukur</h3><div data-scene="bao"></div></section>
-      <section class="lab-card" data-anchor="bullet"><h3>Sahne 2 · Mermi Kümesi: kim çarpışır, kim geçer?</h3><div data-scene="bullet"></div></section>
-      <section class="lab-card" data-anchor="galaxy"><h3>Sahne 3 · Bir halede galaksi doğuyor</h3><div data-scene="galaxy"><p class="note">Yükleniyor…</p></div></section>
+      <nav class="lab-scenes" aria-label="Sahneler">${pick('film', tx('Film'))}${pick('bao', tx('1 · Ses dalgası'))}${pick('bullet', tx('2 · Mermi Kümesi'))}${pick('galaxy', tx('3 · Galaksi doğuyor'))}${pick('unknowns', tx('4 · Bilinmeyenler'))}</nav>
+      <section class="lab-card lab-film-card" data-anchor="film"><h3>Film · Karanlık madde ile normal madde</h3><p>Evrenin ilk ses dalgasından karanlık maddenin ağına, ağın düğümünde doğan bir galaksiye, fazla hızlı dönen yıldızlara; son olarak iki galaksi kümesi çarpışıyor: gaz yavaşlıyor, karanlık madde geçip gidiyor ve onu yalnızca ışığın bükülmesinden buluyoruz. Simülasyonlardan ve modellerden sinematik anlatım; her bölümün yöntemi ekranda yazıyor.</p><div class="lab-acts"><button type="button" class="pill pill-accent" data-film-open>Filmi izle</button></div><p class="lab-intro">Karanlık madde ile normal madde yalnızca kütleçekimiyle etkileşir; bütün farkı normal maddenin çarpışabilmesi, ışınım yapıp soğuyabilmesi ve basınç oluşturabilmesi yaratır. Dört sahnede bunun sonuçlarını izle.</p></section>
+      <section class="lab-scene" data-anchor="bao"><h3>Sahne 1 · Erken evren: ses dalgası ve çukur</h3><div data-scene="bao"></div></section>
+      <section class="lab-scene" data-anchor="bullet"><h3>Sahne 2 · Mermi Kümesi: kim çarpışır, kim geçer?</h3><div data-scene="bullet"></div></section>
+      <section class="lab-scene" data-anchor="galaxy"><h3>Sahne 3 · Bir halede galaksi doğuyor</h3><div data-scene="galaxy"><p class="note">Yükleniyor…</p></div></section>
       <section class="lab-card" data-anchor="unknowns"><h3>Sahne 4 · Bildiklerimiz ve bilmediklerimiz</h3>${DM_UNKNOWNS}</section>`;
+    p.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => this.pickScene(b.dataset.pick!)));
     p.querySelector('[data-film-open]')!.addEventListener('click', () => void this.openFilm());
     const slot = (k: string) => p.querySelector(`[data-scene="${k}"]`) as HTMLElement;
     const [{ mountBao }, { mountBullet }] = await Promise.all([import('./scenes/bao'), import('./scenes/bullet')]);
     mountBao(slot('bao'));
+    this.split(slot('bao').firstElementChild as HTMLElement);
     mountBullet(slot('bullet'));
-    await this.mountGalaxyScene(slot('galaxy'));
+    this.split(slot('bullet'));
+    const { mountGalaxyFormation } = await import('./scenes/galaxy');
+    slot('galaxy').innerHTML = '';
+    mountGalaxyFormation(slot('galaxy'));
+    this.split(slot('galaxy').firstElementChild as HTMLElement);
   }
 
-  /** Scene 3: galaxy formation in a dark-matter halo (N-body + SPH in a worker). */
-  private async mountGalaxyScene(el: HTMLElement): Promise<void> {
-    const { mountGalaxyFormation } = await import('./scenes/galaxy');
-    el.innerHTML = '';
-    mountGalaxyFormation(el);
+  /** A scene's 3-D view on one side; its title, text and controls scroll in a column beside it. */
+  private split(root: HTMLElement): void {
+    const stage = root.querySelector('.dm-stage') as HTMLElement;
+    const side = document.createElement('div');
+    side.className = 'lab-side';
+    side.append(root.closest('.lab-scene')!.querySelector('h3')!, ...[...root.childNodes].filter((n) => n !== stage));
+    root.classList.add('lab-split');
+    root.append(stage, side);
   }
 
   // ---- Experiments -------------------------------------------------------------------------

@@ -17,7 +17,7 @@ import jetFrag from '../../shaders/deepsky/jet.frag?raw';
 import { KM_PER_AU } from '../../config/astro';
 import { AU_PER_PC, RS_KM_PER_SUN } from '../../config/deepsky';
 import type { ExtraDef, HaloDef, JetDef } from '../../config/extragalactic';
-import type { DiscLook } from '../../core/effects/BlackHoleEffect';
+import { discLook } from './discLooks';
 import type { Loader } from '../../core/Loader';
 import { equatorialToScene } from '../../physics/frames';
 import { Random } from '../../utils/random';
@@ -27,10 +27,6 @@ import { SlicedNebula } from './SlicedNebula';
 import { makeGlow } from './StarGlow';
 import { tx } from '../../i18n/core.ts';
 
-const DISC_LOOKS: Record<'film' | 'quasar', DiscLook> = {
-  film: { inner: 3, outer: 14, gain: 1.7, doppler: 0.22, hot: new Color(1.0, 0.92, 0.78), warm: new Color(1.0, 0.48, 0.14) },
-  quasar: { inner: 3, outer: 20, gain: 2.1, doppler: 0.35, hot: new Color(0.8, 0.88, 1.0), warm: new Color(1.0, 0.72, 0.45) },
-};
 
 /**
  * Jet tube along +Y: rings spaced logarithmically from 3 Rs to the tip, a
@@ -219,7 +215,7 @@ export class ExtraObject implements DeepObject {
       const x = new Vector3().crossVectors(axis, ref).normalize();
       const z = new Vector3().crossVectors(x, axis);
       const rot = new Matrix3().set(x.x, axis.x, z.x, x.y, axis.y, z.y, x.z, axis.z, z.z);
-      this.blackHoles.push({ id: `${def.id}-hole`, position: this.position.clone(), rsPc, rot, disc: DISC_LOOKS[h.look], skyGain: 0.12 });
+      this.blackHoles.push({ id: `${def.id}-hole`, position: this.position.clone(), rsPc, rot, disc: discLook(def.id), skyGain: 0.12 });
 
       this.holeGroup.matrixAutoUpdate = false;
       this.holeGroup.matrix.copy(new Matrix4().setFromMatrix3(rot).setPosition(this.position));
@@ -324,11 +320,17 @@ export class ExtraObject implements DeepObject {
       maxPx: 5,
       soft: 'haze',
       cloudPc: h.scalePc * 0.13,
-      glow: 2.6,
+      glow: 0.35,
     });
     stars.name = `${this.def.id}-halo`;
     this.points.push(stars);
     this.sky.add(stars);
+    // The light of its countless unresolved stars: smooth, not a crowd of dots.
+    const light = makeGlow(h.color, h.scalePc * 4.5, 0.11, 0, 0);
+    light.userData.base = 0.11;
+    light.userData.radius = h.scalePc * 4.5;
+    this.glows.push(light);
+    this.sky.add(light);
     if (h.globulars && h.globularScalePc) {
       const gp: number[] = [];
       plummer(rnd, h.globulars, h.globularScalePc, 1, gp);

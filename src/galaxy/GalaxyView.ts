@@ -14,6 +14,8 @@ import { NearStars } from './NearStars';
 import { NearBodies } from './NearBodies';
 import { DISC_WAVE, GAL, GalaxyModel, imageToScene, markerPosition, SOFT_GLOW } from './GalaxyModel';
 import { DeepSky } from './DeepSky';
+import { groupMember } from './objects/groupMember';
+import type { SlicedNebula } from './objects/SlicedNebula';
 import { GalaxyStructures } from './Structures';
 import { ArmsOverlay } from './ArmsOverlay';
 import { sunAt, SUN_TURN_MYR } from './sunOrbit';
@@ -110,7 +112,6 @@ export class GalaxyView implements Updatable {
   /** Measured spiral arms, drawn while science.spiralArms is on. */
   readonly arms = new ArmsOverlay();
   /** Most disc slices drawn (quality preset). */
-  discSlices: 4 | 8 | 16 = 16;
   readonly deep: DeepSky;
   /** Large structures: the Local Bubble, Radcliffe Wave, Fermi bubbles, streams (layer V). */
   readonly structures = new GalaxyStructures();
@@ -177,6 +178,12 @@ export class GalaxyView implements Updatable {
     this.deep = new DeepSky(loader);
     this.nearBodies = new NearBodies(this.nearStars, this.deep);
     this.scene.add(this.deep.group);
+    for (const id of ['lmc', 'smc']) {
+      const m = groupMember(id, loader, 400);
+      if (!m) continue;
+      this.satellites.push(m);
+      this.scene.add(m.group);
+    }
     // Disc picture: 2K first (its pixels also seed the disc stars), 4K later.
     loader
       .loadDeferred(DISC_IMAGE.low)
@@ -223,6 +230,9 @@ export class GalaxyView implements Updatable {
     this.scene.add(this.sunRoute);
     engine.addLate(this, 20);
   }
+
+  /** Satellite galaxies drawn from their photographs. */
+  private readonly satellites: SlicedNebula[] = [];
 
   private buildTargets(): void {
     this.targets.push({
@@ -822,10 +832,9 @@ export class GalaxyView implements Updatable {
     // The disc slices only make sense from outside: fade with the zoom too
     // (zoomed into a nebula or the centre the slices would cut the view).
     const discD = Math.min(d, this.zoom * 4);
-    this.model.setDiscIntensity(GV.glowIntensity * MathUtils.smoothstep(discD, GV.glowFade[0], GV.glowFade[1]));
-    this.model.update(this.camera);
-    const focal = (this.engine.renderer.domElement.height / 2) / Math.tan(MathUtils.degToRad(this.camera.fov) / 2);
-    this.model.updateSlices(this.camera, focal, 16 / this.discSlices);
+    const discK = MathUtils.smoothstep(discD, GV.glowFade[0], GV.glowFade[1]);
+    this.structures.volumeStrength(this.model.volume.structures);
+    this.model.volume.render(this.engine.renderer, this.camera, discK);
     // Beyond the Milky Way: the distant galaxies take over as the painted sky fades.
     this.model.setDeepField(1 - skyK);
     // Round the Sun the catalogue stars fill the backdrop the painted sky is too coarse for (zoomed
@@ -844,9 +853,14 @@ export class GalaxyView implements Updatable {
     // Zoomed in (inside the disc), the field is a backdrop: smaller points.
     const fieldMaxPx = MathUtils.lerp(MathUtils.lerp(2.2, 3.4, 1 - skyK), GV.maxPointPx, MathUtils.smoothstep(this.zoom, 300, 8000));
     for (const p of this.model.field) {
-      p.material.uniforms.uBrightness.value = (p.userData.baseBrightness as number) * fieldK;
+      // From outside the volume carries the disc's stars and dust.
+      const own = p.name === 'galaxy-disc-stars' || p.name === 'galaxy-dust-clouds';
+      // Zoomed in near the Sun they would be a swarm of dots: the sky and the real near stars do there.
+      const far = Math.max(MathUtils.smoothstep(d, 700, 1400), MathUtils.smoothstep(this.zoom, 300, 2500));
+      const k = own && this.model.volume.ready ? fieldK * (1 - discK) * far : fieldK;
+      p.material.uniforms.uBrightness.value = (p.userData.baseBrightness as number) * k;
       p.material.uniforms.uMaxPx.value = fieldMaxPx;
-      p.visible = fieldK > 0.001;
+      p.visible = k > 0.001;
     }
     // The near-star cloud and the landmark stars shrink the same way: zoomed onto one star, its
     // neighbours (a few pc off, so all at the size cap) would otherwise crowd the view as big blobs.
@@ -872,6 +886,17 @@ export class GalaxyView implements Updatable {
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     for (const p of this.model.points) p.material.uniforms.uScale.value = scale;
     for (const m of this.deep.scaled()) m.uniforms.uScale.value = scale;
+    // The Magellanic Clouds: only from outside the disc, where they are part of the view.
+    const satK = MathUtils.smoothstep(this.zoom, 4000, 12_000);
+    for (const s of this.satellites) {
+      s.fade = satK;
+      if (satK < 0.002) {
+        s.group.visible = false;
+        continue;
+      }
+      s.update({ camera: this.camera, dt: ctx.time.delta, elapsed: this.deepClock, focusId: null });
+      for (const m of s.scaled()) m.uniforms.uScale.value = scale;
+    }
   }
 
   /** Screen position (CSS px) and depth of a scene point, or null when behind. */

@@ -15,7 +15,7 @@ export const m31FutureStop: Stop = {
   Kütleler de ancak %20–30 kesinlikle biliniyor. Bu yüzden “4,5 milyar yıl sonra kesin çarpışacak” demek artık doğru değil.
   Sawala ve ark. 2025, M33 ve LMC’yi de hesaba katınca 10 milyar yılda birleşme olasılığını <b>yaklaşık %50</b> buldu.</p>
   <p class="lg-note">Çizgiler: ölçüm hataları içinde ${N} olası gelecek (M31’in Samanyolu’na göre yolu). Turuncu: birleşir, mavi-gri:
-  birleşmez. Parçacıklar: merkez değerlerle tek bir tam N-cisim örnek.</p>`,
+  birleşmez. Işıltılı haleler: merkez değerlerle tek bir tam N-cisim örnek.</p>`,
   eq: tx`<p class="lg-eq">a<sub>i</sub> = Σ<sub>j</sub> G M<sub>j</sub>(&lt;r) r̂ / r² + a<sub>sürtünme</sub></p>
   <p>Dört hale (Samanyolu, M31, M33, LMC) birbirini çeker; iç içe geçince dinamik sürtünme yörünge enerjisini alır. Başlangıç
   değerleri her örnekte ölçüm hatalarından rastgele çekilir (Monte Carlo).</p>`,

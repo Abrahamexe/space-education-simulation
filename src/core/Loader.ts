@@ -65,7 +65,7 @@ export class Loader {
    * particles stay <img>).
    */
   private async fetch(path: string): Promise<Texture> {
-    if (/(^|[_/])4k[_.]/i.test(path) && typeof createImageBitmap === 'function') {
+    if (/(^|[_/])[48]k[_.]/i.test(path) && typeof createImageBitmap === 'function') {
       try {
         const res = await fetch(this.url(path));
         if (!res.ok) throw new Error(`${res.status} ${path}`);

@@ -253,7 +253,7 @@ body.mode-universe .vignette {
   pointer-events: auto;
 }
 
-:root:not(.vw-760) .hud-left .nav {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
@@ -262,7 +262,7 @@ body.mode-universe .vignette {
   overflow: visible;
 }
 
-:root:not(.vw-760) .hud-left .nav-item {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-item {
   justify-content: flex-start;
   gap: 10px;
   height: auto;
@@ -272,30 +272,30 @@ body.mode-universe .vignette {
   letter-spacing: var(--track-caps);
 }
 
-:root:not(.vw-760) .hud-left .nav-item[aria-current='true'] {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-item[aria-current='true'] {
   color: var(--c-ink);
 }
 
-:root:not(.vw-760) .hud-left .nav-item[aria-current='true']::after {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-item[aria-current='true']::after {
   content: '\25C2';
   margin-left: auto;
 }
 
-:root:not(.vw-760) .hud-left .nav-swatch {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-swatch {
   width: 5px;
   height: 5px;
   border-radius: 0;
   opacity: 1;
 }
 
-:root:not(.vw-760) .hud-left .nav-sep {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-sep {
   display: block;
   height: 22px;
   border: 0;
   margin: 0;
 }
 
-:root:not(.vw-760) .hud-left .nav-indicator {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-indicator {
   display: none;
 }
 
@@ -696,6 +696,13 @@ body.mode-universe .vignette {
 /* Inside a star system, its planets line up above the band. */
 :root:not(.vw-760) .galaxy-system {
   bottom: calc(max(24px, env(safe-area-inset-bottom)) + 66px);
+  /* Between the explore column and the right edge. */
+  left: calc(max(44px, env(safe-area-inset-left)) + 276px);
+  right: max(44px, env(safe-area-inset-right));
+  width: fit-content;
+  max-width: none;
+  margin-inline: auto;
+  transform: none;
 }
 
 :root:not(.vw-760) .galaxy-explore .galaxy-tabs button {
@@ -738,62 +745,57 @@ body.mode-universe .vignette {
 
 /* ---- Universe (desktop) ------------------------------------------------------------------------------- */
 
-.ux-left {
-  display: none;
-}
-
+/* The universe's column of places: built and laid out like the Solar System's (its rows share the
+   .nav rules above); one nav per scale, the current one shown. */
 :root:not(.vw-760) .ux-left {
   position: absolute;
   left: max(44px, env(safe-area-inset-left));
-  top: 92px;
-  display: block;
-  width: 200px;
+  top: 116px;
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 76px);
+  width: var(--lm-w);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-hairline-strong) transparent;
+  pointer-events: none;
+}
+
+:root:not(.vw-760) .ux-left .nav {
+  width: 100%;
+  max-width: none;
   pointer-events: auto;
 }
 
-.ux-head {
-  margin: 0 0 8px;
-  color: var(--c-ink-3);
-  font: 400 9px/1.2 var(--f-label);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.ux-head ~ .ux-head {
-  margin-top: 26px;
-}
-
-:root:not(.vw-760) .ux-left .universe-scales {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
-  border: 0;
-}
-
-:root:not(.vw-760) .ux-left .universe-scales button {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  height: auto;
-  padding: 9px 0;
-  border: 0;
-  border-top: 1px solid var(--c-hairline);
-  background: none;
-  color: var(--c-ink-3);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-align: left;
-}
-
-:root:not(.vw-760) .ux-left .universe-scales button[aria-checked='true'] {
+/* What is not to scale, said above the data credits. */
+.size-note {
+  display: block;
+  margin-bottom: 4px;
   color: var(--c-ink);
+  font-weight: 400;
 }
 
-:root:not(.vw-760) .ux-left .universe-scales button[aria-checked='true']::after {
-  content: '\25C2';
-  margin-left: auto;
+.size-note[hidden] {
+  display: none;
+}
+
+.universe-hud[data-sim='true'] :is(.gx-toggles, .galaxy-readout, .galaxy-credit),
+.universe-hud[data-sim='true'] .universe-bar .segmented:not(.galaxy-cam) {
+  display: none !important;
+}
+
+/* Layer switches carry their colour on the map when on. */
+:root:not(.vw-760) .gx-toggles .ux-layer[aria-pressed='true']::before {
+  border-color: var(--sw);
+  background: var(--sw);
+}
+
+.gx-toggles [hidden] {
+  display: none !important;
+}
+
+:root:not(.vw-760) .universe-bar .universe-scales {
+  display: none;
 }
 
 /* Learning doors' pop-outs open to the right of the column. */
@@ -822,12 +824,6 @@ body.mode-universe .vignette {
 
 :root:not(.vw-760) .gx-toggles .btn-icon:not(:has(.layer-label))::after {
   content: attr(aria-label);
-}
-
-/* Formation time-lapse: map controls step back, as before. */
-.universe-hud[data-sim='true'] :is(.ux-top .gx-toggles, .ux-left .universe-scales, .ux-left .ux-head:first-child) {
-  opacity: 0.25;
-  pointer-events: none !important;
 }
 
 :root:not(.vw-760) .universe-bar .gx-path {
@@ -894,14 +890,6 @@ body.mode-universe .vignette {
   display: none;
 }
 
-:root.vw-760 .ux-head {
-  display: none;
-}
-
-:root.vw-760 .ux-left :is(.pill, .universe-scales) {
-  flex: none;
-}
-
 /* Pop-overs can't hang off a scrolling strip: they open from the window edge. */
 :root.vw-760 .universe-hud .universe-layers-pop {
   position: fixed;
@@ -931,13 +919,35 @@ body.mode-universe .vignette {
   display: inline-block;
 }
 
+/* Over the picture there: its own dark ground, low, so the object stays in view above it. */
 :root.vw-760 .galaxy-card {
-  bottom: 150px;
+  bottom: 88px;
+  max-height: calc(var(--vh) * 0.4);
+  background: rgb(5, 6, 8);
 }
 
 /* The lab drawer needs its own ground now that panels have none. */
 .lab {
-  background: var(--c-pop);
+  background: rgb(5, 6, 8);
+}
+:root:not(.vw-760) .lab {
+  right: 44px;
+}
+:root:not(.vw-760) .lab[data-wide='true'] {
+  width: calc(var(--vw) - 88px);
+}
+:root:not(.vw-760) .lab-head > div {
+  display: flex;
+  align-items: baseline;
+  flex-direction: row-reverse;
+  gap: var(--s-3);
+}
+.lab-head .galaxy-card-type {
+  margin: 0;
+  color: var(--c-ink-3);
+  font: var(--t-cap-xs);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
 }
 
 /* One right-hand surface at a time: the lab drawer covers the scale card. */
@@ -1081,217 +1091,9 @@ body.mode-universe .vignette {
 
 /* ---- Universe left menu: three groups, each its own kind of control -------------------------------- */
 
-:root:not(.vw-760) .ux-left {
-  width: 236px;
-  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 70px);
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-:root:not(.vw-760) .ux-left > [data-back] {
-  width: 100%;
-  height: 32px;
-  margin-bottom: 20px;
-  justify-content: flex-start;
-  border: 1px solid var(--c-hairline-strong);
-  background: none;
-  font: var(--t-cap-xs);
-}
-
-:root:not(.vw-760) .ux-left > [data-back] .icon {
-  width: 14px;
-  height: 14px;
-}
-
-:root:not(.vw-760) .ux-head {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 10px;
-  margin: 0 0 2px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--c-hairline-strong);
-  color: var(--c-ink);
-  font: 500 10px/1.3 var(--f-label);
-  letter-spacing: 0.2em;
-}
-
-.ux-head b {
-  color: var(--c-ink-3);
-  font-weight: 400;
-}
-
-.ux-head small {
-  grid-column: 2;
-  color: var(--c-ink-3);
-  font: var(--t-body-sm);
-  font-size: 11px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* 02 Görünüm: switches. */
-/* 03 Öğren: doors, each with a line on what is behind it. */
-/* Phones: the groups flatten into the scrolling strip, words and lines stay out. */
-:root.vw-760 .ux-word {
-  display: none;
-}
-
-/* Compact rows so the three groups fit a laptop screen. */
-:root:not(.vw-760) .ux-left .universe-scales button {
-  padding: 7px 0;
-}
-
-:root:not(.vw-760) .ux-left > [data-back] {
-  margin-bottom: 16px;
-}
-
-/* Doors: name over its line, left-aligned (beats the shared row rule above). */
-/* Group heads on one line: number, title, hint. */
-:root:not(.vw-760) .ux-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-:root:not(.vw-760) .ux-head small {
-  margin-left: auto;
-  font-size: 10px;
-}
-
-:root:not(.vw-760) .ux-left {
-  scrollbar-width: thin;
-  scrollbar-color: var(--c-hairline-strong) transparent;
-}
-
-:root:not(.vw-760) .ux-left .universe-scales button {
-  padding: 6px 0;
-}
-
 /* ---- Universe left menu: the old bottom bar, one item per line --------------------------------------- */
 
-:root:not(.vw-760) .ux-left > .pill:not([data-back]),
-:root:not(.vw-760) .ux-left > .btn-icon,
-:root:not(.vw-760) .ux-left > .universe-layers > .pill {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  width: 100%;
-  height: auto;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--c-hairline);
-  background: none;
-  color: var(--c-ink-2);
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-  text-align: left;
-  text-transform: uppercase;
-}
-
-:root:not(.vw-760) .ux-left > .pill:not([data-back])[aria-pressed='true'],
-:root:not(.vw-760) .ux-left > .universe-layers > .pill[aria-expanded='true'] {
-  color: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers {
-  display: block;
-}
-
-:root:not(.vw-760) .ux-left > .universe-scales {
-  margin-bottom: 10px;
-}
-
-:root:not(.vw-760) .ux-left > .segmented:not(.universe-scales) {
-  display: flex;
-  margin: 0 0 6px;
-  padding: 0;
-  gap: 0;
-  border: 1px solid var(--c-hairline-strong);
-}
-
-:root:not(.vw-760) .ux-left > .segmented:not(.universe-scales) button {
-  flex: 1;
-  height: 30px;
-  border-left: 1px solid var(--c-hairline);
-  font: var(--t-cap-xs);
-}
-
-:root:not(.vw-760) .ux-left > .segmented:not(.universe-scales) button:first-child {
-  border-left: 0;
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers > .pill::after {
-  content: '\25B8';
-  margin-left: auto;
-  color: var(--c-ink-3);
-}
-
-:root:not(.vw-760) .ux-left > .btn-icon .icon {
-  display: none;
-}
-
-:root:not(.vw-760) .ux-left > [data-labels]::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border: 1px solid currentColor;
-}
-
-:root:not(.vw-760) .ux-left > [data-labels][aria-pressed='true'] {
-  color: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-left > [data-labels][aria-pressed='true']::before {
-  background: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-left > [data-info]::before {
-  content: '?';
-  width: 6px;
-  text-align: center;
-}
-
-:root:not(.vw-760) .ux-left .ux-word {
-  font: inherit;
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers > .universe-layers-pop {
-  top: 0;
-  bottom: auto;
-  left: calc(100% + 16px);
-  transform: translateX(-6px);
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers > .universe-layers-pop[data-open='true'] {
-  transform: none;
-}
-
-:root:not(.vw-760) .ux-left {
-  overflow-x: hidden;
-}
-
-/* No scroll box: the Layers / Evidence pop-outs open beside the menu and must not be clipped. */
-:root:not(.vw-760) .ux-left {
-  bottom: auto;
-  overflow: visible;
-}
-
 /* ---- Universe left menu: two titled groups; scales and the way back only in the scale path ---------- */
-
-:root:not(.vw-760) .ux-left > :is([data-back], .universe-scales) {
-  display: none;
-}
-
-:root:not(.vw-760) .ux-left > .ux-head {
-  margin: 0 0 10px;
-  font: var(--t-cap-xs);
-  letter-spacing: var(--track-caps);
-}
-
-:root:not(.vw-760) .ux-left > .ux-head ~ .ux-head {
-  margin-top: 28px;
-}
 
 /* Formation time-lapse: its panel takes the left column's place. */
 :root:not(.vw-760) .universe-hud[data-sim='true'] .ux-left {
@@ -1366,20 +1168,17 @@ body.mode-universe .vignette {
 
 /* ---- Open groups: indented under a hairline; the row under the pointer lights its stretch --------- */
 
-:root:not(.vw-760) .galaxy-explore section[data-open='true'] .xp-grid,
-:root:not(.vw-760) .ux-left > .universe-layers > .universe-layers-pop {
+:root:not(.vw-760) .galaxy-explore section[data-open='true'] .xp-grid {
   margin: 0 0 6px 3px;
   padding: 0 0 0 12px;
   border-left: 1px solid var(--c-hairline-strong);
 }
 
-:root:not(.vw-760) .galaxy-explore .xp-item,
-:root:not(.vw-760) .ux-left .ul-row {
+:root:not(.vw-760) .galaxy-explore .xp-item {
   position: relative;
 }
 
-:root:not(.vw-760) .galaxy-explore .xp-item::before,
-:root:not(.vw-760) .ux-left .ul-row::before {
+:root:not(.vw-760) .galaxy-explore .xp-item::before {
   content: '';
   position: absolute;
   top: 0;
@@ -1389,8 +1188,7 @@ body.mode-universe .vignette {
   background: transparent;
 }
 
-:root:not(.vw-760) .galaxy-explore .xp-item:is(:hover, :focus-visible)::before,
-:root:not(.vw-760) .ux-left .ul-row:is(:hover, :focus-visible)::before {
+:root:not(.vw-760) .galaxy-explore .xp-item:is(:hover, :focus-visible)::before {
   background: var(--c-accent);
 }
 
@@ -1400,75 +1198,6 @@ body.mode-universe .vignette {
 
 :root:not(.vw-760) .galaxy-explore .xp-item:is(:hover, :focus-visible) .xp-name {
   color: var(--c-accent);
-}
-
-/* Universe: Layers and Evidence are sub-lists in place, like the galaxy's categories. */
-:root:not(.vw-760) .ux-left > .universe-layers > .universe-layers-pop {
-  position: static;
-  display: none;
-  min-width: 0;
-  gap: 0;
-  background: none;
-  box-shadow: none;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  opacity: 1;
-  visibility: inherit;
-  transform: none;
-  transition: none;
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers > .universe-layers-pop[data-open='true'] {
-  display: grid;
-}
-
-:root:not(.vw-760) .ux-left .ul-row {
-  padding: 7px 0;
-  border-bottom: 1px solid var(--c-hairline);
-  background: none;
-  color: var(--c-ink-2);
-  font-size: 13px;
-}
-
-:root:not(.vw-760) .ux-left .ul-row[aria-pressed='true'] {
-  color: var(--c-ink);
-}
-
-:root:not(.vw-760) .ux-left .ul-row:is(:hover, :focus-visible) {
-  background: none;
-  color: var(--c-accent);
-}
-
-:root:not(.vw-760) .ux-left .ul-row .ev-n {
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: none;
-  color: var(--c-ink-3);
-}
-
-/* Their heads read like the galaxy's: an arrow that turns when open. */
-:root:not(.vw-760) .ux-left > .universe-layers > .pill::after {
-  content: none;
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers > .pill::before {
-  content: '\25B8';
-  color: var(--c-ink-3);
-  transition: transform 140ms var(--ease-out);
-}
-
-:root:not(.vw-760) .ux-left > .universe-layers > .pill[aria-expanded='true']::before {
-  transform: rotate(90deg);
-}
-
-/* With sub-lists open in place the menu can outgrow the window: it scrolls above the bottom band. */
-:root:not(.vw-760) .ux-left {
-  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 70px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-right: 6px;
 }
 
 /* Universe left menu: entries hidden at this scale (layers not seen from here, the Local Group lesson elsewhere). */
@@ -1493,17 +1222,11 @@ body.mode-universe .vignette {
   width: var(--lm-w);
 }
 
-/* The universe's sub-rows carry a number and a year: a little more room. */
-:root:not(.vw-760) .ux-left {
-  width: calc(var(--lm-w) + 52px);
-}
-
 :root:not(.vw-760) .galaxy-explore {
   width: calc(var(--lm-w) + 40px);
 }
 
 /* Group heads. */
-:root:not(.vw-760) .ux-left > .ux-head,
 :root:not(.vw-760) .galaxy-explore h2 {
   margin: 0 0 2px;
   padding-bottom: 8px;
@@ -1511,10 +1234,6 @@ body.mode-universe .vignette {
   color: var(--c-ink-3);
   font: 500 10px/1.3 var(--f-label);
   letter-spacing: 0.2em;
-}
-
-:root:not(.vw-760) .ux-left > .ux-head ~ .ux-head {
-  margin-top: 30px;
 }
 
 :root:not(.vw-760) .galaxy-explore h2 {
@@ -1531,10 +1250,7 @@ body.mode-universe .vignette {
 }
 
 /* Main rows. */
-:root:not(.vw-760) .hud-left .nav-item,
-:root:not(.vw-760) .ux-left > .pill:not([data-back]),
-:root:not(.vw-760) .ux-left > .btn-icon,
-:root:not(.vw-760) .ux-left > .universe-layers > .pill,
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-item,
 :root:not(.vw-760) .galaxy-explore .xp-sec {
   display: flex;
   align-items: center;
@@ -1552,7 +1268,7 @@ body.mode-universe .vignette {
   white-space: normal;
 }
 
-:root:not(.vw-760) .hud-left .nav-item {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-item {
   border-top: 0;
 }
 
@@ -1561,21 +1277,19 @@ body.mode-universe .vignette {
 }
 
 /* The marker column: every main row starts with it, so the names line up. */
-:root:not(.vw-760) .hud-left .nav-swatch {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-swatch {
   flex: none;
   width: 5px;
   height: 5px;
   margin: 0 5.5px;
 }
 
-:root:not(.vw-760) .hud-left .nav-item > .icon {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-item > .icon {
   flex: none;
   width: var(--lm-mark);
   height: var(--lm-mark);
 }
 
-:root:not(.vw-760) .ux-left > .pill:not([data-back])::before,
-:root:not(.vw-760) .ux-left > .universe-layers > .pill::before,
 :root:not(.vw-760) .galaxy-explore .xp-sec::before {
   content: '';
   flex: none;
@@ -1584,21 +1298,8 @@ body.mode-universe .vignette {
   text-align: center;
 }
 
-:root:not(.vw-760) .ux-left > .universe-layers > .pill::before,
 :root:not(.vw-760) .galaxy-explore .xp-sec::before {
   content: '\25B8';
-}
-
-:root:not(.vw-760) .ux-left > [data-labels]::before {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin: 0 5px;
-}
-
-:root:not(.vw-760) .ux-left > [data-info]::before {
-  flex: none;
-  width: var(--lm-mark);
 }
 
 /* Counts and keys sit right, apart from the name. */
@@ -1611,21 +1312,19 @@ body.mode-universe .vignette {
 }
 
 /* Between the planets and the groups: air, not an empty bordered row. */
-:root:not(.vw-760) .hud-left .nav-sep {
+:root:not(.vw-760) :is(.hud-left, .ux-left) .nav-sep {
   height: 18px;
   border: 0;
   background: none;
 }
 
 /* Sub-lists: indented to the names, under a hairline. */
-:root:not(.vw-760) .galaxy-explore section[data-open='true'] .xp-grid,
-:root:not(.vw-760) .ux-left > .universe-layers > .universe-layers-pop {
+:root:not(.vw-760) .galaxy-explore section[data-open='true'] .xp-grid {
   margin: 0 0 8px calc(var(--lm-mark) / 2);
   padding: 2px 0 2px calc(var(--lm-mark) / 2 + var(--lm-gap) - 1px);
   border-left: 1px solid var(--c-hairline-strong);
 }
 
-:root:not(.vw-760) .ux-left .ul-row,
 :root:not(.vw-760) .galaxy-explore .xp-item {
   display: flex;
   align-items: baseline;
@@ -1638,16 +1337,10 @@ body.mode-universe .vignette {
   letter-spacing: 0;
 }
 
-:root:not(.vw-760) .ux-left .ul-row {
-  align-items: center;
-}
-
-:root:not(.vw-760) .ux-left .ul-row:last-child,
 :root:not(.vw-760) .galaxy-explore .xp-item:last-child {
   border-bottom: 0;
 }
 
-:root:not(.vw-760) .ux-left .ul-row kbd,
 :root:not(.vw-760) .galaxy-explore .xp-meta {
   flex: none;
   margin-left: auto;
@@ -1668,16 +1361,6 @@ body.mode-universe .vignette {
   margin-left: 0;
   padding-left: 0;
   white-space: normal;
-}
-
-:root:not(.vw-760) .ux-left .ul-row .ev-n {
-  flex: none;
-  width: 14px;
-  font: 400 10px/1 var(--f-num);
-}
-
-:root:not(.vw-760) .ux-left .ul-row .ul-sw {
-  flex: none;
 }
 
 /* Explore: search and tabs, readable and in proportion. */
@@ -1747,6 +1430,11 @@ body.mode-universe .vignette {
   font: 400 9px/1.7 var(--f-label);
 }
 
+/* A system's planets take that place: the credits stand above them. */
+:root:not(.vw-760) .galaxy-system[data-open='true'] ~ .galaxy-credit {
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 132px);
+}
+
 /* Scale path: crumbs that do not fit are hidden whole (ScalePathBar.fit), so no fading edge is needed. */
 .scale-path [hidden] {
   display: none !important;
@@ -1779,48 +1467,6 @@ body.mode-universe .vignette {
 /* ==== Universe menu: "Keşfet" first, like the Solar System and galaxy menus ========================== */
 
 /* "Bu harita nedir?" already ends in a question mark: no second one in the marker column. */
-:root:not(.vw-760) .ux-left > [data-info]::before {
-  content: '';
-}
-
-:root:not(.vw-760) .ux-left > .ux-head small {
-  margin-left: auto;
-  color: var(--c-ink-3);
-  font: 400 10px/1.3 var(--f-num);
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-
-:root:not(.vw-760) .ux-explore > .pill .ux-sec-name {
-  flex: 1;
-  min-width: 0;
-}
-
-:root:not(.vw-760) .ux-explore > .pill .ux-n {
-  flex: none;
-  padding-left: 12px;
-  color: var(--c-ink-3);
-  font: 400 10px/1.3 var(--f-num);
-  letter-spacing: 0.04em;
-}
-
-:root:not(.vw-760) .ux-left .ux-go .ux-go-name {
-  flex: 1;
-  min-width: 0;
-}
-
-:root:not(.vw-760) .ux-left .ux-go {
-  color: var(--c-ink);
-  text-align: left;
-}
-
-:root:not(.vw-760) .ux-left .ux-go[aria-current='true'] {
-  color: var(--c-accent);
-}
-
-:root:not(.vw-760) .ux-left .ux-go[aria-current='true']::before {
-  background: var(--c-accent);
-}
 
 /* Galaxy Explore: a layer switch at the head of a section (the structures' "show on the map"); its
    state is the dim word on the right, so the name keeps the column. */
@@ -1994,3 +1640,85 @@ body.mode-universe .vignette {
     opacity: 0.6;
   }
 }
+/* Phones, universe map: the scale buttons slide inside the bar, and the card stands clear of it. */
+:root.vw-760 .universe-bar .universe-scales {
+  max-width: 100%;
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: none;
+}
+:root.vw-760 .universe-bar .universe-scales::-webkit-scrollbar {
+  display: none;
+}
+:root.vw-760 .universe-bar .universe-scales button {
+  flex: none;
+}
+:root.vw-760 .universe-hud .galaxy-card {
+  bottom: calc(max(var(--s-5), env(safe-area-inset-bottom)) + 188px);
+  max-height: calc(var(--vh) - 340px);
+}
+
+/* The data credits stay off on phones, but "not to scale" is always said: under the top strip. */
+:root.vw-760 .galaxy-hud:not([data-sim='true']) .galaxy-credit:has(.size-note:not([hidden])) {
+  display: block;
+  position: absolute;
+  inset: calc(max(var(--s-4), env(safe-area-inset-top)) + 104px) var(--s-4) auto;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+  font-size: 0;
+  pointer-events: none;
+}
+:root.vw-760 .size-note {
+  color: var(--c-ink-2);
+  font: var(--t-body-sm);
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A card that reaches down to the credits owns the right edge: the credits stand to its left. */
+:root:not(.vw-760) .universe-hud[data-card-tall='true'] .galaxy-credit {
+  right: calc(max(44px, env(safe-area-inset-right)) + 388px + 24px);
+  max-width: 260px;
+}
+
+/* The switches of the sky and the galaxy: icons where their names no longer fit, and the phone's top row is theirs. */
+:root.vw-1100 :is(body.mode-surface, .galaxy-hud:not(.universe-hud)) .gx-toggles .layer-label {
+  display: none;
+}
+:root.vw-1100:not(.vw-760) :is(body.mode-surface, .galaxy-hud:not(.universe-hud)) .gx-toggles .btn-icon .icon {
+  display: block;
+}
+:root.vw-760 body.mode-surface .hud-id .brand {
+  display: none;
+}
+:root.vw-1100:not(.vw-760) :is(body.mode-surface, .galaxy-hud:not(.universe-hud)) .gx-toggles .btn-icon {
+  padding: 0 8px;
+}
+:root.vw-1100:not(.vw-760) :is(body.mode-surface, .galaxy-hud:not(.universe-hud)) .gx-toggles .btn-icon::before {
+  display: none;
+}
+:root.vw-1100:not(.vw-760) :is(body.mode-surface, .galaxy-hud:not(.universe-hud)) .gx-toggles .btn-icon[aria-pressed='false'] {
+  opacity: 0.4;
+}
+
+/* The universe map's layers have names only: where they don't all fit, the strip scrolls. */
+:root.vw-1100:not(.vw-760) .universe-hud .gx-toggles {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root.vw-1100:not(.vw-760) .universe-hud .gx-toggles > * {
+  flex: none;
+}
+
+/* The flow's centres on the Laniakea map: their names in the colour of the lines that run there. */
+.universe-labels .label:is([data-flow], [data-kind='sun']) {
+  font-size: 12px;
+  color: #fff;
+}
+.universe-labels .label[data-flow='ga'] { color: #fff0dc; text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px #000, 0 0 14px #000; }
+.universe-labels .label[data-flow='perseus'] { color: #8df5c0; }
+.universe-labels .label[data-flow='coma'] { color: #f7a5f2; }

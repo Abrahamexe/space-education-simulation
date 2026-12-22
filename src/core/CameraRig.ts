@@ -84,6 +84,8 @@ export interface FlyOptions {
   direction: Vector3;
   /** Seconds; computed from the travel when omitted. */
   duration?: number;
+  /** Easing (gsap name). */
+  ease?: string;
   /** 0 = plain retarget without the lift and FOV kick. */
   arc?: number;
 }
@@ -439,7 +441,7 @@ export class CameraRig {
     const dir = new Vector3();
     const uw: [number, number] = [0, 0];
 
-    const ease = reduce ? 'sine.inOut' : 'power2.inOut';
+    const ease = reduce ? 'sine.inOut' : (opts.ease ?? 'power2.inOut');
     return this.run(duration, ease, (e, raw) => {
       target.getAbsolutePosition(bodyAbs);
       path.at(path.S * e, uw);

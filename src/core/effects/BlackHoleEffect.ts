@@ -1,5 +1,6 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing';
 import { Color, Matrix3, Uniform, Vector3, type Texture } from 'three';
+import { galaxyNoise } from '../../galaxy/noise';
 import fragment from '../../shaders/postfx/blackhole.frag?raw';
 
 /** Accretion disc look (radii in Schwarzschild radii). */
@@ -10,6 +11,12 @@ export interface DiscLook {
   doppler: number;
   hot: Color;
   warm: Color;
+  /** Half thickness over radius (default 0.07). */
+  thick?: number;
+  /** 1: opaque in its middle (default), 0.1: light shines through. */
+  density?: number;
+  /** 0 smooth .. 1 torn into threads (default 1). */
+  clump?: number;
 }
 
 /** Per-frame description of the hole being looked at (its own frame, Rs units). */
@@ -50,6 +57,11 @@ export class BlackHoleEffect extends Effect {
         ['uDoppler', new Uniform(0.25)],
         ['uDiskHot', new Uniform(new Color(1, 0.92, 0.8))],
         ['uDiskWarm', new Uniform(new Color(1, 0.5, 0.15))],
+        ['uDiskThick', new Uniform(0.07)],
+        ['uDiskDens', new Uniform(1)],
+        ['uDiskClump', new Uniform(1)],
+        ['uN', new Uniform(null)],
+        ['uFil', new Uniform(null)],
         ['uTime', new Uniform(0)],
         ['uSky', new Uniform(null)],
         ['uSkyOn', new Uniform(0)],
@@ -68,6 +80,9 @@ export class BlackHoleEffect extends Effect {
     this.u<number>('uStep').value = v;
   }
 
+  /** The noise of the disc's gas has been asked for. */
+  private noise = false;
+
   private u<T>(name: string): Uniform<T> {
     return this.uniforms.get(name) as Uniform<T>;
   }
@@ -75,6 +90,15 @@ export class BlackHoleEffect extends Effect {
   set(view: BlackHoleView | null): void {
     this.u<number>('uActive').value = view ? 1 : 0;
     if (!view) return;
+    if (!this.noise) {
+      this.noise = true;
+      galaxyNoise()
+        .then((n) => {
+          this.u<Texture | null>('uN').value = n.smooth;
+          this.u<Texture | null>('uFil').value = n.threads;
+        })
+        .catch(() => (this.noise = false));
+    }
     this.u<Vector3>('uCamPos').value.copy(view.camPos);
     this.u<Matrix3>('uCamRot').value.copy(view.camRot);
     this.u<number>('uTanHalf').value = view.tanHalfFov;
@@ -89,6 +113,9 @@ export class BlackHoleEffect extends Effect {
       this.u<number>('uDiskOut').value = d.outer;
       this.u<number>('uDiskGain').value = d.gain;
       this.u<number>('uDoppler').value = d.doppler;
+      this.u<number>('uDiskThick').value = d.thick ?? 0.07;
+      this.u<number>('uDiskDens').value = d.density ?? 1;
+      this.u<number>('uDiskClump').value = d.clump ?? 1;
       this.u<Color>('uDiskHot').value.copy(d.hot);
       this.u<Color>('uDiskWarm').value.copy(d.warm);
     }

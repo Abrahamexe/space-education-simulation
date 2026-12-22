@@ -15,7 +15,6 @@ mkdirSync(OUT, { recursive: true });
 
 const FILES = {
   m31: 'File:Andromeda Galaxy (with h-alpha).jpg',
-  m33: 'File:M33 - The Triangulum Galaxy.jpg',
   m51: 'File:Messier51 sRGB.jpg',
   m101: 'File:M101 hires STScI-PRC2006-10a.jpg',
   m104: 'File:M104 ngc4594 sombrero galaxy hi-res.jpg',
@@ -59,6 +58,7 @@ const ESA_HUBBLE = {
  * image URL. ESA/Webb, ESO, NOIRLab and ESA (Euclid: CC BY-SA 3.0 IGO).
  */
 const DIRECT = {
+  m33: 'https://cdn.eso.org/images/large/eso1424a.jpg',
   ngc1365: 'https://cdn.esawebb.org/archives/images/large/weic2403f.jpg',
   momz14: 'https://cdn.esawebb.org/archives/images/large/weic2603c.jpg',
   sculptor: 'https://cdn.eso.org/images/large/eso1007b.jpg',

@@ -1,5 +1,6 @@
 // Laniakea's boundary: the basin mask (R8, 1 inside) ray-marched, glowing
-// where the mask crosses one half, a thin shell, with a faint fill inside.
+// where the mask crosses one half: a thin veil seen face on, a clear outline where the line of sight
+// runs along it. No fill inside: the galaxies and their flow are the subject there.
 
 #include <common>
 #include <logdepthbuf_pars_fragment>
@@ -33,9 +34,11 @@ void main() {
     vec3 p = ro + rd * (tn + (float(i) + j) * dt);
     float m = texture(uMask, p / (2.0 * uHalf) + 0.5).r;
     float shell = 1.0 - abs(m - 0.5) * 2.0;
-    acc += pow(max(shell, 0.0), 10.0) + m * 0.02;
+    acc += pow(max(shell, 0.0), 14.0);
   }
-  vec3 col = vec3(1.0, 0.72, 0.32) * acc * dt / (2.0 * uHalf) * uIntensity;
+  // Column through the shell: squared, so grazing sight lines (the outline) stand out from the veil.
+  float c = acc * dt / (2.0 * uHalf) * 9.0;
+  vec3 col = vec3(1.0, 0.7, 0.34) * (c * c / (c + 0.35)) * 0.085 * uIntensity;
   if (isnan(col.r)) discard;
   gl_FragColor = vec4(col, 1.0);
 }

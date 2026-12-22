@@ -1,31 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { profileSampler } from '../../src/ui/darkmatter/shells.ts';
+import { columnProjector } from '../../src/ui/darkmatter/shells.ts';
 
 const radii = Float64Array.from({ length: 441 }, (_, i) => i * 0.5);
-const gauss = (mu: number, w: number) => Float64Array.from(radii, (r) => Math.exp(-0.5 * ((r - mu) / w) ** 2));
 
-test('the median of a Gaussian shell is its centre', () => {
-  const s = profileSampler(radii, gauss(100, 5));
-  const r = s(0.5);
-  assert.ok(r > 99 && r < 101, String(r));
+test('a uniform ball is as deep as its chord', () => {
+  const project = columnProjector(radii, 221, 0);
+  const ball = Float64Array.from(radii, (r) => (r <= 100 ? r * r : 0));
+  const col = new Float32Array(221);
+  project(ball, col);
+  for (const b of [0, 40, 80]) assert.ok(Math.abs(col[b] - 2 * Math.sqrt(100 ** 2 - b ** 2)) < 2.5, `b = ${b}: ${col[b]}`);
+  assert.equal(col[150], 0);
 });
 
-test('the ends stay inside the grid', () => {
-  const s = profileSampler(radii, gauss(100, 5));
-  for (const u of [0, 1e-9, 1 - 1e-9, 1]) {
-    const r = s(u);
-    assert.ok(r >= 0 && r <= 220 && Number.isFinite(r), `${u} -> ${r}`);
-  }
+test('a thin shell is brightest at its rim', () => {
+  const project = columnProjector(radii, 221, 0);
+  const shell = Float64Array.from(radii, (r) => Math.exp(-0.5 * ((r - 150) / 5) ** 2) * r * r);
+  const col = new Float32Array(221);
+  project(shell, col);
+  const peak = col.indexOf(Math.max(...col));
+  assert.ok(peak > 135 && peak < 150, String(peak));
+  assert.ok(col[peak] > 3 * col[0]);
 });
 
-test('an all-zero or negative profile gives 0, never NaN', () => {
-  const s = profileSampler(radii, Float64Array.from(radii, () => -1));
-  for (const u of [0, 0.5, 1]) assert.equal(s(u), 0);
-});
-
-test('negative parts count as empty', () => {
-  const p = Float64Array.from(radii, (r) => (r < 50 ? -5 : Math.exp(-0.5 * ((r - 150) / 3) ** 2)));
-  const s = profileSampler(radii, p);
-  for (const u of [0.01, 0.5, 0.99]) assert.ok(s(u) > 135, String(s(u)));
+test('negative parts count as empty; stride and offset are honoured', () => {
+  const project = columnProjector(radii, 8, 1);
+  const col = new Float32Array(16).fill(7);
+  project(Float64Array.from(radii, () => -1), col, 2, 1);
+  assert.deepEqual([...col], Array.from({ length: 16 }, (_, i) => (i % 2 ? 0 : 7)));
 });

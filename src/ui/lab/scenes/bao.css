@@ -1,8 +1,8 @@
 /* BAO scene: component colours for the shared lab plot, legend and marker. */
-.lab-plot .s-dm { stroke: #5d8dff; fill: #5d8dff; }
-.lab-plot .s-baryon { stroke: #ff6fc8; fill: #ff6fc8; }
-.lab-plot .s-photon { stroke: #ffe27a; fill: #ffe27a; }
-.lab-plot .s-neutrino { stroke: #9ad9c4; fill: #9ad9c4; }
+.lab-plot .s-dm { stroke: #3d7bff; fill: #3d7bff; }
+.lab-plot .s-baryon { stroke: #ff9a4a; fill: #ff9a4a; }
+.lab-plot .s-photon { stroke: #9fd8ff; fill: #9fd8ff; }
+.lab-plot .s-neutrino { stroke: #8fe3b0; fill: #8fe3b0; }
 .lab-plot path.line.s-dm,
 .lab-plot path.line.s-baryon,
 .lab-plot path.line.s-photon,
@@ -14,10 +14,10 @@
 .bao .bao-leg { display: flex; align-items: center; gap: 6px; padding: 0; text-indent: 0; margin: 4px 0; }
 .bao .bao-leg input { margin: 0; }
 .bao .bao-sw { flex: none; width: 14px; height: 3px; border-radius: 0; }
-.bao .bao-sw-dm { background: #5d8dff; }
-.bao .bao-sw-baryon { background: #ff6fc8; }
-.bao .bao-sw-photon { background: #ffe27a; }
-.bao .bao-sw-neutrino { background: #9ad9c4; }
+.bao .bao-sw-dm { background: #3d7bff; }
+.bao .bao-sw-baryon { background: #ff9a4a; }
+.bao .bao-sw-photon { background: #9fd8ff; }
+.bao .bao-sw-neutrino { background: #8fe3b0; }
 .bao .bao-stage { min-height: 4.2em; }
 .bao .lab-slider output { width: 84px; }
 .bao .bao-stage3d { width: 100%; aspect-ratio: 16 / 9; margin: var(--s-2) 0; }

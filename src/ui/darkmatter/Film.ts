@@ -67,6 +67,7 @@ export class Film {
 
   private mount(): void {
     this.release = holdMainRender();
+    if (import.meta.env.DEV) (window as unknown as { __dmFilm?: Film }).__dmFilm = this;
     const root = document.createElement('section');
     root.className = 'dm-film';
     root.setAttribute('role', 'dialog');
@@ -74,9 +75,10 @@ export class Film {
     root.innerHTML = tx`
       <div class="dm-film-stage"></div>
       <div class="dm-film-overlay"></div>
-      <p class="dm-film-caption" aria-live="polite"></p>
       <p class="dm-film-status" hidden></p>
       <div class="dm-film-foot">
+        <p class="dm-film-next" hidden></p>
+        <p class="dm-film-caption" aria-live="polite"></p>
         <div class="dm-film-bar">
           <button type="button" class="btn-icon" data-film-play aria-label="Oynat">${icon('play')}</button>
           <div class="dm-film-chips" role="tablist">${CHAPTERS.map((c, i) => `<button type="button" class="pill" role="tab" title="${c.title}" aria-label="${i + 1}. bölüm: ${c.title}" data-film-chip="${c.id}"><b>${i + 1}</b><span> · ${c.title}</span></button>`).join('')}</div>
@@ -86,8 +88,7 @@ export class Film {
           <button type="button" class="pill pill-accent" data-film-try hidden>Gerçek simülasyonda dene</button>
         </div>
         <p class="dm-film-method"></p>
-      </div>
-      <p class="dm-film-next" hidden></p>`;
+      </div>`;
     document.body.appendChild(root);
     this.root = root;
     const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;

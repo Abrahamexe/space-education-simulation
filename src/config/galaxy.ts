@@ -82,9 +82,9 @@ export const NEIGHBOURHOOD: readonly GalaxyMarker[] = [
 
 /** Satellite galaxies (distances: Pietrzyński 2019, Graczyk 2020, Vasiliev & Belokurov 2020). */
 export const SATELLITES: readonly (GalaxyMarker & { radiusPc: number; count: number })[] = [
-  { id: 'lmc', name: tx('Büyük Macellan Bulutu'), fact: tx("Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı."), l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, count: 9000, range: [8000, Infinity], framePc: 22_000, priority: 7 },
-  { id: 'smc', name: tx('Küçük Macellan Bulutu'), fact: tx('Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.'), l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, count: 4500, range: [8000, Infinity], framePc: 15_000, priority: 6 },
-  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada."), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 1800, count: 1200, range: [8000, Infinity], framePc: 15_000, priority: 4 },
+  { id: 'lmc', name: tx('Büyük Macellan Bulutu'), fact: tx("Samanyolu'nun en büyük uydu gökadası, 163.000 ışık yılı."), l: 280.47, b: -32.89, distPc: 49_590, radiusPc: 2600, count: 0, range: [8000, Infinity], framePc: 22_000, priority: 7 },
+  { id: 'smc', name: tx('Küçük Macellan Bulutu'), fact: tx('Büyük Macellan Bulutu ile birlikte dolanan cüce gökada, 204.000 ışık yılı.'), l: 302.8, b: -44.3, distPc: 62_440, radiusPc: 1500, count: 0, range: [8000, Infinity], framePc: 15_000, priority: 6 },
+  { id: 'sgr-dwarf', name: tx('Yay Cüce Gökadası'), fact: tx("Samanyolu'nun gelgit kuvvetiyle parçalanan, galaksinin öbür yanındaki cüce gökada."), l: 5.61, b: -14.09, distPc: 26_500, radiusPc: 2600, count: 900, range: [8000, Infinity], framePc: 15_000, priority: 4 },
 ];
 
 export const GALAXY_VIEW = {

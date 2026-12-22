@@ -75,11 +75,13 @@ function spline(pts: readonly Vector3[], t: number, out = new Vector3()): Vector
 export class GalaxyStructures {
   readonly group = new Group();
   readonly defs: StructureDef[] = [];
-  private readonly parts: { def: StructureDef; pts: ReturnType<typeof makePoints>; gain: number }[] = [];
+  private readonly parts: { def: StructureDef; pts: ReturnType<typeof makePoints> | null; gain: number; k: number }[] = [];
   /** The layer switch (V). */
   on = true;
   /** A structure picked in the menu shows whatever the zoom. */
   picked: string | null = null;
+  /** The one under the pointer in the menu or by its label: brighter. */
+  hover: string | null = null;
 
   constructor() {
     const rnd = new Random(0x57c7);
@@ -90,7 +92,12 @@ export class GalaxyStructures {
       pts.renderOrder = 3;
       this.group.add(pts);
       this.defs.push(def);
-      this.parts.push({ def, pts, gain });
+      this.parts.push({ def, pts, gain, k: 0 });
+    };
+    // Drawn as thin gas in the disc's volume (volume.frag), so the disc can stand in front of them.
+    const addGas = (def: StructureDef) => {
+      this.defs.push(def);
+      this.parts.push({ def, pts: null, gain: 1, k: 0 });
     };
 
     // ---- Local Bubble: Zucker et al. 2022 (Nature 601, 334) — a ~1000 ly cavity of hot gas whose
@@ -211,32 +218,7 @@ export class GalaxyStructures {
     // reaching ~ 8 kpc (25 000 ly) above and below the centre; eROSITA bubbles (Predehl et al. 2020)
     // are their larger X-ray shells.
     {
-      const c = cloud();
-      for (const side of [1, -1]) {
-        for (let i = 0; i < 9000; i++) {
-          // A round lobe (ellipsoid shell, centre 4.6 kpc up, reaching 8 kpc) on a narrow neck that
-          // rises from the centre. Points facing sideways brighter (limb), so the shell reads as a bubble.
-          const th = rnd.next() * Math.PI * 2;
-          let w: number;
-          let z: number;
-          if (rnd.next() < 0.85) {
-            const u = rnd.next() * 2 - 1;
-            w = 3300 * Math.sqrt(1 - u * u);
-            z = 4600 + 3400 * u;
-          } else {
-            const t = rnd.next();
-            z = t * 1500;
-            w = 200 + t * 1600;
-          }
-          w *= 1 + 0.04 * g();
-          tmp.copy(GAL.centre)
-            .addScaledVector(GAL.xs, Math.cos(th) * w)
-            .addScaledVector(GAL.ys, Math.sin(th) * w)
-            .addScaledVector(GAL.n, side * z);
-          put(c, tmp, [0.78, 0.55, 1.0], 70, 0.5 + 0.5 * Math.abs(Math.sin(th)));
-        }
-      }
-      add(
+      addGas(
         {
           id: 'fermibubbles',
           name: tx('Fermi kabarcıkları'),
@@ -255,8 +237,6 @@ export class GalaxyStructures {
             didYouKnow: tx('Galaksinin kendi kalınlığı yalnızca ~1.000 ışık yılı: kabarcıklar diskin 25 katı yükseğe çıkıyor.'),
           },
         },
-        c,
-        0.35,
       );
     }
 
@@ -264,18 +244,8 @@ export class GalaxyStructures {
     // comet-shaped hydrogen cloud at l = 39°, b = −13°, 12.4 kpc away, falling into the disc in
     // ~ 30 Myr; its head points towards the plane.
     {
-      const c = cloud();
       const head = lbd(38.7, -13.2, 12_400);
-      const dir = GAL.n.clone().multiplyScalar(-1).addScaledVector(head.clone().sub(GAL.centre).normalize(), 0.3).normalize();
-      const side = new Vector3().crossVectors(dir, GAL.n).normalize();
-      const up = new Vector3().crossVectors(side, dir).normalize();
-      for (let i = 0; i < 3000; i++) {
-        const t = Math.pow(rnd.next(), 1.6);
-        const w = 250 + 450 * t;
-        tmp.copy(head).addScaledVector(dir, t * 3000).addScaledVector(side, g() * w).addScaledVector(up, g() * w * 0.6);
-        put(c, tmp, [0.55, 0.85, 1.0], 40, 1 - 0.6 * t);
-      }
-      add(
+      addGas(
         {
           id: 'smithcloud',
           name: tx('Smith Bulutu'),
@@ -294,8 +264,6 @@ export class GalaxyStructures {
             didYouKnow: tx('Gökyüzünde olsa görebilseydik, Kartal takımyıldızında dolunayın 30 katı genişliğinde görünürdü.'),
           },
         },
-        c,
-        0.4,
       );
     }
 
@@ -303,21 +271,12 @@ export class GalaxyStructures {
     // −14°); the dwarf, being torn apart, trails leading and trailing arms that wrap the Galaxy on a
     // nearly polar orbit, 20-100 kpc out (simplified to a widening loop).
     {
-      const c = cloud();
       const pole = galacticToScene(273.8 * DEG, -13.5 * DEG).normalize();
       const sgr = lbd(5.61, -14.09, 26_500).sub(GAL.centre);
       const u = sgr.clone().addScaledVector(pole, -sgr.dot(pole)).normalize();
-      const v = new Vector3().crossVectors(pole, u).normalize();
       const r0 = sgr.length();
-      for (let i = 0; i < 11_000; i++) {
-        // Leading arm ahead (φ > 0), trailing behind; each about one and a half wraps.
-        const phi = (rnd.next() * 2 - 1) * 1.4 * Math.PI;
-        const r = r0 * (1 + 0.9 * (0.5 - 0.5 * Math.cos(phi)) + 0.35 * Math.abs(phi) / Math.PI) * (1 + 0.06 * g());
-        tmp.copy(GAL.centre).addScaledVector(u, Math.cos(phi) * r).addScaledVector(v, Math.sin(phi) * r).addScaledVector(pole, g() * 1500);
-        put(c, tmp, [1.0, 0.82, 0.55], 220, 1 - 0.5 * Math.abs(phi) / (1.4 * Math.PI));
-      }
       const far = r0 * 1.9;
-      add(
+      addGas(
         {
           id: 'sgrstream',
           name: tx('Yay akıntısı'),
@@ -336,8 +295,6 @@ export class GalaxyStructures {
             didYouKnow: tx('Yay Gökadası diskten geçtikçe Samanyolu’nu dalgalandırmış olabilir; Güneş’in çevresindeki bazı yıldız oluşum dalgalarının zamanlaması bu geçişlerle örtüşüyor.'),
           },
         },
-        c,
-        0.25,
       );
     }
 
@@ -392,14 +349,26 @@ export class GalaxyStructures {
 
   /** zoom: camera → pivot distance (pc). */
   update(zoom: number): void {
-    for (const { def, pts, gain } of this.parts) {
+    for (const part of this.parts) {
+      const { def, pts, gain } = part;
       const [a, b] = def.range;
       const fadeIn = Math.min(1, Math.max(0, (zoom - a * 0.7) / (a * 0.6)));
       const fadeOut = 1 - Math.min(1, Math.max(0, (zoom - b * 0.6) / (b * 0.4)));
       let k = this.on ? fadeIn * fadeOut : 0;
-      if (this.picked === def.id) k = Math.max(k, 1);
-      pts.material.uniforms.uBrightness.value = gain * k;
-      pts.visible = k > 0.003;
+      // Thin and faint until it is the subject.
+      if (this.picked === def.id) k = Math.max(k, 1) * 2.4;
+      else if (this.hover === def.id) k *= 2;
+      part.k += (k - part.k) * 0.12;
+      if (Math.abs(k - part.k) < 0.002) part.k = k;
+      if (!pts) continue;
+      pts.material.uniforms.uBrightness.value = gain * part.k;
+      pts.visible = part.k > 0.003;
     }
+  }
+
+  /** Strength of the gas structures for the volume: Fermi bubbles, Smith Cloud, Sagittarius stream. */
+  volumeStrength(out: Vector3): void {
+    const k = (id: string) => this.parts.find((p) => p.def.id === id)?.k ?? 0;
+    out.set(k('fermibubbles'), k('smithcloud'), k('sgrstream'));
   }
 }

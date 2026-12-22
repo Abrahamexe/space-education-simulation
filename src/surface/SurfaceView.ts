@@ -5,6 +5,7 @@ import type { FrameContext, Updatable } from '../core/types';
 import { DAYS_PER_JULIAN_YEAR, JD_J2000 } from '../config/astro';
 import {
   computeSky,
+  constellationAt,
   fromAltAz,
   limitingMagnitude,
   mulMat3Vec,
@@ -18,12 +19,12 @@ import {
 import { luminance, moonLightFactor, skyRadiance } from './atmosphere';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
 import { ConstellationArt } from './ConstellationArt';
+import { ConstellationLines } from './ConstellationLines';
 import { DeepSkyLayer } from './DeepSkyLayer';
 import { FaintStars } from './FaintStars';
-import { Landscape, LANDSCAPES, type LandscapeId } from './Landscape';
+import { Landscape, landscapeFor, LANDSCAPES, type LandscapeId } from './Landscape';
 import { Meteors, SHOWERS } from './Meteors';
 import { Satellites } from './Satellites';
-import { Ground } from './Ground';
 import { MilkyWayBand } from './MilkyWayBand';
 import { LookControls } from './LookControls';
 import { SkyDome } from './SkyDome';
@@ -140,6 +141,8 @@ interface Saved {
   layers?: Partial<SurfaceLayers>;
   projection?: Projection;
   landscape?: LandscapeId;
+  /** 2: `art` is the picture of the constellation looked at (before: all of them at once). */
+  v?: number;
 }
 
 export class SurfaceView implements Updatable {
@@ -148,7 +151,7 @@ export class SurfaceView implements Updatable {
   readonly look: LookControls;
   readonly layers: SurfaceLayers = {
     lines: true,
-    art: false,
+    art: true,
     names: true,
     bounds: false,
     altaz: false,
@@ -176,7 +179,11 @@ export class SurfaceView implements Updatable {
   /** Current naked-eye limit (for labels and picking). */
   limit = 6;
   /** Eye adaptation: zenith brightness on a clear day, and how fully the eye adapts (0…1). */
-  tune = { key: KEY, p: ADAPT_P, mw: 0.45 };
+  tune = { key: KEY, p: ADAPT_P, mw: 0.52 };
+  /** The constellation being looked at (IAU symbol): its figure, picture and name come forward. */
+  focusCon: string | null = null;
+  private figures: ConstellationLines | null = null;
+  private readonly conWeight = new Map<string, number>();
   /** How deep the Moon's centre is in Earth's shadow (0…1). */
   moonShadow = 0;
   /**
@@ -189,10 +196,11 @@ export class SurfaceView implements Updatable {
   private activeFlag = false;
   private loading: Promise<void> | null = null;
   private readonly dome = new SkyDome();
-  private readonly ground = new Ground();
   private readonly milkyWay = new MilkyWayBand();
   private readonly art: ConstellationArt;
   readonly landscape: Landscape;
+  /** What the user chose ('auto': by place). */
+  landscapeChoice: LandscapeId = 'auto';
   readonly satellites = new Satellites();
   /** Gaia DR3 stars past V = 8, fetched as zooming in reaches them. */
   readonly faint = new FaintStars((t) => {
@@ -204,7 +212,7 @@ export class SurfaceView implements Updatable {
   /** Nebulae, galaxies and clusters (glow and pictures). */
   readonly dso: DeepSkyLayer;
   private readonly bodies: SolarBodies;
-  private readonly grid: Record<'lines' | 'bounds' | 'altaz' | 'equatorial' | 'ecliptic' | 'meridian' | 'galactic' | 'equator', SkyLines>;
+  private readonly grid: Record<'bounds' | 'altaz' | 'equatorial' | 'ecliptic' | 'meridian' | 'galactic' | 'equator', SkyLines>;
   private readonly fns = new Set<(on: boolean) => void>();
   private readonly changeFns = new Set<() => void>();
   private exitHandler: (() => void) | null = null;
@@ -223,7 +231,7 @@ export class SurfaceView implements Updatable {
     this.landscape = new Landscape(loader);
     this.scene.add(this.landscape.mesh);
     this.scene.add(this.art.group, this.satellites.points, this.meteors.streaks);
-    this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.ground.mesh, this.camera);
+    this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.camera);
     void loader
       .load('textures/surface/milkyway-eso-4k.jpg', { wrapRepeatS: true })
       .then((t) => this.milkyWay.setTexture(t))
@@ -235,7 +243,6 @@ export class SurfaceView implements Updatable {
     const meridian = new SkyLines(circlePoints(), 0x9fb46a, 0.45, false);
     toThree(MERIDIAN, meridian.uniforms.uFrame.value);
     this.grid = {
-      lines: new SkyLines([], 0x6f9ad6, 0.6),
       bounds: new SkyLines([], 0x8a7650, 0.4),
       altaz: altGrid,
       equatorial: eqGrid,
@@ -289,17 +296,24 @@ export class SurfaceView implements Updatable {
       this.scene.add(this.stars.points);
       for (const [i, name, designation, hip, distPc, spect, con] of meta.meta) this.starMeta.set(i, { i, name, designation, hip, distPc, spect, con });
       this.constellations = cons;
-      const lines: number[] = [];
       const bounds: number[] = [];
       for (const c of cons) {
-        for (const l of c.lines) for (let k = 1; k < l.length; k++) pushRaDecSegment(lines, l[k - 1][0], l[k - 1][1], l[k][0], l[k][1], 3);
         for (const ring of c.bounds) for (let k = 1; k < ring.length; k++) pushRaDecSegment(bounds, ring[k - 1][0], ring[k - 1][1], ring[k][0], ring[k][1], 1);
       }
-      this.setPoints(this.grid.lines, lines);
+      this.figures = new ConstellationLines(cons);
+      this.scene.add(this.figures.mesh);
+      this.syncLayers();
       this.setPoints(this.grid.bounds, bounds);
+      await this.engine.postfx.precompile(this.scene, this.camera);
       await this.engine.postfx.uploadTextures(this.scene);
     })();
     return this.loading;
+  }
+
+  /** The surroundings too, decoded and on the GPU, so the first frames of the view run smoothly. */
+  async prepareEntry(): Promise<void> {
+    await Promise.all([this.prepare(), this.landscape.set(this.landscapeId())]);
+    await this.engine.postfx.uploadTextures(this.scene);
   }
 
   private setPoints(l: SkyLines, pts: number[]): void {
@@ -316,6 +330,7 @@ export class SurfaceView implements Updatable {
     this.siteName = c.name;
     this.bortle = c.bortle;
     this.lastJd = Number.NaN;
+    this.applyLandscape();
     this.changed();
   }
 
@@ -323,6 +338,7 @@ export class SurfaceView implements Updatable {
     this.site = { latDeg: Math.max(-90, Math.min(90, lat)), lonDeg: ((((lon + 180) % 360) + 360) % 360) - 180, heightM };
     this.siteName = name;
     this.lastJd = Number.NaN;
+    this.applyLandscape();
     this.changed();
   }
 
@@ -341,14 +357,22 @@ export class SurfaceView implements Updatable {
     this.changed();
   }
 
-  /** The skyline round the observer: drawn from the site's light pollution, or a photographed landscape. */
+  /** The photographed landscape round the observer. */
   setLandscape(id: LandscapeId): void {
-    void this.landscape.set(id).then(() => {
-      this.syncLayers();
-      this.changeFns.forEach((f) => f());
-    });
-    this.syncLayers();
+    this.landscapeChoice = id;
+    this.applyLandscape();
     this.changed();
+  }
+
+  /** Load and show the chosen surroundings (only while the view is open: the pictures are large). */
+  private applyLandscape(): void {
+    if (!this.activeFlag) return;
+    const id = this.landscapeId();
+    if (id !== this.landscape.current || !this.landscape.ready) void this.landscape.set(id);
+  }
+
+  private landscapeId(): Exclude<LandscapeId, 'auto'> {
+    return this.landscapeChoice === 'auto' ? landscapeFor(this.site.heightM) : this.landscapeChoice;
   }
 
   setLayer(k: keyof SurfaceLayers, v: boolean): void {
@@ -359,12 +383,10 @@ export class SurfaceView implements Updatable {
 
   private syncLayers(): void {
     const L = this.layers;
-    this.grid.lines.visible = L.lines;
-    this.art.group.visible = L.art;
+    if (this.figures) this.figures.mesh.visible = L.lines;
     this.satellites.points.visible = L.satellites;
     if (L.satellites) void this.satellites.load().then(() => this.changeFns.forEach((f) => f()));
     this.meteors.streaks.visible = L.meteors;
-    if (L.art) void this.art.load().then(() => this.engine.postfx.uploadTextures(this.scene));
     this.grid.bounds.visible = L.bounds;
     this.grid.altaz.visible = L.altaz;
     this.grid.equatorial.visible = L.equatorial;
@@ -374,14 +396,12 @@ export class SurfaceView implements Updatable {
     this.grid.galactic.visible = L.galactic;
     this.dso.group.visible = L.deepsky;
     this.dome.mesh.visible = L.atmosphere;
-    const photo = this.landscape.ready;
-    this.ground.mesh.visible = L.ground && !photo;
-    this.landscape.mesh.visible = L.ground && photo;
+    this.landscape.mesh.visible = L.ground;
   }
 
   private save(): void {
     try {
-      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers, projection: this.look.projection, landscape: this.landscape.current };
+      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers, projection: this.look.projection, landscape: this.landscapeChoice, v: 2 };
       localStorage.setItem(STORE_KEY, JSON.stringify(s));
     } catch {
       /* storage blocked */
@@ -397,9 +417,9 @@ export class SurfaceView implements Updatable {
         this.siteName = s.city ?? CITIES[0].name;
       }
       if (typeof s.bortle === 'number') this.bortle = s.bortle;
-      if (s.layers) Object.assign(this.layers, s.layers);
+      if (s.layers) Object.assign(this.layers, s.layers, s.v === 2 ? null : { art: true });
       if (s.projection && PROJECTIONS.includes(s.projection)) this.look.setProjection(s.projection);
-      if (s.landscape && LANDSCAPES.some((l) => l.id === s.landscape)) void this.landscape.set(s.landscape).then(() => this.syncLayers());
+      if (s.landscape && LANDSCAPES.some((l) => l.id === s.landscape)) this.landscapeChoice = s.landscape;
     } catch {
       /* ignore */
     }
@@ -411,27 +431,45 @@ export class SurfaceView implements Updatable {
     if (this.activeFlag) return;
     this.activeFlag = true;
     this.look.enabled = true;
+    // Here the clock starts at this moment and stands still until the user lets it run.
+    const time = this.engine.time;
+    this.clockBefore = { paused: time.paused, rate: time.rate };
+    time.setNow();
+    time.paused = true;
+    time.setRate(1 / 1440);
+    this.applyLandscape();
     // Start facing the brightest thing worth seeing: the Moon if up at night, otherwise south-ish.
     this.update(this.frameCtx());
     const s = this.sky;
     if (s) {
+      let alt = 26;
       const pick = (['Moon', 'Jupiter', 'Venus', 'Saturn', 'Mars'] as const).find((id) => s.bodies[id].alt > 8 && s.bodies[id].alt < 70);
       if (pick) {
         this.look.az = s.bodies[pick].az;
-        this.look.alt = Math.min(45, s.bodies[pick].alt + 10);
+        // The horizon in the picture too: it says which way is up.
+        alt = Math.min(45, Math.max(24, s.bodies[pick].alt));
       } else {
         this.look.az = this.site.latDeg >= 0 ? 180 : 0;
-        this.look.alt = 30;
       }
-      this.look.fov = 75;
+      // Landing: from the horizon the eyes lift to the sky.
+      this.look.alt = 5;
+      this.look.fov = 100;
+      this.look.lookAt(fromAltAz(alt, this.look.az), 75, 1.5);
     }
     this.engine.setView(this.scene, this.camera);
     this.fns.forEach((f) => f(true));
   }
 
+  private clockBefore: { paused: boolean; rate: number } | null = null;
+
   leave(): void {
     if (!this.activeFlag) return;
     this.activeFlag = false;
+    if (this.clockBefore) {
+      this.engine.time.paused = this.clockBefore.paused;
+      this.engine.time.setRate(this.clockBefore.rate);
+      this.clockBefore = null;
+    }
     this.look.enabled = false;
     this.selected = null;
     this.tracking = false;
@@ -641,20 +679,9 @@ export class SurfaceView implements Updatable {
     du.uMieK.value = 1;
     du.uMoonE.value = moonE;
     du.uK.value = k;
-    du.uNight.value.set(0.0025 + 0.012 * lp, 0.003 + 0.011 * lp, 0.006 + 0.01 * lp);
-    du.uGlow.value.set(0.004 + 0.06 * lp, 0.004 + 0.045 * lp, 0.006 + 0.028 * lp);
+    du.uNight.value.set(0.0018 + 0.004 * lp, 0.003 + 0.007 * lp, 0.0075 + 0.014 * lp);
+    du.uGlow.value.set(0.002 + 0.006 * lp, 0.0042 + 0.012 * lp, 0.0105 + 0.024 * lp);
     du.uNightK.value = 1;
-    // The place's skyline and the towns round it, from its light pollution (seeded by its coordinates).
-    const seed = Math.abs(Math.sin(this.site.latDeg * 12.9898 + this.site.lonDeg * 78.233) * 43758.5453) % 1;
-    const city = Math.min(1, Math.max(0, (this.bortle - 4.5) / 4.5));
-    const gu0 = this.ground.uniforms;
-    gu0.uSeed.value = seed * 100;
-    gu0.uCity.value = city;
-    gu0.uTrees.value = this.bortle <= 6 ? 1 - city * 0.8 : 0.25;
-    gu0.uNight.value = 1;
-    const domeK = this.bortle <= 2 ? 0 : 0.012 * Math.pow(this.bortle - 2, 1.3);
-    du.uDomeAz.value.set(seed * 6.2832, seed * 6.2832 + 2.2, seed * 6.2832 + 4.1);
-    du.uDomeK.value.set(domeK, this.bortle >= 5 ? domeK * 0.7 : domeK * 0.3, this.bortle >= 7 ? domeK * 0.8 : 0);
 
     // What the eye can see (a dark night: the Sun well below the horizon). Zooming in acts like
     // binoculars, then a small telescope: a magnitude deeper for each 2.5× narrower field (1°: ≈ +4.4).
@@ -721,21 +748,16 @@ export class SurfaceView implements Updatable {
     // Ground (albedo ≈ 0.1): moonlight and the night glow of the place.
     const diffuse = (2.2 * Lmoon) / SUN_E;
     const amb = (atm ? k : 0) * SUN_E * 0.05 / Math.PI * diffuse + 0.003 + 0.008 * lp;
-    const gu = this.ground.uniforms;
-    gu.uAmbient.value.set(Math.min(0.6, amb * 0.9), Math.min(0.6, amb * 0.85), Math.min(0.6, amb * 0.6));
+    const gu = this.landscape.uniforms;
+    gu.uAmbient.value.setScalar(Math.min(0.6, amb * 0.85));
     gu.uHaze.value.set(
       Math.min(1, du.uNight.value.x + du.uGlow.value.x),
       Math.min(1, du.uNight.value.y + du.uGlow.value.y),
       Math.min(1, du.uNight.value.z + du.uGlow.value.z),
     );
-    gu.uPxPerRad.value = pxPerRad;
-    if (this.landscape.mesh.visible) {
-      this.landscape.uniforms.uAmbient.value.copy(gu.uAmbient.value);
-      this.landscape.uniforms.uHaze.value.copy(gu.uHaze.value);
-    }
 
     // Lines follow the sky.
-    toThree(eq, this.grid.lines.uniforms.uFrame.value);
+    this.updateFigures(time.delta, eq, atm, pr);
     toThree(eq, this.art.uniforms.uEq.value);
     if (this.layers.satellites && this.satellites.sats.length) {
       this.satellites.update(sky.date, time.jd, this.site, eq, this.limit);
@@ -753,10 +775,56 @@ export class SurfaceView implements Updatable {
     toThree(eq, this.grid.equator.uniforms.uFrame.value);
     toThree(mul3(eq, ECL_TO_EQJ), this.grid.ecliptic.uniforms.uFrame.value);
     toThree(mul3(eq, GAL_TO_EQJ), this.grid.galactic.uniforms.uFrame.value);
-    for (const l of [this.grid.lines, this.grid.bounds, this.grid.equatorial, this.grid.equator, this.grid.ecliptic, this.grid.galactic]) {
+    for (const l of [this.grid.bounds, this.grid.equatorial, this.grid.equator, this.grid.ecliptic, this.grid.galactic]) {
       l.uniforms.uRefract.value = atm ? 1 : 0;
     }
-    this.grid.lines.uniforms.uOpacity.value = 0.75;
     this.grid.bounds.uniforms.uOpacity.value = 0.4;
+  }
+
+  /** Constellation figures and pictures: the one looked at eases forward, the others rest behind. */
+  private updateFigures(dt: number, eq: Mat3, atm: boolean, pr: number): void {
+    const fig = this.figures;
+    if (!fig) return;
+    toThree(eq, fig.uniforms.uFrame.value);
+    fig.uniforms.uRefract.value = atm ? 1 : 0;
+    fig.uniforms.uPixelRatio.value = pr;
+    this.engine.renderer.getDrawingBufferSize(fig.uniforms.uRes.value);
+    const L = this.layers;
+    const focus = L.lines || L.art ? this.focusCon : null;
+    if (focus && L.art) void this.art.want(focus);
+    const step = 1 - Math.exp(-Math.min(dt, 0.1) * 7);
+    // Zoomed in past the figure, its picture steps back from the stars.
+    const near = Math.min(1, Math.max(0, (this.look.fov - 6) / 20));
+    this.constellations.forEach((c, i) => {
+      const w0 = this.conWeight.get(c.id) ?? 0;
+      const w = w0 + ((c.id === focus ? 1 : 0) - w0) * step;
+      this.conWeight.set(c.id, w);
+      fig.setWeight(i, w);
+      this.art.setOpacity(c.id, L.art ? near * 0.42 * w : 0);
+    });
+  }
+
+  private heldUntil = 0;
+
+  /** Keep one constellation forward for a while (chosen from the list), whatever is under the cursor. */
+  holdFocus(id: string): void {
+    this.focusCon = id;
+    this.heldUntil = performance.now() + 6000;
+  }
+
+  /** Bring a constellation forward unless a chosen one is being held. */
+  suggestFocus(id: string | null): void {
+    if (performance.now() > this.heldUntil) this.focusCon = id;
+  }
+
+  /** The constellation (IAU symbol) under a CSS pixel, or at the centre of the view. */
+  constellationUnder(x: number, y: number): string | null {
+    const m = this.sky?.eqjToView;
+    if (!m) return null;
+    const d = this.look.dirAt(x, y);
+    if (this.layers.ground && d.y < 0) return null;
+    const e = [m[0] * d.x + m[3] * d.y + m[6] * d.z, m[1] * d.x + m[4] * d.y + m[7] * d.z, m[2] * d.x + m[5] * d.y + m[8] * d.z];
+    const ra = (Math.atan2(e[1], e[0]) / DEG / 15 + 24) % 24;
+    return constellationAt(ra, Math.asin(Math.max(-1, Math.min(1, e[2]))) / DEG);
   }
 }

@@ -36,7 +36,27 @@ export const locale = lang === 'tr' ? 'tr-TR' : 'en-US';
 if (typeof document !== 'undefined') document.documentElement.lang = lang;
 
 // Only English readers download the dictionary.
+/**
+ * In a worker, waiting for the dictionary lets messages in before the worker's own handler is set, and
+ * they would be lost: hold them, and hand them over once it is.
+ */
+function holdMessages(): () => void {
+  const held: unknown[] = [];
+  const hold = (e: Event) => {
+    e.stopImmediatePropagation();
+    held.push((e as MessageEvent).data);
+  };
+  self.addEventListener('message', hold);
+  return () =>
+    void setTimeout(() => {
+      self.removeEventListener('message', hold);
+      for (const data of held) self.dispatchEvent(new MessageEvent('message', { data }));
+    });
+}
+const release = lang === 'en' && typeof document === 'undefined' && typeof self !== 'undefined' ? holdMessages() : null;
+
 const dict: Record<string, string> = lang === 'en' ? (await import('./en.json')).default : {};
+release?.();
 
 /** Translate a Turkish literal; as a template tag, `${…}` values are kept. */
 export function tx(text: string): string;

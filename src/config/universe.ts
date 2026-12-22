@@ -61,7 +61,9 @@ export const SCALES: readonly Scale[] = [
     ra: 10.68,
     dec: 41.27,
     distMpc: 0.38,
-    frameMpc: 4.5,
+    frameMpc: 3.4,
+    // From here the galaxies stand clear of each other (the Milky Way and Andromeda side by side).
+    view: [330, -25],
     text: tx('Samanyolu, Andromeda ve Üçgen ile çevrelerindeki yüzü aşkın cüce galaksi. Yaklaşık 10 milyon ışık yılı genişliğinde.'),
   },
   {
@@ -71,7 +73,7 @@ export const SCALES: readonly Scale[] = [
     dec: -45,
     distMpc: 40,
     frameMpc: 330,
-    text: tx('Bizim üstkümemiz: yaklaşık 100 bin galaksi, 520 milyon ışık yılı çapında. Çizgiler galaksilerin Büyük Çekici’ye doğru akışını gösterir.'),
+    text: tx('Bizim üstkümemiz: yaklaşık 100 bin galaksi, 520 milyon ışık yılı çapında. Çizgiler galaksilerin aktığı yolları gösterir: turuncular bizim havzamızdaki Büyük Çekici’ye, yeşiller Perseus–Balıklar’a, pembeler Saç Kümesi’ne gider. Beyaz yol Samanyolu’nunkidir. Bir çizgiye tıklayınca hızı ve gittiği yer açılır.'),
   },
   {
     id: 'web',
@@ -624,13 +626,13 @@ export const M33_ROTATION = {
 
 /** Dark matter card (the density layer). */
 export const DARK_MATTER_TEXT =
-  tx('Evrendeki maddenin yaklaşık %85’i görünmez karanlık maddedir. Işık saçmaz, ama çekimiyle galaksileri bir arada tutar ve kozmik ağın iskeletini oluşturur. Bu harita, 2MRS’teki 44 bin galaksinin dağılımından hesaplanan madde yoğunluğudur: galaksiler karanlık maddenin yoğun olduğu yerlerde toplanır.');
+  tx('Evrendeki maddenin yaklaşık %85’i görünmez karanlık maddedir. Işık saçmaz, ama çekimiyle galaksileri bir arada tutar ve kozmik ağın iskeletini oluşturur. Bu harita, 2MRS’teki 44 bin galaksinin dağılımından hesaplanan madde yoğunluğudur: galaksiler karanlık maddenin yoğun olduğu yerlerde toplanır. Büyük yapılar ölçümden gelir; aralarındaki ince iplikler hiçbir ölçümde bu kadar ayrıntılı görülmediği için kurama uygun biçimde tamamlandı, yani temsilidir. Bilimsel görünüm yalnız ölçülen yoğunluğu gösterir.');
 export const FLOW_TEXT =
-  tx('Çizgiler ve üzerlerinde süzülen noktalar galaksilerin akışıdır: her galaksi çevresindeki fazla kütleye doğru çekilir. Akışın yönü 2MRS yoğunluğundan doğrusal kuramla hesaplandı; hızının ölçeği (β) Cosmicflows-4’teki yakın 2869 grubun ölçülmüş hızlarına uyduruldu. Ayrıca bütün bölge, 200 Mpc’nin ötesindeki kütlelerin çekimiyle Shapley yönüne toplu olarak sürükleniyor (~230 km/s). Ayrıntılar ve kendi uydurman için: Laboratuvar → Deneyler.');
+  tx('Çizgiler galaksilerin akışıdır: her galaksi çevresindeki fazla kütleye doğru çekilir. Kayan ışık akışın yönünü, renk gittiği merkezi gösterir (turuncu Büyük Çekici, yeşil Perseus–Balıklar, pembe Saç Kümesi, gri daha küçük merkezler); akışların birleştiği kollar daha parlaktır. Beyaz yol Samanyolu’nunkidir. Bir çizgiye tıklayınca hızı ve gittiği yer açılır. Akışın yönü 2MRS yoğunluğundan doğrusal kuramla hesaplandı; hızının ölçeği (β) Cosmicflows-4’teki yakın 2869 grubun ölçülmüş hızlarına uyduruldu. Ayrıca bütün bölge, 200 Mpc’nin ötesindeki kütlelerin çekimiyle Shapley yönüne toplu olarak sürükleniyor (~230 km/s). Ayrıntılar ve kendi uydurman için: Laboratuvar → Deneyler.');
 export const GAS_TEXT =
   tx('Pembe ışıltı, galaksi kümelerini dolduran 10–100 milyon derecelik gazdır (ROSAT X-ışını gözlemleri, MCXC kataloğu: 1743 küme). Bir kümedeki normal maddenin çoğu yıldızlarda değil bu gazdadır; ama gazın ve yıldızların toplamı bile kümeyi bir arada tutmaya yetmez. Gerisi karanlık maddedir.');
 export const GALAXIES_TEXT =
-  tx('Noktalar galaksiler, yani yıldızlar. Evrendeki normal maddenin yalnızca küçük bir kısmı yıldızlarda; çoğu galaksiler arasındaki seyrek, sıcak gazda.');
+  tx('Her nokta gerçek yerinde duran bir galaksi. Yaklaştıkça biçimleri görünür: sarmal mı eliptik mi olduğu katalogdan gelir, tek tek görünüşleri ve eğimleri temsilidir ve yaklaşık altı kat büyük çizilirler. Evrendeki normal maddenin yalnızca küçük bir kısmı yıldızlarda; çoğu galaksiler arasındaki seyrek, sıcak gazda.');
 
 /** Cosmic inventory (Planck 2018) and where ordinary matter is today (Shull+ 2012, rounded). */
 export const COMPOSITION = {

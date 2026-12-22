@@ -59,14 +59,13 @@ const ESA_HUBBLE = {
   redrectangle: 'potw1007a',
   sn1987a: 'heic1704a',
   egg: 'heic2604a',
-  // 2026-12-07 second round.
-  tarantula: 'heic1206a',
 };
 
 /** Straight from ESO's archive (CC BY 4.0, credit ESO): id → full image URL. */
 const DIRECT = {
   barnard68: 'https://cdn.eso.org/images/large/eso0102b.jpg',
   fomalhaut: 'https://cdn.esawebb.org/archives/images/large/weic2312a.jpg',
+  tarantula: 'https://cdn.esawebb.org/archives/images/large/weic2212a.jpg',
   hltau: 'https://cdn.eso.org/images/large/eso1436a.jpg',
 };
 

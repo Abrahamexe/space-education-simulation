@@ -51,7 +51,7 @@ void main() {
   // Faint virial shell where the ray grazes r200 (seen from outside).
   float outside = step(0.0, t0 - h);
   float w = 0.012 * uR200;
-  float shell = outside * w / sqrt(max(h2, w * uR200)) * 0.35;
+  float shell = outside * w / sqrt(max(h2, w * uR200)) * 0.2;
 
   float inLens = 0.0;
   if (uLensOn > 0.5) {

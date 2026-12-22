@@ -1,24 +1,13 @@
 import {
   AdditiveBlending,
   BackSide,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  Color,
   CustomBlending,
-  DataTexture,
-  DoubleSide,
-  LinearFilter,
-  MultiplyBlending,
   OneMinusSrcColorFactor,
-  RedFormat,
   SphereGeometry,
-  UnsignedByteType,
-  type PerspectiveCamera,
   Group,
-  Matrix4,
   Mesh,
-  PlaneGeometry,
   Points,
   ShaderMaterial,
   Vector3,
@@ -27,14 +16,9 @@ import {
   type Texture,
 } from 'three';
 import starsVert from '../shaders/galaxy/stars.vert?raw';
+import { DiscVolume } from './DiscVolume';
 import { DISC_WAVE_GLSL } from './discWave';
 import starsFrag from '../shaders/galaxy/stars.frag?raw';
-import glowVert from '../shaders/galaxy/glow.vert?raw';
-import glowFrag from '../shaders/galaxy/glow.frag?raw';
-import bulgeVert from '../shaders/galaxy/bulge.vert?raw';
-import bulgeFrag from '../shaders/galaxy/bulge.frag?raw';
-import dustVert from '../shaders/galaxy/dust.vert?raw';
-import dustFrag from '../shaders/galaxy/dust.frag?raw';
 import deepVert from '../shaders/galaxy/deepfield.vert?raw';
 import deepFrag from '../shaders/galaxy/deepfield.frag?raw';
 import {
@@ -52,9 +36,6 @@ import { equatorialToScene, galacticToScene } from '../physics/frames';
 import { Random } from '../utils/random';
 
 const DEG = Math.PI / 180;
-/** Must match LAYERS in glow.frag. */
-const DISC_LAYERS = 16;
-const DISC_ZMAX_PC = 1400;
 
 /**
  * Galactocentric frame in scene orientation, origin at the Sun (pc).
@@ -117,7 +98,7 @@ export function makePoints(
           ? {
               ...SOFT_GLOW,
               uCloudPc: { value: o.cloudPc ?? (o.soft === 'absorb' ? 220 : 300) },
-              uGlow: { value: o.glow ?? (o.soft === 'glow' ? 0.55 : o.soft === 'haze' ? 3 : 1) },
+              uGlow: { value: o.glow ?? (o.soft === 'glow' ? 0.34 : o.soft === 'haze' ? 3 : 1) },
               uMask: { value: o.soft === 'absorb' ? 0 : o.soft === 'haze' ? 1 : 0.25 },
               ...(o.soft === 'haze' ? { uHazeOn: { value: 1 } } : {}),
             }
@@ -171,71 +152,24 @@ export const SOFT_GLOW = {
 
 export class GalaxyModel {
   readonly group = new Group();
-  /** The disc picture as a stack of slices (see glow.frag). */
-  readonly discLayers: Mesh<PlaneGeometry, ShaderMaterial>[] = [];
+  /** The disc, bar and dust as one volume, with the gas structures over and under it. */
+  readonly volume = new DiscVolume();
   /** Every point cloud, for the shared per-frame uniforms. */
   readonly points: StarPoints[] = [];
   private discStars: StarPoints | null = null;
   private readonly rnd = new Random(0x6a1a);
 
   constructor() {
-    // Fine grid: the slice weights are interpolated from the vertices.
-    const geo = new PlaneGeometry(DISC_IMAGE_WIDTH_PC, DISC_IMAGE_WIDTH_PC, 96, 96);
-    // Plane x → image right (−ys), y → image up (−xs), normal → north pole.
-    const right = GAL.ys.clone().negate();
-    const up = GAL.xs.clone().negate();
-    const basis = new Matrix4().makeBasis(right, up, GAL.n);
-    const map = { value: null as Texture | null };
-    const intensity = { value: 0 };
-    const stride = this.sliceStride;
-    for (let i = 0; i < DISC_LAYERS; i++) {
-      // Same spacing as glow.frag: crowded towards the mid-plane.
-      const t = (i / (DISC_LAYERS - 1)) * 2 - 1;
-      const z = Math.sign(t) * t * t * DISC_ZMAX_PC;
-      const m = new Mesh(
-        geo,
-        new ShaderMaterial({
-          vertexShader: DISC_WAVE_GLSL + glowVert,
-          fragmentShader: glowFrag,
-          uniforms: {
-            uMap: map,
-            uIntensity: intensity,
-            uZ: { value: z },
-            uZMax: { value: DISC_ZMAX_PC },
-            uWidth: { value: DISC_IMAGE_WIDTH_PC },
-            uNormal: { value: GAL.n.clone() },
-            uStride: stride,
-            ...DISC_WAVE,
-          },
-          transparent: true,
-          depthWrite: false,
-          blending: AdditiveBlending,
-          side: DoubleSide,
-        }),
-      );
-      m.matrixAutoUpdate = false;
-      m.matrix.copy(basis).setPosition(GAL.centre.clone().addScaledVector(GAL.n, z));
-      m.frustumCulled = false;
-      m.renderOrder = 1;
-      m.name = `galaxy-disc-${i}`;
-      m.visible = false;
-      this.discLayers.push(m);
-      this.group.add(m);
-    }
-
+    this.group.add(this.volume.mesh);
     this.addHaloAndSatellites();
     this.addMarkers();
-    this.addBulge();
     this.addGlobulars();
     this.addDeepField();
   }
 
   /** Field clouds (disc stars, halo, satellites) fade in as the camera leaves the neighbourhood. */
   readonly field: StarPoints[] = [];
-  private bulge!: Mesh<BoxGeometry, ShaderMaterial>;
-  private readonly bulgeInv = new Matrix4();
   private deepField!: Mesh<SphereGeometry, ShaderMaterial>;
-  private dust: Mesh<PlaneGeometry, ShaderMaterial> | null = null;
 
   /** Points made elsewhere (NearStars) joining the galaxy's own: scaled and dimmed with them. */
   addPoints(p: StarPoints, name: string): void {
@@ -268,6 +202,8 @@ export class GalaxyModel {
     this.add(halo, 'galaxy-halo', true);
     // Satellite galaxies: each its own soft glow, clouds sized to the galaxy.
     for (const sat of SATELLITES) {
+      // The Magellanic Clouds are drawn from their photographs (GalaxyView).
+      if (!sat.count) continue;
       pos.length = 0;
       col.length = 0;
       size.length = 0;
@@ -304,134 +240,13 @@ export class GalaxyModel {
 
   /** Swap in a (higher-resolution) disc texture. */
   setDiscTexture(tex: Texture): void {
-    // The slices share one uniform object.
-    this.discLayers[0].material.uniforms.uMap.value = tex;
-    this.discOn = true;
-    this.applySlices();
-  }
-
-  /** Disc slices drawn: every stride-th, mirrored about the mid-plane (glow.vert). */
-  private readonly sliceStride = { value: 1 };
-  private discOn = false;
-
-  private applySlices(): void {
-    const k = this.sliceStride.value;
-    const half = DISC_LAYERS / 2;
-    this.discLayers.forEach((m, i) => {
-      const mirrored = i < half ? i : DISC_LAYERS - 1 - i;
-      m.visible = this.discOn && (half - 1 - mirrored) % k === 0;
-    });
-  }
-
-  /**
-   * Fewer slices where they would land on the same pixels anyway: the
-   * stride is the largest that keeps the outermost gap between drawn slices
-   * under ~1.5 px of parallax anywhere on the disc (face-on or from far away
-   * the stack collapses; seen edge-on from close by every slice counts).
-   * minStride: quality floor (each slice is a full-disc additive layer).
-   */
-  updateSlices(camera: PerspectiveCamera, focalPx: number, minStride: number): void {
-    const n = GAL.n;
-    const probe = this.tmpV;
-    const ray = this.tmpV2;
-    let worst = 0;
-    // Disc centre, four points 12 kpc out and the point under the camera.
-    const under = this.tmpV3.copy(camera.position).sub(GAL.centre);
-    under.addScaledVector(n, -under.dot(n));
-    const pts: [number, number][] = [[0, 0], [12000, 0], [-12000, 0], [0, 12000], [0, -12000]];
-    for (let j = 0; j <= pts.length; j++) {
-      if (j < pts.length) probe.copy(GAL.centre).addScaledVector(GAL.xs, pts[j][0]).addScaledVector(GAL.ys, pts[j][1]);
-      else {
-        if (under.length() > 15000) continue;
-        probe.copy(GAL.centre).add(under);
-      }
-      ray.copy(probe).sub(camera.position);
-      const d = ray.length();
-      if (d < 1e-6) continue;
-      const sin = Math.sqrt(Math.max(0, 1 - (ray.dot(n) / d) ** 2));
-      worst = Math.max(worst, (sin / d) * focalPx);
-    }
-    // Outermost gap (pc) between drawn slices for a stride k: z ∝ t², t = ±(1 − 2k/15).
-    let k = 8;
-    while (k > minStride) {
-      const t = 1 - (2 * k) / (DISC_LAYERS - 1);
-      const gap = DISC_ZMAX_PC * (1 - t * t);
-      if (gap * worst <= 1.5) break;
-      k /= 2;
-    }
-    k = Math.max(k, minStride);
-    if (k !== this.sliceStride.value) {
-      this.sliceStride.value = k;
-      this.applySlices();
-    }
-  }
-
-  private readonly tmpV = new Vector3();
-  private readonly tmpV2 = new Vector3();
-  private readonly tmpV3 = new Vector3();
-
-  setDiscIntensity(v: number): void {
-    this.discLayers[0].material.uniforms.uIntensity.value = v;
-    this.discOn = v > 0.0005 && this.discLayers[0].material.uniforms.uMap.value !== null;
-    this.applySlices();
-    // Bulge glow and dust lane fade with the disc.
-    const k = v / GV.glowIntensity;
-    this.bulge.material.uniforms.uIntensity.value = 0.85 * k;
-    this.bulge.visible = k > 0.001;
-    if (this.dust) {
-      this.dust.material.uniforms.uStrength.value = 0.75 * k;
-      this.dust.visible = k > 0.001;
-    }
-  }
-
-  /** Per frame: the bulge needs the camera in its own frame. */
-  update(camera: PerspectiveCamera): void {
-    if (!this.bulge.visible) return;
-    this.bulge.updateMatrixWorld();
-    (this.bulge.material.uniforms.uCamObj.value as Vector3).copy(camera.position).applyMatrix4(this.bulgeInv.copy(this.bulge.matrixWorld).invert());
+    this.volume.setPicture(tex);
   }
 
   /** The distant-galaxy background, 0..1. */
   setDeepField(k: number): void {
     this.deepField.material.uniforms.uIntensity.value = 0.55 * k;
     this.deepField.visible = k > 0.002;
-  }
-
-  /**
-   * Bar and bulge as a real 3-D glow: a Gaussian ellipsoid along the bar
-   * (Wegg & Gerhard 2013: half-length about 5 kpc, 27 deg from the Sun to
-   * centre line), integrated along each view ray in closed form.
-   */
-  private addBulge(): void {
-    const angle = 27 * DEG;
-    const axis = new Vector3().addScaledVector(GAL.xs, Math.cos(angle)).addScaledVector(GAL.ys, Math.sin(angle));
-    const side = new Vector3().crossVectors(GAL.n, axis);
-    // Plus/minus 3 sigma: along the bar, across it, vertical.
-    const size = new Vector3(6 * 1500, 6 * 750, 6 * 520);
-    this.bulge = new Mesh(
-      new BoxGeometry(1, 1, 1),
-      new ShaderMaterial({
-        vertexShader: bulgeVert,
-        fragmentShader: bulgeFrag,
-        uniforms: {
-          uCamObj: { value: new Vector3() },
-          uSize: { value: size },
-          uColor: { value: new Color(1.0, 0.78, 0.52) },
-          uIntensity: { value: 0 },
-        },
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        blending: AdditiveBlending,
-        side: BackSide,
-      }),
-    );
-    this.bulge.matrixAutoUpdate = false;
-    this.bulge.matrix.makeBasis(axis, side, GAL.n).scale(size).setPosition(GAL.centre);
-    this.bulge.frustumCulled = false;
-    this.bulge.renderOrder = 2;
-    this.bulge.name = 'galaxy-bulge';
-    this.group.add(this.bulge);
   }
 
   /** About 150 globular clusters in the halo, concentrated towards the centre (Harris 2010). */
@@ -475,71 +290,6 @@ export class GalaxyModel {
     this.deepField.renderOrder = -10;
     this.deepField.name = 'deep-field';
     this.group.add(this.deepField);
-  }
-
-  /** Dust lanes: where the picture is darker than its surroundings, inside the disc. */
-  private buildDust(lum: Float32Array, N: number): void {
-    const R = 6;
-    const blur = new Float32Array(N * N);
-    const tmp = new Float32Array(N * N);
-    for (let j = 0; j < N; j++) {
-      let acc = 0;
-      for (let i = -R; i <= R; i++) acc += lum[j * N + Math.min(Math.max(i, 0), N - 1)];
-      for (let i = 0; i < N; i++) {
-        tmp[j * N + i] = acc / (2 * R + 1);
-        acc += lum[j * N + Math.min(i + R + 1, N - 1)] - lum[j * N + Math.max(i - R, 0)];
-      }
-    }
-    for (let i = 0; i < N; i++) {
-      let acc = 0;
-      for (let j = -R; j <= R; j++) acc += tmp[Math.min(Math.max(j, 0), N - 1) * N + i];
-      for (let j = 0; j < N; j++) {
-        blur[j * N + i] = acc / (2 * R + 1);
-        acc += tmp[Math.min(j + R + 1, N - 1) * N + i] - tmp[Math.max(j - R, 0) * N + i];
-      }
-    }
-    const data = new Uint8Array(N * N);
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const k = j * N + i;
-        const r = Math.hypot(i / N - 0.5, j / N - 0.5);
-        const disc = 1 - Math.min(Math.max((r - 0.36) / 0.08, 0), 1);
-        const lane = Math.min(Math.max((blur[k] - lum[k] - 0.015) / 0.12, 0), 1);
-        // Plus a faint, smooth layer over the whole inner disc.
-        const v = (lane * 0.85 + 0.15 * blur[k]) * disc;
-        // Texture rows bottom-up.
-        data[(N - 1 - j) * N + i] = Math.round(Math.min(v, 1) * 255);
-      }
-    }
-    const tex = new DataTexture(data, N, N, RedFormat, UnsignedByteType);
-    tex.minFilter = LinearFilter;
-    tex.magFilter = LinearFilter;
-    tex.needsUpdate = true;
-    const right = GAL.ys.clone().negate();
-    const up = GAL.xs.clone().negate();
-    const mesh = new Mesh(
-      // Subdivided so the lane can follow the disc wave.
-      new PlaneGeometry(DISC_IMAGE_WIDTH_PC, DISC_IMAGE_WIDTH_PC, 96, 96),
-      new ShaderMaterial({
-        vertexShader: DISC_WAVE_GLSL + dustVert,
-        fragmentShader: dustFrag,
-        uniforms: { uDust: { value: tex }, uStrength: { value: 0 }, uNormal: { value: GAL.n.clone() }, ...DISC_WAVE },
-        transparent: true,
-        depthWrite: false,
-        blending: MultiplyBlending,
-        premultipliedAlpha: true,
-        side: DoubleSide,
-      }),
-    );
-    mesh.matrixAutoUpdate = false;
-    mesh.matrix.copy(new Matrix4().makeBasis(right, up, GAL.n).setPosition(GAL.centre));
-    mesh.frustumCulled = false;
-    // After the disc light and its stars, so the lane shows edge-on.
-    mesh.renderOrder = 2.5;
-    mesh.name = 'galaxy-dust';
-    mesh.visible = false;
-    this.dust = mesh;
-    this.group.add(mesh);
   }
 
   /**
@@ -601,7 +351,6 @@ export class GalaxyModel {
       lum[i] = l;
       if (l > maxL) maxL = l;
     }
-    this.buildDust(lum, N);
     const rnd = this.rnd;
     const count = GV.discStars;
     const pos = new Float32Array(count * 3);

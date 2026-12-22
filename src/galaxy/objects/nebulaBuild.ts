@@ -141,6 +141,8 @@ export interface NebulaBuildInput {
   count: number;
   /** Particle size in picture widths. */
   particleSize: number;
+  /** Its gas goes on round the picture (edgeMask). */
+  wide?: boolean;
 }
 
 export interface NebulaBuildOutput {
@@ -179,7 +181,17 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
     lin[3 * k + 1] = LIN[px[k * 4 + 1]];
     lin[3 * k + 2] = LIN[px[k * 4 + 2]];
   }
-  const { alpha, cover: coverF, sky } = edgeAlpha(lin, N);
+  const { alpha, cover: coverF, sky } = edgeAlpha(lin, N, inp.wide);
+  if (inp.depth.model === 'ellipsoid') {
+    // A ball of stars has no end within the picture: it fades in the round, so no corner of the frame shows.
+    for (let k = 0; k < N * N; k++) {
+      const r = Math.hypot((k % N) / N - 0.5, Math.floor(k / N) / N - 0.5);
+      const t = Math.min(1, Math.max(0, (0.5 - r) / 0.2));
+      const f = t * t * (3 - 2 * t);
+      alpha[k] *= f;
+      coverF[k] *= f;
+    }
+  }
 
   // Raw layers (image widths).
   const raw = new Float32Array(N * N * 3);
@@ -275,20 +287,37 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
 let worker: Worker | null = null;
 let nextId = 0;
 const waiting = new Map<number, (out: NebulaBuildOutput) => void>();
+/** Asked for but not yet sent: whatever matters most on screen by then goes first. */
+const backlog: { id: number; input: NebulaBuildInput; weight: () => number }[] = [];
+
+function sendNext(): void {
+  if (!backlog.length) return;
+  let best = 0;
+  backlog.forEach((j, i) => {
+    if (j.weight() > backlog[best].weight()) best = i;
+  });
+  const [{ id, input }] = backlog.splice(best, 1);
+  worker!.postMessage({ id, input }, [input.px.buffer]);
+}
 
 /** computeNebula in a shared worker (falls back to the main thread). */
-export function buildNebula(input: NebulaBuildInput): Promise<NebulaBuildOutput> {
+export function buildNebula(input: NebulaBuildInput, weight: () => number = () => 0): Promise<NebulaBuildOutput> {
   if (typeof Worker === 'undefined') return Promise.resolve(computeNebula(input));
   if (!worker) {
     worker = new Worker(new URL('./nebula.worker.ts', import.meta.url), /* @vite-ignore */ workerOptions());
     worker.onmessage = (e: MessageEvent<{ id: number; out: NebulaBuildOutput }>) => {
       waiting.get(e.data.id)?.(e.data.out);
       waiting.delete(e.data.id);
+      sendNext();
     };
+    // One picture that cannot be built must not hold up the rest.
+    worker.onerror = () => sendNext();
   }
   const id = nextId++;
   return new Promise((resolve) => {
     waiting.set(id, resolve);
-    worker!.postMessage({ id, input }, [input.px.buffer]);
+    backlog.push({ id, input, weight });
+    // Nothing is being computed (every other request still waits in the backlog).
+    if (waiting.size === backlog.length) sendNext();
   });
 }

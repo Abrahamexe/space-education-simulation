@@ -6,7 +6,8 @@ import { projUniforms, SKY_PROJECT } from './projection';
  * The sky's own light, added over the stars, Sun, Moon and planets (the atmosphere sits in front of
  * them): single scattering of sunlight and moonlight, see atmosphere.ts. The scattering integrals
  * are smooth across the sky, so they run per vertex on a dense sphere; the phase functions (sharp
- * glow round the Sun) run per pixel. Night adds airglow and the site's light pollution.
+ * glow round the Sun) run per pixel. The sky keeps the colour of night down to the horizon: the site's
+ * light pollution only lifts it, it never turns it orange.
  */
 
 const f = (x: number) => x.toExponential(6);
@@ -99,9 +100,6 @@ uniform float uK;
 uniform vec3 uNight;
 uniform vec3 uGlow;
 uniform float uNightK;
-// Light domes of towns over the horizon: azimuths (rad) and strengths.
-uniform vec3 uDomeAz;
-uniform vec3 uDomeK;
 varying vec3 vDir;
 varying vec3 vRs;
 varying vec3 vMs;
@@ -121,17 +119,12 @@ void main() {
   float muM = dot(d, uMoon);
   vec3 L = uSunE * (vRs * BR * phaseR(muS) + uMieK * vMs * BM * phaseM(muS))
          + uMoonE * (vRm * BR * phaseR(muM) + vMm * BM * phaseM(muM));
-  // Airglow and light pollution: brighter and warmer towards the horizon (longer path through lit air).
+  // Low light turns red through thick air; at night the eye sees no colour in it: brightness only, in blue.
+  L = dot(L, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.6, 0.92, 1.72);
+  // Airglow and light pollution: a little brighter towards the horizon (longer path through lit air).
   float up = max(d.y, 0.0);
   float horizon = exp(-up * 7.0);
   vec3 night = (uNight + uGlow * horizon) * uNightK;
-  float az = atan(d.x, -d.z);
-  float domes = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float da = abs(mod(az - uDomeAz[i] + 3.14159265, 6.2831853) - 3.14159265);
-    domes += uDomeK[i] * exp(-da * da / (2.0 * 0.42 * 0.42));
-  }
-  night += vec3(1.0, 0.62, 0.32) * domes * exp(-up * 9.0) * uNightK;
   gl_FragColor = vec4(L * uK + night, 1.0);
 }
 `;
@@ -155,8 +148,6 @@ export class SkyDome {
         uNight: { value: new Vector3() },
         uGlow: { value: new Vector3() },
         uNightK: { value: 1 },
-        uDomeAz: { value: new Vector3() },
-        uDomeK: { value: new Vector3() },
       },
       side: BackSide,
       depthTest: false,

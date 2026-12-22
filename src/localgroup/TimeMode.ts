@@ -1,7 +1,8 @@
 import gsap from 'gsap';
-import { Color, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { decodeBake, groupRange, type Baked } from '../ui/darkmatter/bake/format';
-import { ParticleLayer } from '../ui/darkmatter/render/ParticleLayer';
+import { ParticleLayer, type LayerOptions } from '../ui/darkmatter/render/ParticleLayer';
+import { spacingOf } from '../ui/darkmatter/render/smoothing';
 import type { LocalGroupScene } from './LocalGroupScene';
 import { tx, locale } from '../i18n/core.ts';
 
@@ -9,22 +10,18 @@ const BASE = import.meta.env.BASE_URL;
 
 export type TimeRun = 'lmc' | 'm31';
 
-interface Look {
-  color: string;
-  size: number;
-  opacity: number;
-  kind: 'dm' | 'star';
-}
-
-/** How each baked group is drawn: dark matter blue (the LMC's a lighter cyan), stars white-gold. */
-const LOOKS: Record<string, Look> = {
-  mwHalo: { color: '#3d7bff', size: 2.2, opacity: 0.5, kind: 'dm' },
-  lmc: { color: '#59d8ff', size: 1.6, opacity: 0.55, kind: 'dm' },
-  mw: { color: '#3d7bff', size: 3, opacity: 0.32, kind: 'dm' },
-  m31: { color: '#5b6dff', size: 3, opacity: 0.32, kind: 'dm' },
-  m33: { color: '#59d8ff', size: 2, opacity: 0.35, kind: 'dm' },
-  mwStars: { color: '#fff0d8', size: 0.5, opacity: 0.8, kind: 'star' },
-  m31Stars: { color: '#ffe2b0', size: 0.5, opacity: 0.8, kind: 'star' },
+/**
+ * How each baked group is drawn: dark matter as a smooth blue glow, the LMC's and M33's in the icy
+ * tone of cool gas so they stand out; stars as warm light with fine points in it.
+ */
+const LOOKS: Record<string, Omit<LayerOptions, 'count'>> = {
+  mwHalo: { kind: 'dm', gain: 1 },
+  lmc: { kind: 'gas', gain: 0.5, tone: 0 },
+  mw: { kind: 'dm', gain: 0.8 },
+  m31: { kind: 'dm', gain: 0.8 },
+  m33: { kind: 'gas', gain: 0.35, tone: 0 },
+  mwStars: { kind: 'star', gain: 0.6, color: '#fff0d8', size: 0.5, opacity: 0.35, maxPx: 6 },
+  m31Stars: { kind: 'star', gain: 0.6, color: '#ffe2b0', size: 0.5, opacity: 0.35, maxPx: 6 },
 };
 
 /** Seconds the clouds take to gather (dark matter) and bloom (stars) when a run opens. */
@@ -47,7 +44,7 @@ export class TimeMode {
   playing = true;
   /** Told every frame with the current time (Gyr). */
   onTime: ((t: number) => void) | null = null;
-  private layers: { name: string; layer: ParticleLayer; from: number; to: number; opacity: number; star: boolean; centre: Vector3; buf: [Float32Array, Float32Array] }[] = [];
+  private layers: { name: string; layer: ParticleLayer; from: number; to: number; star: boolean; centre: Vector3; buf: [Float32Array, Float32Array] }[] = [];
   /** Formation progress 0 → 1 (playback waits for it). */
   private form = 1;
   private flip = 0;
@@ -102,14 +99,14 @@ export class TimeMode {
     for (const g of baked.header.groups) {
       const look = LOOKS[g.name] ?? LOOKS.mw;
       const [from, to] = groupRange(baked.header, g.name);
-      const layer = new ParticleLayer({ count: g.count, color: new Color(look.color), size: look.size, opacity: 0, kind: look.kind, maxPx: look.kind === 'dm' ? 40 : 6 });
+      const layer = new ParticleLayer({ ...look, count: g.count });
       this.scene.stage.scene.add(layer.points);
       // Centroid of the group in the first frame: what it gathers towards / blooms from.
       const p0 = baked.positions(0);
       const c = new Vector3();
       for (let k = from; k < to; k++) c.x += p0[3 * k] / g.count, c.y += p0[3 * k + 1] / g.count, c.z += p0[3 * k + 2] / g.count;
       const n3 = 3 * g.count;
-      this.layers.push({ name: g.name, layer, from, to, opacity: look.opacity, star: look.kind === 'star', centre: c, buf: [new Float32Array(n3), new Float32Array(n3)] });
+      this.layers.push({ name: g.name, layer, from, to, star: look.kind === 'star', centre: c, buf: [new Float32Array(n3), new Float32Array(n3)] });
     }
     this.mountBar();
     this.form = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
@@ -214,6 +211,7 @@ export class TimeMode {
     for (const l of this.layers) {
       let a = A.subarray(3 * l.from, 3 * l.to);
       let bb = B.subarray(3 * l.from, 3 * l.to);
+      const h = forming ? spacingOf(a) : undefined;
       if (forming) {
         const out = l.buf[this.flip];
         const sc = l.star ? 0.15 + 0.85 * e : 2.2 - 1.2 * e;
@@ -228,9 +226,10 @@ export class TimeMode {
         }
         a = out;
         bb = out;
-      }
-      l.layer.setFrames(a, bb, forming ? 0 : mix);
-      l.layer.setOpacity(l.opacity * (forming ? Math.min(1, this.form * 1.6) : 1));
+        l.layer.setSpread(sc);
+      } else l.layer.setSpread(1);
+      l.layer.setFrames(a, bb, forming ? 0 : mix, h, h);
+      l.layer.setLight(forming ? Math.min(1, this.form * 1.6) : 1);
       if (l.name === 'mwHalo' && wa && wb) l.layer.setVisibility(wa, wb);
     }
     this.onTime?.(this.t);

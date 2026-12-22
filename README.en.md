@@ -16,10 +16,10 @@ Kosmos is a cinematic 3D universe explorer that runs in the browser. It starts w
     <td><img src="docs/screenshots/galaktik-hareket.jpg" alt="The planets' helical trails through the Galaxy"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/gokyuzu.jpg" alt="Sky view: the centre of the Milky Way from Saklıkent, constellations and IAU boundaries"></td>
+    <td colspan="2"><img src="docs/screenshots/gokyuzu.jpg" alt="Sky view: Leo, Mars and Jupiter from Saklıkent"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/gokyuzu-su-an.jpg" alt="The In the sky now panel"></td>
+    <td><img src="docs/screenshots/gokyuzu-su-an.jpg" alt="Venus and Hydra from a lake shore"></td>
     <td><img src="docs/screenshots/kesfet-menusu.jpg" alt="The Explore menu and the Pillars of Creation"></td>
   </tr>
   <tr>
@@ -59,13 +59,14 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Constellations**: lines, IAU boundaries, Turkish and Latin names, Stellarium's constellation artwork.
 - **Atmosphere**: a moonlit sky from Rayleigh, Mie and ozone scattering, eye adaptation, refraction, extinction, twinkling and Bortle-scale light pollution.
 - **The Milky Way**: the glow from ESO/S. Brunier's all-sky panorama with its stars removed; nebulae, galaxies and clusters in their places on the sky.
-- **Horizon**: real 360° landscape photographs (meadow, forest, mountain, lake) lit by the night sky, or hills, forests and city skylines that follow the light pollution.
+- **Horizon**: real 360° landscape photographs (alpine pasture, forest, mountains, plateau, lake; 4K or 8K depending on the graphics card) in night colours down to the horizon. The place is picked by the height of your location.
 - **Projections** (`P`): stereographic (planetarium, 200°), perspective, and a fisheye that shows the whole sky in one circle.
 - **Grids**: horizon (alt-az), equatorial, ecliptic, meridian and galactic coordinates.
 - **Satellites** (`U`): the ISS, Tiangong and the brightest satellites on CelesTrak's current orbits; they fade as they enter Earth's shadow.
 - **Meteors** (`Y`): the major showers streaming from their radiants, on their real activity calendar (ZHR).
-- **In the sky now** (`T`): the Moon's phase and rise time, which planets are up and where to look, active meteor showers, passing satellites.
-- **Observing site**: cities, observatories, latitude/longitude or location permission (the location never leaves the device). The view direction and altitude can also be typed in the bottom bar.
+- **In the sky now** (`T`): the left list gives the Moon and planets with their direction and height, or when they rise; lists beside it hold constellations, bright stars, deep sky, meteor showers and passing satellites.
+- **Constellations** (`C`): the one you look at or point to comes forward with its picture and name; the others rest behind.
+- **Observing site**: cities, observatories, latitude/longitude or location permission (the location never leaves the device). The view direction and altitude can also be typed in the settings menu.
 
 ### Solar System
 - **A living Sun**: a moving plasma surface, differential rotation, sunspots, the corona, prominences and flares, all from procedural shaders.
@@ -82,28 +83,31 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Info cards**: physical data for every body, a logarithmic comparison with Earth, distance, light travel time and moons.
 
 ### The Milky Way
-- **A 3D galaxy**: the bar, the bulge, a layered disc, dust lanes and the disc's measured S-shaped warp; labelled spiral arms, globular clusters, the Magellanic Clouds and the Sagittarius Dwarf Galaxy.
+- **A volumetric galaxy**: the disc, bar, bulge and dust are a real volume, marched ray by ray on the graphics card; it follows the NASA/JPL-Caltech/ESO/R. Hurt map, and up close threads of dust and star clouds appear. The disc's measured S-shaped warp, labelled spiral arms, globular clusters, the Magellanic Clouds built in 3D from their own photographs, and the Sagittarius Dwarf Galaxy.
 - **Measured spiral arms** (`L`): from the maser parallaxes of Reid et al. (2019).
 - **Neighbouring stars** (`N`): about 620,000 stars with measured distances from Hipparcos and Gaia DR3 at their real 3D positions round the Sun.
 - **Large structures** (`V`): the Local Bubble, the Radcliffe Wave, the Gould Belt, the Fermi bubbles, the Smith Cloud, the Sagittarius and Magellanic streams.
 - **Explore menu** (`K`): 175 destinations, 122 in the Milky Way and 53 beyond, searchable by name or kind.
   - **In the Milky Way**: star-forming regions, star clusters, star systems and their planets, neighbouring stars, variable, runaway and giant stars, the nebulae of dying stars, white and brown dwarfs, neutron stars, black holes and the Galaxy's large structures.
   - **Beyond**: nebulae and giant stars in the Magellanic Clouds, galaxies, colliding and peculiar galaxies, galaxy clusters, supermassive black holes, quasars and the most distant known objects (TON 618, MACS0647-JD, Earendel and more).
-- **Volumetric nebulae and galaxies**: Hubble and Webb images are draped over a relief derived from each object's structure model; from Earth it is exactly the photograph, from other angles a sculpted surface. Round them, the real gas and dust of the DSS2 sky survey carries on. Coming closer, the picture sharpens from 1K to 4K to tiles of up to 16K.
-- **Black holes**: Sgr A* and the S stars round it, Cygnus X-1, Gaia BH3; lensing ray-traced through Schwarzschild geodesics, an accretion disc and the photon ring.
+- **Volumetric nebulae and galaxies**: Hubble and Webb images are draped over a relief derived from each object's structure model; from Earth it is exactly the photograph, and as the camera turns to the side it becomes a ray-marched volume built from the same colours and structure model (the far side is modelled, not observed). Round the Milky Way's nebulae, volumetric gas, dust and stars modelled in the photograph's own colours carry on (the card says so); round galaxies, the DSS2 sky survey. Coming closer, the picture sharpens from 1K to 4K to tiles of up to 16K.
+- **Black holes**: Sgr A* and the S stars round it, Cygnus X-1, Gaia BH3; lensing ray-traced through Schwarzschild geodesics, and the photon ring. The gas disc is a volume, different for each hole by how it is fed: Sgr A* dim and thick, TON 618 bright and thin; Cygnus X-1 pulls gas from its companion, and the Gaia black holes have no disc.
+- **Stars and exoplanets**: the surface depends on the kind of star (giant, Sun-like, red, white and brown dwarf, hot star). Every exoplanet has its own representative surface derived from its measured radius and temperature; in the system view planets are drawn enlarged, the factor is written on screen, and they shrink to true size as you approach.
 
 ### The Local Group
 - **Up close in 3D**: on the universe map, pick any of the Local Group's 25 photographed members from the left menu; the camera arrives face on, from the angle we see it from Earth, and the galaxy fills the view. A flat photo from afar, it turns into the same 3D system as in the galaxy view as you approach: a relief shaped as a tilted disc, an edge-on disc, a spheroidal dwarf or a deep cloud; soft particles carrying the shape at grazing angles; a picture that sharpens from 1K to 4K.
-- **Measured shapes**: each galaxy's orientation and tilt are measured from the light in its photograph; published inclinations are used for M31, M33, the LMC, NGC 300, NGC 3109 and WLM. DDO 125, DDO 190, NGC 4163, IC 4662 and IC 3104, which have no usable photograph on Wikimedia Commons, are cut from the DESI Legacy Surveys and DSS2.
-- **Backdrop**: behind the galaxies, the real galaxies of 2MRS and SDSS form a deep field.
+- **Measured shapes**: each galaxy's orientation and tilt are measured from the light in its photograph; published inclinations are used for M31, M33, the LMC, NGC 300, NGC 3109 and WLM. NGC 147 and NGC 185 come from the Pan-STARRS survey; DDO 125, DDO 190, NGC 4163, IC 4662 and IC 3104, which have no usable photograph on Wikimedia Commons, are cut from the DESI Legacy Surveys and DSS2.
+- **Enlarged galaxies**: from afar the galaxies stand in their true places but are drawn larger (how many times is written on screen); they shrink to true size as you approach.
+- **Backdrop**: behind the galaxies, the real galaxies of 2MRS and SDSS, and furthest back the faint galaxies of the Hubble Ultra Deep Field.
 - **Measure mass from motion**: a lesson scene in six stops: the timing argument, the dwarf spheroidals, escape velocity and Leo I, the Sagittarius stream, the LMC's wake and dynamical friction, the future of M31. The last stop draws 200 possible orbits within the measurement errors and one full N-body run: the Milky Way and Andromeda merge within 10 billion years with a probability of about 50%. Volumetric dark-matter halos and an X-ray lens.
 
 ### The universe map
 - **Real galaxies**: the nearby universe from 2MRS (44,000 galaxies, the whole sky), the distant web from SDSS (260,000 galaxies), WMAP's microwave background map on the outer sphere.
-- **Layers**: the dark-matter density computed from the galaxies (`D`), the galaxy flow (`A`), the Laniakea basin (`L`), hot cluster gas (`X`), cosmic voids (`V`); cinematic and scientific looks (`B`).
+- **Laniakea**: the cosmic web computed from the galaxies is drawn as a volume. Flow lines carry the colour of the centre they end in, and light running along them shows the direction; the Milky Way's own path is white. Click a line for its speed and destination.
+- **Layers**: the dark-matter density (`D`), the galaxy flow (`A`), the Laniakea basin (`L`), hot cluster gas (`X`), cosmic voids (`V`); cinematic and scientific looks (`B`).
 - **Explore**: 58 destinations from near to far: the Local Group galaxies, clusters and superclusters (Virgo, Coma, Vela, Saraswati, the Ophiuchus outburst), walls and voids (the Sloan Great Wall, Quipu, the Dipole Repeller, the Giant Arc, the Big Ring) and the most distant light (Huge-LQG, the CMB Cold Spot).
-- **How the cosmic web formed** (`O`): 13.8 billion years of history in a 200 Mpc box; dark matter, gas and galaxies as separate layers, with a thin-slice view.
-- **Dark matter**: the evidence (rotation curves, the Bullet Cluster, gravitational lenses, the Coma Cluster), a cinematic film of the Bullet Cluster collision and a 3D lab that simulates the same collision live (`T`).
+- **How the cosmic web formed** (`O`): 13.8 billion years of history in a 200 Mpc box; dark matter, gas coloured by its density and galaxies as separate layers, with a thin-slice view. The graphics card works out the density at every point from the Zel'dovich flow.
+- **Dark matter**: the evidence, each with a moving scene (rotation curves, the Bullet Cluster, gravitational lenses, the Coma Cluster), a five-chapter cinematic film from the cosmic web to the Bullet Cluster and a 3D lab that simulates the same collision live (`T`).
 
 ### Physics playground (`P`)
 Add new bodies to the Solar System and watch the outcome with real physics.
@@ -195,7 +199,7 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 
 | Key | Sky |
 |---|---|
-| `T` | In the sky now |
+| `T` | In the sky now list |
 | `L` | Settings panel |
 | `P` | Projection |
 | `C` `R` `N` `S` `E` | Constellation lines, artwork, names, boundaries, labels |

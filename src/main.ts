@@ -1,3 +1,4 @@
+import { PhotoVolume } from './galaxy/objects/PhotoVolume';
 import './ui/styles/base.css';
 import './ui/styles/hud.css';
 import './ui/styles/mission.css';
@@ -132,7 +133,12 @@ async function boot(): Promise<void> {
   new SurfaceHud(engine, surface, (level) => views.navigateTo(level), (id) => views.leaveSurfaceTo(id), (id) => views.showInGalaxy(id));
 
   const quality = new QualityManager(engine, system, starfield);
-  const syncGalaxyQuality = () => (galaxy.discSlices = QUALITY_PRESETS[quality.level].discSlices);
+  const syncGalaxyQuality = () => {
+    galaxy.model.volume.quality = QUALITY_PRESETS[quality.level].volume;
+    PhotoVolume.steps = QUALITY_PRESETS[quality.level].bodySteps;
+    surface.landscape.sharp = quality.level !== 'low';
+    universe.simDetail = QUALITY_PRESETS[quality.level].simPoints;
+  };
   quality.onChange(syncGalaxyQuality);
   syncGalaxyQuality();
   bindMainRender({ start: () => engine.start(), stop: () => engine.stop(), isRunning: () => engine.isRunning(), level: () => quality.level });
@@ -186,6 +192,8 @@ async function boot(): Promise<void> {
   void loading.finish();
   // The galaxy's shaders compile in the background during the opening shot.
   window.setTimeout(() => void galaxy.warmUp(), 3000);
+  // Then the sky view's stars and shaders, so going there never waits.
+  window.setTimeout(() => void surface.prepare().catch(() => undefined), 12000);
   // Opening shot: approach the Sun, hold a beat, then settle
   // into the system overview, unless the user has already taken control.
   let userTookOver = false;

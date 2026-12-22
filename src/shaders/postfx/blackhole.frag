@@ -3,14 +3,14 @@
 // exact orbit equation for light, written as an acceleration
 //   a = -(3/2) h^2 r / r^5   (h = |r x v|, conserved),
 // so paths bend, wrap round the photon sphere (r = 1.5) or fall in (r < 1).
-// A thin accretion disc in the hole's y = 0 plane is sampled wherever a
-// path crosses it: that is how the far side of the disc shows up arched
+// The accretion disc is a volume of gas about the hole's y = 0 plane (its thickness grows outwards),
+// integrated along each bent path: that is how the far side of the disc shows up arched
 // over and under the shadow, as in the film Interstellar. Escaping paths
 // look up the rendered scene (or the painted sky off-screen) in their final
 // direction. Rays that never come near (impact parameter > uR0) get the
 // weak-field deflection 2/b only.
 
-#include <space_noise>
+precision highp sampler3D;
 
 uniform float uActive;
 uniform vec3 uCamPos;      // camera, hole frame (Rs)
@@ -24,6 +24,11 @@ uniform float uDiskGain;
 uniform float uDoppler;    // 0 = film look, 1 = full relativistic beaming
 uniform vec3 uDiskHot;
 uniform vec3 uDiskWarm;
+uniform float uDiskThick;  // half thickness / radius: 0.04 a hot thin disc, 0.4 a puffed-up thin flow
+uniform float uDiskDens;   // 1: opaque in its middle, 0.1: light shines through
+uniform float uDiskClump;  // 0 smooth .. 1 torn into threads
+uniform sampler3D uN;      // tiling noise (galaxy/noise.ts)
+uniform sampler3D uFil;
 uniform float uTime;
 uniform sampler2D uSky;
 uniform float uSkyOn;
@@ -39,7 +44,7 @@ uniform float uHoleZ;      // the hole's view depth (scene units)
 // halo, so it can be found against the stars.
 #define SHADOW_R 2.6
 
-#define MAX_STEPS 300
+#define MAX_STEPS 360
 
 vec3 skyColor(vec3 d) {
   if (uSkyOn < 0.5) return vec3(0.0);
@@ -63,34 +68,58 @@ vec3 background(vec3 d) {
   return col;
 }
 
-// Emission (premultiplied) and opacity of the disc where a path crosses it.
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+
+// Threads of gas drawn out along their orbits.
+float threads(float r, float ang, float z, float seed) {
+  vec2 cs = vec2(cos(ang), sin(ang));
+  vec3 q = vec3(cs.x * 0.2, r * 0.13 + z * 0.05, cs.y * 0.2) + seed;
+  vec3 w = texture(uN, q * 1.7).xyz - 0.5;
+  q += w * 0.05;
+  float a = texture(uFil, q * vec3(1.0, 2.2, 1.0)).x;
+  float b = texture(uFil, q.zyx * vec3(2.3, 6.0, 2.3) + 0.37).x;
+  return smoothstep(0.24, 0.62, a) * 0.55 + smoothstep(0.24, 0.66, b) * 0.45;
+}
+
+// Light given off (rgb) and absorbed (a), per unit length, by the gas at a point.
 vec4 disc(vec3 p, vec3 v) {
   float r = length(p.xz);
-  if (r < uDiskIn || r > uDiskOut) return vec4(0.0);
-  float t = (r - uDiskIn) / (uDiskOut - uDiskIn);
+  if (r < uDiskIn * 0.8 || r > uDiskOut) return vec4(0.0);
+  float H = uDiskThick * r;
+  float t = clamp((r - uDiskIn) / (uDiskOut - uDiskIn), 0.0, 1.0);
+  // It thins to nothing at its rim.
+  float z = p.y / (H * sqrt(1.02 - smoothstep(0.45, 1.0, t)));
+  if (abs(z) > 2.6) return vec4(0.0);
   float ang = atan(p.z, p.x);
-  // Keplerian shear: inner gas laps the outer, streaking it into rings.
-  float omega = pow(r, -1.5);
-  float sw = ang - uTime * omega * 6.0;
-  // Streaks: high frequency across radius, low along the orbit (periodic in
-  // angle), the way sheared gas looks in the film.
-  vec2 cs = vec2(cos(sw), sin(sw));
-  float n = 0.5 * snoise(vec3(cs * 1.2, r * 3.0)) + 0.3 * snoise(vec3(cs * 2.6, r * 9.0 + 3.0)) + 0.2 * snoise(vec3(cs * 5.0, r * 22.0 + 9.0));
-  float dens = clamp(0.62 + 0.55 * n, 0.0, 1.0);
-  dens *= smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.75, 1.0, t));
-  vec3 col = mix(uDiskHot, uDiskWarm, smoothstep(0.0, 0.7, t));
-  float bright = uDiskGain * pow(1.0 - t, 1.6) * (0.35 + dens);
+  // Keplerian shear: inner gas laps the outer. Two copies of the pattern, each wound up for a while and
+  // then faded out for the other, so it never winds up into nothing.
+  float omega = 2.4 * pow(r, -1.5);
+  float P = uTime / 16.0;
+  float f1 = fract(P);
+  float f2 = fract(P + 0.5);
+  float n = mix(
+    threads(r, ang - omega * 16.0 * f1, z, floor(P) * 0.381),
+    threads(r, ang - omega * 16.0 * f2, z, floor(P + 0.5) * 0.381 + 0.21),
+    abs(f1 * 2.0 - 1.0));
+  // Threads stand higher than the gas between them.
+  float up = exp(-z * z * mix(2.6, 0.9, smoothstep(0.35, 0.8, n)));
+  float torn = mix(1.0, 0.06 + 2.3 * n * n, uDiskClump);
+  float dens = torn * up * smoothstep(uDiskIn * 0.8, uDiskIn * 1.12, r) * (1.0 - smoothstep(0.55, 1.0, t + (0.5 - n) * 0.35));
+  if (dens <= 0.001) return vec4(0.0);
+  vec3 cool = uDiskWarm * uDiskWarm * vec3(0.8, 0.5, 0.35);
+  vec3 col = mix(uDiskHot, uDiskWarm, smoothstep(0.0, 0.45, t));
+  col = mix(col, cool, smoothstep(0.4, 1.0, t));
+  float bright = uDiskGain * pow(1.0 - t, 1.5) * (0.14 + 1.25 * n * n);
   // Orbital velocity (counter-clockwise seen from +y) and Doppler factor.
   vec3 vel = normalize(vec3(-p.z, 0.0, p.x));
   float beta = clamp(sqrt(0.5 / r), 0.0, 0.7);
   float gamma = inversesqrt(1.0 - beta * beta);
   float D = 1.0 / (gamma * (1.0 - beta * dot(vel, -normalize(v))));
-  float beam = mix(1.0, pow(D, 3.0), uDoppler);
+  bright *= mix(1.0, pow(D, 3.0), uDoppler);
   col = mix(col, col * vec3(0.75, 0.9, 1.3), clamp((D - 1.0) * uDoppler, 0.0, 0.6));
   // Gravitational redshift dims the innermost gas.
-  bright *= beam * sqrt(max(1.0 - 1.0 / r, 0.0));
-  float alpha = clamp(dens * 1.4, 0.0, 0.95);
-  return vec4(col * bright * alpha, alpha);
+  bright *= sqrt(max(1.0 - 1.0 / r, 0.0));
+  return vec4(col * bright * dens, dens * uDiskDens * (1.0 - 0.75 * t)) / H;
 }
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
@@ -133,6 +162,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float h2 = dot(hv, hv);
   vec4 acc = vec4(0.0);
   bool captured = false;
+  float jit = 0.72 + 0.56 * ign(gl_FragCoord.xy);
   for (int i = 0; i < MAX_STEPS; i++) {
     float r = length(p);
     if (r < mix(SHADOW_R, 1.0, uLens)) {
@@ -141,16 +171,28 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
     }
     if (r > uR0 * 1.02 && dot(p, v) > 0.0) break;
     float dt = clamp(uStep * r * min(r / 1.5, 1.0), 0.012, 2.5);
+    if (uDiskOn > 0.5) {
+      float rr = length(p.xz);
+      if (rr < uDiskOut + 2.0 && rr > uDiskIn * 0.6) {
+        float H = uDiskThick * max(rr, uDiskIn);
+        dt = min(dt, max(uStep * 5.5 * H, (abs(p.y) - 2.6 * H) * 0.7));
+      }
+    }
+    dt *= jit;
     float r2 = r * r;
     vec3 a = (-1.5 * uLens * h2 / (r2 * r2 * r)) * p;
     vec3 vn = v + a * dt;
     vec3 pn = p + vn * dt;
-    if (uDiskOn > 0.5 && p.y * pn.y < 0.0) {
-      vec3 hit = mix(p, pn, p.y / (p.y - pn.y));
-      vec4 d = disc(hit, vn);
-      acc.rgb += (1.0 - acc.a) * d.rgb;
-      acc.a += (1.0 - acc.a) * d.a;
-      if (acc.a > 0.97) break;
+    if (uDiskOn > 0.5) {
+      vec4 d = disc(0.5 * (p + pn), vn);
+      if (d.a > 0.0) {
+        float ds = length(pn - p);
+        float a = 1.0 - exp(-d.a * ds * 1.3);
+        // Light from within a dense layer is dimmed by the layer itself.
+        acc.rgb += (1.0 - acc.a) * d.rgb * ds * (d.a > 0.001 ? a / (d.a * ds * 1.3) : 1.0);
+        acc.a += (1.0 - acc.a) * a;
+        if (acc.a > 0.985) break;
+      }
     }
     p = pn;
     v = vn;

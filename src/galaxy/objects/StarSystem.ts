@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  CylinderGeometry,
   DoubleSide,
   Group,
   LineBasicMaterial,
@@ -14,9 +15,6 @@ import {
   RingGeometry,
   ShaderMaterial,
   SphereGeometry,
-  SRGBColorSpace,
-  Texture,
-  TextureLoader,
   Vector2,
   Vector3,
   Vector4,
@@ -52,6 +50,10 @@ import { Matrix4 as M4 } from 'three';
 import { PulsarBeams } from './PulsarBeams';
 import { PLANET_TYPE_NAME, type PlanetType } from './exoplanetType';
 import { planetLook, type PlanetLook } from './planetLook';
+import { planetFactor } from '../planetSize';
+import { discLook } from './discLooks';
+import streamVert from '../../shaders/deepsky/stream.vert?raw';
+import streamFrag from '../../shaders/deepsky/stream.frag?raw';
 import { AnimatedStar, starKind } from './AnimatedStar';
 import { tx, locale } from '../../i18n/core.ts';
 
@@ -60,29 +62,7 @@ const PV1 = new Vector3();
 const PV2 = new Vector3();
 const PV3 = new Vector3();
 
-/** Surface detail for exoplanet classes: real Solar System maps, recoloured in the shader. */
-const PLANET_TEX: Record<PlanetType, string> = {
-  lava: 'mercury/2k_mercury.jpg',
-  barren: 'mercury/2k_mercury.jpg',
-  temperate: 'moon/2k_moon.jpg',
-  eyeball: 'moon/2k_moon.jpg',
-  icy: 'moon/2k_moon.jpg',
-  subNeptune: 'neptune/2k_neptune.jpg',
-  giant: 'jupiter/2k_jupiter.jpg',
-  hotJupiter: 'jupiter/2k_jupiter.jpg',
-};
 const PLANET_TYPE_INDEX: Record<PlanetType, number> = { lava: 0, barren: 1, temperate: 2, eyeball: 3, icy: 4, subNeptune: 5, giant: 6, hotJupiter: 7 };
-const textureCache = new Map<string, Texture>();
-function planetTexture(path: string): Texture {
-  let t = textureCache.get(path);
-  if (!t) {
-    t = new TextureLoader().load(`${import.meta.env.BASE_URL}textures/${path}`);
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = 4;
-    textureCache.set(path, t);
-  }
-  return t;
-}
 
 /** Seconds per pulsation cycle on screen (Mira's 332 days and Delta Cephei's 5.4 days alike). */
 const PULSE_SHOWN_S = 6;
@@ -210,16 +190,34 @@ export class StarSystem implements DeepObject {
   private readonly frameRot: Matrix3;
   private readonly bodies: Body[] = [];
   private readonly planetLooks = new Map<string, PlanetLook>();
-  private readonly planets: { mesh: Mesh<SphereGeometry, ShaderMaterial>; def: NonNullable<SystemDef['planets']>[number]; phase: number }[] = [];
+  private readonly planets: {
+    mesh: Mesh<SphereGeometry, ShaderMaterial>;
+    ring: Mesh | null;
+    def: NonNullable<SystemDef['planets']>[number];
+    phase: number;
+    radiusAu: number;
+    /** Room round it, in its own radii. */
+    gap: number;
+    /** One face always to the star (short orbits). */
+    locked: boolean;
+    tilt: number;
+    /** Times its true size it is drawn. */
+    factor: number;
+  }[] = [];
+  /** Smallest and largest enlargement of the planets now (1: true size), for the HUD's note. */
+  readonly planetScale = { min: 1, max: 1 };
+  private readonly camLocal = new Vector3();
+  private readonly invFrame = new Matrix4();
+  private readonly spinQ = new Quaternion();
+  private readonly basis = new Matrix4();
   private planetPoints: StarPoints | null = null;
   private readonly planetFrame = new Matrix3();
   private year = yearNow();
   private readonly rate: number;
-  private stream: { pts: StarPoints; s: Float32Array } | null = null;
+  private stream: Mesh<CylinderGeometry, ShaderMaterial> | null = null;
   private disc: Mesh<RingGeometry, ShaderMaterial> | null = null;
   private readonly discGroup = new Group();
   private readonly tmp = new Vector3();
-  private readonly tmp2 = new Vector3();
   private readonly orbitNormal = new Vector3(0, 0, 1);
   private readonly extent: number;
   private readonly orbitLines: LineLoop[] = [];
@@ -257,13 +255,14 @@ export class StarSystem implements DeepObject {
 
     // Main target: from the Sun's side, 25° above the orbital plane, the
     // plane level on screen.
-    const planeN = (def.planets ? new Vector3(0, 0, 1).applyMatrix3(this.planetFrame) : def.orbit ? this.orbitNormal.clone() : new Vector3(0, 1, 0))
+    const planeN = (def.planets ? new Vector3(0, 0, 1).applyMatrix3(this.planetFrame) : def.orbit ? this.orbitNormal.clone() : def.stars[0].poleToSunDeg !== undefined ? new Vector3(0, Math.sin(def.stars[0].poleToSunDeg * DEG), Math.cos(def.stars[0].poleToSunDeg * DEG)) : new Vector3(0, 1, 0))
       .applyMatrix3(this.frameRot)
       .normalize();
     const toSun = dir.clone().negate();
     const inPlane = toSun.clone().addScaledVector(planeN, -toSun.dot(planeN));
     if (inPlane.lengthSq() < 1e-6) inPlane.set(1, 0, 0).addScaledVector(planeN, -planeN.x);
     const arrive = inPlane.normalize().addScaledVector(planeN, Math.tan(25 * DEG)).normalize();
+    if (def.stars[0].poleToSunDeg !== undefined && this.targets[0]) Object.assign(this.targets[0], { viewDir: arrive.clone(), up: planeN.clone() });
     this.targets.push({
       id: def.id,
       name: def.name,
@@ -273,7 +272,7 @@ export class StarSystem implements DeepObject {
       category: def.category,
       position: this.position,
       range: [0, 6000],
-      framePc: def.framePc,
+      framePc: def.planets ? Math.min(def.framePc, (1.6 * this.extent) / AU_PER_PC) : def.framePc,
       priority: 8,
       viewDir: arrive,
       up: planeN,
@@ -300,9 +299,10 @@ export class StarSystem implements DeepObject {
         rsPc,
         rot,
         disc: this.def.accretion
-          ? { inner: 3, outer: 24, gain: 1.9, doppler: 0.55, hot: new Color(0.95, 0.95, 1.0), warm: new Color(1.0, 0.55, 0.25) }
-          : null,
+          ? discLook(this.def.id) : null,
       };
+      // Nothing falls in: only the bent light of what lies behind betrays it.
+      if (!this.def.accretion) body.hole.skyGain = 7;
       this.blackHoles.push(body.hole);
       // View along the disc, slightly above it: the film shot.
       const inPlane = new Vector3(0, 0, 1).addScaledVector(y, -y.z);
@@ -310,7 +310,7 @@ export class StarSystem implements DeepObject {
       const view = inPlane.normalize().addScaledVector(y, Math.tan(9 * DEG)).normalize().applyMatrix3(this.frameRot);
       this.targets.push({
         id: `${this.def.id}-hole`,
-        name: `${this.def.short}: olay ufku`,
+        name: tx`${this.def.short}: olay ufku`,
         fact: tx('Işığın bile kaçamadığı sınır. Kara gölgenin çevresinde, arkadaki her şeyin ışığı bükülerek halkalara dönüşür.'),
         kind: 'blackhole',
         position: new Vector3(),
@@ -339,7 +339,9 @@ export class StarSystem implements DeepObject {
       const giant = !!this.def.supergiant;
       // Animated like the Sun: granulation, spots, flares, corona, loops.
       const kind = starKind(s.tempK, s.radiusSun, giant);
-      const star = new AnimatedStar(R, 1 / AU_PER_PC, s.tempK, kind, this.def.id.length * 131 + index * 17);
+      const star = new AnimatedStar(R, 1 / AU_PER_PC, s.tempK, kind, this.def.id.length * 131 + index * 17, s.squash ?? 1);
+      // A pole turned towards us (Vega): the group's +Z points at the Sun.
+      if (s.poleToSunDeg !== undefined) star.group.rotation.x = Math.PI / 2 - s.poleToSunDeg * DEG;
       body.star = star;
       body.group.add(star.group);
       // A brown dwarf glows faintly (mostly in the infrared).
@@ -424,15 +426,16 @@ export class StarSystem implements DeepObject {
     (this.def.planets ?? []).forEach((p, i) => {
       const R = p.radiusEarth * EARTH_RADIUS_AU;
       const look = planetLook(p, star, this.def.id);
-      const { type, tint, seed, glow } = look;
+      const { type, seed, glow } = look;
+      // A hot Jupiter's own colour where it was measured (HD 189733 b is deep blue).
+      const tint = type === 'hotJupiter' ? p.color.map((v) => v ** 1.7) : look.tint;
       const mesh = new Mesh(
         SPHERE,
         new ShaderMaterial({
           vertexShader: planetVert,
           fragmentShader: planetFrag,
+          defines: { TYPE: PLANET_TYPE_INDEX[type] },
           uniforms: {
-            uTex: { value: planetTexture(PLANET_TEX[type]) },
-            uType: { value: PLANET_TYPE_INDEX[type] },
             uTint: { value: new Color(tint[0], tint[1], tint[2]) },
             uSeed: { value: seed },
             uGlow: { value: glow },
@@ -441,17 +444,24 @@ export class StarSystem implements DeepObject {
             uCloud: { value: look.cloud },
             uAtm: { value: look.atm },
             // Half way to white: the eye adapts to its star's light, so surfaces keep their colours.
-            uLightColor: { value: light.clone().lerp(new Color(1, 1, 1), 0.5).multiplyScalar(1.4) },
-            uLightPosV: { value: new Vector3() },
+            uLightColor: { value: light.clone().lerp(new Color(1, 1, 1), 0.5) },
+            uTeq: { value: look.teq },
+            uTime: { value: 0 },
+            uSun: { value: new Vector3() },
+            uCam: { value: new Vector3() },
           },
         }),
       );
       this.planetLooks.set(p.name, look);
       mesh.scale.setScalar(R);
       mesh.frustumCulled = false;
-      if (p.rings) mesh.add(ringMesh(p.rings, p.color));
+      const ring = p.rings ? ringMesh(p.rings, p.color) : null;
+      if (ring) this.group.add(ring);
       this.group.add(mesh);
-      this.planets.push({ mesh, def: p, phase: (i * 2.399) % (Math.PI * 2) });
+      // Free room round it: to the neighbouring orbits, or to its star.
+      const others = (this.def.planets ?? []).filter((x) => x !== p).map((x) => Math.abs(x.aAu - p.aAu));
+      const gap = Math.min(p.aAu * 0.6, ...others) / (R * Math.max(1, p.rings?.outerR ?? 1));
+      this.planets.push({ mesh, ring, def: p, phase: (i * 2.399) % (Math.PI * 2), radiusAu: R, gap, locked: p.periodDays < 30, tilt: (seed - 0.5) * 0.9, factor: 1 });
       pos.push(0, 0, 0);
       // Seen as a dot from far away: the class's colour.
       const dot = type === 'temperate' || type === 'eyeball' ? [0.5, 0.65, 0.9] : type === 'lava' ? [1, 0.45, 0.25] : tint;
@@ -523,23 +533,33 @@ export class StarSystem implements DeepObject {
     this.discGroup.add(this.disc);
     this.group.add(this.discGroup);
 
-    const n = 2400;
-    const s = new Float32Array(n);
-    for (let i = 0; i < n; i++) s[i] = i / n;
-    const pts = makePoints(new Float32Array(n * 3), new Float32Array(n * 3).fill(0.9), new Float32Array(n).fill(0.0012), {
-      brightness: 0.35,
-      nearFade: 0,
-      minPx: 0.8,
-      maxPx: 4,
-      soft: 'haze',
-      cloudPc: 0.002,
-      glow: 1,
-    });
-    const colAttr = pts.geometry.getAttribute('aColor') as BufferAttribute;
-    for (let i = 0; i < n; i++) colAttr.setXYZ(i, 0.75 + 0.25 * Math.random(), 0.8, 1.0);
-    pts.name = `${this.def.id}-stream`;
-    this.stream = { pts, s };
-    this.group.add(pts);
+    // The stream: a tube bent along the gas's fall, its shape set in the vertex shader.
+    const giver = this.def.stars.find((s) => !s.blackHole && s !== this.def.stars[0]) ?? this.def.stars[1];
+    this.stream = new Mesh(
+      new CylinderGeometry(1, 1, 1, 40, 120, true),
+      new ShaderMaterial({
+        vertexShader: streamVert,
+        fragmentShader: streamFrag,
+        uniforms: {
+          uStart: { value: new Vector3() },
+          uDir: { value: new Vector3() },
+          uSide: { value: new Vector3() },
+          uUp: { value: new Vector3() },
+          uLen: { value: 1 },
+          uOuter: { value: outer },
+          uStarR: { value: giver.radiusSun * SUN_RADIUS_AU },
+          uTime: { value: 0 },
+          uColor: { value: temperatureColor(giver.tempK).lerp(new Color(1, 0.72, 0.5), 0.35) },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        side: DoubleSide,
+      }),
+    );
+    this.stream.name = `${this.def.id}-stream`;
+    this.stream.frustumCulled = false;
+    this.group.add(this.stream);
   }
 
   /** Extent of the system (pc): its widest orbit or a few star radii. */
@@ -680,7 +700,6 @@ export class StarSystem implements DeepObject {
       if (b.pulsar) out.push(b.pulsar.glow.material);
     }
     if (this.planetPoints) out.push(this.planetPoints.material);
-    if (this.stream) out.push(this.stream.pts.material);
     return out;
   }
 
@@ -718,7 +737,7 @@ export class StarSystem implements DeepObject {
         const toStar = PV1.copy(p.mesh.position).negate().transformDirection(this.frame);
         const normal = PV2.set(0, 0, 1).applyMatrix3(this.planetFrame).transformDirection(this.frame);
         const along = PV3.crossVectors(normal, toStar).normalize();
-        (t.viewDir ??= new Vector3()).copy(toStar).multiplyScalar(0.75).addScaledVector(along, 0.6).addScaledVector(normal, 0.3).normalize();
+        if (!p.ring) (t.viewDir ??= new Vector3()).copy(toStar).multiplyScalar(0.75).addScaledVector(along, 0.6).addScaledVector(normal, 0.3).normalize();
         t.up ??= normal.clone();
       }
     });
@@ -752,16 +771,59 @@ export class StarSystem implements DeepObject {
         b.glow.material.uniforms.uIntensity.value = (b.glow.userData.base as number) * (1 - k);
         b.glow.visible = k < 0.999;
       }
-      if (b.pulsar) b.pulsar.update(ctx.elapsed, ctx.camera);
+      if (b.pulsar) {
+        b.pulsar.update(ctx.elapsed, ctx.camera);
+        // Next to the hole itself the jets' far-off glow would fill the view.
+        if (b.hole) b.pulsar.group.visible = cam.distanceTo(b.hole.position) > b.hole.rsPc * 3000;
+      }
     }
     if (this.planets.length && this.planetPoints) {
       const pos = this.planetPoints.geometry.getAttribute('position') as BufferAttribute;
-      const starV = this.tmp2.set(0, 0, 0).applyMatrix4(this.group.matrixWorld).applyMatrix4(ctx.camera.matrixWorldInverse);
+      const cl = this.camLocal.copy(cam).applyMatrix4(this.invFrame.copy(this.frame).invert());
+      const focal = window.innerHeight / 2 / Math.tan(MathUtils.degToRad(ctx.camera.fov) / 2);
+      let near = Infinity;
+      for (const p of this.planets) near = Math.min(near, cl.distanceTo(p.mesh.position) / p.def.aAu);
+      const N = PV2.set(0, 0, 1).applyMatrix3(this.planetFrame);
+      // Beside a planet its orbit would only cut across the view.
+      const far = MathUtils.smoothstep(near, 0.02, 0.2);
+      for (const l of this.planetLines) (l.material as LineBasicMaterial).opacity = 0.4 * far;
+      const scale = this.planetScale;
+      scale.min = Infinity;
+      scale.max = 1;
       this.planets.forEach((p, i) => {
-        pos.setXYZ(i, p.mesh.position.x, p.mesh.position.y, p.mesh.position.z);
-        (p.mesh.material.uniforms.uLightPosV.value as Vector3).copy(starV);
+        const at = p.mesh.position;
+        pos.setXYZ(i, at.x, at.y, at.z);
+        const d = Math.max(cl.distanceTo(at), 1e-12);
+        const realPx = ((2 * p.radiusAu) / d) * focal;
+        p.factor = planetFactor(realPx, p.def.radiusEarth, p.gap, near, window.innerHeight);
+        scale.min = Math.min(scale.min, p.factor);
+        scale.max = Math.max(scale.max, p.factor);
+        const R = p.radiusAu * p.factor;
+        p.mesh.scale.setScalar(R);
+        // Its frame: +Y the spin axis; short orbits keep +X on the star, others turn.
+        const x = PV1.copy(at).negate().normalize();
+        const z = PV3.crossVectors(x, N).normalize();
+        this.basis.makeBasis(x, N, z);
+        p.mesh.quaternion.setFromRotationMatrix(this.basis);
+        if (!p.locked) {
+          this.basis.makeBasis(PV1.set(1, 0, 0), N, PV3.crossVectors(PV1, N));
+          p.mesh.quaternion.setFromRotationMatrix(this.basis);
+          p.mesh.rotateX(p.tilt);
+          p.mesh.rotateY(((ctx.elapsed / 90) % 1) * Math.PI * 2);
+        }
+        if (p.ring) {
+          p.ring.position.copy(at);
+          p.ring.scale.setScalar(R);
+        }
+        const u = p.mesh.material.uniforms;
+        const inv = this.spinQ.copy(p.mesh.quaternion).invert();
+        (u.uSun.value as Vector3).copy(at).negate().normalize().applyQuaternion(inv);
+        (u.uCam.value as Vector3).copy(cl).sub(at).divideScalar(R).applyQuaternion(inv);
+        u.uTime.value = ctx.elapsed;
       });
       pos.needsUpdate = true;
+      // Dots only from so far off that the globes themselves are a pixel or two.
+      this.planetPoints.visible = this.planets.every((p) => (p.radiusAu * p.factor * 2 * focal) / Math.max(cl.distanceTo(p.mesh.position), 1e-12) < 3);
     }
 
     // Accretion disc and stream.
@@ -771,6 +833,9 @@ export class StarSystem implements DeepObject {
       this.discGroup.position.copy(hole.group.position);
       const u = this.disc.material.uniforms;
       u.uTime.value = ctx.elapsed;
+      // The flat ring stands for the whole disc from afar; next to the hole its traced inner part takes over.
+      u.uIntensity.value = 1.6 * MathUtils.smoothstep(cam.distanceTo(hole.hole?.position ?? this.position) * AU_PER_PC, this.def.accretion!.outerAu * 0.1, this.def.accretion!.outerAu * 0.7);
+      this.disc.visible = (u.uIntensity.value as number) > 0.002;
       this.disc.updateMatrixWorld();
       (u.uCamLocal.value as Vector3).copy(cam).applyMatrix4(this.disc.matrixWorld.clone().invert());
       // Stream from the companion's inner face (≈ L1) spiralling into the disc edge.
@@ -778,24 +843,14 @@ export class StarSystem implements DeepObject {
       const from = star.group.position;
       const to = hole.group.position;
       const sep = this.tmp.subVectors(to, from);
-      const dirN = sep.clone().normalize();
-      const side = new Vector3().crossVectors(this.orbitNormal, dirN).normalize();
-      const pos = this.stream.pts.geometry.getAttribute('position') as BufferAttribute;
-      const starR = this.def.stars.find((s) => !s.blackHole)!.radiusSun * SUN_RADIUS_AU;
-      const start = from.clone().addScaledVector(dirN, starR);
-      const len = Math.max(sep.length() - starR - outer, 0);
-      for (let i = 0; i < this.stream.s.length; i++) {
-        let s = this.stream.s[i] + ctx.dt * 0.12;
-        if (s > 1) s -= 1;
-        this.stream.s[i] = s;
-        // Curve: straight out of L1, swinging sideways (Coriolis) as it falls.
-        const jitter = ((i * 7919) % 97) / 97 - 0.5;
-        const p = start.clone().addScaledVector(dirN, len * s);
-        p.addScaledVector(side, Math.sin(s * Math.PI * 0.9) * outer * 0.9 + jitter * outer * 0.25 * (0.2 + s));
-        p.addScaledVector(this.orbitNormal, (((i * 3571) % 89) / 89 - 0.5) * outer * 0.12 * (0.2 + s));
-        pos.setXYZ(i, p.x, p.y, p.z);
-      }
-      pos.needsUpdate = true;
+      const su = this.stream.material.uniforms;
+      const dirN = (su.uDir.value as Vector3).copy(sep).normalize();
+      const side = (su.uSide.value as Vector3).crossVectors(this.orbitNormal, dirN).normalize();
+      (su.uUp.value as Vector3).crossVectors(dirN, side);
+      const starR = su.uStarR.value as number;
+      (su.uStart.value as Vector3).copy(from).addScaledVector(dirN, starR * 0.97);
+      su.uLen.value = Math.max(sep.length() - starR * 0.97 - outer * 0.8, 0);
+      su.uTime.value = ctx.elapsed;
     }
   }
 }

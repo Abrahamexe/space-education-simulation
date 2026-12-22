@@ -8,18 +8,19 @@ import {
   DoubleSide,
   Group,
   LinearFilter,
-  LineSegments,
   Matrix3,
   Matrix4,
   Mesh,
   PlaneGeometry,
   Points,
+  Quaternion,
   RedFormat,
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
   TextureLoader,
   UnsignedByteType,
+  Vector2,
   Vector3,
 } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
@@ -30,26 +31,49 @@ import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
 import { GAL } from '../galaxy/GalaxyModel';
 
 import { equatorialToScene } from '../physics/frames';
+import { besideHost, enlargement, wantedPx } from './enlarge';
 import galVert from '../shaders/universe/galaxies.vert?raw';
 import galFrag from '../shaders/universe/galaxies.frag?raw';
 import densVert from '../shaders/universe/density.vert?raw';
 import densFrag from '../shaders/universe/density.frag?raw';
-import flowVert from '../shaders/universe/flow.vert?raw';
-import flowFrag from '../shaders/universe/flow.frag?raw';
+import { FlowField } from './FlowField';
+import { Random } from '../utils/random';
 import cmbVert from '../shaders/universe/cmb.vert?raw';
 import cmbFrag from '../shaders/universe/cmb.frag?raw';
+import deepFieldVert from '../shaders/universe/deepfield.vert?raw';
+import deepFieldFrag from '../shaders/universe/deepfield.frag?raw';
 import photoVert from '../shaders/universe/photo.vert?raw';
 import photoFrag from '../shaders/universe/photo.frag?raw';
 import basinFrag from '../shaders/universe/basin.frag?raw';
 
+/** Milky Way: absolute magnitude and light width (Mpc) for its size on the map. */
+const MW_VMAG = -20.9;
+const MW_LIGHT_MPC = 0.032;
+/** How far an enlarged picture turns to the camera (1: fully); its true tilt returns with its true size. */
+const FACE_CAMERA = 0.8;
+
 /** Galaxies drifting down the flow lines (cinematic flow layer). */
-const FLOW_PARTICLES = 14_000;
 
 /** A galaxy picture on a quad; `distMpc` is its distance from the Milky Way. */
 export interface GalaxyPhoto {
   mesh: Mesh<PlaneGeometry, ShaderMaterial>;
   name: string;
   widthMpc: number;
+}
+
+/** A Local Group galaxy on the map: its picture, turned and enlarged by `placeLocalGroup`. */
+export interface GroupPhoto extends GalaxyPhoto {
+  /** Its place and true orientation (scene frame). */
+  centre: Vector3;
+  facing: Quaternion;
+  /** Width of its light (Mpc) and absolute magnitude. */
+  lightMpc: number;
+  vmag: number;
+  /** The galaxy it orbits closely, if that one is drawn too. */
+  host: GroupPhoto | null;
+  enlarge: number;
+  /** 0..1: hidden while it sits inside its enlarged host. */
+  show: number;
 }
 
 function photoMaterial(): ShaderMaterial {
@@ -128,21 +152,21 @@ export class UniverseModel {
   twoMrs: Points<BufferGeometry, PointsMat> | null = null;
   sdss: Points<BufferGeometry, PointsMat> | null = null;
   density: Mesh<BoxGeometry, ShaderMaterial> | null = null;
-  flow: LineSegments<BufferGeometry, ShaderMaterial> | null = null;
+  flow: FlowField | null = null;
   /** Laniakea's boundary (basin of attraction of the Milky Way's flow). */
   basin: Mesh<BoxGeometry, ShaderMaterial> | null = null;
   /** Hot cluster gas (MCXC X-ray clusters): soft pink glows of radius R500. */
   gas: Points<BufferGeometry, PointsMat> | null = null;
-  flowParticles: Points<BufferGeometry, PointsMat> | null = null;
-  private flowData: Float32Array | null = null;
-  private flowStart: Int32Array | null = null;
-  private particleLine: Int32Array | null = null;
-  private particleT: Float32Array | null = null;
   readonly cmb: Mesh<SphereGeometry, ShaderMaterial>;
+  /** Hubble's Ultra Deep Field all round: the sky behind the Local Group. */
+  readonly deepField: Mesh<SphereGeometry, ShaderMaterial>;
+  private deepFieldAsked = false;
   readonly milkyWay: Points<BufferGeometry, PointsMat>;
   private loading: Promise<void> | null = null;
-  /** Local Group members drawn from their photos (data frame). */
-  readonly photos: GalaxyPhoto[] = [];
+  /** Local Group members drawn from their photos (scene frame). */
+  readonly photos: GroupPhoto[] = [];
+  /** The Milky Way among them. */
+  readonly home: GroupPhoto;
   /** Evidence-stop pictures (Bullet Cluster, Abell 1689, Coma), shown near them. */
   readonly evidencePhotos: (GalaxyPhoto & { centre: Vector3 })[] = [];
   /** The Milky Way's own disc (scene frame, outside `group`). */
@@ -198,7 +222,25 @@ export class UniverseModel {
     this.cmb.frustumCulled = false;
     this.cmb.renderOrder = -10;
 
-    this.group.add(this.cmb, this.milkyWay, this.localGroup);
+    // The far galaxies behind the Local Group (loaded when first shown).
+    this.deepField = new Mesh(
+      new SphereGeometry(1, 32, 16),
+      new ShaderMaterial({
+        vertexShader: deepFieldVert,
+        fragmentShader: deepFieldFrag,
+        uniforms: { uMap: { value: null }, uOpacity: { value: 0 } },
+        side: BackSide,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.deepField.frustumCulled = false;
+    this.deepField.renderOrder = -9;
+    this.deepField.visible = false;
+
+    this.group.add(this.cmb, this.deepField, this.milkyWay, this.localGroup);
 
     // Local Group photos: each quad faces the Milky Way, north up and east to
     // the left as on the sky, so from home it looks like the photograph.
@@ -210,25 +252,20 @@ export class UniverseModel {
       const g = data.localGroup.find((x) => x.name === p.name);
       if (!g) continue;
       const W = p.widthPc / 1e6;
-      const mesh = new Mesh(new PlaneGeometry(W, W), photoMaterial());
+      // The picture hangs from its light-weighted centre, which sits on the galaxy's position.
+      const mesh = new Mesh(new PlaneGeometry(W, W).translate(-(p.centre[0] - 0.5) * W, (p.centre[1] - 0.5) * W, 0), photoMaterial());
       const ra = (g.ra * Math.PI) / 180;
       const de = (g.dec * Math.PI) / 180;
       radecUnit(g.ra, g.dec, dirU);
       north.set(-Math.sin(de) * Math.cos(ra), -Math.sin(de) * Math.sin(ra), Math.cos(de));
       west.set(Math.sin(ra), -Math.cos(ra), 0);
       const toHome = dirU.clone().negate();
-      mesh.matrixAutoUpdate = false;
-      // Light-weighted centre of the picture on the galaxy's position.
-      const pos = dirU
-        .clone()
-        .multiplyScalar(g.dMpc)
-        .addScaledVector(west, -(p.centre[0] - 0.5) * W)
-        .addScaledVector(north, (p.centre[1] - 0.5) * W);
-      mesh.matrix.makeBasis(west, north, toHome).setPosition(pos);
+      const facing = new Quaternion().setFromRotationMatrix(new Matrix4().multiplyMatrices(EQ_TO_SCENE, new Matrix4().makeBasis(west, north, toHome)));
+      const centre = dirU.clone().multiplyScalar(g.dMpc).applyMatrix4(EQ_TO_SCENE);
       mesh.frustumCulled = false;
       mesh.visible = false;
-      this.group.add(mesh);
-      this.photos.push({ mesh, name: p.name, widthMpc: W });
+      this.sceneGroup.add(mesh);
+      this.photos.push({ mesh, name: p.name, widthMpc: W, centre, facing, lightMpc: 2 * p.r90 * W, vmag: g.vmag ?? -12, host: null, enlarge: 1, show: 1 });
       this.pendingPhotos.push([mesh, `${BASE}textures/localgroup/${p.file}`]);
     }
 
@@ -257,15 +294,66 @@ export class UniverseModel {
     // The Milky Way: the face-on disc picture in the Galactic plane (scene frame).
     const Wd = DISC_IMAGE_WIDTH_PC / 1e6;
     this.milkyWayDisc = new Mesh(new PlaneGeometry(Wd, Wd), photoMaterial());
-    this.milkyWayDisc.matrixAutoUpdate = false;
     const xAxis = GAL.ys.clone().negate();
     const yAxis = GAL.xs.clone().negate();
-    this.milkyWayDisc.matrix.makeBasis(xAxis, yAxis, new Vector3().crossVectors(xAxis, yAxis)).setPosition(GAL.centre.clone().multiplyScalar(1e-6));
+    const discFacing = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(xAxis, yAxis, new Vector3().crossVectors(xAxis, yAxis)));
     this.milkyWayDisc.frustumCulled = false;
     this.milkyWayDisc.visible = false;
     this.pendingPhotos.push([this.milkyWayDisc, `${BASE}${DISC_IMAGE.high}`]);
     this.sceneGroup.add(this.milkyWayDisc);
+    this.home = { mesh: this.milkyWayDisc, name: 'The Galaxy', widthMpc: Wd, centre: GAL.centre.clone().multiplyScalar(1e-6), facing: discFacing, lightMpc: MW_LIGHT_MPC, vmag: MW_VMAG, host: null, enlarge: 1, show: 1 };
+    const m31 = this.photos.find((p) => p.name.startsWith('Andromeda (M31'));
+    for (const p of this.photos) {
+      const g = data.localGroup.find((x) => x.name === p.name);
+      if (p !== m31) p.host = g?.group === 'MW' ? this.home : g?.group === 'M31' ? (m31 ?? null) : null;
+    }
     this.loader = loader;
+  }
+
+  private readonly qTurn = new Quaternion();
+  private readonly vNormal = new Vector3();
+  private readonly vToCam = new Vector3();
+
+  /** k: 0..1, how much of the deep field shows. */
+  showDeepField(k: number): void {
+    const u = this.deepField.material.uniforms;
+    if (k > 0.002 && !this.deepFieldAsked) {
+      this.deepFieldAsked = true;
+      new TextureLoader().load(`${BASE}textures/universe/deepfield.webp`, (t) => {
+        t.colorSpace = SRGBColorSpace;
+        u.uMap.value = t;
+      });
+    }
+    u.uOpacity.value = k;
+    this.deepField.visible = k > 0.002 && u.uMap.value !== null;
+  }
+
+  /**
+   * Local Group galaxies for this camera (Mpc): enlarged to a readable size from afar and turned
+   * towards the camera, at true size and tilt up close. `k` 0..1 scales the enlargement (it goes away
+   * as the group itself shrinks to a dot). `scale`: device px per unit at distance 1.
+   */
+  placeLocalGroup(cam: Vector3, scale: number, k: number): void {
+    const place = (p: GroupPhoto) => {
+      const dist = Math.max(cam.distanceTo(p.centre), 1e-6);
+      p.enlarge = enlargement((p.lightMpc * scale) / dist, wantedPx(p.vmag) * k * (scale / 1086));
+      const m = p.mesh;
+      m.position.copy(p.centre);
+      m.scale.setScalar(p.enlarge);
+      const turn = FACE_CAMERA * (1 - 1 / p.enlarge);
+      this.vNormal.set(0, 0, 1).applyQuaternion(p.facing);
+      this.vToCam.subVectors(cam, p.centre).normalize();
+      // The nearer face: a disc seen from below turns its underside, not all the way round.
+      if (this.vNormal.dot(this.vToCam) < 0) this.vToCam.negate();
+      this.qTurn.setFromUnitVectors(this.vNormal, this.vToCam);
+      m.quaternion.identity().slerp(this.qTurn, turn).multiply(p.facing);
+    };
+    place(this.home);
+    for (const p of this.photos) place(p);
+    for (const p of this.photos) {
+      const h = p.host;
+      p.show = h && h.enlarge > 1.05 ? besideHost(p.centre.distanceTo(h.centre), 0.5 * h.lightMpc * h.enlarge) : 1;
+    }
   }
 
   private readonly loader: TextureLoader;
@@ -300,6 +388,7 @@ export class UniverseModel {
       this.buildDensity(unzlibSync(new Uint8Array(dens)));
       this.buildFlow(new Float32Array(flow));
       this.buildBasin(new Uint8Array(basin));
+      this.loadWeb().catch((e) => console.warn('web', e));
     }));
   }
 
@@ -325,6 +414,23 @@ export class UniverseModel {
       size[i] = 0.015 * 10 ** (-0.2 * (M + 21));
     }
     this.twoMrs = pointCloud(pos, col, size);
+    // Near ones are drawn as galaxies: the type is catalogued, the direction of its axis is drawn at random.
+    const rnd = new Random(0x2a5);
+    const shape = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const early = f[i * 4 + 3] > 0;
+      // Any direction in space is as likely for its axis.
+      const z = rnd.next() * 2 - 1;
+      const a = rnd.next() * Math.PI * 2;
+      const s = Math.sqrt(1 - z * z);
+      shape.set([s * Math.cos(a), z, s * Math.sin(a), early ? -(0.55 + 0.4 * rnd.next()) : Math.floor(rnd.next() * 5)], i * 4);
+    }
+    this.twoMrs.geometry.setAttribute('aShape', new BufferAttribute(shape, 4));
+    const m = this.twoMrs.material;
+    const shapes = this.loader.load(`${BASE}textures/universe/galaxies.webp`);
+    shapes.colorSpace = SRGBColorSpace;
+    m.defines = { SHAPES: 1 };
+    (m.uniforms as Record<string, { value: unknown }>).uShapes = { value: shapes };
     this.twoMrsBase = pos.slice();
     this.group.add(this.twoMrs);
   }
@@ -433,6 +539,10 @@ export class UniverseModel {
         fragmentShader: densFrag,
         uniforms: {
           uDensity: { value: tex },
+          uWeb: { value: tex },
+          uHasWeb: { value: 0 },
+          uFocus: { value: 300 },
+          uTone: { value: new Vector2(5, 700) },
           uCamObj: { value: new Vector3() },
           uHalf: { value: H },
           uIntensity: { value: 1 },
@@ -449,6 +559,22 @@ export class UniverseModel {
     this.density.frustumCulled = false;
     this.density.renderOrder = -5;
     this.group.add(this.density);
+  }
+
+  /** The fine cosmic web (scripts/build-web.mjs), after the rest: the smooth measured field shows until it is in. */
+  private async loadWeb(): Promise<void> {
+    const d = unzlibSync(new Uint8Array(await this.fetch('web.bin.z')));
+    if (!this.density) return;
+    const N = data.density.n;
+    const tex = new Data3DTexture(d, N, N, N);
+    tex.format = RedFormat;
+    tex.type = UnsignedByteType;
+    tex.minFilter = tex.magFilter = LinearFilter;
+    tex.unpackAlignment = 1;
+    tex.needsUpdate = true;
+    const u = this.density.material.uniforms;
+    u.uWeb.value = tex;
+    u.uHasWeb.value = 1;
   }
 
   private buildGas(f: Float32Array): void {
@@ -496,108 +622,15 @@ export class UniverseModel {
     this.group.add(this.basin);
   }
 
-  /** Move the drifting galaxies along their lines; `rate` scales the pace. */
-  updateParticles(dt: number, rate: number): void {
-    const p = this.flowParticles;
-    const f = this.flowData;
-    const start = this.flowStart;
-    const line = this.particleLine;
-    const tt = this.particleT;
-    if (!p || !f || !start || !line || !tt || !p.visible) return;
-    const pos = p.geometry.getAttribute('position') as BufferAttribute;
-    const arr = pos.array as Float32Array;
-    const nLines = start.length - 1;
-    for (let i = 0; i < line.length; i++) {
-      const l = line[i];
-      const n = start[l + 1] - start[l];
-      let t = tt[i];
-      const k = Math.min(Math.floor(t), n - 2);
-      // Points are ~1 Mpc apart: speed in points per second from the flow speed.
-      t += dt * rate * (0.6 + f[(start[l] + k) * 4 + 3] / 250);
-      if (t >= n - 1) {
-        const nl = Math.floor(Math.random() * nLines);
-        line[i] = nl;
-        t = Math.random() * 3;
-      }
-      tt[i] = t;
-      const L = line[i];
-      const m = start[L + 1] - start[L];
-      const j = Math.min(Math.floor(t), m - 2);
-      const u = t - j;
-      const a = (start[L] + j) * 4;
-      const b = a + 4;
-      arr[i * 3] = f[a] + (f[b] - f[a]) * u;
-      arr[i * 3 + 1] = f[a + 1] + (f[b + 1] - f[a + 1]) * u;
-      arr[i * 3 + 2] = f[a + 2] + (f[b + 2] - f[a + 2]) * u;
-    }
-    pos.needsUpdate = true;
-  }
-
   private buildFlow(f: Float32Array): void {
-    const lens = data.flow.lengths;
-    let segs = 0;
-    for (const n of lens) segs += n - 1;
-    const pos = new Float32Array(segs * 6);
-    const along = new Float32Array(segs * 2);
-    const speed = new Float32Array(segs * 2);
-    let o = 0;
-    let w = 0;
-    for (const n of lens) {
-      let acc = 0;
-      for (let i = 0; i < n - 1; i++) {
-        const a = (o + i) * 4;
-        const b = a + 4;
-        const len = Math.hypot(f[b] - f[a], f[b + 1] - f[a + 1], f[b + 2] - f[a + 2]);
-        pos.set([f[a], f[a + 1], f[a + 2], f[b], f[b + 1], f[b + 2]], w * 6);
-        along.set([acc, acc + len], w * 2);
-        speed.set([f[a + 3], f[b + 3]], w * 2);
-        acc += len;
-        w++;
-      }
-      o += n;
-    }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos, 3));
-    g.setAttribute('aAlong', new BufferAttribute(along, 1));
-    g.setAttribute('aSpeed', new BufferAttribute(speed, 1));
-    this.flow = new LineSegments(
-      g,
-      new ShaderMaterial({
-        vertexShader: flowVert,
-        fragmentShader: flowFrag,
-        uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uScience: { value: 0 }, uPeriod: { value: 9 } },
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
-      }),
-    );
-    this.flow.frustumCulled = false;
-    this.group.add(this.flow);
-
-    // Drifting galaxies: spread over the lines at random phases.
-    this.flowData = f;
-    const start = new Int32Array(lens.length + 1);
-    for (let i = 0; i < lens.length; i++) start[i + 1] = start[i] + lens[i];
-    this.flowStart = start;
-    this.particleLine = new Int32Array(FLOW_PARTICLES);
-    this.particleT = new Float32Array(FLOW_PARTICLES);
-    const ppos = new Float32Array(FLOW_PARTICLES * 3);
-    const pcol = new Float32Array(FLOW_PARTICLES * 3);
-    for (let i = 0; i < FLOW_PARTICLES; i++) {
-      const l = Math.floor(Math.random() * lens.length);
-      this.particleLine[i] = l;
-      this.particleT[i] = Math.random() * (lens[l] - 1);
-      const warm = Math.random();
-      pcol.set([1.0, 0.75 + 0.2 * warm, 0.5 + 0.4 * warm], i * 3);
-    }
-    this.flowParticles = pointCloud(ppos, pcol, new Float32Array(FLOW_PARTICLES).fill(0.18));
-    this.flowParticles.visible = false;
-    this.group.add(this.flowParticles);
+    this.flow = new FlowField(f, data.flow.lengths);
+    this.flow.group.visible = false;
+    this.group.add(this.flow.group);
   }
 
   /** Point layers, for per-frame uniforms. */
   get pointLayers(): Points<BufferGeometry, PointsMat>[] {
-    return [this.milkyWay, this.localGroup, this.twoMrs, this.sdss, this.flowParticles, this.gas].filter((p): p is Points<BufferGeometry, PointsMat> => !!p);
+    return [this.milkyWay, this.localGroup, this.twoMrs, this.sdss, this.gas].filter((p): p is Points<BufferGeometry, PointsMat> => !!p);
   }
 
   /** Camera position in the data frame (for the volume's ray march). */

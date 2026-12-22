@@ -4,11 +4,11 @@
 .gal .gal-layers { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 2px 0; }
 .gal .gal-layers .lab-check { margin: 3px 0; padding-left: 0; text-indent: 0; }
 .gal .gal-sw { display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 -2px; border-radius: 50%; vertical-align: -1px; }
-.gal .gal-sw-dm { background: #7a5cff; }
-.gal .gal-sw-gas { background: linear-gradient(90deg, #e2f4ff, #69beff, #ac8cff, #ff6fc8); border-radius: 0; width: 16px; }
+.gal .gal-sw-dm { background: #3d7bff; }
+.gal .gal-sw-gas { background: linear-gradient(90deg, #6bccff, #bd4dc7, #ff6633); border-radius: 0; width: 16px; }
 .gal .gal-sw-star { background: #ffe6bd; }
 .gal .gal-tbar { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; color: var(--c-ink-3); font-size: 11px; }
-.gal .gal-tbar i { flex: 1; height: 5px; border-radius: 0; background: linear-gradient(90deg, #e2f4ff, #69beff, #ac8cff, #ff6fc8); }
+.gal .gal-tbar i { flex: 1; height: 5px; border-radius: 0; background: linear-gradient(90deg, #6bccff, #bd4dc7, #ff6633); }
 .gal .gal-stage { min-height: 3.4em; }
 .gal .gal-res { display: inline-flex; align-items: center; gap: 6px; color: var(--c-ink-2); font-size: 12px; }
 .gal .gal-res select { padding: 4px 6px; border: 1px solid var(--c-hairline-strong, rgba(255, 255, 255, 0.2)); border-radius: 0; background: var(--c-chip, rgba(255, 255, 255, 0.06)); color: var(--c-ink); font: inherit; }
@@ -29,7 +29,7 @@
 
 .lab-plot .g-total { stroke: #7fffc4; fill: #7fffc4; }
 .lab-plot .g-dm { stroke: #5d8dff; fill: #5d8dff; }
-.lab-plot .g-gas { stroke: #ff6fc8; fill: #ff6fc8; }
+.lab-plot .g-gas { stroke: #ff8a4a; fill: #ff8a4a; }
 .lab-plot .g-star { stroke: #ffd27a; fill: #ffd27a; }
 .lab-plot .g-pts { stroke: none; fill: #fff; }
 .lab-plot .g-now { stroke: #5d8dff; fill: none; }

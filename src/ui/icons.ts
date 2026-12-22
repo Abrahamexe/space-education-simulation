@@ -30,6 +30,7 @@ import craft from '@phosphor-icons/core/assets/regular/rocket.svg?raw';
 import mapPin from '@phosphor-icons/core/assets/regular/map-pin.svg?raw';
 import horizon from '@phosphor-icons/core/assets/regular/mountains.svg?raw';
 import constellation from '@phosphor-icons/core/assets/regular/polygon.svg?raw';
+import picture from '@phosphor-icons/core/assets/regular/paint-brush.svg?raw';
 import sparkle from '@phosphor-icons/core/assets/regular/sparkle.svg?raw';
 import grid from '@phosphor-icons/core/assets/regular/globe-simple.svg?raw';
 import atmosphere from '@phosphor-icons/core/assets/regular/cloud-sun.svg?raw';
@@ -40,10 +41,11 @@ import asteroid from '@phosphor-icons/core/assets/regular/meteor.svg?raw';
 import comet from '@phosphor-icons/core/assets/regular/shooting-star.svg?raw';
 import path from '@phosphor-icons/core/assets/regular/path.svg?raw';
 import region from '@phosphor-icons/core/assets/regular/circles-three.svg?raw';
+import learn from '@phosphor-icons/core/assets/regular/graduation-cap.svg?raw';
 import next from '@phosphor-icons/core/assets/regular/caret-right.svg?raw';
 import external from '@phosphor-icons/core/assets/regular/arrow-square-out.svg?raw';
 
-const ICONS = { play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, grid, atmosphere, planet, events, moon, asteroid, comet, path, region, next, external, sparkle } as const;
+const ICONS = { learn, play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, picture, grid, atmosphere, planet, events, moon, asteroid, comet, path, region, next, external, sparkle } as const;
 export type IconName = keyof typeof ICONS;
 
 /** Inline icon markup, hidden from assistive tech (buttons carry labels). */

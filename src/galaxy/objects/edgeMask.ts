@@ -41,9 +41,10 @@ function quantile(a: Float32Array, q: number): number {
 
 /**
  * Per-pixel alpha (row 0 = top, like the input) and the sky colour to subtract, both linear.
- * `lin`: N×N linear RGB triplets.
+ * `lin`: N×N linear RGB triplets. `wide`: a nebula whose gas goes on round the picture (Surround):
+ * its faint parts stay, and the fade wanders instead of following the frame.
  */
-export function edgeAlpha(lin: Float32Array, N: number): { alpha: Float32Array; cover: Float32Array; sky: [number, number, number] } {
+export function edgeAlpha(lin: Float32Array, N: number, wide = false): { alpha: Float32Array; cover: Float32Array; sky: [number, number, number] } {
   const lum = new Float32Array(N * N);
   for (let k = 0; k < N * N; k++) lum[k] = 0.3 * lin[3 * k] + 0.55 * lin[3 * k + 1] + 0.15 * lin[3 * k + 2];
   const B = blur(lum.slice(), N, Math.max(2, Math.round(N * 0.015)));
@@ -97,14 +98,15 @@ export function edgeAlpha(lin: Float32Array, N: number): { alpha: Float32Array; 
       // Squircle distance: follows the frame more closely than a circle, so less is cut away.
       const r = Math.pow(ex ** 4 + ey ** 4, 0.25);
       const s = Math.min(1, Math.max(0, (S[k] - s10) / sSpan));
-      const f = r + 0.38 * (0.55 - s);
+      const wander = wide ? 0.13 * Math.sin(8.3 * u + 2.6 * Math.sin(6.1 * v + 1)) * Math.sin(7.4 * v + 2.2 * Math.sin(5.3 * u + 2)) : 0;
+      const f = wide ? r + wander + 0.2 * (0.45 - s) : r + 0.38 * (0.55 - s);
       const border = smooth(0, 0.04, Math.min(u, 1 - u, v, 1 - v));
-      alpha[k] = smooth(1.0, 0.62, f) * border * (0.35 + 0.65 * obj[k]);
+      alpha[k] = smooth(1.0, 0.62, f) * border * (wide ? 0.72 + 0.28 * obj[k] : 0.35 + 0.65 * obj[k]);
       // How much of what lies behind the picture it hides: the picture already
       // holds its own background stars where it is drawn, and dark dust blocks
       // the rest inside the frame.
       // Dust only well inside the frame: near the picture's edge it would show as dark blots.
-      const frame = smooth(0.85, 0.55, r) * border;
+      const frame = smooth(0.85, 0.55, r + wander) * border;
       const dust = hasField ? smooth(0.25, 0.75, 1 - S[k] / margin) : 0;
       cover[k] = Math.max(alpha[k] * 0.75, dust * frame);
     }

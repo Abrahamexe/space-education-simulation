@@ -27,23 +27,23 @@
    "id": "m33",
    "name": "Üçgen (M33)",
    "file": "m33.webp",
-   "widthPc": 23239,
+   "widthPc": 13670,
    "centre": [
-    0.474,
-    0.496
+    0.512,
+    0.497
    ],
    "full": {
-    "widthPc": 37000,
-    "aspect": 1.5922,
+    "widthPc": 16300,
+    "aspect": 1.1924,
     "anchor": [
-     0.4839,
-     0.4959
+     0.5101,
+     0.4967
     ]
    },
-   "majorDeg": -5,
-   "axisRatio": 0.694,
-   "r90": 0.2128,
-   "credit": "Popcorn4life (CC BY 4.0)"
+   "majorDeg": 22.3,
+   "axisRatio": 0.664,
+   "r90": 0.2826,
+   "credit": "ESO (CC BY 4.0)"
   },
   {
    "id": "lmc",
@@ -93,22 +93,22 @@
    "id": "m32",
    "name": "M32",
    "file": "m32.webp",
-   "widthPc": 531,
+   "widthPc": 514,
    "centre": [
-    0.66,
-    0.561
+    0.65,
+    0.553
    ],
    "full": {
-    "widthPc": 547,
+    "widthPc": 529,
     "aspect": 1.0288,
     "anchor": [
-     0.6546,
-     0.5606
+     0.6453,
+     0.5533
     ]
    },
-   "majorDeg": -39.6,
-   "axisRatio": 0.711,
-   "r90": 0.3322,
+   "majorDeg": -44.1,
+   "axisRatio": 0.771,
+   "r90": 0.3309,
    "credit": "NASA/ESA"
   },
   {
@@ -137,45 +137,45 @@
    "id": "ngc185",
    "name": "NGC 185",
    "file": "ngc185.webp",
-   "widthPc": 2741,
+   "widthPc": 2908,
    "centre": [
-    0.495,
-    0.495
+    0.5,
+    0.503
    ],
    "full": {
-    "widthPc": 2741,
+    "widthPc": 2908,
     "aspect": 1,
     "anchor": [
-     0.4954,
-     0.4947
+     0.4999,
+     0.5034
     ]
    },
-   "majorDeg": -47.9,
-   "axisRatio": 0.791,
-   "r90": 0.3526,
-   "credit": "2MASS"
+   "majorDeg": -45.2,
+   "axisRatio": 0.741,
+   "r90": 0.3722,
+   "credit": "Pan-STARRS1 (STScI) via CDS hips2fits"
   },
   {
    "id": "ngc147",
    "name": "NGC 147",
    "file": "ngc147.webp",
-   "widthPc": 3249,
+   "widthPc": 3186,
    "centre": [
-    0.511,
-    0.505
+    0.501,
+    0.492
    ],
    "full": {
-    "widthPc": 3249,
+    "widthPc": 3186,
     "aspect": 1,
     "anchor": [
-     0.5108,
-     0.5047
+     0.5009,
+     0.4924
     ]
    },
-   "majorDeg": -58.6,
-   "axisRatio": 0.801,
-   "r90": 0.3729,
-   "credit": "2MASS/NASA/ESA"
+   "majorDeg": -64.5,
+   "axisRatio": 0.662,
+   "r90": 0.3931,
+   "credit": "Pan-STARRS1 (STScI) via CDS hips2fits"
   },
   {
    "id": "ngc6822",

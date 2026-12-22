@@ -1,29 +1,31 @@
 /**
- * Turns a radial mass profile r²·δ(r) into particle radii: the profile (negative parts counted
- * as empty) is the probability density, and u in [0, 1] maps through its inverse CDF. Each drawn
- * particle keeps its own u, so as the profile changes in time its particle slides smoothly.
+ * How a round cloud looks from outside: its mass profile r²·δ(r) (negative parts count as empty)
+ * turned into the column density along lines of sight passing the centre at `out` different
+ * distances b, evenly spaced from 0 to the last radius. In each step of the radius grid the density
+ * is taken constant, so the path length through the shell is exact and nothing blows up at r = b.
  */
-export function profileSampler(radii: Float64Array, profile: Float64Array): (u: number) => number {
+export function columnProjector(radii: Float64Array, out: number, soft: number): (profile: Float64Array, to: Float32Array, stride?: number, offset?: number) => void {
   const n = radii.length;
-  const cdf = new Float64Array(n);
-  for (let i = 1; i < n; i++) {
-    const a = Math.max(0, profile[i - 1]);
-    const b = Math.max(0, profile[i]);
-    cdf[i] = cdf[i - 1] + 0.5 * (a + b) * (radii[i] - radii[i - 1]);
-  }
-  const total = cdf[n - 1];
-  if (!(total > 0)) return () => 0;
-  return (u: number) => {
-    const target = Math.min(1, Math.max(0, u)) * total;
-    let lo = 0;
-    let hi = n - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (cdf[mid] < target) lo = mid;
-      else hi = mid;
+  const rMax = radii[n - 1];
+  const path = new Float32Array(out * n);
+  for (let j = 0; j < out; j++) {
+    const b2 = ((j / (out - 1)) * rMax) ** 2;
+    for (let i = 1; i < n; i++) {
+      const r1 = radii[i] ** 2 - b2;
+      if (r1 <= 0) continue;
+      const r0 = Math.max(0, radii[i - 1] ** 2 - b2);
+      const mid = 0.5 * (radii[i] + radii[i - 1]);
+      path[j * n + i] = (2 * (Math.sqrt(r1) - Math.sqrt(r0))) / (mid * mid + soft * soft);
     }
-    const span = cdf[hi] - cdf[lo];
-    const f = span > 0 ? (target - cdf[lo]) / span : 0;
-    return radii[lo] + f * (radii[hi] - radii[lo]);
+  }
+  return (profile, to, stride = 1, offset = 0) => {
+    for (let j = 0; j < out; j++) {
+      let s = 0;
+      for (let i = 1; i < n; i++) {
+        const m = 0.5 * (profile[i] + profile[i - 1]);
+        if (m > 0) s += m * path[j * n + i];
+      }
+      to[stride * j + offset] = s;
+    }
   };
 }

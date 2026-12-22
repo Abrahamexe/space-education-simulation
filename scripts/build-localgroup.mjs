@@ -8,7 +8,7 @@
 import sharp from 'sharp';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const UA = { 'User-Agent': 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
+const UA = { 'User-Agent': process.env.FETCH_UA ?? 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
 const SRC = 'assets-src/localgroup';
 const OUT = 'public/textures/localgroup';
 const OUT_JSON = 'src/data/generated/localgroup.json';
@@ -20,16 +20,20 @@ for (const d of [SRC, OUT]) mkdirSync(d, { recursive: true });
  */
 const LEGACY = 'CDS/P/DESI-Legacy-Surveys/DR10/color';
 const DSS2 = 'CDS/P/DSS2/color';
+const PS1 = 'CDS/P/PanSTARRS/DR1/color-i-r-g';
 
 const GALAXIES = [
   { id: 'm31', name: 'Andromeda (M31)', file: 'File:Andromeda Galaxy (with h-alpha).jpg', rh: 9000, wPc: 50_000, px: 1536, big: true, credit: 'Adam Evans (CC BY 2.0)' },
-  { id: 'm33', name: 'Üçgen (M33)', file: 'File:M33 - The Triangulum Galaxy.jpg', rh: 5000, wPc: 37_000, px: 1536, big: true, credit: 'Popcorn4life (CC BY 4.0)' },
+  // The VST field is 66.7' wide: its scale is known.
+  { id: 'm33', name: 'Üçgen (M33)', url: 'https://cdn.eso.org/images/large/eso1424a.jpg', rh: 5000, wPc: 16_300, px: 1536, big: true, credit: 'ESO (CC BY 4.0)' },
   { id: 'lmc', name: 'Büyük Macellan Bulutu', file: 'File:LMC snapped by the ESO 1-metre Schmidt telescope.jpg', rh: 2800, px: 1536, big: true, credit: 'ESO (CC BY 4.0)' },
   { id: 'smc', name: 'Küçük Macellan Bulutu', file: 'File:SMC - Noirlab2030b.jpg', rh: 1100, px: 1536, big: true, credit: 'CTIO/NOIRLab/NSF/AURA/SMASH (CC BY 4.0)' },
-  { id: 'm32', name: 'M32', file: 'File:Messier 32 from Hubble.jpg', rh: 110, px: 768, credit: 'NASA/ESA' },
+  { id: 'm32', name: 'M32', file: 'File:Messier 32 from Hubble.jpg', rh: 110, px: 768, even: [1, 0.86, 0.68], credit: 'NASA/ESA' },
   { id: 'ngc205', name: 'NGC 205', file: 'File:NGC 205 (M110) (noao-n205block).jpg', rh: 590, px: 768, credit: 'KPNO/NOIRLab/NSF/AURA/Adam Block (CC BY 4.0)' },
-  { id: 'ngc185', name: 'NGC 185', file: 'File:NGC 0185 2MASS.jpg', rh: 458, px: 768, credit: '2MASS' },
-  { id: 'ngc147', name: 'NGC 147', file: 'File:NGC 0147 2MASS.jpg', rh: 623, px: 768, credit: '2MASS/NASA/ESA' },
+  // `even`: the survey's colour is patchy over a bright faint-edged body; its light is kept, coloured
+  // evenly like the old stars it comes from.
+  { id: 'ngc185', name: 'NGC 185', hips: { survey: PS1, ra: 9.7415, dec: 48.3374, fovDeg: 0.27, px: 2400 }, even: [1, 0.88, 0.72], dMpc: 0.617, px: 768, credit: 'Pan-STARRS1 (STScI) via CDS hips2fits' },
+  { id: 'ngc147', name: 'NGC 147', hips: { survey: PS1, ra: 8.3005, dec: 48.5089, fovDeg: 0.27, px: 1600 }, even: [1, 0.88, 0.72], dMpc: 0.676, px: 768, credit: 'Pan-STARRS1 (STScI) via CDS hips2fits' },
   { id: 'ngc6822', name: 'NGC 6822', file: 'File:Euclid’s view of irregular galaxy NGC 6822 ESA25170768.tiff', rh: 354, px: 768, credit: 'ESA/Euclid/Euclid Consortium/NASA (CC BY-SA 3.0 IGO)' },
   { id: 'ic1613', name: 'IC 1613', file: 'File:Dwarf galaxy IC 1613.jpg', rh: 1496, px: 768, credit: 'ESO (CC BY 4.0)' },
   { id: 'ic10', name: 'IC 10', file: 'File:The Local Group dwarf galaxy IC 10 (noao-IC10).jpg', rh: 612, px: 768, credit: 'P. Massey/Lowell, K. Olsen/NOIRLab (CC BY 4.0)' },
@@ -74,16 +78,42 @@ async function download(url) {
   }
 }
 
+/** One colour for the whole picture (rgb), its brightness kept; the Milky Way's own stars in front dimmed. */
+async function even(img, rgb) {
+  if (!rgb) return img;
+  const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const raw = { raw: { width: info.width, height: info.height, channels: 3 } };
+  const small = await sharp(data, raw).resize({ width: Math.round(info.width / 3) }).median(21).blur(2).toBuffer({ resolveWithObject: true });
+  const body = await sharp(small.data, { raw: { width: small.info.width, height: small.info.height, channels: 3 } }).resize(info.width, info.height, { fit: 'fill' }).raw().toBuffer();
+  for (let i = 0; i < data.length; i++) data[i] = Math.min(data[i], body[i] * 1.2 + 14);
+  for (let i = 0; i < data.length; i += 3) {
+    const l = Math.max(0, (data[i] + data[i + 1] + data[i + 2]) / 3 - 14) * 1.3;
+    for (let c = 0; c < 3; c++) data[i + c] = Math.min(255, l * (rgb[c] + (1 - rgb[c]) * Math.min(1, l / 255)));
+  }
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } });
+}
+
 const out = [];
+const only = process.argv.slice(2);
+const before = only.length ? JSON.parse(readFileSync(OUT_JSON, 'utf8')).galaxies : [];
 for (const g of GALAXIES) {
+  // node scripts/build-localgroup.mjs m32 …: only these; the others keep what they have.
+  const kept = only.length && !only.includes(g.id) && before.find((x) => x.id === g.id);
+  if (kept) {
+    out.push(kept);
+    continue;
+  }
   const src = `${SRC}/${g.id}.jpg`;
   if (!existsSync(src) && g.hips) {
     const h = g.hips;
     const u = new URL('https://alasky.cds.unistra.fr/hips-image-services/hips2fits');
     u.search = new URLSearchParams({ hips: h.survey, ra: String(h.ra), dec: String(h.dec), fov: String(h.fovDeg), width: String(h.px), height: String(h.px), projection: 'TAN', format: 'jpg' });
     console.log('downloading', g.id);
-    await sharp(await download(u)).jpeg({ quality: 92 }).toFile(src);
+    await even(sharp(await download(u)), g.even).then((s) => s.jpeg({ quality: 92 }).toFile(src));
     await sleep(1500);
+  } else if (!existsSync(src) && g.url) {
+    console.log('downloading', g.id);
+    await sharp(await download(g.url), { limitInputPixels: false }).resize({ width: 4096 }).jpeg({ quality: 94 }).toFile(src);
   } else if (!existsSync(src)) {
     // A 3000 px rendering from Commons (originals reach 30k px).
     const d = await api({ titles: g.file, prop: 'imageinfo', iiprop: 'url|size', iiurlwidth: '3000' });
@@ -92,7 +122,8 @@ for (const g of GALAXIES) {
     const url = info.width > 3000 ? info.thumburl : info.url;
     console.log('downloading', g.id);
     const buf = await download(url);
-    await sharp(buf).jpeg({ quality: 92 }).toFile(src);
+    // M32's picture was taken in ultraviolet: shown in the yellow its old stars have.
+    await even(sharp(buf), g.even).then((s) => s.jpeg({ quality: 92 }).toFile(src));
     await sleep(800);
   }
   // Square, centred working copy.

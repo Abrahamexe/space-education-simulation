@@ -2,6 +2,8 @@ import { BufferAttribute, BufferGeometry, Line, LineBasicMaterial, Vector3 } fro
 import { M33_ROTATION } from '../../../config/universe';
 import { ParticleLayer } from '../render/ParticleLayer';
 import { DM, STAR } from '../render/palette';
+import { nfwGlow } from '../render/RadialGlow';
+import { SpiralDisc } from '../render/SpiralDisc';
 import type { Stage } from '../render/Stage';
 import { advance, vAt, vHalo } from '../rotation';
 import type { ChapterRuntime } from './chapters';
@@ -22,17 +24,6 @@ const ramp = (t: number, a: number, b: number): number => {
   const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
   return u * u * (3 - 2 * u);
 };
-
-function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const obs = M33_ROTATION.observed;
 const vis = M33_ROTATION.visible;
@@ -62,42 +53,13 @@ function chartSvg(): string {
 
 /** "Stars that orbit too fast": M33's measured vs. expected rotation, and the halo that explains it. */
 export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise<ChapterRuntime> {
-  const r = rng(33);
-  // Exponential disc: surface density ∝ e^(−R/Rd) -> R ~ Gamma(2, Rd), cut at 16 kpc.
-  const nStars = 9000;
-  const R = new Float32Array(nStars);
-  const phi = new Float32Array(nStars);
-  const zz = new Float32Array(nStars);
-  for (let i = 0; i < nStars; i++) {
-    let rr = Infinity;
-    while (rr > R_MAX) rr = -RD * Math.log(Math.max(1e-9, r()) * Math.max(1e-9, r()));
-    R[i] = rr;
-    phi[i] = 2 * Math.PI * r();
-    zz[i] = 0.3 * Math.sqrt(-2 * Math.log(Math.max(r(), 1e-9))) * Math.cos(2 * Math.PI * r());
-  }
-  // Radii never change: each star's angular speed (rad per Myr, from the measured curve) is fixed.
-  const omega = new Float32Array(nStars);
-  for (let i = 0; i < nStars; i++) omega[i] = advance(0, R[i], vAt(obs, R[i]), 1);
-  const starBuf = [new Float32Array(3 * nStars), new Float32Array(3 * nStars)];
-  let flip = 0;
-  const stars = new ParticleLayer({ count: nStars, color: STAR, size: 0.05, opacity: 0.9, kind: 'star', scale: SCALE });
-
-  // Halo: NFW-like radii (dense centre, long tail) out to ~40 kpc.
-  const nHalo = 5000;
-  const halo = new ParticleLayer({ count: nHalo, color: DM, size: 2.2, opacity: 0, kind: 'dm', scale: SCALE, maxPx: 56 });
-  const hp = new Float32Array(3 * nHalo);
-  for (let i = 0; i < nHalo; i++) {
-    const rad = 1 + 39 * r() ** 1.8;
-    const z = 2 * r() - 1;
-    const a = 2 * Math.PI * r();
-    const s = Math.sqrt(1 - z * z);
-    hp.set([rad * s * Math.cos(a), rad * z, rad * s * Math.sin(a)], 3 * i);
-  }
-  halo.setFrames(hp, hp, 0);
+  const disc = new SpiralDisc({ rd: RD, rMax: R_MAX, scale: SCALE, omega: (r, k) => advance(0, r, vAt(k ? vis : obs, r), 1) });
+  // Halo: an NFW profile out to 40 kpc.
+  const halo = nfwGlow(12, 40, SCALE, DM);
 
   // Tracer pairs (measured: white, expected: blue) and their arcs since t = 6 s.
-  const tracerObs = new ParticleLayer({ count: TRACER_R.length, color: '#ffffff', size: 0.7, opacity: 3, kind: 'star', scale: SCALE, maxPx: 18 });
-  const tracerVis = new ParticleLayer({ count: TRACER_R.length, color: EXPECTED, size: 0.7, opacity: 0, kind: 'star', scale: SCALE, maxPx: 18 });
+  const tracerObs = new ParticleLayer({ count: TRACER_R.length, color: '#ffffff', size: 1.1, opacity: 2.4, kind: 'star', scale: SCALE, maxPx: 18 });
+  const tracerVis = new ParticleLayer({ count: TRACER_R.length, color: EXPECTED, size: 1.1, opacity: 2.4, kind: 'star', scale: SCALE, maxPx: 18 });
   const arcs = TRACER_R.flatMap(() =>
     (['#ffffff', EXPECTED] as const).map((c) => {
       const g = new BufferGeometry();
@@ -116,7 +78,7 @@ export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise
   let splitMyr = 0;
   let lastT = 0;
 
-  stage.scene.add(halo.points, stars.points, tracerObs.points, tracerVis.points, ...arcs);
+  stage.scene.add(halo.mesh, disc.group, tracerObs.points, tracerVis.points, ...arcs);
   overlay.innerHTML = tx`
     <ul class="dm-legend">
       <li><i style="background:${STAR}"></i>Yıldızlar (ölçülen hızla dönüyor)</li>
@@ -152,17 +114,7 @@ export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise
       const dMyr = dt * MYR_PER_S;
       myr += dMyr;
       clock.textContent = tx`t = ${Math.round(myr).toLocaleString(locale)} milyon yıl`;
-      if (dMyr > 0 || myr === 0) {
-        flip ^= 1;
-        const sb = starBuf[flip];
-        for (let i = 0; i < nStars; i++) {
-          phi[i] += omega[i] * dMyr;
-          sb[3 * i] = R[i] * Math.cos(phi[i]);
-          sb[3 * i + 1] = zz[i];
-          sb[3 * i + 2] = R[i] * Math.sin(phi[i]);
-        }
-        stars.setFrames(sb, sb, 0);
-      }
+      if (dMyr > 0) disc.advance(dMyr);
 
       // From 6 s: both tracers of each pair start together, then run at their own speeds.
       if (t >= 6 && !split) {
@@ -177,9 +129,11 @@ export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise
         tObs.set([rad * Math.cos(angObs[k]), 0, rad * Math.sin(angObs[k])], 3 * k);
         tVis.set([rad * Math.cos(angVis[k]), 0, rad * Math.sin(angVis[k])], 3 * k);
       }
-      tracerObs.setFrames(tObs.slice(), tObs.slice(), 0);
-      tracerVis.setFrames(tVis.slice(), tVis.slice(), 0);
-      tracerVis.setOpacity(split ? 3 : 0);
+      const o = tObs.slice();
+      const e = tVis.slice();
+      tracerObs.setFrames(o, o, 0);
+      tracerVis.setFrames(e, e, 0);
+      tracerVis.setLight(split ? 1 : 0);
 
       // Tails: the last TAIL_MYR of each tracer's orbit (from the split on), so the gap between pairs reads at a glance.
       const arcOn = ramp(t, 6, 8) * (1 - 0.6 * ramp(t, 34, 38));
@@ -199,15 +153,14 @@ export async function buildRotation(stage: Stage, overlay: HTMLElement): Promise
         (lv.material as LineBasicMaterial).opacity = 0.85 * arcOn;
       }
 
-      halo.setOpacity(0.012 * ramp(t, 24, 28));
-      halo.points.rotation.y += dt * 0.03;
+      halo.setGain(0.9 * ramp(t, 24, 28));
       paths.vis.style.strokeDashoffset = String(1 - ramp(t, 6, 13));
       paths.obs.style.strokeDashoffset = String(1 - ramp(t, 14, 20));
       paths.halo.style.strokeDashoffset = String(1 - ramp(t, 25, 30));
     },
     dispose() {
-      stage.scene.remove(halo.points, stars.points, tracerObs.points, tracerVis.points, ...arcs);
-      for (const l of [halo, stars, tracerObs, tracerVis]) l.dispose();
+      stage.scene.remove(halo.mesh, disc.group, tracerObs.points, tracerVis.points, ...arcs);
+      for (const l of [halo, disc, tracerObs, tracerVis]) l.dispose();
       for (const a of arcs) {
         a.geometry.dispose();
         (a.material as LineBasicMaterial).dispose();

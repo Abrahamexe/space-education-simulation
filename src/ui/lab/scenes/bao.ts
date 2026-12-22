@@ -36,7 +36,7 @@ function stageCaption(z: number): string {
   if (z > 3400) return tx('Işınım çağı: fotonlar baskın, karanlık madde çukuru yavaş derinleşiyor; baryon–foton akışkanı ses dalgası olarak dışa yayılıyor.');
   if (z > Z_D) return tx('Madde çağı başladı: karanlık madde çukuru hızla büyüyor; ses dalgası hâlâ yayılıyor (c<sub>s</sub> ≈ c/√3).');
   if (z > 100) return tx('Saydamlaşma: baryonlar fotonlardan koptu; ses dalgası ~150 Mpc’de dondu. Fotonlar ışık hızıyla uzaklaşıyor (bugün CMB olarak görüyoruz).');
-  return tx('Baryonlar karanlık maddenin çukuruna düşüyor, karanlık madde de baryon kabuğuna çekiliyor; iki profil birleşiyor: merkezde büyük tepe, 150 Mpc’de küçük bir iz (BAO). Mavi (karanlık madde) ve pembe (baryon) eğriler giderek üst üste biner: bugün ikisi aynı dağılımda. İzi görmek için “Zayıf yapıları büyüt” kutusunu işaretle.');
+  return tx('Baryonlar karanlık maddenin çukuruna düşüyor, karanlık madde de baryon kabuğuna çekiliyor; iki profil birleşiyor: merkezde büyük tepe, 150 Mpc’de küçük bir iz (BAO). Mavi (karanlık madde) ve turuncu (baryon) eğriler giderek üst üste biner: bugün ikisi aynı dağılımda. İzi görmek için “Zayıf yapıları büyüt” kutusunu işaretle.');
 }
 
 // ---------------------------------------------------------------------- UI
@@ -90,15 +90,14 @@ export function mountBao(container: HTMLElement): void {
 
   // 3D shells: 1 scene unit = 30 Mpc; the view is redrawn at most once per frame.
   const stage = new Stage(stageHost);
-  stage.camera.position.set(0, 4, 13);
+  stage.camera.position.set(0, 3.6, 14.5);
   stage.controls.maxDistance = 30;
   const grid = new GridHelper(16, 8, 0x2a3350, 0x161c2e);
   grid.position.y = -7.5;
-  const shells = new ShellView(RADII, 3000, 1 / 30);
+  const shells = new ShellView(RADII, 1 / 30);
   stage.scene.add(grid, shells.object);
   let pending: ReturnType<typeof fieldsAt> | null = null;
-  stage.onUpdate((dt) => {
-    shells.object.rotation.y += dt * 0.04;
+  stage.onUpdate(() => {
     if (!pending) return;
     shells.set(pending);
     pending = null;

@@ -57,15 +57,21 @@ void main() {
   float vis = smoothstep(-0.25, 0.5, delta) * (1.0 - below);
   // Twinkle: stronger low in the sky (scintillation grows with air mass).
   float tw = 1.0 + uScintill * min(X, 6.0) * 0.06 * sin(uTime * (7.0 + fract(aMag * 13.1) * 9.0) + aMag * 91.7);
-  vAlpha = vis * clamp(0.5 + 0.32 * log(flux), 0.0, 1.0) * tw;
-  float core = (2.1 + 1.7 * pow(flux, 0.23)) * uPixelRatio;
+  // The faintest are barely there and the bright ones stand out, as to the eye: opacity climbs over
+  // six magnitudes and size grows with the square root's square root of the light.
+  float up = clamp(delta, 0.0, 12.0);
+  vAlpha = vis * clamp(0.16 + 0.2 * up, 0.0, 1.0) * tw;
+  float core = (1.7 + 1.25 * pow(flux, 0.3)) * uPixelRatio;
   // The brightest stars glare: a wide halo and faint diffraction-like glints (stronger for brighter ones).
   vGlare = uSpikes * clamp((1.6 - m) / 2.4, 0.0, 1.0);
   float size = core + vGlare * 34.0 * uPixelRatio;
   size = min(size, 64.0 * uPixelRatio);
   vCore = clamp(min(core, 26.0 * uPixelRatio) / max(size, 1.0), 0.05, 1.0);
   gl_PointSize = vis > 0.0 ? size : 0.0;
-  vColor = aColor * (1.7 + 0.4 * max(0.0, log(flux) - 2.0));
+  // Colour shows only in bright stars (faint light is seen by the rods, colourless).
+  float lum = dot(aColor, vec3(0.2126, 0.7152, 0.0722));
+  vec3 tint = max(mix(vec3(lum), aColor, mix(0.25, 1.3, smoothstep(0.5, 5.0, up))), vec3(0.0));
+  vColor = tint * (1.35 + 0.4 * max(0.0, log(flux) - 2.6));
   vec4 p = skyProject(viewMatrix * vec4(d * 40.0, 1.0));
   gl_Position = p.xyww;
 }

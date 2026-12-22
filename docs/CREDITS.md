@@ -98,7 +98,7 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Takımyıldız çizgileri, IAU sınırları (Delporte 1930, J2000), adlar (Türkçe dahil) | [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) | BSD-3-Clause |
 | Takımyıldız figürleri (85 çizim) ve her birinin üç çapa yıldızı | [Stellarium](https://github.com/Stellarium/stellarium) "modern" gök kültürü: çizimler Johan Meuris; gri tonlu JPEG'e çevrildi (scripts/build-conart.mjs) | Çizimler: Free Art License 1.3; index.json: CC BY-SA 4.0 |
 | Sönük yıldızlar (G 8,2–11,5, ~1,9 milyon) ve paralaksları | [ESA Gaia DR3](https://www.cosmos.esa.int/web/gaia/dr3) (Gaia Collaboration 2023), Gaia arşivi TAP (scripts/build-gaia-stars.mjs); G, BP−RP → V, B−V: Riello vd. 2021 | CC BY-SA 3.0 IGO — türetilmiş `gaia-a.bin`, `gaia-b.bin` aynı lisansla |
-| Manzaralar: Ağaçlı çayır, Orman, Dağ yamacı, Göl kıyısı | [Poly Haven](https://polyhaven.com/hdris) HDRI'ları `meadow`, `forest_slope`, `drakensberg_solitary_mountain`, `lakeside`; gökyüzü kesildi (scripts/build-landscapes.mjs) | CC0 |
+| Manzaralar: Ağaçlı yayla, Orman, Dağ eteği, Yüksek plato, Göl kıyısı | [Poly Haven](https://polyhaven.com/hdris) HDRI'ları `immenstadter_horn`, `forest_slope`, `alps_field`, `drakensberg_solitary_mountain`, `lakeside` (8K); gökyüzü kesildi (scripts/build-landscapes.mjs) | CC0 |
 | Uydu yörünge öğeleri (en parlak uydular, uzay istasyonları) | [CelesTrak](https://celestrak.org) GP verisi, tarayıcıda 6 saatte bir | Kamuya açık |
 | Meteor yağmurları: radyant, zirve, ZHR, hız, ana gök cismi | IAU Meteor Data Center; etkinlik profili Jenniskens 1994 | — |
 | Stereografik ve balıkgözü projeksiyonu | Stellarium'daki gibi (tasarım), kendi uygulamamız | — |
@@ -134,7 +134,7 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Fırıldak M101 (`m101`) | ESA & NASA; K.D. Kuntz, F. Bresolin, J. Trauger, J. Mould, Y.-H. Chu; CFHT/NOAO | CC BY 4.0 |
 | Erboğa A (`cena`, eso0903a) | ESO/WFI (optik); MPIfR/ESO/APEX/A. Weiss ve ark. (milimetre altı); NASA/CXC/CfA/R. Kraft ve ark. (X ışını) | CC BY 4.0 |
 | Andromeda M31 (`m31`, "Andromeda Galaxy (with h-alpha)") | Adam Evans (Flickr) | CC BY 2.0 |
-| Üçgen M33 (`m33`, "M33 - The Triangulum Galaxy") | Wikimedia Commons kullanıcısı Popcorn4life | CC BY 4.0 |
+| Üçgen M33 (`m33`, eso1424a, VST; 16K karolar) | ESO | CC BY 4.0 |
 | 3C 273 (`q3c273`) | ESA/Hubble & NASA | CC BY 2.0 |
 | Derin uzay görselleri, 2026-12 eklemeleri — Wikimedia Commons | RS Puppis (`rspup`; NASA, ESA, Hubble Heritage, Hubble/Europe Collab.), Zeta Ophiuchi yay şoku (`zetaoph`; NASA/JPL-Caltech, Spitzer), Rho Ophiuchi (`rhooph`; NASA, ESA, CSA, STScI, K. Pontoppidan, Webb) | Kamu malı |
 | Alevli Yıldız Bulutsusu IC 405 (`aeaur`) | Chuck Ayoub | CC0 |
@@ -146,7 +146,7 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Heykeltıraş Cüce Galaksisi (`sculptor`, eso1007b) | ESO | CC BY 4.0 |
 | Galaksi dışı, 2026-12 ikinci tur — ESA/Hubble (doğrudan) | ESA/Hubble & NASA: Kara Göz M64 (opo0404a; NASA ve Hubble Miras Ekibi), Hanny’nin Voorwerp’i (heic1102a; W. Keel, Galaxy Zoo Ekibi), Herkül A (opo1247a; NASA, ESA, S. Baum, C. O’Dea, R. Perley, W. Cotton, Hubble Miras Ekibi, NRAO/AUI/NSF), Anka Kümesi (opo1944a; NASA, CXC, M. McDonald), NGC 1052-DF2 (heic1806a; P. van Dokkum) | CC BY 4.0 / kamu malı (NASA) |
 | Heykeltıraş Galaksisi NGC 253 (`ngc253`, eso1152a) | ESO / INAF-VST / OmegaCAM; A. Grado, L. Limatola | CC BY 4.0 |
-| Tarantula Bulutsusu (`tarantula`, heic1206a) | NASA, ESA, D. Lennon, E. Sabbi (ESA/STScI) ve ark. | CC BY 4.0 |
+| Tarantula Bulutsusu (`tarantula`, weic2212a, Webb NIRCam; 14K karolar) | NASA, ESA, CSA, STScI, Webb ERO Yapım Ekibi | CC BY 4.0 |
 | Fomalhaut toz kuşakları (`fomalhaut`, weic2312a) | NASA, ESA, CSA; A. Gáspár (Arizona Üniv.), A. Pagan (STScI) | CC BY 4.0 |
 | HL Boğa diski (`hltau`, eso1436a) | ALMA (ESO/NAOJ/NRAO) | CC BY 4.0 |
 | Barnard 68 (`barnard68`, eso0102b) | ESO | CC BY 4.0 |
@@ -201,12 +201,13 @@ Bilgi panelindeki Türkçe tanıtım metinleri ve "Biliyor muydunuz?" bilgileri 
 | Galaksi | Kaynak | Lisans |
 |---|---|---|
 | Andromeda (M31) | Adam Evans | CC BY 2.0 |
-| Üçgen (M33) | Popcorn4life | CC BY 4.0 |
+| Üçgen (M33) | ESO (eso1424a) | CC BY 4.0 |
 | Büyük Macellan Bulutu | ESO | CC BY 4.0 |
 | Küçük Macellan Bulutu | CTIO/NOIRLab/NSF/AURA/SMASH/D. Nidever | CC BY 4.0 |
-| M32 | NASA/ESA | Kamu malı |
+| M32 (morötesi görüntü; eski yıldızlarının sarısıyla renklendirildi) | NASA/ESA | Kamu malı |
 | NGC 205 | KPNO/NOIRLab/NSF/AURA/Adam Block | CC BY 4.0 |
-| NGC 185, NGC 147 | 2MASS / NASA | Kamu malı |
+| NGC 185, NGC 147 | Pan-STARRS1 Surveys (STScI; CDS hips2fits ile kesildi). Önlerindeki Samanyolu yıldızları kısıldı, rengi eşitlendi | Kaynak gösterilerek |
+| Yerel Grup'un arkasındaki derin alan (`deepfield.webp`, `scripts/build-deepfield.mjs`) | NASA, ESA, S. Beckwith (STScI) ve HUDF Ekibi (heic0611b) | CC BY 4.0 |
 | NGC 6822 | ESA/Euclid/Euclid Consortium/NASA | CC BY-SA 3.0 IGO |
 | IC 1613, NGC 55, NGC 300, Sculptor | ESO | CC BY 4.0 |
 | Fornax | ESO/Digitized Sky Survey 2 | CC BY 4.0 |

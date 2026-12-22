@@ -61,6 +61,13 @@ function esc(s: string): string {
  * stars and planets (← → step through them), rich body cards, and layer
  * toggles for orbits (Y) and labels (E) plus the camera mode (M).
  */
+/** What in the picture is drawn, not observed. */
+function noteFor(t: GalaxyTarget): string | undefined {
+  if (t.kind === 'nebula') return tx('Ortadaki görüntü teleskop fotoğrafı. Çevresinde süren gaz, toz ve yıldızlar fotoğrafın renkleriyle modellendi.');
+  if (t.id === 'fermibubbles') return tx('Gama ışınları gözle görülmez: rengi temsilî, biçimi ve boyu ölçülmüş.');
+  return undefined;
+}
+
 export class GalaxyHud {
   private readonly labels: HTMLElement;
   private readonly bar: HTMLElement;
@@ -87,6 +94,8 @@ export class GalaxyHud {
   private lastReadout = 0;
   private readonly systems: StarSystem[];
   private readonly sysNav: HTMLElement;
+  /** Says that a system's planets are drawn enlarged. */
+  private readonly sizeNote = document.createElement('b');
   private readonly sysIndicator: HTMLElement;
   private readonly sysItems = new Map<string, HTMLButtonElement>();
   private system: StarSystem | null = null;
@@ -111,6 +120,7 @@ export class GalaxyHud {
       b.className = 'label';
       b.tabIndex = -1;
       b.dataset.kind = t.kind;
+      if (t.kind === 'structure') b.dataset.struct = t.id;
       b.textContent = t.name;
       b.addEventListener('click', () => this.go(t));
       this.labels.appendChild(b);
@@ -329,6 +339,19 @@ export class GalaxyHud {
       syncStructs();
     };
     structBtn.addEventListener('click', () => this.toggleStructs());
+    // A structure pointed at (or reached with the keyboard) in the list or on the map lights up.
+    const isStruct = new Set<string>(view.structures.defs.map((d) => d.id));
+    const light = (e: Event) => {
+      const id = (e.target as HTMLElement).closest?.<HTMLElement>('[data-go], [data-struct]');
+      const k = id?.dataset.go ?? id?.dataset.struct ?? null;
+      view.structures.hover = k && isStruct.has(k) ? k : null;
+    };
+    for (const el of [this.explore, this.labels]) {
+      el.addEventListener('pointerover', light);
+      el.addEventListener('focusin', light);
+      el.addEventListener('pointerleave', () => (view.structures.hover = null));
+      el.addEventListener('focusout', () => (view.structures.hover = null));
+    }
     // The neighbourhood layer's switch is the top line's "Komşu yıldızlar" (N); while the stars load it
     // says so there (no second switch in the menu).
     const nearTop = this.bar.querySelector('[data-near]') as HTMLButtonElement;
@@ -543,6 +566,9 @@ export class GalaxyHud {
 
     const root = document.createElement('div');
     root.className = 'galaxy-hud';
+    this.sizeNote.className = 'size-note';
+    this.sizeNote.hidden = true;
+    this.credit.prepend(this.sizeNote);
     root.append(this.explore, this.sysNav, this.bar, top, this.card, this.credit);
     document.body.append(this.labels, root);
 
@@ -631,7 +657,7 @@ export class GalaxyHud {
     this.view.structures.picked = t.kind === 'structure' ? t.id : null;
     const m = this.member(t.id);
     if (m) this.showCard(m.name, m.facts, undefined, null);
-    else this.showCard(t.name, t.facts, t.distPc, t.fact);
+    else this.showCard(t.name, t.facts, t.distPc, t.fact, noteFor(t));
     for (const it of this.items) it.el.dataset.state = it.t.id === t.id ? 'selected' : '';
     this.syncSystemNav();
   }
@@ -673,6 +699,18 @@ export class GalaxyHud {
     return best;
   }
 
+  /** Says so while a system's planets are drawn enlarged. */
+  private syncSizeNote(): void {
+    const s = this.system?.group.visible ? this.system.planetScale : null;
+    const big = !!s && s.max >= 1.3;
+    this.sizeNote.hidden = !big;
+    if (!big || !s) return;
+    const n = (v: number) => Number(v.toPrecision(2)).toLocaleString(locale);
+    const [a, b] = [n(Math.max(1, s.min)), n(s.max)];
+    const text = a === b ? tx`Yörüngeler gerçek ölçekte; gezegenler görünsün diye yaklaşık ${b} kat büyük çizildi. Yaklaştıkça gerçek boyutuna iner.` : tx`Yörüngeler gerçek ölçekte; gezegenler görünsün diye ${a}–${b} kat büyük çizildi. Yaklaştıkça gerçek boyutuna iner.`;
+    if (this.sizeNote.textContent !== text) this.sizeNote.textContent = text;
+  }
+
   private setSystem(sys: StarSystem | null): void {
     if (sys === this.system) return;
     this.system = sys;
@@ -694,9 +732,12 @@ export class GalaxyHud {
       this.sysItems.set(id, b);
       this.sysNav.appendChild(b);
     };
+    // Planets by their letter: the system's name stands on its star.
+    const star = sys.members[0]?.name ?? '';
+    const short = (name: string) => (star && name !== star && name.startsWith(star) && name.length - star.length <= 2 ? name.slice(star.length).trim() : name);
     add(sys.def.id, tx('Tüm sistem'), null);
     // A pulsar's member card shares the system's target; skip the duplicate.
-    for (const m of sys.members) if (m.targetId !== sys.def.id) add(m.targetId, m.name, m.swatch);
+    for (const m of sys.members) if (m.targetId !== sys.def.id) add(m.targetId, short(m.name), m.swatch);
     this.sysNav.appendChild(this.sysIndicator);
     this.syncSystemNav();
   }
@@ -729,7 +770,7 @@ export class GalaxyHud {
   }
 
   /** Rich card: type, distance and numbers, text, "did you know". */
-  private showCard(name: string, facts: Facts | undefined, distPc: number | undefined, fallback: string | null): void {
+  private showCard(name: string, facts: Facts | undefined, distPc: number | undefined, fallback: string | null, note?: string): void {
     const g = strings().galaxy;
     const stats: [string, string][] = [];
     if (distPc !== undefined) stats.push([g.distance, lightYears(distPc)]);
@@ -741,7 +782,8 @@ export class GalaxyHud {
       </div>
       ${stats.length ? `<dl class="galaxy-card-stats">${stats.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}
       <p class="galaxy-card-text">${esc(facts?.text ?? fallback ?? '')}</p>
-      ${facts?.didYouKnow ? `<p class="galaxy-card-dyk"><b>${g.didYouKnow}</b> ${esc(facts.didYouKnow)}</p>` : ''}`;
+      ${facts?.didYouKnow ? `<p class="galaxy-card-dyk"><b>${g.didYouKnow}</b> ${esc(facts.didYouKnow)}</p>` : ''}
+      ${note ? `<p class="galaxy-card-note">${esc(note)}</p>` : ''}`;
     (this.card.querySelector('button') as HTMLElement).addEventListener('click', () => this.closeCard());
     this.card.dataset.open = 'true';
   }
@@ -810,7 +852,8 @@ export class GalaxyHud {
         const y = p.y - LABEL_H / 2;
         it.w = labelWidth(it.el, it.w);
         const hit = placed.some((o) => x < o.x + o.w && x + it.w > o.x && Math.abs(y - o.y) < LABEL_H);
-        if ((hit || onMenu(x, y, it.w, LABEL_H)) && t.id !== this.selected) show = false;
+        // The one flown to keeps its name over the others, but never over a menu or its own card.
+        if ((hit && t.id !== this.selected) || onMenu(x, y, it.w, LABEL_H)) show = false;
         else {
           placed.push({ x, y, w: it.w });
           if (Math.abs(x - it.x) > 0.25 || Math.abs(y - it.y) > 0.25) {
@@ -827,6 +870,7 @@ export class GalaxyHud {
     if (now - this.lastSystemCheck > 250) {
       this.lastSystemCheck = now;
       this.setSystem(this.findSystem());
+      this.syncSizeNote();
     }
     if (now - this.lastReadout > 200) {
       this.lastReadout = now;

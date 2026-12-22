@@ -1,6 +1,7 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, LineBasicMaterial, LineLoop, Matrix3, Matrix4, Vector3, type ShaderMaterial } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineLoop, Matrix3, Matrix4, Vector3, type ShaderMaterial } from 'three';
 import { KM_PER_AU } from '../../config/astro';
 import { AU_PER_PC, DEEP_DAYS_PER_SECOND, RS_KM_PER_SUN, S_STARS, SGR_A_FACTS, SGR_A_MASS_SUN, SUN_RADIUS_AU, type SStar } from '../../config/deepsky';
+import { discLook } from './discLooks';
 import { AnimatedStar, starKind } from './AnimatedStar';
 import { locale } from '../../i18n/core.ts';
 import { R0_PC } from '../../config/galaxy';
@@ -56,7 +57,7 @@ export class SgrA implements DeepObject {
       position: this.position.clone(),
       rsPc,
       rot,
-      disc: { inner: 3, outer: 14, gain: 1.7, doppler: 0.22, hot: new Color(1.0, 0.92, 0.78), warm: new Color(1.0, 0.48, 0.14) },
+      disc: discLook('sgr-a'),
     });
 
     // S-stars and their orbits.

@@ -3,7 +3,7 @@
 
 #include <common>
 #include <logdepthbuf_pars_fragment>
-#include <space_noise>
+#include <space_value>
 
 uniform float uInner;
 uniform float uOuter;
@@ -18,10 +18,20 @@ void main() {
   float r = length(vPos);
   float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
   float ang = atan(vPos.y, vPos.x);
-  // Keplerian shear: inner gas laps the outer.
-  float swirl = ang + uTime * 1.6 * pow(uInner / max(r, uInner), 1.5);
-  float n = snoise(vec3(cos(swirl) * r * 2.2, sin(swirl) * r * 2.2, t * 3.0 + uTime * 0.05));
-  float streak = 0.65 + 0.35 * n;
+  // Keplerian shear, in two copies that take turns so the pattern never winds up into nothing.
+  float om = 1.6 * pow(uInner / max(r, uInner), 1.5) * 3.0;
+  float P = uTime / 14.0;
+  float R = r / uOuter;
+  float n = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float f = fract(P + 0.5 * float(i));
+    float a = ang + om * 14.0 * f;
+    vec3 q = vec3(cos(a) * 2.6, R * 15.0, sin(a) * 2.6) + float(i) * 9.0 + floor(P + 0.5 * float(i)) * 3.7;
+    n += (0.5 * vRidge(q, 0.0, 5) + 0.5 * vFbm(q * 1.7, 0.0, 5)) * (1.0 - abs(f * 2.0 - 1.0));
+  }
+  // Two spiral shocks raised by the companion's pull.
+  float arm = pow(0.5 + 0.5 * cos(2.0 * ang + 9.0 * log(R + 0.02)), 4.0) * smoothstep(0.15, 0.6, R);
+  float streak = 0.2 + 1.5 * n * n * 1.6 + 0.5 * arm;
   vec3 hot = vec3(1.0, 0.92, 0.8);
   vec3 warm = vec3(1.0, 0.55, 0.18);
   vec3 cool = vec3(0.55, 0.12, 0.04);

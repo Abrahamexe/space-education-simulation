@@ -45,12 +45,12 @@ export class LensedBackground {
       pos[3 * i] = (r() * 2 - 1) * span;
       pos[3 * i + 1] = (r() * 2 - 1) * span;
       pos[3 * i + 2] = -opts.depth;
-      // Small sizes dominate: size ~ 0.025–0.09 Mpc on the sky (drawn, not to scale).
-      shape[4 * i] = 0.025 + 0.065 * r() ** 2.5;
+      // Small sizes dominate: size ~ 0.03–0.15 Mpc on the sky (drawn, not to scale).
+      shape[4 * i] = 0.03 + 0.12 * r() ** 3;
       shape[4 * i + 1] = 0.3 + 0.7 * r();
       shape[4 * i + 2] = r() * Math.PI;
       const edge = Math.max(Math.abs(pos[3 * i]), Math.abs(pos[3 * i + 1])) / span;
-      shape[4 * i + 3] = (0.12 + 0.4 * r() ** 3) * (1 - edge ** 4);
+      shape[4 * i + 3] = (0.1 + 0.3 * r() ** 3) * (1 - edge ** 4);
       const warm = r();
       tint[3 * i] = 0.75 + 0.25 * warm;
       tint[3 * i + 1] = 0.8 + 0.1 * warm;

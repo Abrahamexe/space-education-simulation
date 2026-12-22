@@ -26,6 +26,11 @@ const IN_S = 3.6;
  * near the Sun and keeps pulling out. Back: the galaxy camera closes in on
  * the Sun, then the solar camera comes in from far out to the overview.
  */
+/** The dive to the ground: how close it aims (Earth radii), its length, and when the sky takes over. */
+const DIVE_RADII = 1.3;
+const DIVE_S = 4.6;
+const DIVE_SWAP = 0.8;
+
 export class ViewSwitch {
   private swapping = false;
   private leaving = false;
@@ -70,7 +75,7 @@ export class ViewSwitch {
    * Swap views behind a dissolve: right after this frame is drawn, copy it
    * to an overlay, switch, and fade the copy out over the new view.
    */
-  private crossfade(swap: () => void, ms = 1500): void {
+  private crossfade(swap: () => void, ms = 1500, zoom = 1): void {
     if (this.swapping) return;
     this.swapping = true;
     const off = this.engine.onFrame(() => {
@@ -82,10 +87,15 @@ export class ViewSwitch {
       shot.getContext('2d')?.drawImage(src, 0, 0);
       shot.className = 'view-dissolve';
       shot.style.transitionDuration = `${ms}ms`;
+      // The copy keeps moving the way the camera was going, so the swap never reads as a stop.
+      if (zoom !== 1) shot.style.transitionProperty = 'opacity, transform';
       document.body.appendChild(shot);
       swap();
       this.swapping = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => (shot.style.opacity = '0')));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        shot.style.opacity = '0';
+        if (zoom !== 1) shot.style.transform = `scale(${zoom})`;
+      }));
       window.setTimeout(() => shot.remove(), ms + 200);
     });
   }
@@ -117,8 +127,8 @@ export class ViewSwitch {
   }
 
   /**
-   * The sky from the ground, below the Solar System: "Gökyüzü" flies to the Earth, the surface view
-   * takes over behind a dissolve; "Uzaya çık" dissolves back with the Earth in focus.
+   * The sky from the ground, below the Solar System: "Gökyüzü" dives at the night side of the
+   * Earth and the surface view takes over on the way down; "Uzaya çık" dissolves back with the Earth in focus.
    */
   attachSurface(s: SurfaceView): void {
     this.surface = s;
@@ -173,23 +183,34 @@ export class ViewSwitch {
   goToSurface(): void {
     const s = this.surface;
     if (!s || s.active || this.galaxy.active || this.inUniverse || this.swapping || this.leaving) return;
-    const ready = s.prepare();
+    const ready = s.prepareEntry().catch(() => undefined);
     const earth = this.nav.entry('earth');
-    // Close in on the Earth meanwhile, so the dissolve reads as "landing".
-    const fly = earth ? this.nav.flyTo(earth) : Promise.resolve();
     this.leaving = true;
-    void Promise.all([ready, fly]).then(() => {
+    this.selection.select(null);
+    const rig = this.engine.rig;
+    // One unbroken dive: round to the night side and down, never coming to a stop in front of the Earth.
+    if (earth) {
+      const e = earth.body.getAbsolutePosition(new Vector3());
+      const away = e.clone().sub(this.sun.getAbsolutePosition(new Vector3())).normalize();
+      const side = new Vector3(0, 1, 0).cross(away).normalize();
+      const direction = away.multiplyScalar(0.8).addScaledVector(side, 0.55).add(new Vector3(0, 0.22, 0));
+      void rig.flyTo(earth.body, { distance: earth.body.getRadius() * DIVE_RADII, direction, duration: DIVE_S, ease: 'power1.inOut' });
+    }
+    const t0 = performance.now();
+    const diving = this.waitUntil(() => performance.now() - t0 > DIVE_S * 1000 * DIVE_SWAP);
+    void Promise.all([ready, diving]).then(() => {
       this.leaving = false;
       if (this.galaxy.active || this.inUniverse) return;
-      this.transition(() => {
+      this.crossfade(() => {
+        rig.cancelFlight();
+        rig.active = false;
         this.selection.select(null);
-        this.engine.rig.active = false;
         this.engine.postfx.setFlareSource(null);
         document.body.classList.add('mode-surface');
         s.enter();
         this.surfaceListeners.forEach((fn) => fn(true));
-      });
-    }, () => (this.leaving = false));
+      }, 1700, 1.5);
+    });
   }
 
   /** Where the camera is on the scale path. */

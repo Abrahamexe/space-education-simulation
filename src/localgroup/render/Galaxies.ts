@@ -79,6 +79,8 @@ export class Galaxies {
   /** Photos turn to face the camera: they are pictures, not the galaxies' real orientation. */
   private readonly billboards: Mesh[] = [];
   private opacity = 1;
+  private size = 1;
+  private readonly disc = new Group();
 
   constructor() {
     for (const p of lgPhotos.galaxies) {
@@ -107,7 +109,8 @@ export class Galaxies {
     disc.matrixAutoUpdate = false;
     disc.matrix.makeBasis(new Vector3(0, -1, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1));
     disc.frustumCulled = false;
-    this.group.add(disc);
+    this.disc.add(disc);
+    this.group.add(this.disc);
     this.meshes.push(disc);
     this.pending.push([disc, `${BASE}${DISC_IMAGE.high}`]);
     this.labels.push({ id: 'mw', name: tx('Samanyolu'), pos: new Vector3() });
@@ -143,6 +146,20 @@ export class Galaxies {
   setPhotosVisible(on: boolean): void {
     for (const m of this.billboards) m.visible = on;
     this.dwarfs.visible = on;
+  }
+
+  /**
+   * Seen from far away the galaxies would be specks beside their halos: from 450 kpc on they are
+   * drawn larger, up to three times. Returns the factor (1: true size), which the scene shows.
+   */
+  enlarge(distKpc: number): number {
+    const k = Math.min(3, Math.max(1, distKpc / 450));
+    if (k !== this.size) {
+      this.size = k;
+      for (const m of this.billboards) m.scale.setScalar(k);
+      this.disc.scale.setScalar(k);
+    }
+    return k;
   }
 
   /** Turns the photos to the camera (call each frame). */

@@ -11,7 +11,7 @@ export const lmcWakeStop: Stop = {
   obs: tx`<p>Büyük Macellan Bulutu (LMC) Samanyolu’na ilk kez düşüyor ve kendi karanlık madde halesini taşıyor. Samanyolu halesi
   <b>parçacıklardan</b> oluşuyorsa, LMC geçerken onları çeker: arkasında bir yoğunluk <b>izi</b> kalır ve bu iz LMC’yi yavaşlatır
   (dinamik sürtünme). Bütün hale de LMC’ye doğru kayar. Conroy ve ark. 2021, uzak hale yıldızlarında tam bu izi gözledi.</p>
-  <p class="lg-note">Mavi: Samanyolu halesinin parçacıkları; parlaklık, LMC’siz aynı simülasyona göre yoğunluk fazlası. Camgöbeği: LMC’nin halesi.</p>`,
+  <p class="lg-note">Mavi: Samanyolu’nun karanlık madde halesi; parlaklık, LMC’siz aynı simülasyona göre yoğunluk fazlası. Camgöbeği: LMC’nin halesi.</p>`,
   eq: tx`<p class="lg-eq">dv/dt = − 4π G² M ρ ln Λ · [erf(X) − 2X e<sup>−X²</sup>/√π] · v / v³, &nbsp; X = v / (√2 σ)</p>
   <p>Chandrasekhar formülü: iz, LMC’nin kütlesi <i>M</i> ve halenin yoğunluğu <i>ρ</i> ile büyür. Karanlık madde ortadan kalksa
   bu iz de olmazdı.</p>`,

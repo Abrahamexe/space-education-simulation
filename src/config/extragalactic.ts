@@ -134,8 +134,9 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     ra: 23.4621,
     dec: 30.6599,
     distPc: 840_000,
-    framePc: 42_000,
-    image: { file: 'm33', aspect: 3732 / 2344, widthPc: 37_000, anchor: [0.5, 0.5], depth: { model: 'disc', incDeg: 55, majorDeg: -8, bulge: 0.015, thick: 0.006, extent: 0.3 }, brightness: 1.2 },
+    framePc: 21_000,
+    // ESO/VST (eso1424a): the field is 66.7' wide.
+    image: { file: 'm33', aspect: 4096 / 3435, widthPc: 16_300, anchor: [0.51, 0.503], depth: { model: 'disc', incDeg: 55, majorDeg: 22, bulge: 0.015, thick: 0.006, extent: 0.43 }, brightness: 1.2 },
     facts: {
       type: tx('Sarmal galaksi · Yerel Grup'),
       stats: [

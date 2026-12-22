@@ -25,17 +25,21 @@ export interface QualityPreset {
   stars: number;
   /** Load high-resolution textures when approaching a body. */
   highResTextures: boolean;
-  /** Galaxy view: most disc slices drawn (fewer where they overlap on screen anyway). */
-  discSlices: 4 | 8 | 16;
+  /** Milky Way volume: share of the screen's resolution and steps a frame (both settle over frames). */
+  volume: { scale: number; maxMp: number; steps: number };
+  /** Nebulae and galaxies as bodies: steps along each line of sight. */
+  bodySteps: number;
   /** Black-hole ray march: step as a fraction of the radius. */
   lensStep: number;
+  /** Cosmic-web time-lapse: points of dark matter. */
+  simPoints: 300_000 | 600_000 | 1_000_000 | 1_600_000;
 }
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { pixelRatio: 1, renderScale: 1, antialias: 0, bloomLevels: 5, asteroids: 4000, kuiper: 1500, stars: 4000, highResTextures: false, discSlices: 4, lensStep: 0.13 },
-  medium: { pixelRatio: 1.25, renderScale: 1, antialias: 1, bloomLevels: 6, asteroids: 8000, kuiper: 2500, stars: 6000, highResTextures: true, discSlices: 8, lensStep: 0.1 },
-  high: { pixelRatio: 2, renderScale: 1, antialias: 2, bloomLevels: 8, asteroids: 14000, kuiper: 4000, stars: 9000, highResTextures: true, discSlices: 16, lensStep: 0.07 },
-  ultra: { pixelRatio: 2, renderScale: 1, antialias: 3, bloomLevels: 9, asteroids: 20000, kuiper: 6000, stars: 12000, highResTextures: true, discSlices: 16, lensStep: 0.07 },
+  low: { pixelRatio: 1, renderScale: 1, antialias: 0, bloomLevels: 5, asteroids: 4000, kuiper: 1500, stars: 4000, highResTextures: false, volume: { scale: 0.34, maxMp: 0.17, steps: 40 }, bodySteps: 36, lensStep: 0.13, simPoints: 300_000 },
+  medium: { pixelRatio: 1.25, renderScale: 1, antialias: 1, bloomLevels: 6, asteroids: 8000, kuiper: 2500, stars: 6000, highResTextures: true, volume: { scale: 0.45, maxMp: 0.3, steps: 48 }, bodySteps: 52, lensStep: 0.1, simPoints: 600_000 },
+  high: { pixelRatio: 2, renderScale: 1, antialias: 2, bloomLevels: 8, asteroids: 14000, kuiper: 4000, stars: 9000, highResTextures: true, volume: { scale: 0.6, maxMp: 0.55, steps: 60 }, bodySteps: 60, lensStep: 0.07, simPoints: 1_000_000 },
+  ultra: { pixelRatio: 2, renderScale: 1, antialias: 3, bloomLevels: 9, asteroids: 20000, kuiper: 6000, stars: 12000, highResTextures: true, volume: { scale: 0.8, maxMp: 0.95, steps: 84 }, bodySteps: 90, lensStep: 0.07, simPoints: 1_600_000 },
 };
 
 export const QUALITY_ORDER: readonly QualityLevel[] = ['low', 'medium', 'high', 'ultra'];

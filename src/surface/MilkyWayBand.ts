@@ -37,9 +37,11 @@ void main() {
   c = max(c - vec3(0.045), vec3(0.0)) * 1.15;
   // A soft knee: the bright clouds stop short of white, so the stars over them still show.
   c /= 1.0 + uKnee * c;
-  // The eye sees the band nearly colourless (rod vision); keep a hint of the bulge's warmth.
+  // The eye sees the band nearly colourless (rod vision); keep the bulge's warmth and the arms' cool light.
+  // Deepen the dust lanes: the band reads as structure, not as a smear.
+  c *= 0.45 + 1.1 * smoothstep(0.03, 0.42, dot(c, vec3(0.333)));
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = mix(vec3(lum) * vec3(1.0, 0.97, 0.93), c, 0.45);
+  c = mix(vec3(lum) * vec3(0.94, 0.97, 1.04), c, 0.7);
   float h = max(d.y, 0.0);
   float X = 1.0 / (h + 0.50572 * pow(degrees(asin(h)) + 6.07995, -1.6364));
   float ext = pow(10.0, -0.4 * 0.25 * (min(X, 30.0) - 1.0));
@@ -62,8 +64,8 @@ export class MilkyWayBand {
           uViewToGal: { value: new Matrix3() },
           uK: { value: 0 },
           // A soft silhouette behind the stars: blurred, and its bright clouds stop short of white.
-          uLod: { value: 2.6 },
-          uKnee: { value: 1.6 },
+          uLod: { value: 1.3 },
+          uKnee: { value: 1.1 },
         },
         side: BackSide,
         transparent: true,

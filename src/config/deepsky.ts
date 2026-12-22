@@ -148,6 +148,9 @@ export interface StarDef {
    * one cycle every few seconds).
    */
   pulse?: { periodDays: number; radius: number; light: number };
+  /** Spun flat: polar over equatorial radius, and the angle between its pole and the direction of the Sun. */
+  squash?: number;
+  poleToSunDeg?: number;
 }
 
 /** Relative orbit of star 2 around star 1 (visual-binary elements). */
@@ -619,18 +622,18 @@ export const DEEP_SKY: readonly DeepDef[] = [
     ra: 84.6767,
     dec: -69.1,
     distPc: 49_590,
-    framePc: 300,
+    framePc: 150,
     image: 'tarantula',
-    aspect: 4096 / 3277,
-    // Hubble mosaic (heic1206a), ~ 650 light years across.
-    widthPc: 200,
-    depth: { model: 'bowl', cx: 0.52, cy: 0.47, deep: 0.25, curvature: 0.8 },
+    aspect: 4096 / 2369,
+    // Webb NIRCam mosaic (weic2212a), 340 light years across.
+    widthPc: 104,
+    depth: { model: 'bowl', cx: 0.57, cy: 0.55, deep: 0.25, curvature: 0.8 },
     brightness: 1,
     facts: {
       type: tx('Yerel Grup’un en büyük yıldız doğum bölgesi'),
       stats: [
         [tx('Yer'), tx('Büyük Macellan Bulutu')],
-        [tx('Genişlik'), tx('~650 ışık yılı (bu görüntü)')],
+        [tx('Genişlik'), tx('340 ışık yılı (bu görüntü, Webb)')],
       ],
       text: tx('Komşu galaksimiz Büyük Macellan Bulutu’ndaki dev doğum bölgesi. Ortasındaki R136 kümesinde bilinen en ağır yıldızlar (R136a1) var; onların ışığı ve rüzgârı gazı oyup parlatıyor. Orion Bulutsusu kadar yakın olsaydı gökyüzünde gölge düşürecek kadar parlak olurdu.'),
       didYouKnow: tx('1987’de bu bulutsunun yakınında patlayan SN 1987A, teleskop çağının çıplak gözle görülen tek süpernovası oldu.'),
@@ -1410,7 +1413,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     dec: 38.7837,
     distPc: 7.68,
     framePc: 0.1 * AU,
-    stars: [{ name: 'Vega', radiusSun: 2.36, tempK: 9600, massSun: 2.14 }],
+    stars: [{ name: 'Vega', radiusSun: 2.36, tempK: 9600, massSun: 2.14, squash: 0.89, poleToSunDeg: 6 }],
     facts: {
       type: tx('Beyaz anakol yıldızı (A0 V)'),
       stats: [

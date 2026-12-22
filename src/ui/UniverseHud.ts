@@ -1,3 +1,4 @@
+import { FLOW_CENTRES, type FlowHit } from '../universe/FlowField';
 import { labelFloor, labelWidth, onMenu } from './labelFloor';
 import { MathUtils, Vector3 } from 'three';
 import { RENDER } from '../config/visual';
@@ -13,6 +14,7 @@ import { icon } from './icons';
 import { strings } from '../i18n';
 import { Lab } from './lab/Lab';
 import type { LabAction } from './lab/content';
+import { EvidenceScene, evidenceNote, evidenceStates } from './evidence/EvidenceScene';
 import { AGE_NOW, scaleAt, SIM_BOX } from '../universe/CosmicWebSim';
 
 /** What happens when, for the formation time-lapse (upper bound in Gyr). */
@@ -31,8 +33,21 @@ function ageText(t: number): string {
 }
 import { isTypingOrChord } from './Toolbar';
 import { ScalePathBar } from './ScalePathBar';
+import { UniverseMenu } from './UniverseMenu';
 import type { Level, UniverseScale } from './scalePath';
 import { tx, locale, pct } from '../i18n/core.ts';
+
+type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn';
+
+/** Layer switches of the top line: key, short name, shortcut, colour on the map. */
+const LAYERS: readonly (readonly [LayerKey, string, string, string])[] = [
+  ['galaxies', tx('Galaksiler'), 'G', '#ffffff'],
+  ['gas', tx('Sıcak gaz'), 'X', '#ff6fc8'],
+  ['darkMatter', tx('Karanlık madde'), 'D', '#5d8dff'],
+  ['voidsOn', tx('Boşluklar'), 'V', '#c7d6ff'],
+  ['basin', tx('Laniakea sınırı'), 'L', '#f2b35e'],
+  ['flow', tx('Akış'), 'A', '#a9c8ff'],
+];
 
 const CHAR_PX = 6.4;
 const LABEL_H = 18;
@@ -138,7 +153,9 @@ export class UniverseHud {
       b.className = 'label';
       b.tabIndex = -1;
       b.dataset.kind = t.def.kind === 'home' ? 'sun' : t.def.kind;
-      b.textContent = t.def.name;
+      // The centres of the flow wear its colours (FlowField.ts).
+      if (FLOW_CENTRES.some((c) => c.id === t.def.id)) b.dataset.flow = t.def.id;
+      b.textContent = t.def.name.replace(/ \(Wolf.*\)$/, '');
       b.addEventListener('click', () => this.go(t));
       this.labels.appendChild(b);
       this.items.push({ t, el: b, w: t.def.name.length * CHAR_PX + 22, visible: false, x: 0, y: 0 });
@@ -161,39 +178,12 @@ export class UniverseHud {
         <button type="button" role="radio" data-look="cinematic">${t('Sinematik')}</button>
         <button type="button" role="radio" data-look="science">${t('Bilimsel')}</button>
       </div>
-      <div class="universe-layers">
-        <button type="button" class="pill" data-layers aria-haspopup="true" aria-expanded="false">${t('Katmanlar')}</button>
-        <div class="universe-layers-pop" role="group" aria-label="${t('Katmanlar')}" data-open="false">
-          <button type="button" class="ul-row" data-layer="galaxies" aria-pressed="true"><span class="ul-sw" style="--sw:#fff"></span>${t('Galaksiler (yıldızlar)')}<kbd>G</kbd></button>
-          <button type="button" class="ul-row" data-layer="gas" aria-pressed="false"><span class="ul-sw" style="--sw:#ff6fc8"></span>${t('Sıcak gaz (X-ışını)')}<kbd>X</kbd></button>
-          <button type="button" class="ul-row" data-layer="darkMatter" aria-pressed="true"><span class="ul-sw" style="--sw:#3d7bff"></span>${t('Karanlık madde')}<kbd>D</kbd></button>
-          <button type="button" class="ul-row" data-layer="voidsOn" aria-pressed="true"><span class="ul-sw" style="--sw:#c7d6ff"></span>${t('Boşluklar')}<kbd>V</kbd></button>
-          <button type="button" class="ul-row" data-layer="basin" aria-pressed="true"><span class="ul-sw" style="--sw:#f2b35e"></span>${t('Laniakea sınırı')}<kbd>L</kbd></button>
-          <button type="button" class="ul-row" data-layer="flow" aria-pressed="true"><span class="ul-sw" style="--sw:#ffc46b"></span>${t('Galaksi akışı')}<kbd>A</kbd></button>
-        </div>
-      </div>
-      <button type="button" class="pill" data-composition title="${t('Bugün, evren 380 bin yaşındayken ve normal madde nerede')}">${t('Evren neyden yapılmış?')}</button>
-      <button type="button" class="pill pill-accent" data-sim title="${t('Oluşum benzetimi (O)')}">${t('Kozmik ağ nasıl oluştu?')}</button>
-      <button type="button" class="pill pill-lab" data-lab title="${t('Laboratuvar: denklemler, deneyler, grafikler, veri (T)')}">${t('Laboratuvar')}</button>
-      <button type="button" class="pill" data-film title="${t('Film: karanlık madde ile normal madde nerede etkileşir?')}">${t('Karanlık madde filmi')}</button>
-      <div class="universe-layers" data-lg-group>
-        <button type="button" class="pill" data-lg-btn aria-haspopup="true" aria-expanded="false" title="${t('Yerel Grup: karanlık maddeyi hareketlerden ölç')}">${t('Kütleyi hareketten ölç')}</button>
-        <div class="universe-layers-pop" role="group" aria-label="${t('Kütleyi hareketten ölç')}" data-open="false" data-lg-pop>
-          ${LG_STOP_TITLES.map((s, i) => `<button type="button" class="ul-row" data-lg-stop="${s.id}"><span class="ev-n">${i + 1}</span>${esc(s.title)}</button>`).join('')}
-        </div>
-      </div>
-      <div class="universe-layers">
-        <button type="button" class="pill" data-evidence-btn aria-haspopup="true" aria-expanded="false" title="${t('Karanlık maddeyi nereden biliyoruz?')}">${t('Karanlık madde kanıtları')}</button>
-        <div class="universe-layers-pop" role="group" aria-label="${t('Karanlık madde kanıtları')}" data-open="false" data-evidence-pop>
-          ${EVIDENCE.map((e, i) => `<button type="button" class="ul-row" data-evidence="${e.id}"><span class="ev-n">${i + 1}</span>${esc(e.name)}<kbd>${esc(e.year.split(',').pop()!.trim().slice(0, 9))}</kbd></button>`).join('')}
-        </div>
-      </div>
+      ${LAYERS.map(([id, name, key, sw]) => `<button type="button" class="btn-icon ux-layer" data-layer="${id}" aria-pressed="false" aria-label="${esc(name)}" title="${esc(name)} (${key})" style="--sw:${sw}"><span class="layer-label">${esc(name)}</span></button>`).join('')}
       <div class="segmented galaxy-cam" role="radiogroup" aria-label="${strings().tools.camera}">
         <button type="button" role="radio" data-cam="orbit" title="${strings().tools.cameraOrbit}">${strings().tools.cameraOrbit}</button>
         <button type="button" role="radio" data-cam="free" title="${strings().tools.cameraFree} (M)">${icon('hand')}${strings().tools.cameraFree}</button>
       </div>
-      <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="${t('Etiketler')}" title="${t('Etiketler (E)')}">${icon('labels')}</button>
-      <button type="button" class="btn-icon" data-info aria-label="${t('Bu harita nedir?')}" title="${t('Bu harita nedir?')}">${icon('help')}</button>`;
+      <button type="button" class="btn-icon" data-labels aria-pressed="true" aria-label="${t('Etiketler')}" title="${t('Etiketler (E)')}">${icon('labels')}<span class="layer-label">${t('Etiketler')}</span></button>`;
     this.readout = this.bar.querySelector('.galaxy-readout') as HTMLElement;
     const q = <T extends HTMLElement>(s: string) => this.bar.querySelector(s) as T;
     // Free camera (M), shared with the other views: the Solar System's mouse controls.
@@ -220,24 +210,6 @@ export class UniverseHud {
     const lookBtns = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-look]')];
     lookBtns.forEach((b) => b.addEventListener('click', () => (view.science = b.dataset.look === 'science')));
     const lab = q<HTMLButtonElement>('[data-labels]');
-    // Desktop: Layers and Evidence open in place in the left menu (sub-lists, not pop-ups), so a
-    // click elsewhere leaves them open. Phones keep the pop-ups.
-    const inline = () => !document.documentElement.classList.contains('vw-760');
-    const layersBtn = q<HTMLButtonElement>('[data-layers]');
-    const layersPop = q<HTMLElement>('.universe-layers-pop');
-    layersBtn.addEventListener('click', () => {
-      const open = layersPop.dataset.open !== 'true';
-      layersPop.dataset.open = String(open);
-      layersBtn.setAttribute('aria-expanded', String(open));
-    });
-    document.addEventListener('pointerdown', (e) => {
-      if (inline()) return;
-      if (layersPop.dataset.open === 'true' && !(e.target as HTMLElement).closest('.universe-layers')) {
-        layersPop.dataset.open = 'false';
-        layersBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    type LayerKey = 'galaxies' | 'darkMatter' | 'gas' | 'flow' | 'basin' | 'voidsOn';
     const layerCards: Record<LayerKey, [string, string, string]> = {
       galaxies: [tx('Galaksiler'), tx('Normal madde · yıldızlar'), GALAXIES_TEXT],
       darkMatter: [tx('Karanlık madde'), tx('Madde yoğunluğu haritası'), DARK_MATTER_TEXT],
@@ -252,53 +224,7 @@ export class UniverseHud {
     };
     const layerRows = [...this.bar.querySelectorAll<HTMLButtonElement>('[data-layer]')];
     layerRows.forEach((b) => b.addEventListener('click', () => toggleLayer(b.dataset.layer as LayerKey)));
-    q('[data-composition]').addEventListener('click', () => this.showComposition());
-    const evBtn = q<HTMLButtonElement>('[data-evidence-btn]');
-    const evPop = q<HTMLElement>('[data-evidence-pop]');
-    evBtn.addEventListener('click', () => {
-      const open = evPop.dataset.open !== 'true';
-      evPop.dataset.open = String(open);
-      evBtn.setAttribute('aria-expanded', String(open));
-    });
-    document.addEventListener('pointerdown', (e) => {
-      if (inline()) return;
-      if (evPop.dataset.open === 'true' && !(e.target as HTMLElement).closest('.universe-layers')) {
-        evPop.dataset.open = 'false';
-        evBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    const lgBtn = q<HTMLButtonElement>('[data-lg-btn]');
-    const lgPop = q<HTMLElement>('[data-lg-pop]');
-    lgBtn.addEventListener('click', () => {
-      const open = lgPop.dataset.open !== 'true';
-      lgPop.dataset.open = String(open);
-      lgBtn.setAttribute('aria-expanded', String(open));
-    });
-    document.addEventListener('pointerdown', (e) => {
-      if (inline()) return;
-      if (lgPop.dataset.open === 'true' && !(e.target as HTMLElement).closest('.universe-layers')) {
-        lgPop.dataset.open = 'false';
-        lgBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    evPop.querySelectorAll<HTMLButtonElement>('[data-evidence]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (!inline()) {
-          evPop.dataset.open = 'false';
-          evBtn.setAttribute('aria-expanded', 'false');
-        }
-        const ev = EVIDENCE.find((x) => x.id === b.dataset.evidence)!;
-        this.showEvidence(ev);
-      }),
-    );
     lab.addEventListener('click', () => this.setLabels(!this.labelsOn));
-    q('[data-info]').addEventListener('click', () =>
-      this.showCard(
-        tx('Evren haritası'),
-        tx('Gerçek gözlem verisi'),
-        tx('Her nokta gerçek bir galaksi: yakın evren 2MRS (44 bin galaksi, bütün gökyüzü), uzak ağ SDSS (260 bin galaksi, kuzey gökyüzü), Yerel Grup McConnachie 2012 kataloğu. Mor parıltı galaksilerden hesaplanan karanlık madde yoğunluğu, çizgiler galaksi akışı, dış küre WMAP’in kozmik mikrodalga arka plan haritası. Uzaklıklar kırmızıya kaymadan (H0 = 70) hesaplandı.'),
-      ),
-    );
     const sync = () => {
       lookBtns.forEach((b) => b.setAttribute('aria-checked', String((b.dataset.look === 'science') === view.science)));
       layerRows.forEach((b) => b.setAttribute('aria-pressed', String(view[b.dataset.layer as LayerKey])));
@@ -353,7 +279,6 @@ export class UniverseHud {
         view.setSimLayer(k, !view.simLayers[k]);
       }),
     );
-    this.q('[data-sim]').addEventListener('click', () => (view.simActive ? view.exitSim() : view.enterSim()));
     this.syncSim = () => {
       const on = view.simActive;
       this.simPanel.dataset.open = String(on);
@@ -365,7 +290,8 @@ export class UniverseHud {
       const stage = SIM_STAGES.find((s) => t <= s[0])!;
       sq('[data-sim-stage]').textContent = stage[1];
       const text = sq('[data-sim-text]');
-      if (text.textContent !== stage[2]) text.textContent = stage[2];
+      const words = view.simLoading ? tx('Madde alanı hesaplanıyor…') : stage[2];
+      if (text.textContent !== words) text.textContent = words;
       const play = sq('[data-sim-play]');
       play.innerHTML = icon(view.simRunning ? 'pause' : 'play');
       this.simPanel.querySelectorAll<HTMLButtonElement>('[data-sim-layer]').forEach((b) =>
@@ -380,84 +306,67 @@ export class UniverseHud {
 
     const credit = document.createElement('p');
     credit.className = 'galaxy-credit';
-    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · CMB: NASA/WMAP Bilim Ekibi');
+    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Derin alan: NASA, ESA, HUDF Ekibi · CMB: NASA/WMAP Bilim Ekibi');
+
+    this.sizeNote = document.createElement('b');
+    this.sizeNote.className = 'size-note';
+    this.sizeNote.hidden = true;
+    credit.prepend(this.sizeNote);
 
     this.root = document.createElement('div');
     this.root.className = 'galaxy-hud universe-hud';
     // The student lab: its own drawer, apart from the map's controls.
     this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml(tx('Seçilen galaksi'), tx('2MRS kataloğu'), html));
-    this.q('[data-lab]').addEventListener('click', () => this.lab.toggle());
-    this.q('[data-film]').addEventListener('click', () => void this.lab.openFilm());
-    for (const b of this.bar.querySelectorAll<HTMLButtonElement>('[data-lg-stop]')) b.addEventListener('click', () => void this.openLocalGroup(b.dataset.lgStop as StopId));
-    // Mission layout: readout and map toggles on the top line; the scales and the learning
-    // doors in the left column; the scale path and the look in the bottom band.
+    // Mission layout, as in the Solar System: readout and layer switches on the top line, the places
+    // of this scale in the left column, the scale path, the look and the camera in the bottom band.
     const top = document.createElement('div');
     top.className = 'gx-top ux-top';
     const rule = document.createElement('span');
     rule.className = 'hud-rule';
     rule.setAttribute('aria-hidden', 'true');
-    top.append(this.readout, rule);
+    const toggles = document.createElement('div');
+    toggles.className = 'gx-toggles';
+    toggles.append(...layerRows, lab);
+    top.append(this.readout, rule, toggles);
 
-    // Left menu. Desktop: what the map shows, then the doors to learn; the scales and the way
-    // back live in the bottom scale path only (CSS hides them here). Phones keep them in the strip.
-    const left = document.createElement('div');
-    left.className = 'ux-left';
-    const worded = (el: HTMLElement, text: string) => {
-      const w = document.createElement('span');
-      w.className = 'ux-word';
-      w.textContent = text;
-      el.append(w);
-      return el;
-    };
-    const head = (text: string) => {
-      const h = document.createElement('p');
-      h.className = 'ux-head';
-      h.textContent = text;
-      return h;
-    };
-    // Order: places to go first (as in the Solar System and galaxy menus), near to far; how the
-    // map looks; what it shows (only the layers seen from here); the lesson of this scale (the
-    // Local Group's own); then the topics, in the order they build on each other.
-    const lgHead = head(tx('Yerel Grup dersi'));
-    const lgGroup = this.q('[data-lg-group]');
-    const explore = this.buildExplore();
-    const exploreHead = head(tx('Keşfet'));
-    const total = document.createElement('small');
-    total.textContent = tx`${this.items.length} hedef`;
-    exploreHead.append(total);
-    left.append(
-      this.q('[data-back]'),
-      this.q('.universe-scales'),
-      exploreHead,
-      ...explore,
-      head(tx('Görünüm')),
-      this.q('[data-look]').parentElement as HTMLElement,
-      worded(this.q('[data-labels]'), tx('Etiketler')),
-      this.q('[data-layers]').parentElement as HTMLElement,
-      lgHead,
-      lgGroup,
-      head(tx('Öğren')),
-      worded(this.q('[data-info]'), tx('Bu harita nedir?')),
-      this.q('[data-composition]'),
-      this.q('[data-evidence-btn]').parentElement as HTMLElement,
-      this.q('[data-sim]'),
-      this.q('[data-film]'),
-      this.q('[data-lab]'),
+    const sub = new Map(data.localGroup.map((g) => [`lg-${g.name}`, g.group]));
+    this.menu = new UniverseMenu(
+      this.items.map((it) => ({ t: it.t, sub: sub.get(it.t.def.id) })),
+      [
+        {
+          title: tx('Harita'),
+          rows: [
+            { name: tx('Bu harita nedir?'), run: () => this.showAbout() },
+            { name: tx('Evren neyden yapılmış?'), run: () => this.showComposition() },
+          ],
+        },
+        {
+          title: tx('İzle ve dene'),
+          rows: [
+            { name: tx('Kozmik ağ nasıl oluştu?'), meta: tx('benzetim · O'), run: () => view.enterSim() },
+            { name: tx('Karanlık madde filmi'), meta: tx('film'), run: () => void this.lab.openFilm() },
+            { name: tx('Laboratuvar'), meta: 'T', run: () => this.lab.open() },
+          ],
+        },
+        {
+          title: tx('Karanlık madde kanıtları'),
+          rows: EVIDENCE.map((e) => ({ name: e.name, meta: e.year.split(',').pop()!.trim().slice(0, 9), run: () => this.showEvidence(e) })),
+        },
+        {
+          title: tx('Yerel Grup: kütleyi hareketten ölç'),
+          rows: LG_STOP_TITLES.map((s) => ({ name: s.title, run: () => void this.openLocalGroup(s.id) })),
+        },
+      ],
+      (t) =>
+        t.distMpc > 0.002 && t.def.kind !== 'edge'
+          ? lightYears(t.distMpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly')
+          : '',
+      (t) => this.go(t),
     );
-    // The menu follows the camera: layers that cannot be seen from here, and the Local Group
-    // lesson away from the Local Group, are hidden.
-    const layersGroup = layersBtn.parentElement as HTMLElement;
+    // The column and the layer switches follow the camera: places of this scale, layers seen from here.
     this.syncMenu = () => {
-      let any = false;
-      for (const b of layerRows) {
-        const seen = view.layerSeen(b.dataset.layer as LayerKey);
-        b.hidden = !seen;
-        any ||= seen;
-      }
-      layersGroup.hidden = !any;
-      const local = view.currentScale().id === 'local';
-      lgHead.hidden = !local;
-      lgGroup.hidden = !local;
+      for (const b of layerRows) b.hidden = !view.layerSeen(b.dataset.layer as LayerKey);
+      this.menu.setScale(view.currentScale().id as UniverseScale);
     };
     this.syncMenu();
     this.path = new ScalePathBar((level) => onPath?.(level));
@@ -465,7 +374,7 @@ export class UniverseHud {
     this.path.set(view.currentScale().id as UniverseScale);
     this.bar.prepend(this.path.el);
 
-    this.root.append(this.simPanel, this.bar, top, left, this.card, credit, this.lab.el);
+    this.root.append(this.simPanel, this.bar, top, this.menu.el, this.card, credit, this.lab.el);
     document.body.append(this.labels, this.root);
 
     window.addEventListener('keydown', (e) => {
@@ -502,74 +411,49 @@ export class UniverseHud {
       } else this.showScaleCard('laniakea');
     });
     engine.addLate({ update: () => this.update() }, 31);
+
+    // A click (not a drag) on a flow line says where it goes and how fast.
+    let down: { x: number; y: number } | null = null;
+    engine.canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+    engine.canvas.addEventListener('pointerup', (e) => {
+      if (!view.active || !down || this.lab.inspecting || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+      const hit = view.pickFlow(e.clientX, e.clientY);
+      if (hit) this.showFlow(hit);
+    });
   }
 
-  /**
-   * "Keşfet": the map's places in groups, near to far, each group a sub-list that opens in place
-   * (the galaxy's Explore in the universe menu's own rows). A row flies there and opens its card.
-   */
-  private buildExplore(): HTMLElement[] {
-    const groups: [string, (t: UniverseTarget) => boolean][] = [
-      [tx('Yerel Grup galaksileri'), (t) => t.def.kind === 'home' || t.def.id.startsWith('lg-')],
-      [tx('Kümeler ve üstkümeler'), (t) => ['cluster', 'supercluster', 'attractor', 'evidence'].includes(t.def.kind)],
-      [tx('Duvarlar ve boşluklar'), (t) => t.def.kind === 'wall' || t.def.kind === 'void'],
-      [tx('En uzak ışıklar'), (t) => ['quasar', 'edge', 'spot'].includes(t.def.kind) || (t.def.kind === 'galaxy' && !t.def.id.startsWith('lg-'))],
+  private showFlow(f: FlowHit): void {
+    const to = f.centre ? this.items.find((x) => x.t.def.id === f.centre)?.t : undefined;
+    const speed = Math.round(f.speedKms / 10) * 10;
+    const rows: [string, string][] = [
+      [tx('Gittiği yer'), to?.def.name ?? tx('Daha küçük bir merkez')],
+      [tx('Hızı'), `${speed.toLocaleString(locale)} km/s`],
+      [tx('Merkeze kalan yol'), lightYears(f.leftMpc)],
+      ...(f.home ? [] : [[tx('Bize göre'), f.outward > 0 ? tx('Uzaklaşıyor') : tx('Yaklaşıyor')] as [string, string]]),
     ];
-    const out: HTMLElement[] = [];
-    for (const [title, pick] of groups) {
-      const list = this.items.filter((it) => pick(it.t)).sort((a, b) => a.t.distMpc - b.t.distMpc);
-      if (!list.length) continue;
-      const box = document.createElement('div');
-      box.className = 'universe-layers ux-explore';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pill';
-      btn.setAttribute('aria-expanded', 'false');
-      btn.innerHTML = `<span class="ux-sec-name">${esc(title)}</span><span class="ux-n">${list.length}</span>`;
-      const pop = document.createElement('div');
-      pop.className = 'universe-layers-pop';
-      pop.setAttribute('role', 'group');
-      pop.setAttribute('aria-label', title);
-      pop.dataset.open = 'false';
-      for (const it of list) {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'ul-row ux-go';
-        row.dataset.go = it.t.def.id;
-        // "Samanyolu · buradasınız" is the map label; the list wants the name.
-        const name = it.t.def.kind === 'home' ? tx('Samanyolu') : it.t.def.name;
-        row.title = it.t.def.type;
-        row.innerHTML = `<span class="ux-go-name">${esc(name)}</span>${it.t.distMpc > 0 && it.t.def.kind !== 'edge' && !(it.t.def.kind === 'void' && it.t.distMpc < 1) ? `<kbd>${esc(lightYears(it.t.distMpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly'))}</kbd>` : ''}`;
-        row.addEventListener('click', () => {
-          // Phones show sub-lists as pop-ups: close after the pick.
-          if (document.documentElement.classList.contains('vw-760')) {
-            pop.dataset.open = 'false';
-            btn.setAttribute('aria-expanded', 'false');
-          }
-          this.go(it.t);
-        });
-        pop.append(row);
-        this.goRows.set(it.t.def.id, row);
-      }
-      btn.addEventListener('click', () => {
-        const open = pop.dataset.open !== 'true';
-        pop.dataset.open = String(open);
-        btn.setAttribute('aria-expanded', String(open));
-      });
-      box.append(btn, pop);
-      out.push(box);
-    }
-    return out;
-  }
-
-  private readonly goRows = new Map<string, HTMLButtonElement>();
-
-  private syncGoRows(): void {
-    for (const [id, b] of this.goRows) b.setAttribute('aria-current', String(id === this.selected));
+    const text = f.home
+      ? tx('Samanyolu’nun ve komşularının aktığı yol. Çevremizdeki kütlelerin çekimi bizi Erboğa Kümesi’nin olduğu yöne, Büyük Çekici bölgesine götürüyor.')
+      : f.centre === 'ga'
+        ? tx('Bu akış bizimkiyle aynı havzada: Laniakea’nın galaksileri Büyük Çekici bölgesinde buluşur.')
+        : tx('Bu akış Laniakea’nın dışında: buradaki galaksiler bizim havzamıza değil, kendi merkezlerine gider.');
+    this.selected = null;
+    for (const it of this.items) it.el.dataset.state = '';
+    this.menu.setCurrent(null);
+    this.showHtml(
+      f.home ? tx('Bizim yolumuz') : to ? tx`${to.def.name} akışı` : tx('Küçük bir akış'),
+      tx('Galaksi akışı'),
+      `<dl class="galaxy-card-stats">${rows.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+      <p class="galaxy-card-text">${esc(text)}</p>
+      <p class="galaxy-card-text">${esc(tx('Hız, evrenin genişlemesinin üstüne eklenen harekettir ve doğrusal kuramla hesaplandı. Genişleme bu uzaklıklarda çok daha hızlı olduğu için galaksilerin çoğu merkeze hiç varmayacak.'))}</p>`,
+    );
+    if (this.view.model.flow) this.view.model.flow.picked = f.line;
   }
 
   private readonly syncScale: () => void;
   private readonly syncMenu: () => void;
+  private readonly menu: UniverseMenu;
+  /** Says that the Local Group's galaxies are drawn enlarged. */
+  private readonly sizeNote: HTMLElement;
   private readonly simPanel: HTMLElement;
   private readonly lab: Lab;
 
@@ -602,9 +486,6 @@ export class UniverseHud {
     this.card.dataset.open = 'true';
   }
   private syncSim: (() => void) | null = null;
-  private q<T extends HTMLElement>(s: string): T {
-    return this.bar.querySelector(s) as T;
-  }
   private readonly syncLabelsBtn: () => void;
 
   private setLabels(on: boolean): void {
@@ -613,12 +494,21 @@ export class UniverseHud {
   }
 
   private go(t: UniverseTarget): void {
+    if (this.view.simActive) this.view.exitSim();
     void this.view.goTarget(t);
     this.selected = t.def.id;
     const stats = t.distMpc > 0 ? tx`${lightYears(t.distMpc)} uzakta` : '';
     this.showCard(t.def.name, [t.def.type, stats].filter(Boolean).join(' · '), t.def.text);
     for (const it of this.items) it.el.dataset.state = it.t.def.id === t.def.id ? 'selected' : '';
-    this.syncGoRows();
+    this.menu.setCurrent(this.selected);
+  }
+
+  private showAbout(): void {
+    this.showCard(
+      tx('Evren haritası'),
+      tx('Gerçek gözlem verisi'),
+      tx('Her nokta gerçek bir galaksi: yakın evren 2MRS (44 bin galaksi, bütün gökyüzü), uzak ağ SDSS (260 bin galaksi, kuzey gökyüzü), Yerel Grup McConnachie 2012 kataloğu. Mavi parıltı galaksilerden hesaplanan karanlık madde yoğunluğu, çizgiler galaksi akışı, dış küre WMAP’in kozmik mikrodalga arka plan haritası. Uzaklıklar kırmızıya kaymadan (H0 = 70) hesaplandı.'),
+    );
   }
 
   private showScaleCard(id: string): void {
@@ -638,21 +528,28 @@ export class UniverseHud {
     this.card.dataset.open = 'true';
   }
 
-  /** Fly to an evidence stop and open its card (picture or chart, what we see, what it means). */
+  private evidenceScene: EvidenceScene | null = null;
+
+  /** Fly to an evidence stop and open its card (moving scene, picture or chart, what we see, what it means). */
   private showEvidence(ev: Evidence): void {
+    if (this.view.simActive) this.view.exitSim();
     const it = this.items.find((x) => x.t.def.id === ev.target);
     if (it) {
       void this.view.goTarget(it.t);
       this.selected = it.t.def.id;
       for (const o of this.items) o.el.dataset.state = o === it ? 'selected' : '';
-      this.syncGoRows();
+      this.menu.setCurrent(this.selected);
     }
     const n = EVIDENCE.indexOf(ev);
-    const media = ev.chart === 'rotation'
-      ? this.rotationChart()
-      : ev.image
-        ? `<figure class="ev-fig"><img src="${import.meta.env.BASE_URL}textures/evidence/${ev.image.file}" alt="${esc(ev.type)}" loading="lazy"><figcaption>${esc(ev.image.credit)}</figcaption></figure>`
-        : '';
+    this.evidenceScene?.dispose();
+    const [now, other] = evidenceStates(ev.id);
+    const media = tx`<figure class="ev-fig ev-live">
+        <div class="ev-view"><div class="ev-stage" data-ev-stage role="img" aria-label="${esc(ev.name)}: canlandırma"></div>${ev.image ? `<img hidden src="${import.meta.env.BASE_URL}textures/evidence/${ev.image.file}" alt="${esc(ev.type)}">` : ''}</div>
+        <div class="ev-switch" role="group" aria-label="Görüntü">
+          <button type="button" data-ev-state="0" aria-pressed="true">${esc(now)}</button><button type="button" data-ev-state="1" aria-pressed="false">${esc(other)}</button>${ev.image ? tx('<button type="button" data-ev-state="photo" aria-pressed="false">Fotoğraf</button>') : ''}
+        </div>
+        <figcaption data-ev-note>${esc(evidenceNote(ev.id))}</figcaption>
+      </figure>${ev.chart === 'rotation' ? this.rotationChart() : ''}`;
     this.card.innerHTML = tx`
       <div class="galaxy-card-head">
         <div><p class="galaxy-card-type">Kanıt ${n + 1}/${EVIDENCE.length} · ${esc(ev.year)}</p><h3>${esc(ev.name)}</h3></div>
@@ -667,6 +564,21 @@ export class UniverseHud {
         <button type="button" class="pill" data-ev-step="1" ${n === EVIDENCE.length - 1 ? 'disabled' : ''}>Sonraki kanıt</button>
       </div>`;
     this.card.dataset.wide = 'true';
+    const stage = this.card.querySelector<HTMLElement>('[data-ev-stage]')!;
+    const photo = this.card.querySelector<HTMLImageElement>('.ev-view img');
+    const note = this.card.querySelector<HTMLElement>('[data-ev-note]')!;
+    const switches = [...this.card.querySelectorAll<HTMLButtonElement>('[data-ev-state]')];
+    const show = (state: string): void => {
+      for (const b of switches) b.setAttribute('aria-pressed', String(b.dataset.evState === state));
+      const picture = state === 'photo';
+      if (photo) photo.hidden = !picture;
+      stage.hidden = picture;
+      note.textContent = picture ? ev.image!.credit : evidenceNote(ev.id);
+      if (!picture) scene.setState(state === '1' ? 1 : 0);
+    };
+    // Without its data the scene gives way to the photograph.
+    const scene = (this.evidenceScene = new EvidenceScene(stage, ev.id, () => show(photo ? 'photo' : '0')));
+    for (const b of switches) b.addEventListener('click', () => show(b.dataset.evState!));
     (this.card.querySelector('.btn-icon') as HTMLElement).addEventListener('click', () => this.closeCard());
     this.card.querySelectorAll<HTMLButtonElement>('[data-ev-step]').forEach((b) =>
       b.addEventListener('click', () => this.showEvidence(EVIDENCE[n + Number(b.dataset.evStep)])),
@@ -718,11 +630,14 @@ export class UniverseHud {
   }
 
   private closeCard(): void {
+    if (this.view.model.flow) this.view.model.flow.picked = null;
+    this.evidenceScene?.dispose();
+    this.evidenceScene = null;
     this.selected = null;
     this.card.dataset.wide = 'false';
     this.card.dataset.open = 'false';
     for (const it of this.items) it.el.dataset.state = '';
-    this.syncGoRows();
+    this.menu.setCurrent(this.selected);
   }
 
   private setVisible(it: Item, v: boolean): void {
@@ -745,17 +660,21 @@ export class UniverseHud {
       const now = performance.now();
       if (now - this.lastReadout > 120) {
         this.lastReadout = now;
+        this.path.set('web');
         this.syncSim?.();
       }
       return;
     }
     const placed: { x: number; y: number; w: number }[] = [];
-    const order = [...this.items].sort((a, b) => Number(b.t.def.id === this.selected) - Number(a.t.def.id === this.selected));
+    // The selected place first, then our own galaxy and the flow's centres: their names are always readable.
+    const rank = (it: Item) => (it.t.def.id === this.selected ? 2 : it.t.def.kind === 'home' || it.el.dataset.flow ? 1 : 0);
+    const order = [...this.items].sort((a, b) => rank(b) - rank(a));
     for (const it of order) {
       const t = it.t;
       let show = this.labelsOn && d >= t.def.range[0] && d <= t.def.range[1];
       // Not when the camera sits right on it (the card says what it is).
       if (show && t.def.kind !== 'edge' && view.camera.position.distanceTo(t.position) < t.def.frameMpc * 0.05) show = false;
+      if (show && view.swallowed(t)) show = false;
       if (t.def.id === this.selected) show = true;
       let p = null;
       if (show) {
@@ -765,11 +684,11 @@ export class UniverseHud {
       }
       if (!p || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > floor) show = false;
       if (show && p) {
-        const x = p.x + 8;
+        const x = p.x + 8 + view.lightRadiusPx(t, h) * 0.75;
         const y = p.y - LABEL_H / 2;
         it.w = labelWidth(it.el, it.w);
         const hit = placed.some((o) => x < o.x + o.w && x + it.w > o.x && Math.abs(y - o.y) < LABEL_H);
-        if ((hit || onMenu(x, y, it.w, LABEL_H)) && t.def.id !== this.selected) show = false;
+        if ((hit && t.def.id !== this.selected) || onMenu(x, y, it.w, LABEL_H)) show = false;
         else {
           placed.push({ x, y, w: it.w });
           if (Math.abs(x - it.x) > 0.25 || Math.abs(y - it.y) > 0.25) {
@@ -785,6 +704,10 @@ export class UniverseHud {
     if (now - this.lastReadout > 200) {
       this.lastReadout = now;
       this.readout.textContent = tx`Samanyolu’na ${lightYears(Math.max(d, 0.001))}`;
+      const big = view.localGroupEnlarged;
+      this.sizeNote.hidden = big < 1.3;
+      if (big >= 1.3) this.sizeNote.textContent = tx`Yerler gerçek; galaksiler görünsün diye yaklaşık ${Math.round(big)} kat büyük çizildi. Yaklaştıkça gerçek boyutuna iner.`;
+      this.root.dataset.cardTall = String(this.card.dataset.open === 'true' && this.card.getBoundingClientRect().bottom > h - 230);
       this.syncScale();
       this.syncMenu();
       this.path.set(this.view.currentScale().id as UniverseScale);
@@ -822,6 +745,7 @@ export class UniverseHud {
   selectScale(id: UniverseScale): Promise<void> {
     const s = SCALES.find((x) => x.id === id);
     if (!s) return Promise.resolve();
+    if (this.view.simActive) this.view.exitSim();
     this.showScaleCard(s.id);
     return this.view.goScale(s);
   }
