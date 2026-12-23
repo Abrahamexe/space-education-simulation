@@ -887,7 +887,7 @@ export class SurfaceHud {
       rows.push([tx('Sağ açıklık (J2000)'), fmtRa(ra)]);
       rows.push([tx('Dik açıklık (J2000)'), fmtDeg(o.dec)]);
       const seen = o.mag >= 90 ? tx('Çıplak gözle görünmez; fotoğraf teleskopla veya uzun pozlamayla çekilmiş.') : it.glow > 0.3 ? tx('Bu gökte çıplak gözle seçilir.') : tx('Bu gökte çıplak gözle seçilmez; karanlık bir yerde ve Ay yokken daha iyi görünür.');
-      note = `${seen}${o.photo ? ' ' + tx('Fotoğrafın kuzeyi yukarıda, doğusu solda.') : ''}`;
+      note = `${seen}${o.photo ? ' ' + (o.photo.measured ? tx('Fotoğrafın yönü, boyu ve yeri gökyüzü taramasıyla eşleştirildi.') : tx('Fotoğrafın yönü ölçülemedi, kuzeyi yukarıda varsayıldı.')) : ''}`;
       blurb = o.facts?.text ?? '';
       if (o.space !== false) actions = `<button type="button" class="pill" data-galaxy="${o.id}">${icon('planet')}${tx('Uzayda göster')}</button>`;
     } else if (t.kind === 'sat') {

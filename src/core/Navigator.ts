@@ -72,8 +72,12 @@ export class Navigator {
     return new Vector3((dir.x / flat) * Math.cos(el), Math.sin(el), (dir.z / flat) * Math.cos(el));
   }
 
+  /** Takes a pick instead of a flight (the second end of a measurement). */
+  intercept: ((e: FocusEntry) => boolean) | null = null;
+
   /** Click, label, navigation bar, search, keys: cinematic flight to the body. */
   flyTo(e: FocusEntry): Promise<void> {
+    if (this.intercept?.(e)) return Promise.resolve();
     this.selection.select(e);
     return this.engine.rig.flyTo(e.body, {
       distance: this.framingDistance(e),

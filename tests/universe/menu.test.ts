@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LANDMARKS, comovingMpc } from '../../src/config/universe.ts';
+import { PLACES } from '../../src/config/closeups.ts';
 import { groupOf, PLACE_GROUPS, scaleOfPlace } from '../../src/config/universeMenu.ts';
 
 const data = JSON.parse(readFileSync(new URL('../../src/data/generated/universe.json', import.meta.url), 'utf8'));
 const local = data.localGroup.filter((g: { vmag?: number; name: string }) => (g.vmag ?? 0) < -13.5 && g.name !== 'The Galaxy');
 
 test('every place on the map is under a heading of the menu', () => {
-  for (const l of LANDMARKS) assert.ok(PLACE_GROUPS.includes(groupOf(l.kind, undefined, l.id)), l.id);
+  for (const l of [...LANDMARKS, ...PLACES]) assert.ok(PLACE_GROUPS.includes(groupOf(l.kind, undefined, l.id, l.group)), l.id);
   for (const g of local) assert.ok(PLACE_GROUPS.includes(groupOf('galaxy', g.group, `lg-${g.name}`)), g.name);
 });
 

@@ -1,3 +1,4 @@
+import { holeNameOf } from '../config/closeups';
 import { groupOf, PLACE_GROUPS, scaleOfPlace, type PlaceGroup } from '../config/universeMenu';
 import type { UniverseTarget } from '../universe/UniverseView';
 import { DrillMenu, type DrillItem, type DrillRow } from './DrillMenu';
@@ -11,16 +12,33 @@ export interface MenuPlace {
   sub?: string;
 }
 
+/** Where `go` to a galaxy's black hole leads: the id of that view of it, and of its row. */
+export const holeRow = (id: string) => `${id}-hole`;
+
 const GROUP_NAME: Record<PlaceGroup, string> = {
   big: tx('Büyük galaksiler'),
   mwSats: tx('Samanyolu’nun uyduları'),
+  clouds: tx('Macellan Bulutları’nda'),
   m31Sats: tx('Andromeda’nın uyduları'),
-  edge: tx('Grubun kenarındakiler'),
+  edge: tx('Grubun diğer üyeleri'),
+  near: tx('Yakın komşu galaksiler'),
+  galaxies: tx('Galaksiler'),
+  odd: tx('Çarpışmalar ve tuhaf galaksiler'),
   clusters: tx('Kümeler ve üstkümeler'),
+  holes: tx('Süper kütleli kara delikler'),
   walls: tx('Duvarlar ve yaylar'),
   voids: tx('Boşluklar'),
   lights: tx('Uzak ışıklar'),
-  evidence: tx('Karanlık madde kümeleri'),
+};
+
+/** What a heading holds, where its name does not say it all. */
+const GROUP_HINT: Partial<Record<PlaceGroup, string>> = {
+  clouds: tx('Uydu galaksilerimizdeki bulutsular ve yıldızlar'),
+  near: tx('Yerel Grup’un üyesi değil, hemen ötesindeki gruplarda'),
+  galaxies: tx('Yerel Grup’un ötesindeki ünlü galaksiler'),
+  odd: tx('Birleşen, dağılan ve sıra dışı galaksiler'),
+  clusters: tx('Yüzlerce galaksiyi bir arada tutan yapılar'),
+  holes: tx('Galaksilerin merkezindeki devler'),
 };
 
 /** Swatch per kind of place (the map's own colours). */
@@ -36,11 +54,14 @@ export const PLACE_SWATCH: Record<string, string> = {
   evidence: '#8fb8ff',
   spot: '#5d8dff',
   edge: '#ff9d6b',
+  blackhole: '#ff8c33',
+  nebula: '#ff5c80',
+  star: '#ffb27a',
 };
 
 /**
  * Left menu of the universe map: the places of the scale on screen, by kind; then, apart from them and
- * the same at every scale, everything to watch, the evidence, the lab and what the map is.
+ * the same at every scale, what the map is (and the lessons, while they are on: config/lessons.ts).
  */
 export class UniverseMenu {
   readonly el: HTMLElement;
@@ -52,7 +73,7 @@ export class UniverseMenu {
     places: readonly MenuPlace[],
     private readonly learn: readonly DrillItem[],
     distance: (t: UniverseTarget) => string,
-    onGo: (t: UniverseTarget) => void,
+    onGo: (t: UniverseTarget, hole?: boolean) => void,
   ) {
     this.el = document.createElement('div');
     this.el.className = 'ux-left';
@@ -65,6 +86,8 @@ export class UniverseMenu {
       title: p.t.def.type,
       run: () => onGo(p.t),
     });
+    // The black hole in the middle of a galaxy listed under another heading.
+    const hole = (p: MenuPlace): DrillRow => ({ ...row(p), id: holeRow(p.t.def.id), name: holeNameOf(p.t.def.id)!, swatch: PLACE_SWATCH.blackhole, title: tx('Süper kütleli kara delik'), run: () => onGo(p.t, true) });
     const home = places.find((p) => p.t.def.kind === 'home');
     for (const scale of SCALE_IDS) {
       const here = places
@@ -72,11 +95,15 @@ export class UniverseMenu {
         .sort((a, b) => a.t.distMpc - b.t.distMpc);
       const items: DrillItem[] = [];
       for (const g of PLACE_GROUPS) {
-        const list = here.filter((p) => groupOf(p.t.def.kind, p.sub, p.t.def.id) === g);
-        if (!list.length) continue;
+        const list = here.filter((p) => groupOf(p.t.def.kind, p.sub, p.t.def.id, p.t.def.group, p.t.distMpc) === g);
+        // The Local Group has one besides our own: right under its galaxy, not under a heading for itself.
+        const holes = g === (scale === 'local' ? 'big' : 'holes') ? here.filter((p) => holeNameOf(p.t.def.id) && !(g === 'holes' && list.includes(p))) : []; // a quasar is its hole: one row
+        if (!list.length && !holes.length) continue;
         // Home heads the first list of every scale.
-        const rows = (items.length || !home ? list : [home, ...list]).map(row);
-        items.push({ id: g, title: GROUP_NAME[g], count: rows.length, fill: () => [{ rows }] });
+        const rows = holes.length && g === 'holes'
+          ? [...list, ...holes].sort((a, b) => a.t.distMpc - b.t.distMpc).map((p) => (holes.includes(p) ? hole(p) : row(p)))
+          : (items.length || !home ? list : [home, ...list]).flatMap((p) => (holes.includes(p) ? [row(p), hole(p)] : [row(p)]));
+        items.push({ id: g, title: GROUP_NAME[g], hint: GROUP_HINT[g], count: rows.length, fill: () => [{ rows }] });
         for (const r of rows)
           if (r.id !== home?.t.def.id || scale === 'local')
             this.places.push({ id: r.id!, name: r.name, group: GROUP_NAME[g], meta: r.meta, words: r.title, go: r.run });

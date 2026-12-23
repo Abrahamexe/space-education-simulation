@@ -3,7 +3,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
-  type Object3D,
   Line,
   LineBasicMaterial,
   MathUtils,
@@ -21,7 +20,7 @@ import { ExtraObject } from './objects/ExtraObject';
 import type { BlackHoleView } from '../core/effects/BlackHoleEffect';
 import type { Loader } from '../core/Loader';
 import { equatorialToScene } from '../physics/frames';
-import { makePoints } from './GalaxyModel';
+import { GAL, makePoints } from './GalaxyModel';
 import { Cluster } from './objects/Cluster';
 import { GasCloud } from './objects/GasCloud';
 import { PulsarObject } from './objects/PulsarObject';
@@ -29,6 +28,8 @@ import { calm } from '../core/calm';
 import { SgrA } from './objects/SgrA';
 import { SlicedNebula } from './objects/SlicedNebula';
 import { StarSystem } from './objects/StarSystem';
+import { DrawOrder } from './objects/drawOrder';
+import { PictureSizes } from './objects/PictureSizes';
 import type { BlackHoleInfo, DeepObject, DeepTarget, StarPoints } from './objects/common';
 
 export type { DeepTarget } from './objects/common';
@@ -98,14 +99,30 @@ export class DeepSky {
   private readonly markers: StarPoints;
   /** Guides (markers, flight lines): drawn after every object, never hidden by a picture. */
   private readonly guides = new Group();
-  private readonly order: { o: DeepObject; d: number }[] = [];
-  private readonly groupsOf = new WeakMap<DeepObject, Object3D[]>();
+  private readonly order = new DrawOrder();
+  /** The galaxies next door: behind the Milky Way when they are farther than it. */
+  private readonly backdrop = new Set<DeepObject>();
+
+  /** The objects made from photographs, at their staged or measured size. */
+  private readonly sizes: PictureSizes;
+  private eye: Vector3 | null = null;
+  /** A picture changed size, and its targets' framing with it. */
+  onResize: (targets: readonly DeepTarget[]) => void = () => undefined;
 
   constructor(loader: Loader) {
+    this.sizes = new PictureSizes(this.objects, this.group, () => this.eye, (now, before) => {
+      if (this.backdrop.delete(before)) this.backdrop.add(now);
+      this.onResize(now.targets);
+    });
     this.objects.push(new SgrA());
-    for (const def of DEEP_SKY) this.objects.push(def.kind === 'nebula' ? new SlicedNebula(def, loader) : drawn(def));
-    // Beyond the Milky Way; the far ones with a place on the universe map are drawn there.
-    for (const def of EXTRAGALACTIC) if (!movedToMap(def)) this.objects.push(new ExtraObject(def, loader));
+    // What lies beyond the Milky Way is drawn on the universe map (CloseUps); the spirals next door stay as a backdrop.
+    for (const def of DEEP_SKY) if (!movedToMap(def)) this.objects.push(def.kind === 'nebula' ? this.sizes.add(def, (d) => new SlicedNebula(d, loader)) : drawn(def));
+    for (const def of EXTRAGALACTIC) {
+      if (movedToMap(def)) continue;
+      const o = this.sizes.add(def, (d) => new ExtraObject(d, loader));
+      this.objects.push(o);
+      this.backdrop.add(o);
+    }
     for (const o of this.objects) {
       this.group.add(o.group);
       this.targets.push(...o.targets);
@@ -113,7 +130,7 @@ export class DeepSky {
 
     // Runaway stars: the line back to where they were flung from.
     for (const def of DEEP_SKY) {
-      if (!def.flight) continue;
+      if (!def.flight || movedToMap(def)) continue;
       const from = equatorialToScene(def.flight.ra, def.flight.dec).multiplyScalar(def.flight.distPc);
       const to = equatorialToScene(def.ra, def.dec).multiplyScalar(def.distPc);
       const line = flightLine(from, to);
@@ -191,28 +208,9 @@ export class DeepSky {
   }
 
   update(dt: number, elapsed: number, camera: PerspectiveCamera, zoom: number): void {
+    this.eye = camera.position;
     for (const o of this.objects) o.update({ camera, dt, elapsed, focusId: this.focusId });
-    // Objects draw farthest first (a Group's renderOrder orders its whole
-    // subtree), after the galaxy itself: a picture then hides what lies
-    // behind it (its cover) without dimming what is in front.
-    const order = this.order;
-    order.length = 0;
-    for (const o of this.objects) {
-      if (!o.group.visible) continue;
-      const p = (o as { position?: Vector3 }).position;
-      order.push({ o, d: p ? camera.position.distanceToSquared(p) : 0 });
-    }
-    order.sort((a, b) => b.d - a.d);
-    for (let i = 0; i < order.length; i++) {
-      // A nested Group starts its own order: give it the object's.
-      let groups = this.groupsOf.get(order[i].o);
-      if (!groups) {
-        groups = [];
-        order[i].o.group.traverse((x) => (x as Group).isGroup && groups!.push(x));
-        this.groupsOf.set(order[i].o, groups);
-      }
-      for (const x of groups) x.renderOrder = 1 + i;
-    }
+    this.order.apply(this.objects, camera.position, { centre: GAL.centre, backdrop: this.backdrop });
     // Markers guide from afar, step aside up close.
     this.markers.material.uniforms.uBrightness.value = 1.4 * MathUtils.smoothstep(zoom, 20, 400);
   }

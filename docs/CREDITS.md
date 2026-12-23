@@ -260,3 +260,22 @@ Uzaklığı ölçülmemiş cisimler alınmadı. Cisimlerin yeri, uzaklığı ve 
 | Yıldız doğum bölgeleri (H II) | WISE kataloğu, Anderson ve ark. 2014 (VizieR J/ApJS/212/1); Foster & Brunt 2015 |
 | Pulsarlar | ATNF Pulsar Kataloğu 2.9.0, Manchester ve ark. 2005 |
 | Gezegen sistemleri | NASA Ötegezegen Arşivi (NASA Exoplanet Archive), 2026-12-22 |
+
+## Bilimsel sekmesi (scripts/build-science.mjs, src/data/generated/science.json)
+
+Değerler hata paylarıyla alındı. Kaynakların %25'ten fazla ayrıştığı ya da veri bulunamayan cisimlerde hata payı yazılmadı.
+
+| Veri | Kaynak |
+|---|---|
+| Yıldız paralaksları ve hızları | Gaia DR3 (Gaia Collaboration 2023); Hipparcos, van Leeuwen 2007 |
+| Galaksi uzaklıkları ve hızları | Cosmicflows-4, Tully ve ark. 2023 |
+| Yerel Grup | McConnachie 2012 |
+| Küresel kümeler | Baumgardt & Vasiliev 2021 |
+| Açık kümeler | Hunt & Reffert 2024 |
+| Gezegenimsi bulutsular | Chornay & Walton 2021 |
+| Süpernova kalıntıları | Ranasinghe & Leahy 2022 |
+| Galaksi kümelerinin kütleleri | MCXC, Piffaretti ve ark. 2011 |
+| Kuasarların kırmızıya kayması | Véron-Cetty & Véron 2010 |
+| Ötegezegenler | NASA Ötegezegen Arşivi (NASA Exoplanet Archive) ve kartta adı geçen makaleler |
+| Kara delik kütleleri, uzak galaksiler | Tekil makaleler; her değerin bağlantısı kartında |
+| Güneş Sistemi | JPL DE440, JPL uydu tabloları, JPL Küçük Cisimler Veritabanı, NASA GSFC, IAU 2015 |

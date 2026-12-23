@@ -31,7 +31,7 @@ import { warm } from '../../core/warm';
 import type { Loader } from '../../core/Loader';
 import { equatorialToScene } from '../../physics/frames';
 import { makePoints } from '../GalaxyModel';
-import { DEG, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
+import { DEG, freeMeshes, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { makeGlow } from './StarGlow';
 import { PulsarBeams } from './PulsarBeams';
 import { Surround, type SurroundSpec } from './Surround';
@@ -52,7 +52,7 @@ const CONTEXT_N = 256;
  * inside its whole nebula), galaxies 3 widths.
  */
 function contextFieldRad(def: NebulaDef): number {
-  const w = def.widthPc / def.distPc;
+  const w = (def.stagedWidthPc ?? def.widthPc) / def.distPc;
   return def.category === 'galaxy' ? w * 3 : Math.max((1.5 * Math.PI) / 180, w * 6);
 }
 
@@ -71,6 +71,7 @@ export class SlicedNebula implements DeepObject {
   readonly position: Vector3;
   readonly toSun: Vector3;
   readonly frame: Matrix4;
+  private readonly toSurvey: Vector2;
   /** Anchor in centred image widths (y up). */
   private readonly ax: number;
   private readonly ay: number;
@@ -124,7 +125,7 @@ export class SlicedNebula implements DeepObject {
 
   /** Pictures of whole clusters or deep fields hold many far-apart galaxies: no single body. */
   private get hasBody(): boolean {
-    return !this.def.bodyApart && !(this.def.depth.model === 'flat' && this.def.widthPc > 170_000);
+    return !this.def.bodyApart && !(this.def.depth.model === 'flat' && (this.def.stagedWidthPc ?? this.def.widthPc) > 170_000);
   }
 
   /** 0..1: how far the photograph itself is what is seen (from the Sun's side). */
@@ -142,7 +143,11 @@ export class SlicedNebula implements DeepObject {
     const dir = equatorialToScene(def.ra, def.dec);
     this.position = dir.clone().multiplyScalar(def.distPc);
     this.toSun = dir.clone().negate();
-    this.frame = skyFrame(dir, this.position);
+    const [roll, trueWidth, right = 0, up = 0] = def.onSky ?? [0, 1];
+    // The picture's own up: the camera keeps to it, so the picture stands as its makers framed it.
+    this.frame = skyFrame(dir, this.position).multiply(new Matrix4().makeRotationZ(roll * DEG));
+    // Picture plane → survey plane (north up).
+    this.toSurvey = new Vector2(Math.cos(roll * DEG), Math.sin(roll * DEG)).multiplyScalar(trueWidth);
     this.W = def.widthPc;
     this.H = def.widthPc / def.aspect;
     const anchor = def.anchor ?? [0.5, 0.5];
@@ -221,6 +226,8 @@ export class SlicedNebula implements DeepObject {
           uGain: { value: 1 },
           uSize: { value: size },
           uCentre: { value: new Vector2(c.x, c.y) },
+          uTurn: { value: this.toSurvey },
+          uShift: { value: new Vector2(right, up).multiplyScalar(def.widthPc / size) },
           uWH: { value: new Vector2(this.W, this.H) },
         },
         transparent: true,
@@ -317,6 +324,7 @@ export class SlicedNebula implements DeepObject {
     return this.loader
       .loadSampled(`textures/${this.def.folder ?? 'deepsky'}/${this.def.image}_1k.jpg`, DEPTH_N)
       .then(async ({ tex: t, px }) => {
+        if (this.dead) return t.dispose();
         this.lowTex = t;
         if (px) this.build(px);
         await sendTexture(this.loader.renderer, t);
@@ -347,6 +355,20 @@ export class SlicedNebula implements DeepObject {
       });
   }
 
+  private dead = false;
+
+  /** Free everything it holds: another takes its place (PictureSizes). */
+  dispose(): void {
+    this.dead = true;
+    this.dropHigh();
+    this.lowTex?.dispose();
+    this.volume?.dispose();
+    for (const m of [this.ctxGas, this.ctxDust]) (m.material.uniforms.uCtx.value as Texture | null)?.dispose();
+    for (const u of [this.uniforms.uDepth, this.uniforms.uEdge]) u.value?.dispose();
+    this.reliefGeo?.forEach((g) => g.dispose());
+    freeMeshes(this.group);
+  }
+
   private dropHigh(): void {
     if (this.hiTex) this.hiTex.dispose();
     this.hiTex = null;
@@ -361,6 +383,11 @@ export class SlicedNebula implements DeepObject {
     const base = `textures/context/${this.def.id}`;
     Promise.all([this.loader.loadSampled(`${base}.jpg`, CONTEXT_N), this.loader.loadDeferred(`${base}-dust.jpg`)])
       .then(async ([{ tex: gas, px }, dust]) => {
+        if (this.dead) {
+          gas.dispose();
+          dust.dispose();
+          return;
+        }
         this.ctxGas.material.uniforms.uGain.value = this.contextGain(px);
         await sendTexture(this.loader.renderer, gas);
         await sendTexture(this.loader.renderer, dust);
@@ -383,13 +410,16 @@ export class SlicedNebula implements DeepObject {
     if (!px || !m) return 1;
     const size = this.ctxGas.material.uniforms.uSize.value as number;
     const centre = this.ctxGas.material.uniforms.uCentre.value as Vector2;
+    const turn = this.toSurvey;
     let sum = 0;
     let n = 0;
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         // Survey uv → local → picture uv (canvas rows top-down, v up in the plane).
-        const lx = centre.x + ((i + 0.5) / N - 0.5) * size;
-        const ly = centre.y + (0.5 - (j + 0.5) / N) * size;
+        const sx = ((i + 0.5) / N - 0.5) * size;
+        const sy = (0.5 - (j + 0.5) / N) * size;
+        const lx = centre.x + (sx * turn.x + sy * turn.y) / turn.lengthSq();
+        const ly = centre.y + (sy * turn.x - sx * turn.y) / turn.lengthSq();
         if (Math.abs(lx / this.W) > 0.35 || Math.abs(ly / this.H) > 0.35) continue;
         const k = (j * N + i) * 4;
         let l = 0;
@@ -432,6 +462,7 @@ export class SlicedNebula implements DeepObject {
   }
 
   private applyBuild(out: NebulaBuildOutput): void {
+    if (this.dead) return;
     const d = this.def;
     const N = DEPTH_N;
     const depthTex = new DataTexture(out.depth, N, N, RGBAFormat, HalfFloatType);
@@ -593,7 +624,8 @@ export class SlicedNebula implements DeepObject {
         : this.def.category === 'galaxy'
           ? MathUtils.smoothstep(signed, 0.93, 0.99)
           : MathUtils.smoothstep(signed, 0.8, 0.96);
-      photo = Math.max(photo, 1 - MathUtils.smoothstep(px0, 24, 70));
+      // A disc shows its tilt even when small: only as a dot is it the flat picture from every side.
+      photo = Math.max(photo, this.discAxis ? 1 - MathUtils.smoothstep(px0, 8, 20) : 1 - MathUtils.smoothstep(px0, 24, 70));
     }
     if (this.def.bodyApart) photo = MathUtils.smoothstep(view.dot(this.toSun), 0.86, 0.98);
     this.photoAmount = photo;

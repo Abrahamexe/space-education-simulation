@@ -9,6 +9,8 @@ import type { Loader } from '../core/Loader';
 
 /** Parsecs per Mpc (the universe map's unit). */
 const PC = 1e6;
+/** The Large Magellanic Cloud in the catalogue. */
+const CLOUD = 'Büyük Macellan Bulutu';
 
 interface Item {
   name: string;
@@ -80,8 +82,11 @@ export class LocalGroupDeep {
     void it.neb.preload(from);
   }
 
-  /** Follow the map's camera (Mpc) and hand the photos over by distance. */
-  update(cam: PerspectiveCamera, dt: number, viewportH: number, off: boolean): void {
+  /**
+   * Follow the map's camera (Mpc) and hand the photos over by distance. `inCloud` (0..1): the camera is at a
+   * nebula or star inside the Large Magellanic Cloud, whose picture would only be a blur round it.
+   */
+  update(cam: PerspectiveCamera, dt: number, viewportH: number, off: boolean, inCloud: number): void {
     this.elapsed += dt;
     const c = this.camera;
     if (c.fov !== cam.fov || c.aspect !== cam.aspect || c.near !== cam.near * PC || c.far !== cam.far * PC) {
@@ -103,7 +108,7 @@ export class LocalGroupDeep {
       const dist = cam.position.distanceTo(it.pos);
       // Hand over once the flat picture is back to its true size (it is enlarged from afar,
       // enlarge.ts); the relief must be built first (no empty frame).
-      const want = off ? 0 : 1 - MathUtils.smoothstep(dist, it.widthMpc * 3, it.widthMpc * 7);
+      const want = off ? 0 : (1 - MathUtils.smoothstep(dist, it.widthMpc * 3, it.widthMpc * 7)) * (it.name === CLOUD ? 1 - inCloud : 1);
       it.k += ((it.neb.ready ? want : 0) - it.k) * ease;
       if (it.k < 0.002 && want === 0) it.k = 0;
       it.neb.fade = it.k;

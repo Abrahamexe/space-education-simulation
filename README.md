@@ -28,7 +28,7 @@ Kosmos, tarayıcıda çalışan sinematik bir 3B evren keşif uygulamasıdır. D
   </tr>
   <tr>
     <td><img src="docs/screenshots/andromeda.jpg" alt="Andromeda, galaksi görünümünde"></td>
-    <td><img src="docs/screenshots/yerel-grup.jpg" alt="Yerel Grup dersi: M31'in 200 olası geleceği"></td>
+    <td><img src="docs/screenshots/oyun-alani.jpg" alt="Fizik oyun alanı: Mars'ın yanında bir kara delik"></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/yerel-grup-m31.jpg" alt="Evren haritasında Andromeda yakından"></td>
@@ -42,15 +42,19 @@ Kosmos, tarayıcıda çalışan sinematik bir 3B evren keşif uygulamasıdır. D
     <td><img src="docs/screenshots/laniakea.jpg" alt="Laniakea üstkümesi ve galaksi akışı"></td>
     <td><img src="docs/screenshots/kozmik-ag.jpg" alt="Kozmik ağ, boşluklar ve duvarlar"></td>
   </tr>
-  <tr>
-    <td><img src="docs/screenshots/kozmik-ag-olusum.jpg" alt="Kozmik ağın oluşumu simülasyonu"></td>
-    <td><img src="docs/screenshots/oyun-alani.jpg" alt="Fizik oyun alanı: Mars'ın yanında bir kara delik"></td>
-  </tr>
 </table>
 
 ## Ölçekler
 
 Alttaki ölçek yolu bütün uygulamanın haritasıdır: **Evren · Kozmik ağ · Laniakea · Yerel Grup · Samanyolu · Güneş Sistemi · Gökyüzü**. Fare tekerleğiyle ya da bu yoldan ölçekler arasında kesintisiz geçilir; kamera bir ölçekten ötekine uçarak gider.
+
+### Bilimsel sekmesi ve ölçme
+Güneş Sistemi, Samanyolu, Yerel Grup ve evren haritasındaki cisim kartlarında bulunur.
+- **Ölçülen değerler**: konum, uzaklık, paralaks, hız, kırmızıya kayma, kütle; hata payı ve makale bağlantısıyla. Hata payı bulunmayan değerlerde bu yazar.
+- **Denklemler**: paralaks, Hubble yasası, Kepler, Stefan–Boltzmann, olay ufku ve diğerleri, cismin kendi sayılarıyla.
+- **Durum etiketi**: her satır *ölçüldü*, *hesaplandı* ya da *temsilî* diye işaretlidir.
+- **Buradan ölç**: düğmeye basıp ikinci bir cisim seçince aralarındaki uzaklık, gökyüzündeki açı ve ışığın yol süresi karta yazılır.
+- **Ölçek** (Görünüm menüsü): Samanyolu ve ötesinde *Sinematik* (büyütülmüş) ya da *Gerçek* boyutlar.
 
 ### Gökyüzü (planetaryum)
 Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle görülecek gökyüzü. Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da ölçek yolundaki **Gökyüzü** ile açılır.
@@ -87,9 +91,8 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Ölçülmüş sarmal kollar** (`L`): Reid ve diğ. (2019) maser paralakslarından.
 - **Komşu yıldızlar** (`N`): Hipparcos ve Gaia DR3'ten uzaklığı ölçülmüş yaklaşık 620 bin yıldız, Güneş'in çevresinde gerçek 3B konumlarında.
 - **Büyük yapılar** (`V`): Yerel Kabarcık, Radcliffe Dalgası, Gould Kuşağı, Fermi kabarcıkları, Smith Bulutu, Yay ve Macellan akıntıları.
-- **Sol menü ve arama** (`K` ya da `/`): 175 hedef; Samanyolu'nda 122, ötesinde 53. Ad ya da türle aranabilir.
-  - **Samanyolu'nda**: yıldız doğum bölgeleri, yıldız kümeleri, yıldız sistemleri ve gezegenleri, komşu yıldızlar, değişen, kaçak ve dev yıldızlar, ölen yıldızların bulutsuları, beyaz ve kahverengi cüceler, nötron yıldızları, kara delikler ve galaksinin büyük yapıları.
-  - **Ötesinde**: Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, galaksiler, çarpışan ve tuhaf galaksiler, galaksi kümeleri, süper kütleli kara delikler, kuasarlar ve bilinen en uzak cisimler (TON 618, MACS0647-JD, Earendel ve diğerleri).
+- **Sol menü ve arama** (`K` ya da `/`): Samanyolu'nda 122 hedef. Ad ya da türle aranabilir; galaksinin ötesindekiler de aramada çıkar ve evren haritasında açılır.
+  - Yıldız doğum bölgeleri, yıldız kümeleri, yıldız sistemleri ve gezegenleri, komşu yıldızlar, değişen, kaçak ve dev yıldızlar, ölen yıldızların bulutsuları, beyaz ve kahverengi cüceler, nötron yıldızları, kara delikler ve galaksinin büyük yapıları.
 - **Hacimli bulutsular ve galaksiler**: Hubble ve Webb görüntüleri, nesnenin yapı modelinden çıkarılan bir kabartmaya serilir; Dünya'dan bakınca birebir fotoğraftır, kamera yana döndükçe aynı renklerden ve yapı modelinden kurulan, içinden ışın geçirilen bir hacme dönüşür (arka yüz gözlem değil, modeldir). Samanyolu'ndaki bulutsuların çevresinde, fotoğrafın kendi renkleriyle modellenen hacimli gaz, toz ve yıldızlar sürer (kartta yazar); galaksilerin çevresinde DSS2 gök taraması. Yaklaştıkça 1K'dan 4K'ya ve 16K'ya kadar karolara geçilir.
 - **Kara delikler**: Sgr A* ve çevresindeki S yıldızları, Cygnus X-1, Gaia BH3; Schwarzschild jeodeziklerini ışın izlemeyle çözen merceklenme ve foton halkası. Gaz diski hacimlidir ve her delikte beslenmesine göre farklıdır: Sgr A* sönük ve kalın, TON 618 parlak ve ince; Cygnus X-1 eşinden gaz çeker, Gaia BH'lerin diski yoktur.
 - **Yıldızlar ve ötegezegenler**: yüzey yıldızın türüne göre değişir (dev, Güneş benzeri, kırmızı, beyaz ve kahverengi cüce, sıcak yıldız). Her ötegezegenin ölçülmüş yarıçap ve sıcaklığından türetilmiş, kendine özgü temsili bir yüzeyi vardır; sistem görünümünde büyütülerek çizilir, büyütme oranı ekranda yazar, yaklaşınca gerçek boyutuna iner.
@@ -99,15 +102,12 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Ölçülmüş biçimler**: her galaksinin yönü ve eğimi fotoğrafındaki ışıktan ölçülür; M31, M33, LMC, NGC 300, NGC 3109 ve WLM için yayımlanmış eğimler kullanılır. NGC 147 ve NGC 185 Pan-STARRS taramasından; Wikimedia Commons'ta fotoğrafı olmayan DDO 125, DDO 190, NGC 4163, IC 4662 ve IC 3104, DESI Legacy Surveys ve DSS2 taramalarından kesilir.
 - **Büyütülmüş galaksiler**: uzaktan bakınca galaksiler gerçek yerlerinde ama büyütülmüş çizilir (kaç kat olduğu ekranda yazar); yaklaştıkça gerçek boyutlarına iner.
 - **Arka plan**: galaksilerin arkasında 2MRS ve SDSS'in gerçek galaksileri, en geride Hubble Ultra Derin Alanı'nın sönük galaksileri durur.
-- **Kütleyi hareketten ölç**: altı duraklı bir ders sahnesi. Zamanlama argümanı, cüce küresel galaksiler, kaçış hızı ve Leo I, Sagittarius akıntısı, LMC'nin izi ve dinamik sürtünme, M31'in geleceği. Son durak, ölçüm hataları içindeki 200 olası yörüngeyi ve tam bir N-cisim örneğini çizer: Samanyolu ile Andromeda'nın 10 milyar yıl içinde birleşme olasılığı yaklaşık %50'dir. Hacimli karanlık madde haleleri ve X-ışını merceği.
 
 ### Evren haritası
 - **Gerçek galaksiler**: yakın evren 2MRS'ten (44 bin galaksi, bütün gök), uzak ağ SDSS'ten (260 bin galaksi), dış kürede WMAP'in mikrodalga arka plan haritası.
 - **Laniakea**: galaksilerden hesaplanan kozmik ağ hacim olarak çizilir. Akış çizgileri vardıkları merkezin rengini taşır, üzerlerinden süzülen ışık yönü gösterir; Samanyolu'nun yolu beyazdır. Bir çizgiye tıklayınca hızı ve gittiği yer açılır.
 - **Katmanlar**: karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), sıcak küme gazı (`X`), kozmik boşluklar (`V`); sinematik ve bilimsel görünüm (`B`).
-- **Keşfet**: 58 hedef, yakından uzağa: Yerel Grup galaksileri, kümeler ve üstkümeler (Başak, Saç, Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Sloan Büyük Duvarı, Quipu, Dipol İtici, Dev Yay, Büyük Halka) ve en uzak ışıklar (Huge-LQG, CMB Soğuk Noktası).
-- **Kozmik ağ nasıl oluştu** (`O`): 200 Mpc'lik bir kutuda evrenin 13,8 milyar yıllık tarihi; karanlık madde, yoğunluğuna göre renklenen gaz ve galaksiler ayrı katmanlar, ince dilim görünümü. Yoğunluk, Zel'dovich akışından her nokta için ekran kartında hesaplanır.
-- **Karanlık madde**: her biri hareketli bir sahneyle anlatılan kanıtlar (dönme eğrileri, Mermi Kümesi, kütleçekimsel mercekler, Saç Kümesi), kozmik ağdan Mermi Kümesi'ne beş bölümlük sinematik film ve aynı çarpışmayı canlı simüle eden 3B laboratuvar (`T`).
+- **Keşfet**: 175 hedef, ait olduğu yere göre dört ölçekte (Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren): Yerel Grup galaksileri, Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, yakın komşular (M81, M82, Erboğa A), ünlü galaksiler, çarpışan ve tuhaf galaksiler, süper kütleli kara delikler (M31*, M87*, TON 618), kümeler ve üstkümeler (Başak, Saç, Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Sloan Büyük Duvarı, Quipu, Dipol İtici, Dev Yay, Büyük Halka) ve en uzak ışıklar (Earendel, MACS0647-JD, Huge-LQG, CMB Soğuk Noktası).
 
 ### Fizik oyun alanı (`P`)
 Güneş Sistemi'ne yeni cisimler ekleyip sonucu gerçek fizikle izleyin.
@@ -194,8 +194,6 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 | `1`–`4` | Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren |
 | `D` `A` `L` `X` `V` `G` | Karanlık madde, akış, Laniakea, sıcak gaz, boşluklar, galaksiler |
 | `B` | Bilimsel görünüm |
-| `O` | Kozmik ağın oluşumu |
-| `T` | Karanlık madde laboratuvarı |
 
 | Tuş | Gökyüzü |
 |---|---|

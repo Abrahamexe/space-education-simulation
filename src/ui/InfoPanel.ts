@@ -7,13 +7,21 @@ import { equatorialToScene } from '../physics/frames';
 import { fetchRecentImages, fetchRoverImages, fetchTargetImages, type LiveImage, type Rover } from '../spacecraft/LiveImages';
 import { SKY_FOVS, fetchObservation, formatDec, formatRa, skyCutoutUrl, type Observation, type Telescope } from '../spacecraft/LiveObservation';
 import { TIME_RATE_PRESETS, julianToDate } from '../core/Time';
-import { buildInfo, type BodyInfo, type Comparison } from './bodyInfo';
+import { buildInfo, solarFigures, type BodyInfo, type Comparison } from './bodyInfo';
 import { au, km, lightTime } from './format';
 import { icon } from './icons';
+import { Measure, type End } from './measure';
+import { sheetHtml, solarSheet } from './science';
 import { firstSentence, statsHtml, tabsHtml, wireTabs } from './cardTabs';
 import { uiScale } from './UiScale';
 import type { UiContext } from './context';
 import { tx, locale } from '../i18n/core.ts';
+
+/** True heliocentric position (km), whatever the scale on screen. */
+function trueKm(e: FocusEntry, out: Vector3): Vector3 {
+  const b = e.body as { trueHelioKm?: (out: Vector3) => Vector3 };
+  return b.trueHelioKm ? b.trueHelioKm(out) : out.set(0, 0, 0);
+}
 
 /** Bars span ±3 decades (0.001× … 1000× Earth) on a log scale. */
 const LOG_SPAN = 3;
@@ -144,11 +152,33 @@ export class InfoPanel {
 
     ctx.selection.onSelect((e) => this.show(e));
     this.enableSheetDrag();
-    ctx.engine.onFrame(() => this.updateLive());
+    const earth = ctx.nav.entry('earth');
+    this.measure = new Measure({
+      camera: ctx.engine.camera,
+      card: this.scroll,
+      unit: 'km',
+      eye: earth ? (out) => trueKm(earth, out) : undefined,
+      eyeName: tx('Dünya’dan'),
+      active: () => ctx.engine.rig.active,
+    });
+    ctx.nav.intercept = (e) => this.measure.take(this.endOf(e));
+    ctx.engine.onFrame(() => {
+      this.updateLive();
+      this.measure.update();
+    });
+  }
+
+  private readonly measure: Measure;
+
+  private endOf(e: FocusEntry): End | null {
+    if (e.kind === 'region') return null;
+    const { origin } = this.ctx.engine;
+    return { id: e.id, name: e.name, at: (out) => origin.toRender(e.body.getAbsolutePosition(out), out), real: (out) => trueKm(e, out) };
   }
 
   private show(e: FocusEntry | null): void {
     if (!e) {
+      this.measure.subject(null);
       this.el.dataset.open = 'false';
       this.current = null;
       this.stopObservation();
@@ -275,17 +305,26 @@ export class InfoPanel {
         ['moons', moons],
         ['compare', compare],
         ['story', prose],
+        ['science', this.sciencePane()],
       ])}</div>`,
     );
     parts.push(`<p class="panel-src">${info.source ?? p.sources}</p>`);
     this.scroll.innerHTML = parts.join('');
     [...this.scroll.children].forEach((c, i) => (c as HTMLElement).style.setProperty('--i', String(i)));
     this.el.setAttribute('aria-labelledby', 'panel-title');
+    this.measure.subject(this.current && this.endOf(this.current));
     this.liveEl = this.scroll.querySelector('.panel-live');
     this.obsEl = this.scroll.querySelector('.live-obs');
     this.info = info;
     this.lastLive = 0;
     this.updateLive();
+  }
+
+  private sciencePane(): string {
+    const e = this.current;
+    if (!e || e.kind === 'region') return '';
+    const figures = solarFigures(e);
+    return sheetHtml(figures ? solarSheet(figures) : { rows: [], equations: [] });
   }
 
   // ---- Live observation (Hubble, Webb) -----------------------------------------------

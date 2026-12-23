@@ -139,10 +139,6 @@ async (page) => {
     }
     await open(`${gx} .dm-back`);
   }
-  // What lies beyond the Milky Way is on the menu's second tab.
-  await open(`${gx} .dm-tabs [role="tab"]:nth-child(2)`);
-  await lists(G, gx, [['galaxies', '']]);
-  await open(`${gx} .dm-tabs [role="tab"]:nth-child(1)`);
   await layers(G, '.lay-galaxy', ['data-labels', 'data-orbits', 'data-near', 'data-structs', 'data-catalog', 'data-arms', 'data-hz', 'data-sunpath']);
   for (const s of ['data-pause', 'data-speed', 'data-overview']) await has(G, s, [`.galaxy-hud:not(.universe-hud) [${s}]`]);
   if (!mobile) for (const s of ['.galaxy-readout', '.galaxy-credit']) await has(G, s, [`.galaxy-hud:not(.universe-hud) ${s}`]);
@@ -161,12 +157,9 @@ async (page) => {
   const U = 'evren';
   await common(U);
   const un = '.universe-hud .dm:not([hidden])';
-  await lists(U, un, [['watch', ''], ['evidence-list', ''], ['lab', '']]);
-  await open(`${un} [data-sec="watch"]`);
+  // The lessons are out until they are made anew (src/config/lessons.ts).
   checked++;
-  const films = await page.locator(`${un} .dm-row`).count();
-  if (films !== 8) missing.push(`${U}: İzle altında 8 film (${films})`);
-  await open(`${un} .dm-back`);
+  if (await page.locator('.universe-hud :is([data-sec="watch"], [data-sec="evidence-list"], [data-sec="lab"]), .lab').count()) missing.push(`${U}: dersler gizli olmalı`);
   await layers(U, '.lay-universe', ['galaxies', 'darkMatter', 'gas', 'flow', 'basin'].map((l) => `data-layer="${l}"`).concat('data-labels'));
   await open('.universe-bar .pb-btn');
   await has(U, 'sinematik/bilimsel', ['.universe-bar .segmented >> nth=0']);
@@ -175,11 +168,6 @@ async (page) => {
   if (!mobile) for (const s of ['.galaxy-readout', '.galaxy-credit']) await has(U, s, [`.universe-hud ${s}`]);
   await open(`${un} [data-sec="about"]`);
   await has(U, 'bu harita nedir', ['.universe-hud .galaxy-card']);
-  await page.keyboard.press('t');
-  await page.waitForTimeout(1200);
-  await has('laboratuvar', 'pencere', ['.lab[data-open="true"]']);
-  await click(['.lab [data-lab-close]']);
-  await page.waitForTimeout(500);
 
   // ---- Sky -----------------------------------------------------------------------------------------
   await page.evaluate(() => window.__space.views.navigateTo('surface'));

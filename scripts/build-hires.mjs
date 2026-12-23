@@ -50,6 +50,9 @@ const DIRECT = {
   m81: 'https://cdn.esahubble.org/archives/images/large/heic0710a.jpg',
 };
 
+/** Published mirror-reversed (found by matching the stars to DSS2): turned back. */
+const MIRRORED = new Set(['crescent']);
+
 async function original(title) {
   const u = new URL('https://commons.wikimedia.org/w/api.php');
   u.search = new URLSearchParams({ action: 'query', titles: title, prop: 'imageinfo', iiprop: 'url|size', format: 'json' });
@@ -94,6 +97,7 @@ for (const [id, title] of [...Object.entries(FILES), ...Object.entries(DIRECT)])
   mkdirSync(dir, { recursive: true });
   // DeepZoom: level L holds the image at 2^(L - maxLevel) of full size.
   await sharp(src, { limitInputPixels: false })
+    .flop(MIRRORED.has(id))
     .resize(w, h, { kernel: 'lanczos3' })
     // Fields full of single stars cost four times as much at the same quality.
     .webp({ quality: id === 'm33' || id === 'm81' ? 74 : 86, effort: 4 })

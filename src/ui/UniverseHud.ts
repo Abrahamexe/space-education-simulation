@@ -10,8 +10,10 @@ import type { LocalGroupScene, StopId } from '../localgroup/LocalGroupScene';
 import { LG_STOP_TITLES } from '../localgroup/stopTitles';
 import type { Engine } from '../core/Engine';
 import { radecUnit, EQ_TO_SCENE } from '../universe/UniverseModel';
+import type { CloseView } from '../universe/CloseUps';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
+import { LESSONS } from '../config/lessons';
 import { Lab } from './lab/Lab';
 import type { LabAction, LabTab } from './lab/content';
 import type { DrillItem, DrillRow } from './DrillMenu';
@@ -34,13 +36,17 @@ function ageText(t: number): string {
 }
 import { cameraChoice, homeButton, isTypingOrChord, layersPop, viewPop } from './Toolbar';
 import { layerRow, popGroup, segmented, type PopButton } from './popButton';
+import { sizeChoice, sizeNoteOf } from './sizeChoice';
+import { sizeMode } from '../core/sizeMode';
+import { Measure, type End } from './measure';
+import { distanceError, sheetHtml, sheetOf } from './science';
 import { factsCard } from './cardTabs';
 import type { SearchItem } from './Search';
 import { ScalePathBar } from './ScalePathBar';
-import { UniverseMenu } from './UniverseMenu';
+import { holeRow, UniverseMenu } from './UniverseMenu';
 import { SCALE_IDS, type Level, type UniverseScale } from './scalePath';
 import { scaleOfPlace } from '../config/universeMenu';
-import { extraOf } from '../config/closeups';
+import { extraOf, laniakeaFact, ON_MAP, outsideOf } from '../config/closeups';
 import { strings } from '../i18n';
 import { tx, locale, pct } from '../i18n/core.ts';
 
@@ -130,6 +136,9 @@ interface Item {
   y: number;
 }
 
+/** A telescope picture with modelled gas round it: said on the card. */
+const NEBULA_NOTE = tx('Ortadaki görüntü teleskop fotoğrafı. Çevresinde süren gaz, toz ve yıldızlar fotoğrafın renkleriyle modellendi.');
+
 /** Kinds of place that are part of the glow or of everything: the sky does not step back for them. */
 const NO_SUBJECT: ReadonlySet<string> = new Set(['home', 'edge', 'spot']);
 
@@ -213,7 +222,7 @@ export class UniverseHud {
       { label: tx('Sinematik'), isOn: () => !view.science, pick: () => (view.science = false) },
       { label: tx('Bilimsel'), title: tx('Yalnızca veri: noktalar ve sayılar (B)'), isOn: () => view.science, pick: () => (view.science = true) },
     ]);
-    this.bar.querySelector('.gb-right')?.append(viewPop(popGroup(tx('Çizim'), look.el), cameraChoice(engine.rig)), homeButton(tx('Ölçeğin tamamını göster'), () => void this.selectScale(this.here())));
+    this.bar.querySelector('.gb-right')?.append(viewPop(popGroup(tx('Çizim'), look.el), sizeChoice(), cameraChoice(engine.rig)), homeButton(tx('Ölçeğin tamamını göster'), () => void this.selectScale(this.here())));
     const lab = this.layers.pop.querySelector('[data-labels]') as HTMLButtonElement;
     const layerCards: Record<LayerKey, [string, string, string]> = {
       galaxies: [tx('Galaksiler'), tx('Normal madde · yıldızlar'), GALAXIES_TEXT],
@@ -241,6 +250,9 @@ export class UniverseHud {
     });
     sync();
     this.syncLabelsBtn = sync;
+    sizeMode.onChange(() => {
+      if (this.card.dataset.open === 'true') this.recard?.();
+    });
 
     // Formation time-lapse panel.
     this.simPanel = document.createElement('div');
@@ -304,10 +316,11 @@ export class UniverseHud {
     this.card.className = 'galaxy-card';
     this.card.setAttribute('role', 'status');
     this.card.dataset.open = 'false';
+    this.measure = new Measure({ camera: view.camera, card: this.card, unit: 'Mpc', eyeName: tx('Dünya’dan'), active: () => view.active });
 
     const credit = document.createElement('p');
     credit.className = 'galaxy-credit';
-    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Derin alan: NASA, ESA, HUDF Ekibi · Yakın görünümler: Hubble, Webb, NOIRLab · CMB: NASA/WMAP Bilim Ekibi');
+    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Derin alan: NASA, ESA, HUDF Ekibi · Yakın görünümler: Hubble, Webb, ESO, NOIRLab · Perseus Kümesi: ESA/Euclid (CC BY-SA 3.0 IGO) · Malin 1: Legacy Surveys/D. Lang (CC BY-SA 4.0) · CMB: NASA/WMAP Bilim Ekibi');
 
     this.sizeNote = document.createElement('b');
     this.sizeNote.className = 'size-note';
@@ -317,7 +330,7 @@ export class UniverseHud {
     this.root = document.createElement('div');
     this.root.className = 'galaxy-hud universe-hud';
     // The student lab: its own drawer, apart from the map's controls.
-    this.lab = new Lab(view, (a) => this.runLab(a), (html) => this.showHtml(tx('Seçilen galaksi'), tx('2MRS kataloğu'), html));
+    this.lab = LESSONS ? new Lab(view, (a) => this.runLab(a), (html) => this.showHtml(tx('Seçilen galaksi'), tx('2MRS kataloğu'), html)) : null;
     // As in the Solar System: readout on the top line, the places of this scale in the left menu, the
     // scales, the look and the camera in the bottom band.
     const top = document.createElement('div');
@@ -335,7 +348,7 @@ export class UniverseHud {
         t.distMpc > 0.002 && t.def.kind !== 'edge'
           ? lightYears(t.distMpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly')
           : '',
-      (t) => this.go(t),
+      (t, hole) => this.go(t, hole ? 'hole' : undefined),
     );
     // The column and the layer switches follow the camera: places of this scale, layers seen from here.
     this.syncMenu = () => {
@@ -347,13 +360,14 @@ export class UniverseHud {
     this.path.set(this.here());
     this.bar.querySelector('.gb-left')?.after(this.path.el);
 
-    this.root.append(this.simPanel, this.bar, top, this.menu.el, this.card, credit, this.lab.el);
+    this.root.append(this.simPanel, this.bar, top, this.menu.el, this.card, credit);
+    if (this.lab) this.root.append(this.lab.el);
     document.body.append(this.labels, this.root);
 
     window.addEventListener('keydown', (e) => {
       if (!view.active || isTypingOrChord(e)) return;
       if (e.key === 'Escape') {
-        if (this.lab.isOpen) this.lab.close();
+        if (this.lab?.isOpen) this.lab.close();
         else if (view.simActive) view.exitSim();
         else if (this.card.dataset.open === 'true') this.closeCard();
         else void view.returnHome();
@@ -364,8 +378,8 @@ export class UniverseHud {
       else if (e.code === 'KeyL') toggleLayer('basin');
       else if (e.code === 'KeyX') toggleLayer('gas');
       else if (e.code === 'KeyV') toggleLayer('voidsOn');
-      else if (e.code === 'KeyO') view.simActive ? view.exitSim() : view.enterSim();
-      else if (e.code === 'KeyT') this.lab.toggle();
+      else if (e.code === 'KeyO' && LESSONS) view.simActive ? view.exitSim() : view.enterSim();
+      else if (e.code === 'KeyT') this.lab?.toggle();
       else if (e.code === 'Space' && view.simActive && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         view.simRunning = !view.simRunning;
@@ -390,7 +404,7 @@ export class UniverseHud {
     let down: { x: number; y: number } | null = null;
     engine.canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
     engine.canvas.addEventListener('pointerup', (e) => {
-      if (!view.active || !down || this.lab.inspecting || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+      if (!view.active || !down || this.lab?.inspecting || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
       const hit = view.pickFlow(e.clientX, e.clientY);
       if (hit) this.showFlow(hit);
     });
@@ -428,7 +442,7 @@ export class UniverseHud {
   /** Says that the Local Group's galaxies are drawn enlarged. */
   private readonly sizeNote: HTMLElement;
   private readonly simPanel: HTMLElement;
-  private readonly lab: Lab;
+  private readonly lab: Lab | null;
 
   /** A lab "show me" button: drive the map. */
   private runLab(a: LabAction): void {
@@ -484,32 +498,71 @@ export class UniverseHud {
     if (t) this.go(t);
   }
 
-  /** To a place: right up to it when it is drawn as a body (`view`: which side of it; 'map': its place on the map). */
+  /**
+   * To a place: right up to it when it is drawn as a body (`view`: which side of it; 'hole': its black hole;
+   * 'map': its place on the map).
+   */
   private go(t: UniverseTarget, view?: string): void {
+    if (this.measure.take(this.endOf(t))) return;
     const v = this.view;
     if (v.simActive) v.exitSim();
     const views = v.closeUps.views(t.def.id);
-    const close = view === 'map' ? undefined : (views.find((x) => x.id === view) ?? views[0]);
+    // The Local Group's galaxies are drawn by the map itself: only their black holes are a view apart.
+    const member = t.def.id.startsWith('lg-');
+    const close = view === 'map' ? undefined : (views.find((x) => (view === 'hole' ? x.target.kind === 'blackhole' : x.id === view)) ?? (member ? undefined : views[0]));
     void (close ? v.goClose(t, close) : v.goTarget(t));
     this.selected = t.def.id;
+    this.cardOf(t, views, close, member);
+    for (const it of this.items) it.el.dataset.state = it.t.def.id === t.def.id ? 'selected' : '';
+    this.menu.setCurrent(view === 'hole' || (extraOf(t.def.id)?.image && close?.target.kind === 'blackhole') ? holeRow(t.def.id) : this.selected);
+  }
 
+  private readonly measure: Measure;
+
+  private endOf(t: UniverseTarget): End | null {
+    if (t.def.kind === 'edge') return null;
+    const at = (out: Vector3) => out.copy(t.position);
+    const e = distanceError([t.def.id, extraOf(t.def.id)?.id ?? '']);
+    return { id: t.def.id, name: t.def.kind === 'home' ? tx('Samanyolu') : t.def.name, at, real: at, error: e && e / 1e6 };
+  }
+
+  /** Draws the place's card again (the size mode changed); null while the card shows something else. */
+  private recard: (() => void) | null = null;
+
+  private cardOf(t: UniverseTarget, views: readonly CloseView[], close: CloseView | undefined, member: boolean): void {
     // A thing with a card of its own keeps it here, with the map's distance.
     const extra = extraOf(t.def.id);
-    const facts = close?.target.facts ?? (extra?.facts.text ? extra.facts : extra?.hole?.facts);
+    const inside = outsideOf(t.def.id);
+    const facts = close?.target.facts ?? inside?.facts ?? (extra?.facts.text ? extra.facts : extra?.hole?.facts);
+    // The menu's short name gives way to the full one, except where the map has its own.
+    const name = inside?.name ?? (extra && !(t.def.id in ON_MAP) ? extra.name : t.def.name);
     const far: [string, string][] = t.distMpc > 0 ? [[tx('Uzaklık'), lightYears(t.distMpc)]] : [];
     const own = [tx('Uzaklık'), tx('Bugünkü uzaklık')];
     const dwarf = dwarfFacts(t.def.id);
     const stats = facts ? [...far, ...facts.stats.filter(([k]) => !own.includes(k))] : [...far, ...(dwarf?.stats ?? [])];
+    const basin = laniakeaFact(t.def);
+    if (basin) stats.push(basin);
+    const def = extra ?? (inside?.kind === 'nebula' ? inside : undefined);
+    const region = ['void', 'wall', 'supercluster', 'attractor', 'spot', 'edge'].includes(t.def.kind);
+    const science = !(t.distMpc > 0)
+      ? undefined
+      : sheetHtml(
+          sheetOf({ ids: [t.def.id, ...(extra ? [extra.id] : [])], ra: t.def.ra, dec: t.def.dec, distPc: t.distMpc * 1e6, z: t.def.z, def, hole: close?.target.kind === 'blackhole', region }),
+          t.def.kind !== 'edge',
+        );
+    const size = close && close.target.kind !== 'blackhole' ? sizeNoteOf(extra ?? (inside?.kind === 'nebula' ? inside : undefined)) : undefined;
     let pick: HTMLElement | undefined;
     if (views.length) {
       const now = close?.id ?? 'map';
       const option = (id: string, label: string) => ({ label, isOn: () => id === now, pick: () => this.go(t, id) });
-      pick = segmented(tx('Bakış'), [...views.map((x) => option(x.id, x.label)), option('map', tx('Haritada'))]).el;
+      const map = option('map', member ? tx('Galaksi') : tx('Haritada'));
+      const own = views.map((x) => option(x.id, x.label));
+      pick = segmented(tx('Bakış'), member ? [map, ...own] : [...own, map]).el;
       pick.classList.add('ct-views');
     }
-    this.showCard(t.def.name, facts?.type ?? t.def.type, facts?.text ?? dwarf?.text ?? t.def.text, stats, facts?.didYouKnow, pick);
-    for (const it of this.items) it.el.dataset.state = it.t.def.id === t.def.id ? 'selected' : '';
-    this.menu.setCurrent(this.selected);
+    this.showCard(name, facts?.type ?? t.def.type, facts?.text ?? dwarf?.text ?? t.def.text, stats, facts?.didYouKnow, pick, [inside?.kind === 'nebula' ? NEBULA_NOTE : '', size].filter(Boolean).join(' ') || undefined, science);
+    this.measure.subject(t.distMpc > 0 ? this.endOf(t) : null);
+    this.recard = () => this.cardOf(t, views, close, member);
   }
 
   private showAbout(): void {
@@ -528,9 +581,11 @@ export class UniverseHud {
     this.showCard(s.name, tx('Ölçek'), s.text);
   }
 
-  private showCard(name: string, type: string, text: string, stats: readonly (readonly [string, string])[] = [], didYouKnow?: string, views?: HTMLElement): void {
+  private showCard(name: string, type: string, text: string, stats: readonly (readonly [string, string])[] = [], didYouKnow?: string, views?: HTMLElement, note?: string, science?: string): void {
     this.card.dataset.wide = 'false';
-    factsCard(this.card, { name, type, text, stats, dyk: didYouKnow ? [strings().galaxy.didYouKnow, didYouKnow] : undefined, views, close: [tx('Kapat'), () => this.closeCard()] });
+    this.recard = null;
+    if (!science) this.measure.subject(null);
+    factsCard(this.card, { name, type, text, stats, dyk: didYouKnow ? [strings().galaxy.didYouKnow, didYouKnow] : undefined, views, note, science, close: [tx('Kapat'), () => this.closeCard()] });
     this.card.dataset.open = 'true';
   }
 
@@ -539,14 +594,16 @@ export class UniverseHud {
    * in one, the lab, and what the map is.
    */
   private learnItems(): DrillItem[] {
-    const scene = (id: string) => () => this.lab.open('interaction', id);
+    const about: DrillItem = { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() };
+    if (!LESSONS) return [about];
+    const scene = (id: string) => () => this.lab?.open('interaction', id);
     const stop = (id: StopId) => () => void this.openLocalGroup(id);
     const title = new Map(LG_STOP_TITLES.map((s) => [s.id, s.title]));
     const sim = tx('benzetim');
     const drawn = tx('canlandırma');
     const watch: DrillRow[] = [
       { name: tx('Kozmik ağ nasıl oluştu?'), meta: `${sim} · O`, note: tx('13,8 milyar yılda düz bir evrenden bugünkü ağa'), run: () => this.view.enterSim() },
-      { name: tx('Karanlık madde filmi'), meta: tx('film'), note: tx('İlk ses dalgasından çarpışan kümelere, beş bölüm'), run: () => void this.lab.openFilm() },
+      { name: tx('Karanlık madde filmi'), meta: tx('film'), note: tx('İlk ses dalgasından çarpışan kümelere, beş bölüm'), run: () => void this.lab?.openFilm() },
       { name: tx('İlk ses dalgaları'), meta: sim, note: tx('Galaksilerin dizilişinde kalan iz (BAO)'), run: scene('bao') },
       { name: tx('Galaksi oluşumu'), meta: sim, note: tx('Bir karanlık madde halesinde gaz soğuyup disk oluyor'), run: scene('galaxy') },
       { name: tx('Mermi Kümesi çarpışması'), meta: sim, note: tx('Gaz takılıyor, karanlık madde geçip gidiyor'), run: scene('bullet') },
@@ -577,8 +634,8 @@ export class UniverseHud {
           { title: tx('Yerel Grup: kütleyi hareketten ölç'), rows: weigh },
         ],
       },
-      { id: 'lab', title: tx('Laboratuvar'), count: lab.length, hint: tx('Öğrenme alanı (T)'), fill: () => [{ rows: lab.map(([name, note, tab]) => ({ name, note, run: () => this.lab.open(tab) })) }] },
-      { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() },
+      { id: 'lab', title: tx('Laboratuvar'), count: lab.length, hint: tx('Öğrenme alanı (T)'), fill: () => [{ rows: lab.map(([name, note, tab]) => ({ name, note, run: () => this.lab?.open(tab) })) }] },
+      about,
     ];
   }
 
@@ -689,6 +746,7 @@ export class UniverseHud {
   }
 
   private closeCard(): void {
+    this.measure.subject(null);
     if (this.view.model.flow) this.view.model.flow.picked = null;
     this.evidenceScene?.dispose();
     this.evidenceScene = null;
@@ -709,6 +767,7 @@ export class UniverseHud {
 
   private update(): void {
     const view = this.view;
+    this.measure.update();
     if (!view.active) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -735,6 +794,7 @@ export class UniverseHud {
     for (const it of order) {
       const t = it.t;
       let show = this.labelsOn && d >= t.def.range[0] && d <= t.def.range[1];
+      if (show && t.def.nearMpc !== undefined && view.camera.position.distanceTo(t.position) > t.def.nearMpc) show = false;
       // Not when the camera sits right on it (the card says what it is).
       if (show && t.def.kind !== 'edge' && view.camera.position.distanceTo(t.position) < t.def.frameMpc * 0.05) show = false;
       if (show && view.swallowed(t)) show = false;
@@ -768,7 +828,8 @@ export class UniverseHud {
     if (now - this.lastReadout > 200) {
       this.lastReadout = now;
       this.readout.textContent = tx`Samanyolu’na ${lightYears(Math.max(d, 0.001))}`;
-      const big = view.localGroupEnlarged;
+      // At a close-up the Local Group is only the far background.
+      const big = view.closeUps.amount > 0.5 ? 1 : view.localGroupEnlarged;
       this.sizeNote.hidden = big < 1.3;
       if (big >= 1.3) this.sizeNote.textContent = tx`Yerler gerçek; galaksiler görünsün diye yaklaşık ${Math.round(big)} kat büyük çizildi. Yaklaştıkça gerçek boyutuna iner.`;
       this.root.dataset.cardTall = String(this.card.dataset.open === 'true' && this.card.getBoundingClientRect().bottom > h - 230);

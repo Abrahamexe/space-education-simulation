@@ -1,4 +1,5 @@
 import { tx } from '../i18n/core.ts';
+import type { PlaceGroup } from './universeMenu.ts';
 /**
  * Universe map (src/universe): scale presets and landmarks. Positions are
  * RA/Dec (J2000, degrees) with a distance: Mpc for the nearby universe
@@ -100,7 +101,9 @@ export const SCALES: readonly Scale[] = [
 export interface Landmark {
   id: string;
   name: string;
-  kind: 'cluster' | 'supercluster' | 'attractor' | 'void' | 'wall' | 'quasar' | 'galaxy' | 'home' | 'edge' | 'evidence' | 'spot';
+  kind: 'cluster' | 'supercluster' | 'attractor' | 'void' | 'wall' | 'quasar' | 'galaxy' | 'home' | 'edge' | 'evidence' | 'spot' | 'blackhole' | 'nebula' | 'star';
+  /** Heading of the menu, where the kind alone does not say (universeMenu.ts). */
+  group?: PlaceGroup;
   ra: number;
   dec: number;
   /** Distance (Mpc), or a redshift (comoving distance). */
@@ -108,6 +111,8 @@ export interface Landmark {
   z?: number;
   /** Shown while the camera is within [min, max] Mpc of the Milky Way. */
   range: readonly [number, number];
+  /** Named only while the camera is within this distance of it (Mpc): one of many. */
+  nearMpc?: number;
   type: string;
   text: string;
   /** Framing distance when flown to (Mpc). */
@@ -309,6 +314,7 @@ export const LANDMARKS: readonly Landmark[] = [
     id: '3c273',
     name: '3C 273',
     kind: 'quasar',
+    group: 'holes',
     ra: 187.28,
     dec: 2.05,
     z: 0.158,
@@ -357,6 +363,7 @@ export const LANDMARKS: readonly Landmark[] = [
     id: 'ton618',
     name: 'TON 618',
     kind: 'quasar',
+    group: 'holes',
     ra: 186.95,
     dec: 31.47,
     z: 2.219,

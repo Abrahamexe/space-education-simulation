@@ -1,8 +1,8 @@
 import { MathUtils } from 'three';
 import { labelFloor, labelWidth, onMenu } from './labelFloor';
 import { strings } from '../i18n';
-import { PC_PER_LY } from '../config/galaxy';
-import { DEEP_SKY, MILKY_WAY_FACTS, type Category, type Facts } from '../config/deepsky';
+import { PC_PER_LY, R0_PC } from '../config/galaxy';
+import { DEEP_SKY, MILKY_WAY_FACTS, SGR_A_MASS_SUN, type DeepDef, type Category, type Facts } from '../config/deepsky';
 import { EXTRAGALACTIC } from '../config/extragalactic';
 import { mapIdOf } from '../config/closeups';
 import type { Engine } from '../core/Engine';
@@ -15,6 +15,10 @@ import { CATALOGS, CATALOG_KINDS, catalog, catalogNow, type CatalogEntry, type C
 import { isKnown, partTitles, records } from '../galaxy/catalog/listing';
 import { entryDef, entryNote } from '../galaxy/catalog/entryDef';
 import { factsCard } from './cardTabs';
+import { Measure, type End } from './measure';
+import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
+import { sizeChoice, sizeNoteOf } from './sizeChoice';
+import { sizeMode } from '../core/sizeMode';
 import type { SearchItem } from './Search';
 import { ScalePathBar } from './ScalePathBar';
 import type { Level } from './scalePath';
@@ -93,7 +97,6 @@ const SWATCHES = new Map<string, string>([
       : 'systems';
     return [d.id, css(CATALOGS[kind].color)];
   }),
-  ...EXTRAGALACTIC.map((d): [string, string] => [d.id, d.category === 'blackhole' ? css(CATALOGS.holes.color) : PLACE_SWATCH[d.menu === 'cluster' ? 'cluster' : 'galaxy']]),
 ]);
 /** Right ascension and declination, short: "12h34m +56°". */
 const skyPlace = ({ ra, dec }: { ra: number; dec: number }) => {
@@ -112,6 +115,15 @@ const wordsOf = (e: CatalogEntry) => [e.name, e.get<string>('alt'), e.get<string
 
 /** What in the picture is drawn, not observed. */
 function noteFor(t: GalaxyTarget): string | undefined {
+  const size = sizeNoteOf(PICTURES.get(t.id));
+  const drawn = drawnNote(t);
+  return drawn && size ? `${drawn} ${size}` : (drawn ?? size);
+}
+
+const DEFS = new Map<string, DeepDef>(DEEP_SKY.map((d) => [d.id, d]));
+const PICTURES = new Map(DEEP_SKY.filter((d) => d.kind === 'nebula').map((d) => [d.id, d]));
+
+function drawnNote(t: GalaxyTarget): string | undefined {
   if (t.kind === 'nebula' && !t.id.startsWith('cat-')) return tx('Ortadaki görüntü teleskop fotoğrafı. Çevresinde süren gaz, toz ve yıldızlar fotoğrafın renkleriyle modellendi.');
   if (t.id === 'fermibubbles') return tx('Gama ışınları gözle görülmez: rengi temsilî, biçimi ve boyu ölçülmüş.');
   return undefined;
@@ -303,7 +315,10 @@ export class GalaxyHud {
     this.layerBtns.labels.addEventListener('click', () => this.setLabels(!this.labelsOn));
     this.layerBtns.orbits.addEventListener('click', () => this.setOrbits(!this.orbitsOn));
     const rig = engine.rig;
-    this.bar.querySelector('.gb-right')?.prepend(viewPop(cameraChoice(rig)));
+    this.bar.querySelector('.gb-right')?.prepend(viewPop(sizeChoice(), cameraChoice(rig)));
+    sizeMode.onChange(() => {
+      if (this.card.dataset.open === 'true') this.recard?.();
+    });
 
     // Star-system navigation bar (filled when the camera is inside one).
     this.systems = view.deep.objects.filter((o): o is StarSystem => o instanceof StarSystem);
@@ -315,8 +330,8 @@ export class GalaxyHud {
     this.sysIndicator.className = 'nav-indicator';
     this.sysIndicator.setAttribute('aria-hidden', 'true');
 
-    // The left menu: what is in the Milky Way on one side, what is beyond it on the other; each list
-    // from near to far. What has a place on the universe map is listed there instead (closeups.ts).
+    // The left menu: what is in the Milky Way, each list from near to far. What lies beyond it is
+    // listed on the universe map (closeups.ts).
     const byId = new Map(view.targets.map((t) => [t.id, t]));
     // Distance from the Sun (pc): the card's figure, or where the target sits.
     const distOf = (id: string) => {
@@ -338,10 +353,6 @@ export class GalaxyHud {
     const deep = (cat: Category): Item[] => DEEP_SKY.filter((d) => d.category === cat && inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }));
     const holes = deep('blackhole');
     holes.unshift({ id: 'sgr-a', name: 'Sgr A*' }, { id: 'sstars', name: tx('Sgr A* ve S yıldızları'), type: tx('Kara deliğin çevresinde dolanan yıldızlar') });
-    const beyond = EXTRAGALACTIC.filter((d) => !mapIdOf(d.id));
-    const gal = (m: string): Item[] => beyond.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
-    // A galaxy with no picture is reached as its black hole: listed once, with the galaxies.
-    const smbh = EXTRAGALACTIC.filter((d) => d.hole && (d.image || d.category === 'blackhole') && byId.has(d.image ? `${d.id}-hole` : d.id)).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
     // Under every sub-heading the famous ones and the record holders; all of its kind behind its button.
     const row = (e: CatalogEntry, tag?: string): DrillRow => ({ id: e.twin ?? e.id, name: e.title, meta: shortLy(e.distPc), title: entryNote(e), tag, swatch: css(CATALOGS[e.kind].color), words: wordsOf(e), run: () => this.goCatalog(e) });
     const page = (kind: CatalogKind): DrillPage => ({
@@ -396,15 +407,6 @@ export class GalaxyHud {
         },
       };
     };
-    const one = (id: string, title: string, hint: string, list: Item[]) => section(id, title, hint, [group(undefined, list)]);
-    const outside: DrillItem[] = [
-      one('clouds', tx('Macellan Bulutları’nda'), tx('Uydu galaksilerimizdeki bulutsular ve yıldızlar'), DEEP_SKY.filter((d) => !inGalaxy(d)).map((d) => ({ id: d.id, name: d.short }))),
-      one('galaxies', tx('Galaksiler'), tx('Yerel Grup’un ötesindeki ünlü galaksiler'), gal('galaxy')),
-      one('odd', tx('Çarpışmalar ve tuhaf galaksiler'), tx('Birleşen, dağılan ve sıra dışı galaksiler'), gal('interacting')),
-      one('gclusters', tx('Galaksi kümeleri'), tx('Yüzlerce galaksiyi bir arada tutan yapılar'), gal('cluster')),
-      one('smbh', tx('Süper kütleli kara delikler'), tx('Galaksilerin merkezindeki devler'), smbh),
-      one('far', tx('Rekor uzak cisimler'), tx('Işığı milyarlarca yıl önce yola çıkanlar'), gal('deep')),
-    ];
     const items: DrillItem[] = [
       section('nebulae', tx('Bulutsular'), tx('Yıldızların doğduğu bulutlar ve ölen yıldızların bıraktıkları'), [
         group(tx('Yıldız doğum bölgeleri'), deep('birth'), 'hii'),
@@ -431,11 +433,11 @@ export class GalaxyHud {
       'gap',
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
     ];
-    this.menu = new DrillMenu(tx('Samanyolu'), items, { place: tx('Galaksi dışı'), items: outside });
+    this.menu = new DrillMenu(tx('Samanyolu'), items);
     this.searchItems = () => {
       const out: SearchItem[] = [];
       const seen = new Set<string>();
-      for (const it of [...items, ...outside]) {
+      for (const it of items) {
         if (it === 'gap' || it.kind === 'action') continue;
         for (const x of it.fill())
           for (const r of x.rows) {
@@ -446,7 +448,7 @@ export class GalaxyHud {
           }
       }
       // Listed on the universe map: found here too, and taken there.
-      for (const d of EXTRAGALACTIC) {
+      for (const d of [...EXTRAGALACTIC, ...DEEP_SKY]) {
         const map = mapIdOf(d.id);
         if (map) out.push({ id: map, name: d.name, group: tx('Evren haritasında'), meta: lightYears(d.distPc), words: `${d.short} ${d.facts.type}`, go: () => this.showOnMap(map) });
       }
@@ -536,6 +538,7 @@ export class GalaxyHud {
     this.card.className = 'galaxy-card';
     this.card.setAttribute('role', 'status');
     this.card.dataset.open = 'false';
+    this.measure = new Measure({ camera: view.camera, card: this.card, unit: 'pc', eyeName: tx('Güneş’ten'), active: () => view.active });
 
     this.credit = document.createElement('p');
     this.credit.className = 'galaxy-credit';
@@ -628,8 +631,10 @@ export class GalaxyHud {
     if (!this.built.some((b) => b.id === e.id)) {
       const key = this.built.length < 3 ? `cat-${this.built.length}` : this.built[0].key;
       if (this.built.length >= 3) this.drop(this.built.shift()!.key);
-      const o = view.deep.setExtra(key, entryDef(e));
+      const def = entryDef(e);
+      const o = view.deep.setExtra(key, def);
       if (!o) return;
+      this.drawn.set(e.id, { def, source: CATALOGS[e.kind].source });
       this.built.push({ id: e.id, key });
       for (const t of o.targets) {
         // Filled in by the object's first update; a flight may need it now.
@@ -842,6 +847,7 @@ export class GalaxyHud {
     // Its position is filled in by the system's first update; the flight needs it now.
     t.position.copy(sys.position);
     t.name = nb.name;
+    this.drawn.set(t.id, { def: nb.def, source: tx('Gaia ve Hipparcos') });
     t.facts = nb.def.facts;
     t.distPc = nb.def.distPc;
     this.nearItem.t = t;
@@ -851,17 +857,65 @@ export class GalaxyHud {
   }
 
   private go(t: GalaxyTarget): void {
+    if (this.measure.take(this.endOf(t))) return;
+    // A neighbour galaxy of the backdrop: its own place is on the universe map.
+    const map = mapIdOf(t.id);
+    if (map) return this.showOnMap(map);
     void this.view.flyToTarget(t);
     if (t.kind === 'sun') return;
     this.selected = t.id;
     this.view.structures.picked = t.kind === 'structure' ? t.id : null;
-    const m = this.member(t.id);
-    if (m) this.showCard(m.name, m.facts, undefined, null);
-    else this.showCard(t.name, t.facts, t.distPc, t.fact, noteFor(t));
+    this.cardOf(t);
     for (const it of this.items) it.el.dataset.state = it.t.id === t.id ? 'selected' : '';
     this.syncSystemNav();
     this.menu.setCurrent(this.selected);
   }
+
+  /** Draws the card again (the size mode changed); null while the card shows something else. */
+  private recard: (() => void) | null = null;
+
+  private cardOf(t: GalaxyTarget): void {
+    const m = this.member(t.id);
+    if (m) this.showCard(m.name, m.facts, undefined, null, undefined, t);
+    else this.showCard(t.name, t.facts, t.distPc, t.fact, noteFor(t), t);
+    this.recard = () => this.cardOf(t);
+  }
+
+  private readonly measure: Measure;
+  /** Objects built from the catalogues: how they are drawn, and whose measurements they are. */
+  private readonly drawn = new Map<string, { def: DeepDef; source: string }>();
+
+  private endOf(t: GalaxyTarget): End {
+    const at = (out: Vector3) => out.copy(t.position);
+    return { id: t.id, name: t.kind === 'sun' ? tx('Güneş') : t.name, at, real: at, error: distanceError([t.id]) };
+  }
+
+  /** What the "Bilimsel" tab is about: the thing itself, or one body of a system. */
+  private subjectOf(t: GalaxyTarget): Subject | null {
+    if (t.kind === 'structure' || t.kind === 'arm') return null;
+    if (t.id === 'sgr-a' || t.id === 'centre') return { ids: ['sgr-a'], ra: 266.4168, dec: -29.0078, distPc: R0_PC, hole: true, holeMass: SGR_A_MASS_SUN, source: 'GRAVITY 2019' };
+    const cat = this.drawn.get(t.id);
+    const whole = cat?.def ?? DEFS.get(t.id);
+    if (whole) return { ids: [t.id], ra: whole.ra, dec: whole.dec, distPc: whole.distPc, def: whole, source: cat?.source };
+    const sys = this.systems.find((s) => t.id.startsWith(`${s.def.id}-`));
+    if (sys) {
+      const def = sys.def;
+      const part = t.id.slice(def.id.length + 1);
+      const at = { ra: def.ra, dec: def.dec, distPc: def.distPc, def, source: this.drawn.get(def.id)?.source };
+      if (part === 'hole') return { ...at, ids: [def.id], hole: true };
+      if (part.startsWith('star-')) return { ...at, ids: [def.id], star: def.stars[Number(part.slice(5))] };
+      const p = part.startsWith('planet-') && def.planets?.find((x) => x.name === part.slice(7));
+      if (p) return { ids: [], planet: { def: p, host: def.stars[0], id: t.id } };
+    }
+    const host = [...DEFS.values()].find((d) => d.kind === 'cluster' && t.id === `${d.id}-hole`);
+    return host ? { ids: [host.id], ra: host.ra, dec: host.dec, distPc: host.distPc, def: host, hole: true } : null;
+  }
+
+  private scienceOf(t: GalaxyTarget): string {
+    const s = this.subjectOf(t);
+    return sheetHtml(s ? sheetOf(s) : { rows: [], equations: [] });
+  }
+
 
   /** A system body's card data, by target id (the system's own id gives its main card). */
   private member(id: string): SystemMember | undefined {
@@ -971,7 +1025,8 @@ export class GalaxyHud {
   }
 
   /** Rich card: type, distance and numbers, text, "did you know". */
-  private showCard(name: string, facts: Facts | undefined, distPc: number | undefined, fallback: string | null, note?: string): void {
+  private showCard(name: string, facts: Facts | undefined, distPc: number | undefined, fallback: string | null, note?: string, of?: GalaxyTarget): void {
+    this.recard = null;
     const g = strings().galaxy;
     const stats: [string, string][] = [];
     if (distPc !== undefined) stats.push([g.distance, lightYears(distPc)]);
@@ -983,12 +1038,15 @@ export class GalaxyHud {
       stats,
       dyk: facts?.didYouKnow ? [g.didYouKnow, facts.didYouKnow] : undefined,
       note,
+      science: of && this.scienceOf(of),
       close: [g.closeCard, () => this.closeCard()],
     });
+    this.measure.subject(of ? this.endOf(of) : null);
     this.card.dataset.open = 'true';
   }
 
   private closeCard(): void {
+    this.measure.subject(null);
     this.selected = null;
     this.view.structures.picked = null;
     this.card.dataset.open = 'false';
@@ -1005,6 +1063,7 @@ export class GalaxyHud {
 
   private update(): void {
     const view = this.view;
+    this.measure.update();
     if (!view.active) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -1078,6 +1137,7 @@ export class GalaxyHud {
     }
     if (now - this.lastReadout > 200) {
       this.lastReadout = now;
+      this.credit.dataset.cardTall = String(this.card.dataset.open === 'true' && this.card.getBoundingClientRect().bottom > h - 230);
       let text = `${strings().galaxy.toSun} ${lightYears(view.sunDistance)}`;
       if (view.sunPath) {
         // The galactic clock: how far along its turn the Sun has come.

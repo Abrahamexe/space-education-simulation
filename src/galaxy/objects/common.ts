@@ -1,4 +1,4 @@
-import { Color, Matrix3, Matrix4, Vector3, type BufferGeometry, type Object3D, type PerspectiveCamera, type Points, type ShaderMaterial } from 'three';
+import { Color, Matrix3, Matrix4, Vector3, type BufferGeometry, type Mesh, type Object3D, type PerspectiveCamera, type Points, type ShaderMaterial } from 'three';
 import type { DiscLook } from '../../core/effects/BlackHoleEffect';
 import type { BinaryOrbit, Category, Facts } from '../../config/deepsky';
 import { solveKepler } from '../../physics/orbits';
@@ -84,6 +84,15 @@ export interface DeepObject {
   update(ctx: DeepContext): void;
   /** Load the pictures it would need seen from `from` (ahead of entering the galaxy). */
   preload?(from: Vector3): Promise<void>;
+}
+
+/** Free the geometries and materials under a node (textures are their owner's). */
+export function freeMeshes(root: Object3D): void {
+  root.traverse((x) => {
+    const m = x as Partial<Mesh>;
+    m.geometry?.dispose();
+    if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((y) => y.dispose());
+  });
 }
 
 /** Approximate blackbody colour (linear RGB, max channel 1) for a temperature. */

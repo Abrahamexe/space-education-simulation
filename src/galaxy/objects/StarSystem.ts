@@ -51,6 +51,7 @@ import { PulsarBeams } from './PulsarBeams';
 import { PLANET_TYPE_NAME, type PlanetType } from './exoplanetType';
 import { planetLook, type PlanetLook } from './planetLook';
 import { planetFactor } from '../planetSize';
+import { sizeMode } from '../../core/sizeMode';
 import { discLook } from './discLooks';
 import streamVert from '../../shaders/deepsky/stream.vert?raw';
 import streamFrag from '../../shaders/deepsky/stream.frag?raw';
@@ -804,7 +805,7 @@ export class StarSystem implements DeepObject {
         pos.setXYZ(i, at.x, at.y, at.z);
         const d = Math.max(cl.distanceTo(at), 1e-12);
         const realPx = ((2 * p.radiusAu) / d) * focal;
-        p.factor = planetFactor(realPx, p.def.radiusEarth, p.gap, near, window.innerHeight);
+        p.factor = planetFactor(realPx, p.def.radiusEarth, p.gap, near, window.innerHeight, sizeMode.real);
         scale.min = Math.min(scale.min, p.factor);
         scale.max = Math.max(scale.max, p.factor);
         const R = p.radiusAu * p.factor;

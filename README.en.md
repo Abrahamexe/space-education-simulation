@@ -28,7 +28,7 @@ Kosmos is a cinematic 3D universe explorer that runs in the browser. It starts w
   </tr>
   <tr>
     <td><img src="docs/screenshots/andromeda.jpg" alt="Andromeda in the galaxy view"></td>
-    <td><img src="docs/screenshots/yerel-grup.jpg" alt="Local Group lesson: 200 possible futures of M31"></td>
+    <td><img src="docs/screenshots/oyun-alani.jpg" alt="Physics playground: a black hole next to Mars"></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/yerel-grup-m31.jpg" alt="Andromeda up close on the universe map"></td>
@@ -42,15 +42,19 @@ Kosmos is a cinematic 3D universe explorer that runs in the browser. It starts w
     <td><img src="docs/screenshots/laniakea.jpg" alt="The Laniakea supercluster and the galaxy flow"></td>
     <td><img src="docs/screenshots/kozmik-ag.jpg" alt="The cosmic web, its voids and walls"></td>
   </tr>
-  <tr>
-    <td><img src="docs/screenshots/kozmik-ag-olusum.jpg" alt="Simulation of the cosmic web's formation"></td>
-    <td><img src="docs/screenshots/oyun-alani.jpg" alt="Physics playground: a black hole next to Mars"></td>
-  </tr>
 </table>
 
 ## Scales
 
 The scale path at the bottom is the map of the whole app: **Universe · Cosmic web · Laniakea · Local Group · Milky Way · Solar System · Sky**. Move between scales without a break, with the mouse wheel or along this path; the camera flies from one scale to the next.
+
+### The Scientific tab and measuring
+On the object cards of the Solar System, the Milky Way, the Local Group and the universe map.
+- **Measured values**: position, distance, parallax, velocity, redshift and mass, with error margins and links to the papers. Values without an error margin say so.
+- **Equations**: parallax, Hubble's law, Kepler, Stefan–Boltzmann, the event horizon and others, with the object's own numbers.
+- **Status label**: every row is marked *measured*, *calculated* or *illustrative*.
+- **Measure from here**: press it and pick a second object; the card shows the distance between them, their angle on the sky and the light travel time.
+- **Scale** (View menu): *Cinematic* (enlarged) or *Real* sizes in the Milky Way and beyond.
 
 ### Sky (planetarium)
 The sky that would be visible to the naked eye from anywhere on Earth at a chosen date and time. Open it with **Look at the sky** on Earth's card, or with **Sky** on the scale path.
@@ -87,9 +91,8 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Measured spiral arms** (`L`): from the maser parallaxes of Reid et al. (2019).
 - **Neighbouring stars** (`N`): about 620,000 stars with measured distances from Hipparcos and Gaia DR3 at their real 3D positions round the Sun.
 - **Large structures** (`V`): the Local Bubble, the Radcliffe Wave, the Gould Belt, the Fermi bubbles, the Smith Cloud, the Sagittarius and Magellanic streams.
-- **Left menu and search** (`K` or `/`): 175 destinations, 122 in the Milky Way and 53 beyond, searchable by name or kind.
-  - **In the Milky Way**: star-forming regions, star clusters, star systems and their planets, neighbouring stars, variable, runaway and giant stars, the nebulae of dying stars, white and brown dwarfs, neutron stars, black holes and the Galaxy's large structures.
-  - **Beyond**: nebulae and giant stars in the Magellanic Clouds, galaxies, colliding and peculiar galaxies, galaxy clusters, supermassive black holes, quasars and the most distant known objects (TON 618, MACS0647-JD, Earendel and more).
+- **Left menu and search** (`K` or `/`): 122 destinations in the Milky Way, searchable by name or kind; the search also finds what lies beyond the galaxy and opens it on the universe map.
+  - Star-forming regions, star clusters, star systems and their planets, neighbouring stars, variable, runaway and giant stars, the nebulae of dying stars, white and brown dwarfs, neutron stars, black holes and the Galaxy's large structures.
 - **Volumetric nebulae and galaxies**: Hubble and Webb images are draped over a relief derived from each object's structure model; from Earth it is exactly the photograph, and as the camera turns to the side it becomes a ray-marched volume built from the same colours and structure model (the far side is modelled, not observed). Round the Milky Way's nebulae, volumetric gas, dust and stars modelled in the photograph's own colours carry on (the card says so); round galaxies, the DSS2 sky survey. Coming closer, the picture sharpens from 1K to 4K to tiles of up to 16K.
 - **Black holes**: Sgr A* and the S stars round it, Cygnus X-1, Gaia BH3; lensing ray-traced through Schwarzschild geodesics, and the photon ring. The gas disc is a volume, different for each hole by how it is fed: Sgr A* dim and thick, TON 618 bright and thin; Cygnus X-1 pulls gas from its companion, and the Gaia black holes have no disc.
 - **Stars and exoplanets**: the surface depends on the kind of star (giant, Sun-like, red, white and brown dwarf, hot star). Every exoplanet has its own representative surface derived from its measured radius and temperature; in the system view planets are drawn enlarged, the factor is written on screen, and they shrink to true size as you approach.
@@ -99,15 +102,12 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Measured shapes**: each galaxy's orientation and tilt are measured from the light in its photograph; published inclinations are used for M31, M33, the LMC, NGC 300, NGC 3109 and WLM. NGC 147 and NGC 185 come from the Pan-STARRS survey; DDO 125, DDO 190, NGC 4163, IC 4662 and IC 3104, which have no usable photograph on Wikimedia Commons, are cut from the DESI Legacy Surveys and DSS2.
 - **Enlarged galaxies**: from afar the galaxies stand in their true places but are drawn larger (how many times is written on screen); they shrink to true size as you approach.
 - **Backdrop**: behind the galaxies, the real galaxies of 2MRS and SDSS, and furthest back the faint galaxies of the Hubble Ultra Deep Field.
-- **Measure mass from motion**: a lesson scene in six stops: the timing argument, the dwarf spheroidals, escape velocity and Leo I, the Sagittarius stream, the LMC's wake and dynamical friction, the future of M31. The last stop draws 200 possible orbits within the measurement errors and one full N-body run: the Milky Way and Andromeda merge within 10 billion years with a probability of about 50%. Volumetric dark-matter halos and an X-ray lens.
 
 ### The universe map
 - **Real galaxies**: the nearby universe from 2MRS (44,000 galaxies, the whole sky), the distant web from SDSS (260,000 galaxies), WMAP's microwave background map on the outer sphere.
 - **Laniakea**: the cosmic web computed from the galaxies is drawn as a volume. Flow lines carry the colour of the centre they end in, and light running along them shows the direction; the Milky Way's own path is white. Click a line for its speed and destination.
 - **Layers**: the dark-matter density (`D`), the galaxy flow (`A`), the Laniakea basin (`L`), hot cluster gas (`X`), cosmic voids (`V`); cinematic and scientific looks (`B`).
-- **Explore**: 58 destinations from near to far: the Local Group galaxies, clusters and superclusters (Virgo, Coma, Vela, Saraswati, the Ophiuchus outburst), walls and voids (the Sloan Great Wall, Quipu, the Dipole Repeller, the Giant Arc, the Big Ring) and the most distant light (Huge-LQG, the CMB Cold Spot).
-- **How the cosmic web formed** (`O`): 13.8 billion years of history in a 200 Mpc box; dark matter, gas coloured by its density and galaxies as separate layers, with a thin-slice view. The graphics card works out the density at every point from the Zel'dovich flow.
-- **Dark matter**: the evidence, each with a moving scene (rotation curves, the Bullet Cluster, gravitational lenses, the Coma Cluster), a five-chapter cinematic film from the cosmic web to the Bullet Cluster and a 3D lab that simulates the same collision live (`T`).
+- **Explore**: 175 destinations on four scales, each where it belongs (Local Group, Laniakea, cosmic web, observable universe): the Local Group galaxies, nebulae and giant stars in the Magellanic Clouds, near neighbours (M81, M82, Centaurus A), famous galaxies, colliding and peculiar galaxies, supermassive black holes (M31*, M87*, TON 618), clusters and superclusters (Virgo, Coma, Vela, Saraswati, the Ophiuchus outburst), walls and voids (the Sloan Great Wall, Quipu, the Dipole Repeller, the Giant Arc, the Big Ring) and the most distant light (Earendel, MACS0647-JD, Huge-LQG, the CMB Cold Spot).
 
 ### Physics playground (`P`)
 Add new bodies to the Solar System and watch the outcome with real physics.
@@ -194,8 +194,6 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 | `1`–`4` | Local Group, Laniakea, cosmic web, observable universe |
 | `D` `A` `L` `X` `V` `G` | Dark matter, flow, Laniakea, hot gas, voids, galaxies |
 | `B` | Scientific look |
-| `O` | Formation of the cosmic web |
-| `T` | Dark matter lab |
 
 | Key | Sky |
 |---|---|

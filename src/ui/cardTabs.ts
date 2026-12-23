@@ -3,13 +3,14 @@ import { tx } from '../i18n/core.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export type TabId = 'summary' | 'numbers' | 'moons' | 'compare' | 'story';
+export type TabId = 'summary' | 'numbers' | 'moons' | 'compare' | 'story' | 'science';
 const NAMES: Record<TabId, string> = {
   summary: tx('Özet'),
   numbers: tx('Sayılar'),
   moons: tx('Uydular'),
   compare: tx('Kıyas'),
   story: tx('Hikâye'),
+  science: tx('Bilimsel'),
 };
 
 /** The tab last chosen: the next card opens on it when it has one. */
@@ -84,6 +85,8 @@ export interface FactsCard {
   note?: string;
   /** Buttons under the first sentence (ways to look at the thing). */
   views?: HTMLElement;
+  /** The "Bilimsel" tab (science.ts). */
+  science?: string;
   close: readonly [string, () => void];
 }
 
@@ -102,7 +105,7 @@ export function factsCard(card: HTMLElement, c: FactsCard): void {
       <button type="button" class="btn-icon" data-card-close aria-label="${esc(c.close[0])}">${icon('close')}</button>
     </div>
     <p class="ct-lead">${esc(lead)}</p>
-    ${summary ? tabsHtml([['summary', summary + (story ? '' : note)], ['numbers', c.stats.length > 4 ? statsHtml(c.stats) : ''], ['story', story ? story + note : '']]) : story + note}`;
+    ${summary || c.science ? tabsHtml([['summary', summary + (story ? '' : note)], ['numbers', c.stats.length > 4 ? statsHtml(c.stats) : ''], ['story', story ? story + note : ''], ['science', c.science ?? '']]) : story + note}`;
   if (c.views) card.querySelector('.ct-lead')!.after(c.views);
   (card.querySelector('[data-card-close]') as HTMLElement).addEventListener('click', c.close[1]);
   if (!wired.has(card)) {

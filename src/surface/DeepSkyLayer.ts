@@ -6,7 +6,7 @@ import { projUniforms, SKY_PROJECT } from './projection';
 
 /**
  * Nebulae, galaxies and clusters on the surface sky. Each object is a flat quad on the tangent plane
- * at its RA/Dec (north up, east left), drawn in two parts:
+ * at its RA/Dec (y to the north, x to the west), drawn in two parts:
  *  - the naked-eye glow: a soft ellipse of its true size, as bright as its magnitude and area allow
  *    under this sky (it follows the limiting magnitude, so a city sees M31 as nothing and a dark site
  *    as a long smudge);
@@ -56,6 +56,8 @@ uniform vec2 uGlowAxes;
 uniform vec2 uGlowDir;
 uniform vec2 uPhotoSize;
 uniform vec2 uAnchor;
+uniform vec2 uTurn; // the picture's turn on the sky (cos, sin)
+uniform vec2 uShift; // where its anchor lies from RA/Dec
 varying vec2 vLoc;
 varying float vAlt;
 void main() {
@@ -71,7 +73,9 @@ void main() {
     col += uColor * g * uGlow;
   }
   if (uPhoto > 0.0 && uHasMap > 0.5) {
-    vec2 uv = vec2(uAnchor.x + vLoc.x / uPhotoSize.x, (1.0 - uAnchor.y) + vLoc.y / uPhotoSize.y);
+    vec2 o = vLoc - uShift;
+    o = vec2(o.x * uTurn.x + o.y * uTurn.y, o.y * uTurn.x - o.x * uTurn.y);
+    vec2 uv = vec2(uAnchor.x, 1.0 - uAnchor.y) + o / uPhotoSize;
     float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
     if (e > 0.0) {
       vec3 c = texture2D(uMap, uv).rgb;
@@ -139,8 +143,18 @@ export class DeepSkyLayer {
       const glowA = Math.max(obj.majArcmin, 0.01) / 60 * DEG * 0.5 * 0.6;
       const glowB = Math.max(obj.minArcmin, 0.01) / 60 * DEG * 0.5 * 0.6;
       const glowExtent = obj.mag < 90 ? glowA * 3.2 : 0;
-      const halfX = Math.max(p ? Math.max(anchor[0], 1 - anchor[0]) * photoW : 0, glowExtent);
-      const halfY = Math.max(p ? Math.max(anchor[1], 1 - anchor[1]) * photoH : 0, glowExtent);
+      // The quad holds the turned picture: its farthest corner on each axis.
+      const roll = (p?.rollDeg ?? 0) * DEG;
+      const [cos, sin] = [Math.cos(roll), Math.sin(roll)];
+      const shift = new Vector2(...(p?.shiftDeg ?? [0, 0])).multiplyScalar(DEG);
+      let halfX = glowExtent;
+      let halfY = glowExtent;
+      if (p)
+        for (const x of [-anchor[0] * photoW, (1 - anchor[0]) * photoW])
+          for (const y of [(anchor[1] - 1) * photoH, anchor[1] * photoH]) {
+            halfX = Math.max(halfX, Math.abs(shift.x + x * cos - y * sin));
+            halfY = Math.max(halfY, Math.abs(shift.y + x * sin + y * cos));
+          }
       const pa = obj.paDeg * DEG;
       const mat = new ShaderMaterial({
         vertexShader: VERT,
@@ -162,6 +176,8 @@ export class DeepSkyLayer {
           uGlowDir: { value: new Vector2(-Math.sin(pa), Math.cos(pa)) },
           uPhotoSize: { value: new Vector2(Math.max(photoW, 1e-6), Math.max(photoH, 1e-6)) },
           uAnchor: { value: new Vector2(anchor[0], anchor[1]) },
+          uTurn: { value: new Vector2(cos, sin) },
+          uShift: { value: shift },
         },
         transparent: true,
         blending: AdditiveBlending,

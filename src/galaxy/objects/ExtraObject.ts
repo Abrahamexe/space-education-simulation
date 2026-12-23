@@ -22,7 +22,7 @@ import type { Loader } from '../../core/Loader';
 import { equatorialToScene } from '../../physics/frames';
 import { Random } from '../../utils/random';
 import { makePoints } from '../GalaxyModel';
-import { DEG, rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
+import { DEG, freeMeshes, rotationOf, skyFrame, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { SlicedNebula } from './SlicedNebula';
 import { StarDots } from './StarDots';
 import { StellarBody } from './StellarBody';
@@ -144,6 +144,8 @@ export class ExtraObject implements DeepObject {
           aspect: im.aspect,
           widthPc: im.widthPc,
           anchor: im.anchor,
+          onSky: im.onSky,
+          stagedWidthPc: im.stagedWidthPc,
           depth: im.depth,
           brightness: im.brightness,
           bodyApart: im.use,
@@ -216,7 +218,7 @@ export class ExtraObject implements DeepObject {
         const d = def.image.depth;
         const a = d.majorDeg * DEG;
         const t = Math.tan(d.incDeg * DEG);
-        axis.set(Math.sin(a) * t, -Math.cos(a) * t, 1).normalize().applyMatrix3(frameRot);
+        axis.set(Math.sin(a) * t, -Math.cos(a) * t, 1).normalize().applyAxisAngle(new Vector3(0, 0, 1), (def.image.onSky?.[0] ?? 0) * DEG).applyMatrix3(frameRot);
       } else {
         axis.set(0, Math.cos(10 * DEG), Math.sin(10 * DEG)).applyMatrix3(frameRot);
       }
@@ -383,6 +385,16 @@ export class ExtraObject implements DeepObject {
     if (this.body) out.push(...this.body.materials);
     if (this.nebula) out.push(...this.nebula.scaled());
     return out;
+  }
+
+  /** The picture (if it has one) can be shown. */
+  get ready(): boolean {
+    return this.nebula?.ready ?? true;
+  }
+
+  dispose(): void {
+    this.nebula?.dispose();
+    freeMeshes(this.group);
   }
 
   preload(from: Vector3): Promise<void> {

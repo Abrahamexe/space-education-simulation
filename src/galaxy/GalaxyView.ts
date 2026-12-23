@@ -195,6 +195,13 @@ export class GalaxyView implements Updatable {
     this.scene.add(this.model.group, this.arms.group);
     science.onChange(() => (this.arms.visible = science.spiralArms));
     this.deep = new DeepSky(loader);
+    // The camera stays where it is, so that the change of size shows.
+    this.deep.onResize = (targets) => {
+      const t = targets.find((x) => x.id === this.deep.focusId);
+      if (!t) return;
+      this.controls.minDistance = t.minPc ?? 0.05;
+      this.focusR = t.occludePc ?? t.framePc * 0.25;
+    };
     this.nearBodies = new NearBodies(this.nearStars, this.deep);
     this.scene.add(this.deep.group);
     for (const id of ['lmc', 'smc']) {

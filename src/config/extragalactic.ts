@@ -14,7 +14,7 @@
  * Black holes are ray-traced like Sgr A* (the "Interstellar" view), with
  * the jets their galaxies are known for.
  */
-import type { DepthSpec, Facts } from './deepsky';
+import type { DepthSpec, Facts, NebulaDef } from './deepsky';
 import { tx } from '../i18n/core.ts';
 
 type RGB = readonly [number, number, number];
@@ -96,6 +96,9 @@ export interface ExtraDef {
     aspect: number;
     widthPc: number;
     anchor: readonly [number, number];
+    /** Its turn and true width on the sky (NebulaDef.onSky). */
+    onSky?: NebulaDef['onSky'];
+    stagedWidthPc?: number;
     depth: DepthSpec;
     brightness: number;
     /** With `stellar`: what the picture is for (NebulaDef.bodyApart). */
@@ -122,7 +125,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 41.269,
     distPc: 765_000,
     framePc: 58_000,
-    image: { file: 'm31', aspect: 3000 / 1971, widthPc: 50_000, anchor: [0.51, 0.5], depth: { model: 'disc', incDeg: 77, majorDeg: -36, bulge: 0.035, thick: 0.005, extent: 0.4 }, brightness: 1.1 },
+    image: { file: 'm31', aspect: 3000 / 1971, widthPc: 50_000, anchor: [0.51, 0.5], onSky: [160.5, 1.19, -0.006, -0.012], depth: { model: 'disc', incDeg: 77, majorDeg: -36, bulge: 0.035, thick: 0.005, extent: 0.4 }, brightness: 1.1 },
     hole: {
       name: tx('M31* kara deliği'),
       short: 'M31* (Andromeda)',
@@ -158,7 +161,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 840_000,
     framePc: 21_000,
     // ESO/VST (eso1424a): the field is 66.7' wide.
-    image: { file: 'm33', aspect: 4096 / 3435, widthPc: 16_300, anchor: [0.51, 0.503], depth: { model: 'disc', incDeg: 55, majorDeg: 22, bulge: 0.015, thick: 0.006, extent: 0.43 }, brightness: 1.2 },
+    image: { file: 'm33', aspect: 4096 / 3435, widthPc: 16_300, anchor: [0.51, 0.503], onSky: [-90, 1.01, -0.007, -0.002], depth: { model: 'disc', incDeg: 55, majorDeg: 22, bulge: 0.015, thick: 0.006, extent: 0.43 }, brightness: 1.2 },
     facts: {
       type: tx('Sarmal galaksi · Yerel Grup'),
       stats: [
@@ -181,7 +184,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 47.1952,
     distPc: 8_580_000,
     framePc: 40_000,
-    image: { file: 'm51', aspect: 3840 / 2665, widthPc: 35_000, anchor: [0.38, 0.46], depth: { model: 'disc', incDeg: 22, majorDeg: 0, bulge: 0.03, thick: 0.006, extent: 0.33 }, brightness: 1.0 },
+    image: { file: 'm51', aspect: 3840 / 2665, widthPc: 35_000, anchor: [0.38, 0.46], onSky: [92, 0.67, -0.013, -0.006], depth: { model: 'disc', incDeg: 22, majorDeg: 0, bulge: 0.03, thick: 0.006, extent: 0.33 }, brightness: 1.0 },
     facts: {
       type: tx('Etkileşen sarmal galaksi'),
       stats: [
@@ -202,7 +205,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 54.349,
     distPc: 6_400_000,
     framePc: 58_000,
-    image: { file: 'm101', aspect: 3840 / 3002, widthPc: 52_000, anchor: [0.49, 0.5], depth: { model: 'disc', incDeg: 18, majorDeg: 0, bulge: 0.02, thick: 0.005, extent: 0.5 }, brightness: 1.0 },
+    image: { file: 'm101', aspect: 3840 / 3002, widthPc: 52_000, anchor: [0.49, 0.5], onSky: [3.5, 0.47, -0.004, 0.002], depth: { model: 'disc', incDeg: 18, majorDeg: 0, bulge: 0.02, thick: 0.005, extent: 0.5 }, brightness: 1.0 },
     facts: {
       type: tx('Büyük tasarım sarmal galaksi'),
       stats: [
@@ -223,7 +226,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -11.6231,
     distPc: 9_550_000,
     framePc: 24_000,
-    image: { file: 'm104', aspect: 3840 / 2152, widthPc: 21_000, anchor: [0.5, 0.5], depth: { model: 'edge', majorDeg: -3, length: 0.36, bulge: 0.14 }, brightness: 0.72 },
+    image: { file: 'm104', aspect: 3840 / 2152, widthPc: 21_000, anchor: [0.5, 0.5], onSky: [5, 1.26, 0.002, 0.002], depth: { model: 'edge', majorDeg: -3, length: 0.36, bulge: 0.14 }, brightness: 0.72 },
     halo: { scalePc: 1400, stars: 30_000, color: WARM, flatten: 0.7, globulars: 2000, globularScalePc: 6000 },
     hole: {
       name: tx('Sombrero kara deliği'),
@@ -296,7 +299,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -43.0191,
     distPc: 3_800_000,
     framePc: 40_000,
-    image: { file: 'cena', aspect: 2808 / 2957, widthPc: 36_000, anchor: [0.51, 0.51], depth: { model: 'ellipsoid', radius: 0.2, depth: 0.8, extent: 0.42 }, brightness: 1.0, use: 'front' },
+    image: { file: 'cena', aspect: 2808 / 2957, widthPc: 36_000, anchor: [0.51, 0.51], onSky: [0, 0.7, 0.003, -0.007], depth: { model: 'ellipsoid', radius: 0.2, depth: 0.8, extent: 0.42 }, brightness: 1.0, use: 'front' },
     // Effective radius 305" and axis ratio (Dufour et al. 1979); warped dust disc (Quillen et al. 2006).
     stellar: { rePc: 5600, axisRatio: 0.93, paDeg: 35, color: [1, 0.86, 0.7], brightness: 0.85, clusters: 900, dust: { paDeg: 122, incDeg: 75, radiusPc: 6500 } },
     hole: {
@@ -333,7 +336,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 69.6797,
     distPc: 3_600_000,
     framePc: 16_000,
-    image: { file: 'm82', aspect: 3840 / 2991, widthPc: 14_000, anchor: [0.49, 0.5], depth: { model: 'edge', majorDeg: 21, length: 0.42, bulge: 0.05 }, brightness: 1.0 },
+    image: { file: 'm82', aspect: 3840 / 2991, widthPc: 14_000, anchor: [0.49, 0.5], onSky: [-50, 0.58], depth: { model: 'edge', majorDeg: 21, length: 0.42, bulge: 0.05 }, brightness: 1.0 },
     facts: {
       type: tx('Yıldız patlaması galaksisi'),
       stats: [
@@ -353,7 +356,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -19.4111,
     distPc: 18_700_000,
     framePc: 40_000,
-    image: { file: 'ngc1300', aspect: 3840 / 2191, widthPc: 36_000, anchor: [0.49, 0.48], depth: { model: 'disc', incDeg: 45, majorDeg: -5, bulge: 0.04, thick: 0.006, extent: 0.5 }, brightness: 1.0 },
+    image: { file: 'ngc1300', aspect: 3840 / 2191, widthPc: 36_000, anchor: [0.49, 0.48], onSky: [31, 0.85], depth: { model: 'disc', incDeg: 45, majorDeg: -5, bulge: 0.04, thick: 0.006, extent: 0.5 }, brightness: 1.0 },
     facts: {
       type: tx('Çubuklu sarmal galaksi'),
       stats: [
@@ -373,7 +376,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -18.8722,
     distPc: 22_000_000,
     framePc: 56_000,
-    image: { file: 'antennae', aspect: 3915 / 3885, widthPc: 55_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
+    image: { file: 'antennae', aspect: 3915 / 3885, widthPc: 55_000, anchor: [0.5, 0.5], onSky: [52, 0.67, 0.05, -0.119], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
     facts: {
       type: tx('Çarpışan iki galaksi'),
       stats: [
@@ -394,7 +397,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 33.96,
     distPc: 89_000_000,
     framePc: 150_000,
-    image: { file: 'stephan', aspect: 3840 / 3682, widthPc: 160_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.08 }, brightness: 1.0 },
+    image: { file: 'stephan', aspect: 3840 / 3682, widthPc: 160_000, anchor: [0.5, 0.5], onSky: [62, 1, 0.131, 0.006], depth: { model: 'flat', depth: 0.08 }, brightness: 1.0 },
     facts: {
       type: tx('Sıkı galaksi grubu'),
       stats: [
@@ -415,7 +418,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -33.7164,
     distPc: 153_000_000,
     framePc: 100_000,
-    image: { file: 'cartwheel', aspect: 3840 / 3534, widthPc: 95_000, anchor: [0.58, 0.55], depth: { model: 'disc', incDeg: 32, majorDeg: 90, bulge: 0.03, thick: 0.008, extent: 0.27 }, brightness: 1.0 },
+    image: { file: 'cartwheel', aspect: 3840 / 3534, widthPc: 95_000, anchor: [0.58, 0.55], onSky: [-27.5, 1.19, 0.04, 0], depth: { model: 'disc', incDeg: 32, majorDeg: 90, bulge: 0.03, thick: 0.008, extent: 0.27 }, brightness: 1.0 },
     facts: {
       type: tx('Halka galaksi'),
       stats: [
@@ -497,7 +500,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -73.4547,
     distPc: 1_564_000_000,
     framePc: 820_000,
-    image: { file: 'smacs', aspect: 3840 / 3919, widthPc: 790_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
+    image: { file: 'smacs', aspect: 3840 / 3919, widthPc: 790_000, anchor: [0.5, 0.5], onSky: [-35, 1.3, 0.099, 0.029], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
     facts: {
       type: tx('Galaksi kümesi ve kütle çekimsel mercek'),
       stats: [
@@ -520,7 +523,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 55.4253,
     distPc: 129_000_000,
     framePc: 150_000,
-    image: { file: 'tadpole', aspect: 4096 / 3568, widthPc: 140_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
+    image: { file: 'tadpole', aspect: 4096 / 3568, widthPc: 140_000, anchor: [0.5, 0.5], onSky: [-144.5, 0.97, -0.019, 0.088], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
     facts: {
       type: tx('Gelgit kuyruklu sarmal galaksi'),
       stats: [
@@ -541,7 +544,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 30.7286,
     distPc: 92_000_000,
     framePc: 85_000,
-    image: { file: 'mice', aspect: 3857 / 2893, widthPc: 80_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
+    image: { file: 'mice', aspect: 3857 / 2893, widthPc: 80_000, anchor: [0.5, 0.5], onSky: [65, 1.08, -0.006, -0.019], depth: { model: 'flat', depth: 0.05 }, brightness: 1.0 },
     facts: {
       type: tx('Birleşmekte olan iki galaksi'),
       stats: [
@@ -562,7 +565,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: 23.5032,
     distPc: 77_000_000,
     framePc: 38_000,
-    image: { file: 'arp220', aspect: 1, widthPc: 35_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.06 }, brightness: 1.0 },
+    image: { file: 'arp220', aspect: 1, widthPc: 35_000, anchor: [0.5, 0.5], onSky: [-57.5, 1.5, -0.006, -0.038], depth: { model: 'flat', depth: 0.06 }, brightness: 1.0 },
     facts: {
       type: tx('Birleşme sonrası yıldız patlaması galaksisi'),
       stats: [
@@ -583,7 +586,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -30.4002,
     distPc: 1_240_000_000,
     framePc: 900_000,
-    image: { file: 'abell2744', aspect: 3672 / 4096, widthPc: 860_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
+    image: { file: 'abell2744', aspect: 3672 / 4096, widthPc: 860_000, anchor: [0.5, 0.5], onSky: [8, 0.82, -0.021, 0.097], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
     facts: {
       type: tx('Birleşen galaksi kümeleri ve kütle çekimsel mercek'),
       stats: [
@@ -604,7 +607,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     dec: -1.5822,
     distPc: 1_480_000_000,
     framePc: 1_080_000,
-    image: { file: 'abell370', aspect: 3681 / 4096, widthPc: 1_030_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
+    image: { file: 'abell370', aspect: 3681 / 4096, widthPc: 1_030_000, anchor: [0.5, 0.5], onSky: [28, 0.87, 0.027, 0.136], depth: { model: 'flat', depth: 0.1 }, brightness: 1.0 },
     facts: {
       type: tx('Galaksi kümesi ve kütle çekimsel mercek'),
       stats: [
@@ -718,7 +721,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 3_630_000,
     framePc: 40_000,
     // Hubble mosaic (heic0710a), ~30′ across.
-    image: { file: 'm81', aspect: 4096 / 2753, widthPc: 32_000, anchor: [0.5, 0.5], depth: { model: 'disc', incDeg: 59, majorDeg: 12, bulge: 0.05, thick: 0.005, extent: 0.42 }, brightness: 1.0 },
+    image: { file: 'm81', aspect: 4096 / 2753, widthPc: 32_000, anchor: [0.5, 0.5], onSky: [-117, 0.78], depth: { model: 'disc', incDeg: 59, majorDeg: 12, bulge: 0.05, thick: 0.005, extent: 0.42 }, brightness: 1.0 },
     facts: {
       type: tx('Sarmal galaksi · M81 grubu'),
       stats: [
@@ -800,7 +803,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 16_500_000,
     framePc: 520_000,
     // NOIRLab plate (noao-02346): the core with Markarian's Chain, ~1.4° across.
-    image: { file: 'virgo', aspect: 2000 / 2500, widthPc: 400_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.12 }, brightness: 1.1 },
+    image: { file: 'virgo', aspect: 2000 / 2500, widthPc: 400_000, anchor: [0.5, 0.5], onSky: [91, 0.5, 0.18, -0.18], depth: { model: 'flat', depth: 0.12 }, brightness: 1.1 },
     facts: {
       type: tx('Galaksi kümesi · Yerel Üstküme’nin merkezi'),
       stats: [
@@ -822,7 +825,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 73_000_000,
     framePc: 1_150_000,
     // Euclid VIS + NISP (ESA, 2023), ~0.7° across.
-    image: { file: 'perseus', aspect: 1, widthPc: 900_000, anchor: [0.5, 0.5], depth: { model: 'flat', depth: 0.12 }, brightness: 1.0 },
+    image: { file: 'perseus', aspect: 1, widthPc: 900_000, anchor: [0.5, 0.5], onSky: [-31, 1.04, 0.283, 0.143], depth: { model: 'flat', depth: 0.12 }, brightness: 1.0 },
     facts: {
       type: tx('Galaksi kümesi'),
       stats: [
@@ -1041,7 +1044,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 3_500_000,
     framePc: 40_000,
     // VLT Survey Telescope (eso1152a), ~ 30′ wide.
-    image: { file: 'ngc253', aspect: 4096 / 3239, widthPc: 42_000, anchor: [0.5, 0.485], depth: { model: 'disc', incDeg: 78, majorDeg: -37, bulge: 0.02, thick: 0.006, extent: 0.36 }, brightness: 1.0 },
+    image: { file: 'ngc253', aspect: 4096 / 3239, widthPc: 42_000, anchor: [0.5, 0.485], onSky: [0, 0.98, 0.009, -0.006], depth: { model: 'disc', incDeg: 78, majorDeg: -37, bulge: 0.02, thick: 0.006, extent: 0.36 }, brightness: 1.0 },
     facts: {
       type: tx('Yıldız patlaması geçiren sarmal galaksi'),
       stats: [
@@ -1062,7 +1065,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 5_300_000,
     framePc: 22_000,
     // Hubble (opo0404a): the central ~ 4′.
-    image: { file: 'm64', aspect: 897 / 1065, widthPc: 9000, anchor: [0.53, 0.46], depth: { model: 'disc', incDeg: 60, majorDeg: 51, bulge: 0.06, thick: 0.006, extent: 0.75 }, brightness: 1.0 },
+    image: { file: 'm64', aspect: 897 / 1065, widthPc: 9000, anchor: [0.53, 0.46], onSky: [150, 1], depth: { model: 'disc', incDeg: 60, majorDeg: 51, bulge: 0.06, thick: 0.006, extent: 0.75 }, brightness: 1.0 },
     facts: {
       type: tx('Sarmal galaksi · ters dönen iki disk'),
       stats: [
@@ -1083,7 +1086,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     // TRGB: Danieli et al. 2020 (ApJL 895, L4), 22.1 Mpc.
     distPc: 22_100_000,
     framePc: 22_000,
-    image: { file: 'df2', aspect: 3000 / 2000, widthPc: 21_000, anchor: [0.475, 0.46], depth: { model: 'ellipsoid', radius: 0.22, depth: 0.5, extent: 0.4 }, brightness: 1.2 },
+    image: { file: 'df2', aspect: 3000 / 2000, widthPc: 21_000, anchor: [0.475, 0.46], onSky: [21.5, 0.77, -0.004, 0.025], depth: { model: 'ellipsoid', radius: 0.22, depth: 0.5, extent: 0.4 }, brightness: 1.2 },
     facts: {
       type: tx('Çok sönük cüce galaksi · karanlık madde bulmacası'),
       stats: [
@@ -1172,7 +1175,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     distPc: 661_000_000,
     framePc: 700_000,
     // Hubble + VLA (opo1247a): the radio lobes in pink.
-    image: { file: 'herculesa', aspect: 4096 / 2910, widthPc: 560_000, anchor: [0.51, 0.49], depth: { model: 'flat', depth: 0.15 }, brightness: 1.1 },
+    image: { file: 'herculesa', aspect: 4096 / 2910, widthPc: 560_000, anchor: [0.51, 0.49], onSky: [36, 1.15, -0.004, 0.002], depth: { model: 'flat', depth: 0.15 }, brightness: 1.1 },
     hole: {
       name: tx('Herkül A kara deliği'),
       short: tx('Herkül A*'),

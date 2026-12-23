@@ -9,6 +9,8 @@ import type { FocusEntry, SolarSystem } from '../bodies/SolarSystem';
 import type { SatelliteRecord } from '../bodies/Moon';
 import { SPACECRAFT } from '../config/spacecraft';
 import { KM_PER_AU } from '../config/astro';
+import { GM_KM3S2 } from '../config/playground';
+import type { SolarFigures } from './science';
 import apophisData from '../data/generated/apophis.json';
 import { au, date, fixed, hours, km, num, period, sci, sig } from './format';
 import { lang, locale, tj } from '../i18n/core.ts';
@@ -153,6 +155,35 @@ function sizeText(body: CelestialBody): string {
   const t = body.desc.triaxialKm;
   if (t) return `${t.map((v) => sig(v * 2, 3)).join(' × ')} km`;
   return `${num(body.desc.radiusKm.equatorial * 2, 0)} km`;
+}
+
+/** The Sun's GM apart, the giants' with their moons (a few parts in ten thousand); Earth and Pluto without theirs. */
+function gmOf(id: string): number | undefined {
+  const sat = (name: string) => (SATS.find((s) => s.name === name) as { gm?: number } | undefined)?.gm ?? 0;
+  const gm = GM_KM3S2[id];
+  if (!gm) return undefined;
+  return id === 'earth' ? gm - (sat('Moon') || 4902.8) : id === 'pluto' ? gm - sat('Charon') : gm;
+}
+
+/** Numbers behind the "Bilimsel" tab (science.ts); null for what is not a body with an orbit. */
+export function solarFigures(e: FocusEntry): SolarFigures | null {
+  const body = e.body instanceof CelestialBody ? e.body : null;
+  if (!body || e.kind === 'craft' || e.kind === 'region') return null;
+  const t = body.desc.triaxialKm;
+  const r = body.desc.radiusKm;
+  // The radius of the sphere of the same volume.
+  const mean = t ? Math.cbrt(t[0] * t[1] * t[2]) : Math.cbrt(r.equatorial ** 2 * r.polar);
+  const f = FACTS[e.id] as Record<string, number> | undefined;
+  if (e.kind === 'star') return { gm: GM_SUN_KM3_S2, radiusKm: f?.radiusKm ?? mean, source: 'IAU 2015' };
+  if (e.kind === 'planet' && f) return { gm: gmOf(e.id), radiusKm: mean, aKm: f.distance1e6km * 1e6, e: f.eccentricity, iDeg: f.inclinationDeg, periodDays: f.orbitalPeriodDays, parentGm: GM_SUN_KM3_S2, source: 'JPL DE440, NASA GSFC' };
+  if (e.kind === 'moon') {
+    const parentGm = e.parent ? gmOf(e.parent) : undefined;
+    if (e.id === 'moon') return { gm: 4902.8, radiusKm: mean, aKm: 384_400, e: f?.eccentricity, iDeg: f?.inclinationDeg, periodDays: f?.orbitalPeriodDays, parentGm, source: 'JPL DE440, NASA GSFC' };
+    const s = SATS.find((x) => x.name === (body.desc as { jplName?: string }).jplName) as (SatelliteRecord & { gm?: number | null }) | undefined;
+    return s ? { gm: s.gm ?? undefined, radiusKm: s.meanRadiusKm ?? mean, aKm: s.aKm, e: s.e, iDeg: s.iDeg, periodDays: s.periodDays, parentGm, source: tx('JPL uydu tabloları') } : null;
+  }
+  const sb = SMALL[e.id];
+  return sb ? { gm: gmOf(e.id), radiusKm: mean, aKm: sb.e < 1 ? sb.aAu * KM_PER_AU : undefined, e: sb.e, iDeg: sb.iDeg, periodDays: sb.e < 1 ? sb.periodDays : undefined, parentGm: GM_SUN_KM3_S2, source: tx('JPL Küçük Cisimler Veritabanı') } : null;
 }
 
 export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {

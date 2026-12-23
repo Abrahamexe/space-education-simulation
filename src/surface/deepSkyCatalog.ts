@@ -8,7 +8,7 @@ import { EXTRAGALACTIC } from '../config/extragalactic';
  * what is added here is how each looks from the ground: true extent, position angle, integrated
  * magnitude (Messier / NGC / Stellarium data, rounded) and a tint for the naked-eye glow.
  * The picture of an object covers only the part the telescope framed (its `widthDeg`), the glow the
- * whole object. Pictures are placed north up, east left (the sky's own handedness).
+ * whole object. Pictures lie on the sky as matched to a north-up survey (`onSky`); without that, north up.
  */
 
 export type DsoKind = 'nebula' | 'galaxy' | 'cluster' | 'globular' | 'planetary' | 'remnant';
@@ -21,6 +21,11 @@ export interface DsoPhoto {
   /** Width of the picture on the sky (deg) and its aspect (width / height). */
   widthDeg: number;
   aspect: number;
+  /** Turn (deg counter-clockwise from north up) and where the anchor lies from RA/Dec (deg: right, up). */
+  rollDeg: number;
+  shiftDeg: readonly [number, number];
+  /** Whether that was measured against a survey. */
+  measured: boolean;
 }
 
 export interface SkyObject {
@@ -103,6 +108,13 @@ const TINT: Record<DsoKind, readonly [number, number, number]> = {
 
 const DEG = 180 / Math.PI;
 
+/** How a picture lies on the sky, from its frame width in the config and the fit to the survey. */
+function placed(widthPc: number, distPc: number, onSky: NebulaDef['onSky']): Pick<DsoPhoto, 'widthDeg' | 'rollDeg' | 'shiftDeg' | 'measured'> {
+  const w = (widthPc / distPc) * DEG;
+  const [rollDeg, width, right = 0, up = 0] = onSky ?? [0, 1];
+  return { widthDeg: w * width, rollDeg, shiftDeg: [right * w, up * w], measured: !!onSky };
+}
+
 function build(): SkyObject[] {
   const out: SkyObject[] = [];
   const add = (
@@ -141,7 +153,7 @@ function build(): SkyObject[] {
         n.ra,
         n.dec,
         n.distPc,
-        { folder: n.folder ?? 'deepsky', file: n.image, anchor: n.anchor ?? [0.5, 0.5], widthDeg: (n.widthPc / n.distPc) * DEG, aspect: n.aspect },
+        { folder: n.folder ?? 'deepsky', file: n.image, anchor: n.anchor ?? [0.5, 0.5], ...placed(n.widthPc, n.distPc, n.onSky), aspect: n.aspect },
         n.facts,
         n.id === 'crab' || n.id === 'casa' || n.id === 'tycho' || n.id === 'keplersnr' ? 'remnant' : 'nebula',
       );
@@ -157,7 +169,7 @@ function build(): SkyObject[] {
       g.ra,
       g.dec,
       g.distPc,
-      { folder: 'extragalactic', file: g.image.skyFile ?? g.image.file, anchor: g.image.anchor, widthDeg: (g.image.widthPc / g.distPc) * DEG, aspect: g.image.aspect },
+      { folder: 'extragalactic', file: g.image.skyFile ?? g.image.file, anchor: g.image.anchor, ...placed(g.image.widthPc, g.distPc, g.image.onSky), aspect: g.image.aspect },
       g.facts,
       'galaxy',
     );

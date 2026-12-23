@@ -74,6 +74,9 @@ const CROP = {
   hourglass: [30, 10, 1993, 2012],
 };
 
+/** Published mirror-reversed (found by matching the stars to DSS2): turned back. */
+const MIRRORED = new Set(['crescent']);
+
 async function info(title) {
   const u = new URL('https://commons.wikimedia.org/w/api.php');
   u.search = new URLSearchParams({ action: 'query', titles: title, prop: 'imageinfo', iiprop: 'url|size', format: 'json' });
@@ -123,8 +126,8 @@ for (const [id, title] of [
   }
   const meta = await sharp(src).metadata();
   const long = Math.max(meta.width, meta.height);
-  const hi = await sharp(src).resize({ width: Math.round((Math.min(4096, long) * meta.width) / long) }).jpeg({ quality: 90, mozjpeg: true }).toFile(`${OUT}/${id}_4k.jpg`);
-  const lo = await sharp(src).resize({ width: Math.round((1024 * meta.width) / long) }).jpeg({ quality: 88, mozjpeg: true }).toFile(`${OUT}/${id}_1k.jpg`);
+  const hi = await sharp(src).flop(MIRRORED.has(id)).resize({ width: Math.round((Math.min(4096, long) * meta.width) / long) }).jpeg({ quality: 90, mozjpeg: true }).toFile(`${OUT}/${id}_4k.jpg`);
+  const lo = await sharp(src).flop(MIRRORED.has(id)).resize({ width: Math.round((1024 * meta.width) / long) }).jpeg({ quality: 88, mozjpeg: true }).toFile(`${OUT}/${id}_1k.jpg`);
   sizes[id] = [hi.width, hi.height];
   console.log(id.padEnd(13), `${hi.width}x${hi.height}`, `${(hi.size / 1024).toFixed(0)} KB`, `1k ${lo.width}x${lo.height}`);
 }

@@ -14,9 +14,10 @@ export function planetPx(radiusEarth: number): number {
 /**
  * How many times its true size a planet is drawn.
  * realPx: its true diameter on screen; gap: distance to the nearest neighbouring orbit (or the star) over
- * its radius; near: camera distance to the closest planet over that planet's orbit radius.
+ * its radius; near: camera distance to the closest planet over that planet's orbit radius; real: nothing enlarged.
  */
-export function planetFactor(realPx: number, radiusEarth: number, gap: number, near: number, viewH = 900): number {
+export function planetFactor(realPx: number, radiusEarth: number, gap: number, near: number, viewH = 900, real = false): number {
+  if (real) return 1;
   const t = Math.min(1, Math.max(0, (near - 0.04) / 0.3));
   const want = planetPx(radiusEarth) * (viewH / 900) * t * t * (3 - 2 * t);
   return Math.max(1, Math.min(enlargement(realPx, want), gap * 0.4));

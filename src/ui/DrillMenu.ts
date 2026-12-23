@@ -72,18 +72,9 @@ export interface DrillAction {
 
 export type DrillItem = DrillSection | DrillAction | 'gap';
 
-/** One of a menu's sides, each with its own headings. */
-export interface DrillSide {
-  place: string;
-  items: readonly DrillItem[];
-}
-
 /** Rows written at once; the next lot follows as the list is scrolled. */
 const LOT = 60;
 const fold = (s: string) => s.toLocaleLowerCase(locale).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
-
-const holdsId = (items: readonly DrillItem[], id: string, rows: (s: DrillSection) => readonly DrillGroup[]) =>
-  items.some((i) => i !== 'gap' && i.kind !== 'action' && (i.has ? i.has(id) : !i.live && rows(i).some((g) => g.rows.some((r) => r.id === id))));
 
 export class DrillMenu {
   readonly el: HTMLElement;
@@ -100,15 +91,7 @@ export class DrillMenu {
   private query = '';
   private more: (() => void) | null = null;
 
-  private readonly sides: readonly DrillSide[];
-  private place: string;
-  private items: readonly DrillItem[];
-
-  /** Several sides show as tabs in the place of the heading. */
-  constructor(place: string, items: readonly DrillItem[], ...more: DrillSide[]) {
-    this.place = place;
-    this.items = items;
-    this.sides = more.length ? [{ place, items }, ...more] : [];
+  constructor(private readonly place: string, private readonly items: readonly DrillItem[]) {
     const el = document.createElement('nav');
     el.className = 'dm';
     el.setAttribute('aria-label', place);
@@ -157,20 +140,7 @@ export class DrillMenu {
   setCurrent(id: string | null): void {
     if (id === this.current) return;
     this.current = id;
-    // Picked on the map or in the search: the side it is listed on comes forward (not over an open list).
-    const at = id && !this.open && !holdsId(this.items, id, (s) => this.groupsOf(s)) ? this.sides.find((s) => holdsId(s.items, id, (x) => this.groupsOf(x))) : undefined;
-    if (at) return this.show(at);
     this.mark();
-  }
-
-  private show(side: DrillSide): void {
-    const forward = this.sides.indexOf(side) > this.sides.findIndex((s) => s.items === this.items);
-    this.place = side.place;
-    this.items = side.items;
-    this.close();
-    this.rootScroll = 0;
-    this.el.setAttribute('aria-label', side.place);
-    this.render(true, forward);
   }
 
   /** Changes a row on screen in place (figures that move by the second). */
@@ -348,35 +318,6 @@ export class DrillMenu {
     return g;
   }
 
-  private tabs(): HTMLElement {
-    const el = document.createElement('div');
-    el.className = 'dm-tabs';
-    el.setAttribute('role', 'tablist');
-    for (const s of this.sides) {
-      const on = s.items === this.items;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(on));
-      b.tabIndex = on ? 0 : -1;
-      b.textContent = s.place;
-      const pick = (to: DrillSide, keys = false) => {
-        this.show(to);
-        this.head.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true, focusVisible: keys } as FocusOptions);
-      };
-      b.addEventListener('click', () => !on && pick(s));
-      b.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        e.preventDefault();
-        e.stopPropagation();
-        const n = this.sides.length;
-        pick(this.sides[(this.sides.indexOf(s) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], true);
-      });
-      el.append(b);
-    }
-    return el;
-  }
-
   private render(moved: boolean, forward = !!this.open): void {
     this.head.replaceChildren();
     this.list.replaceChildren();
@@ -420,7 +361,7 @@ export class DrillMenu {
       const cap = document.createElement('p');
       cap.className = 'dm-here';
       cap.textContent = tx('Buradasınız');
-      this.head.append(cap, this.sides.length ? this.tabs() : this.title(this.place));
+      this.head.append(cap, this.title(this.place));
       for (const it of this.items) {
         if (it === 'gap') {
           const s = document.createElement('span');

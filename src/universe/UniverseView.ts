@@ -4,9 +4,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { RENDER } from '../config/visual';
 import { comovingMpc, LANDMARKS, SCALES, UNIVERSE_VIEW as UV, type Landmark, type Scale } from '../config/universe';
+import { PLACES } from '../config/closeups';
 import { zoomPanPath } from '../core/CameraRig';
 import { applyMapMode } from '../core/mapControls';
 import type { Engine } from '../core/Engine';
+import { sizeMode } from '../core/sizeMode';
 import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
 import { EQ_TO_SCENE, radecUnit, UniverseModel } from './UniverseModel';
@@ -137,7 +139,7 @@ export class UniverseView implements Updatable {
 
   /** The Local Group's members in 3-D up close (drawn after the map, in parsecs). */
   private readonly lgDeep: LocalGroupDeep;
-  /** Far places as bodies (quasars, clusters, first galaxies). */
+  /** The places as bodies (galaxies, clusters, quasars, the first galaxies). */
   readonly closeUps: CloseUps;
   /** A place is picked: the glowing sky behind it steps back so that it can be seen. */
   subject = false;
@@ -167,11 +169,16 @@ export class UniverseView implements Updatable {
     this.controls = c;
     engine.canvas.addEventListener('wheel', this.onWheel, { passive: false });
 
-    this.targets = LANDMARKS.map((def) => {
+    this.targets = [...LANDMARKS, ...PLACES].map((def) => {
       const d = def.distMpc ?? comovingMpc(def.z ?? 0);
       return { def, distMpc: d, position: sceneDir(def.ra, def.dec).multiplyScalar(d) };
     });
     this.closeUps = new CloseUps(this.targets, loader);
+    // The camera stays where it is, so that the change of size shows.
+    this.closeUps.onResize = (views) => {
+      const v = views.find((x) => x === this.closeView);
+      if (v) this.controls.minDistance = v.minDistance;
+    };
     this.scene.onAfterRender = (renderer) => {
       this.lgDeep.render(renderer);
       this.closeUps.render(renderer);
@@ -456,6 +463,7 @@ export class UniverseView implements Updatable {
 
   goScale(s: Scale, minS = 0): Promise<void> {
     this.scaleId = s.id;
+    this.closeView = null;
     this.controls.minDistance = UV.minMpc;
     const pivot = sceneDir(s.ra, s.dec).multiplyScalar(s.distMpc);
     // From above the supergalactic plane, a little tilted.
@@ -467,6 +475,7 @@ export class UniverseView implements Updatable {
 
   goTarget(t: UniverseTarget): Promise<void> {
     if (t.def.kind === 'edge') return this.goScale(SCALES[3]);
+    this.closeView = null;
     // Small targets (Local Group dwarfs are a few kpc) need the camera closer than the map's
     // usual limit: else the controls push it back out the moment the flight ends.
     this.controls.minDistance = Math.min(UV.minMpc, t.def.frameMpc * 0.1);
@@ -483,8 +492,11 @@ export class UniverseView implements Updatable {
   }
 
   /** Fly right up to a place that is drawn as a body. */
+  private closeView: CloseView | null = null;
+
   goClose(t: UniverseTarget, v: CloseView): Promise<void> {
     this.closeUps.preload(t.def.id, v);
+    this.closeView = v;
     this.controls.minDistance = v.minDistance;
     const dir = v.target.viewDir ?? v.position.clone().normalize().negate();
     return this.flyTo(v.position, v.distance, dir, 0, v.target.up);
@@ -625,7 +637,7 @@ export class UniverseView implements Updatable {
     this.camera.updateMatrixWorld();
 
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
-    this.lgDeep.update(this.camera, ctx.time.delta, ctx.viewportHeight, this.simOn);
+    this.lgDeep.update(this.camera, ctx.time.delta, ctx.viewportHeight, this.simOn, this.closeUps.inCloud);
     this.closeUps.update(this.camera, this.lgDeep.camera, ctx.time.delta, scale, this.simOn);
     this.setLens(this.simOn ? null : this.closeUps.blackHole(window.innerHeight));
     if (this.simOn && this.sim) {
@@ -668,12 +680,12 @@ export class UniverseView implements Updatable {
     };
     // The Local Group: galaxies enlarged to a readable size from afar (enlarge.ts), true up close.
     const lgK = 1 - fadeIn(UV.localGroupFade);
-    m.placeLocalGroup(this.camera.position, scale, out(7, 18));
+    m.placeLocalGroup(this.camera.position, scale, sizeMode.real ? 0 : out(7, 18));
     // Beyond, the Milky Way is a plain glow that marks home.
     set(m.milkyWay, 1.6 * MathUtils.smoothstep(d, 8, 20), 5);
     for (const p of m.photos) {
       // Up close the full-resolution version takes over (LocalGroupDeep).
-      m.drawMember(p, this.camera, (sci ? 0.9 : 1.25) * lgK * p.show * (1 - this.lgDeep.amount(p.name)), scale);
+      m.drawMember(p, this.camera, (sci ? 0.9 : 1.25) * lgK * p.show * (1 - this.lgDeep.amount(p.name)) * rest, scale);
     }
     // Evidence pictures: from a few dozen of their own widths in (the data frame equals scene up to rotation).
     for (const p of m.evidencePhotos) {

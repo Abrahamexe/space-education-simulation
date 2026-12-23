@@ -14,6 +14,8 @@ uniform float uGain;       // the survey's level matched to the picture's
 uniform float uSize;       // context width (object units)
 uniform vec2 uCentre;      // context centre, local
 uniform vec2 uWH;          // picture size
+uniform vec2 uTurn;        // the picture's turn on the sky (cos, sin) times its true width
+uniform vec2 uShift;       // where the picture's anchor lies in the survey (survey widths)
 uniform vec2 uFacing;
 
 varying vec2 vUv;
@@ -29,16 +31,19 @@ void main() {
   float frame = smoothstep(1.02, 0.72, pow(pow(pq.x, 4.0) + pow(pq.y, 4.0), 0.25));
   float shown = all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0))) ? texture2D(uEdge, puv).r / 0.75 : 0.0;
   float inPhoto = frame * smoothstep(0.1, 0.8, shown);
-  vec2 q = abs(vUv - 0.5) * 2.0;
+  // The survey is north up: turn into it (and fade towards its own edge).
+  vec2 o = vUv - 0.5;
+  vec2 suv = vec2(o.x * uTurn.x - o.y * uTurn.y, o.x * uTurn.y + o.y * uTurn.x) + uShift + 0.5;
+  vec2 q = max(abs(suv - 0.5), abs(o)) * 2.0;
   float w = smoothstep(1.0, 0.55, pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25)) * (1.0 - inPhoto);
   vec3 v = normalize(-vView);
   w *= smoothstep(uFacing.x, uFacing.y, abs(dot(v, normalize(vNormalV)))) * uK;
   if (w < 0.003) discard;
 #ifdef DUST
   // Multiplies what is already drawn by (1 - a).
-  gl_FragColor = vec4(0.0, 0.0, 0.0, texture2D(uCtx, vUv).r * 0.6 * w);
+  gl_FragColor = vec4(0.0, 0.0, 0.0, texture2D(uCtx, suv).r * 0.6 * w);
 #else
-  vec3 c = texture2D(uCtx, vUv).rgb;
+  vec3 c = texture2D(uCtx, suv).rgb;
   c = max(c - 0.02, 0.0) / 0.98;
   // Survey plates burn bright cores white: a soft knee, a little less colour.
   c = c / (1.0 + c);

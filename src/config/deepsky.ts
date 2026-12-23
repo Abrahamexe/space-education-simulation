@@ -122,6 +122,14 @@ export interface NebulaDef extends Base {
   particleGain?: number;
   /** Drawn within this many picture widths of the camera (default 1500). */
   visibleWidths?: number;
+  /**
+   * How the picture lies on the sky, matched to its survey cut-out (DSS2): degrees counter-clockwise from
+   * north up, the picture's true width, and where its anchor lies from RA/Dec (right, up; both in units of
+   * widthPc). Without it: north up, true to size.
+   */
+  onSky?: readonly [rollDeg: number, width: number, right?: number, up?: number];
+  /** The staged width, when `widthPc` is the measured one (sizedDef). */
+  stagedWidthPc?: number;
   /** Image aspect (width / height). */
   aspect: number;
   /** Image width on the sky at the object's distance (pc). */
@@ -625,6 +633,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 0.35,
     image: 'barnard68',
     aspect: 2301 / 2286,
+    onSky: [0, 0.73, 0.019, -0.03],
     // VLT (eso0102b): B, I and K bands; the cloud ~ 0.15 pc across (Alves et al. 2001).
     widthPc: 0.24,
     depth: { model: 'sheet' },
@@ -651,6 +660,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 150,
     image: 'tarantula',
     aspect: 4096 / 2369,
+    onSky: [-13.5, 1.01, -0.066, 0.037],
     // Webb NIRCam mosaic (weic2212a), 340 light years across.
     widthPc: 104,
     depth: { model: 'bowl', cx: 0.57, cy: 0.55, deep: 0.25, curvature: 0.8 },
@@ -723,6 +733,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 8,
     image: 'crab',
     aspect: 1,
+    onSky: [0, 0.81, -0.017, 0],
     widthPc: 4.6,
     depth: { model: 'shell', a: 0.46, b: 0.33, angleDeg: -20, depth: 0.3, interiorBlue: true },
     brightness: 1,
@@ -759,6 +770,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 13,
     image: 'orion',
     aspect: 1,
+    onSky: [0, 0.5, 0.027, -0.026],
     widthPc: 7.3,
     depth: { model: 'bowl', cx: 0.07, cy: 0.02, deep: 0.055, curvature: 0.23 },
     brightness: 1,
@@ -833,6 +845,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 2.4,
     image: 'lagoon',
     aspect: 3481 / 4097,
+    onSky: [45, 1, -0.105, 0.06],
     widthPc: 1.3,
     depth: { model: 'sheet' },
     brightness: 1,
@@ -878,6 +891,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 1.4,
     image: 'horsehead',
     aspect: 2839 / 2065,
+    onSky: [-104, 0.77, 0.079, 0.04],
     widthPc: 0.75,
     depth: { model: 'pillars' },
     brightness: 0.8,
@@ -902,6 +916,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 20,
     image: 'westerlund2',
     aspect: 3840 / 2877,
+    onSky: [-8.5, 0.75, -0.073, -0.002],
     widthPc: 12,
     depth: { model: 'bowl', cx: 0.1, cy: 0.08, deep: 0.05, curvature: 0.3 },
     brightness: 1,
@@ -927,6 +942,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 1.3,
     image: 'ring',
     aspect: 3840 / 3895,
+    onSky: [140, 0.67, 0.014, 0.006],
     widthPc: 0.73,
     depth: { model: 'barrel', a: 0.28, b: 0.22, angleDeg: 30, lobe: 0.5 },
     brightness: 1,
@@ -954,6 +970,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 0.5,
     image: 'southernring',
     aspect: 3840 / 3576,
+    onSky: [112, 1.96, 0.041, 0.017],
     widthPc: 0.27,
     depth: { model: 'barrel', a: 0.26, b: 0.17, angleDeg: 20, lobe: 0.45 },
     brightness: 1,
@@ -979,6 +996,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 2.4,
     image: 'helix',
     aspect: 3800 / 4096,
+    onSky: [-0.5, 1.12, -0.034, -0.002],
     widthPc: 1.4,
     depth: { model: 'barrel', a: 0.3, b: 0.27, angleDeg: 0, lobe: 0.4 },
     brightness: 1,
@@ -1029,6 +1047,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 1.1,
     image: 'butterfly',
     aspect: 3515 / 4096,
+    onSky: [128.5, 1.18, 0.069, -0.023],
     widthPc: 0.6,
     depth: { model: 'bipolar', axisDeg: 62, waist: 0.03, flare: 0.45 },
     brightness: 1,
@@ -1104,6 +1123,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 70,
     image: 'veil',
     aspect: 3840 / 3333,
+    onSky: [0, 1.41, -0.017, -0.036],
     widthPc: 45,
     depth: { model: 'shell', a: 0.38, b: 0.42, angleDeg: 0, depth: 0.35 },
     brightness: 1,
@@ -1732,6 +1752,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 1.4,
     image: 'boomerang',
     aspect: 1,
+    onSky: [-59.5, 0.65, -0.029, -0.003],
     widthPc: 0.9,
     depth: { model: 'bipolar', axisDeg: 140, waist: 0.04, flare: 0.4 },
     brightness: 1,
@@ -1782,6 +1803,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 0.55,
     image: 'egg',
     aspect: 1668 / 1552,
+    onSky: [-45.5, 0.84, 0.017, -0.022],
     widthPc: 0.35,
     depth: { model: 'bipolar', axisDeg: 150, waist: 0.04, flare: 0.35 },
     brightness: 1,
@@ -1807,6 +1829,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 30,
     image: 'sn1987a',
     aspect: 3667 / 4024,
+    onSky: [-10.5, 1.45, 0.004, -0.015],
     widthPc: 25,
     depth: { model: 'sheet' },
     brightness: 1,
@@ -2145,6 +2168,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 70,
     image: 'rosette',
     aspect: 3840 / 3267,
+    onSky: [0, 1.02, -0.044, -0.02],
     widthPc: 43,
     depth: { model: 'shell', a: 0.33, b: 0.34, angleDeg: 0, depth: 0.32 },
     brightness: 1,
@@ -2169,12 +2193,13 @@ export const DEEP_SKY: readonly DeepDef[] = [
     distPc: 1650,
     framePc: 22,
     image: 'crescent',
-    anchor: [0.58, 0.56],
+    anchor: [0.42, 0.56],
     aspect: 3840 / 3673,
+    onSky: [90, 0.91, -0.017, -0.018],
     widthPc: 32,
-    depth: { model: 'shell', a: 0.14, b: 0.1, angleDeg: 25, depth: 0.12 },
+    depth: { model: 'shell', a: 0.14, b: 0.1, angleDeg: -25, depth: 0.12 },
     brightness: 1,
-    core: { at: [0.58, 0.56], color: [0.8, 0.88, 1], label: 'WR 136' },
+    core: { at: [0.42, 0.56], color: [0.8, 0.88, 1], label: 'WR 136' },
     facts: {
       type: tx('Wolf–Rayet rüzgâr kabarcığı'),
       stats: [
@@ -2197,6 +2222,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     image: 'bubble',
     anchor: [0.6, 0.6],
     aspect: 3840 / 3647,
+    onSky: [-33.5, 1.07, 0.177, -0.253],
     widthPc: 3.4,
     depth: { model: 'shell', a: 0.3, b: 0.3, angleDeg: 0, depth: 0.3 },
     brightness: 1,
@@ -2223,6 +2249,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     image: 'dumbbell',
     anchor: [0.5, 0.55],
     aspect: 2995 / 2400,
+    onSky: [0, 0.85, 0, -0.03],
     widthPc: 1.65,
     depth: { model: 'bipolar', axisDeg: 130, waist: 0.18, flare: 0.4 },
     brightness: 1,
@@ -2298,6 +2325,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 150,
     image: 'heart',
     aspect: 3840 / 2591,
+    onSky: [90, 0.99, 0.004, -0.006],
     widthPc: 96,
     depth: { model: 'bowl', cx: 0, cy: 0, deep: 0.22, curvature: 0.8 },
     brightness: 1.15,
@@ -2322,6 +2350,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 70,
     image: 'northamerica',
     aspect: 2758 / 1890,
+    onSky: [4, 1.31, 0.336, 0.039],
     widthPc: 44,
     depth: { model: 'sheet' },
     brightness: 1.1,
@@ -2831,6 +2860,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 10,
     image: 'aeaur',
     aspect: 3840 / 3141,
+    onSky: [117.5, 1.12, -0.016, 0.086],
     // IC 405, ~37′ (amateur mosaic, CC0), drawn ~1.1° across.
     widthPc: 7.5,
     depth: { model: 'sheet' },
@@ -2884,6 +2914,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 140,
     image: 'carinaneb',
     aspect: 3817 / 4096,
+    onSky: [0, 0.44, -0.005, -0.002],
     // ESO VST, ~2.3° × 2.5°.
     widthPc: 95,
     depth: { model: 'sheet' },
@@ -2911,6 +2942,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 22,
     image: 'eagle',
     aspect: 1,
+    onSky: [0, 1.08, -0.014, 0.084],
     // ESO WFI mosaic, ~0.5° across.
     widthPc: 15,
     depth: { model: 'bowl', cx: 0.04, cy: 0.06, deep: 0.05, curvature: 0.2 },
@@ -2962,6 +2994,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 4,
     image: 'taurus',
     aspect: 2984 / 3377,
+    onSky: [-1, 0.7, -0.256, -0.111],
     // ESO (APEX LABOCA + optical), ~1.2° across.
     widthPc: 2.9,
     depth: { model: 'sheet' },
@@ -3249,6 +3282,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     framePc: 8,
     image: 'westerlund1',
     aspect: 3840 / 3839,
+    onSky: [-75.5, 1.3, 0.004, -0.007],
     // Webb NIRCam (2024), ~4.4′ across.
     widthPc: 5,
     depth: { model: 'ellipsoid', radius: 0.25, depth: 0.25, extent: 0.55 },

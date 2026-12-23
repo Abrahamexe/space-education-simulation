@@ -53,9 +53,11 @@ export class Input {
     // One click is enough: waiting to see whether a second click follows
     // made every click feel late, and "double-click to go" was not obvious.
     if (!this.engine.rig.active) return;
+    if (hit && this.nav.intercept?.(hit)) return;
     if (hit && this.engine.rig.mapMode) this.selection.select(hit);
     else if (hit) void this.nav.flyTo(hit);
-    else this.selection.select(null);
+    // The empty sky does not end a measurement half made.
+    else if (!document.body.classList.contains('measuring')) this.selection.select(null);
   };
 
   private readonly onDouble = (e: MouseEvent) => {
