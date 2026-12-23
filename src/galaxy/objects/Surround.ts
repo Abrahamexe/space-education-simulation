@@ -87,7 +87,7 @@ export class Surround {
     this.box.frustumCulled = false;
     this.box.renderOrder = 2.95;
     this.box.visible = false;
-    LowRes.apply(this.box);
+    LowRes.apply(this.box, 1, true);
     this.group.add(this.box);
 
     this.stars = makePoints(from.pos, from.col, from.size, { brightness: 1, nearFade: k * 0.05, minPx: 1, maxPx: 4 });

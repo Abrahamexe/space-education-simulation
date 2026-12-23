@@ -22,7 +22,10 @@ import { science } from '../core/Science';
 import { StarSystem, type SystemMember } from '../galaxy/objects/StarSystem';
 import { tx, locale } from '../i18n/core.ts';
 import { SUN_TURN_MYR } from '../galaxy/sunOrbit';
-import { starClass } from '../galaxy/NearStars';
+import { starClass, type UnnamedStars } from '../galaxy/NearStars';
+import { bvToKelvin } from '../surface/astro';
+import { blackbodyLinear } from '../utils/color';
+import { PLACE_SWATCH } from './UniverseMenu';
 import { nearStarDef, starKind, starTitle } from '../galaxy/nearStarBody';
 import { Vector3 } from 'three';
 
@@ -73,6 +76,33 @@ const GLOBULAR = new Set(DEEP_SKY.filter((d) => d.kind === 'cluster' && d.globul
 const STARS = new Set(DEEP_SKY.filter((d) => ['giant', 'variable', 'runaway', 'dwarf', 'system'].includes(d.category)).map((d) => d.id));
 /** Hand-made giants that are not supergiants. */
 const ORANGE = ['aldebaran', 'arcturus'];
+
+/** Dots of the menu's rows: a star in its own colour, the rest in their catalogue's colour on the map. */
+const css = (c: readonly number[]) => `rgb(${c.map((x) => Math.round(x * 255)).join(',')})`;
+const starSwatch = (kelvin: number) => `#${blackbodyLinear(kelvin).getHexString()}`;
+const SWATCHES = new Map<string, string>([
+  ...DEEP_SKY.map((d): [string, string] => {
+    const star = d.kind === 'system' ? d.stars.find((s) => !s.blackHole && !s.pulsar) : undefined;
+    if (star && d.category !== 'blackhole' && d.category !== 'pulsar') return [d.id, starSwatch(star.tempK)];
+    const kind: CatalogKind =
+      d.category === 'blackhole' ? 'holes'
+      : d.category === 'pulsar' ? 'pulsars'
+      : d.category === 'cluster' ? (GLOBULAR.has(d.id) ? 'globulars' : 'open')
+      : d.category === 'nebula' ? (SNR.includes(d.id) ? 'remnants' : 'planetaries')
+      : d.category === 'birth' ? 'hii'
+      : 'systems';
+    return [d.id, css(CATALOGS[kind].color)];
+  }),
+  ...EXTRAGALACTIC.map((d): [string, string] => [d.id, d.category === 'blackhole' ? css(CATALOGS.holes.color) : PLACE_SWATCH[d.menu === 'cluster' ? 'cluster' : 'galaxy']]),
+]);
+/** Right ascension and declination, short: "12h34m +56°". */
+const skyPlace = ({ ra, dec }: { ra: number; dec: number }) => {
+  const m = Math.floor((((ra % 360) + 360) % 360) * 4);
+  const d = Math.floor(Math.abs(dec) * 60);
+  const two = (x: number) => String(x).padStart(2, '0');
+  return `${two(Math.floor(m / 60))}h${two(m % 60)}m ${dec < 0 ? '−' : '+'}${two(Math.floor(d / 60))}°${two(d % 60)}′`;
+};
+const swatchOf = (id: string) => SWATCHES.get(id) ?? (id === 'sgr-a' || id === 'sstars' || id.endsWith('-hole') ? css(CATALOGS.holes.color) : PLACE_SWATCH.wall);
 
 /** A distance for the narrow column of a list. */
 const shortLy = (pc: number) => lightYears(pc).replace(/ ışık yılı$/, tx(' ıy')).replace(/ light[- ]years?$/, tx(' ıy'));
@@ -301,7 +331,7 @@ export class GalaxyHud {
         .map((r) => {
           const t = byId.get(r.id)!;
           const type = r.type ?? t.facts?.type ?? t.fact ?? '';
-          return { id: r.id, name: r.name, meta: shortLy(distOf(r.id)), title: type, note: type, run: () => this.go(t) };
+          return { id: r.id, name: r.name, meta: shortLy(distOf(r.id)), title: type, swatch: swatchOf(r.id), run: () => this.go(t) };
         });
     // The Magellanic Clouds are beyond the Galaxy's disc (~50 kpc).
     const inGalaxy = (d: { distPc: number }) => d.distPc < 30_000;
@@ -312,8 +342,8 @@ export class GalaxyHud {
     const gal = (m: string): Item[] => beyond.filter((d) => d.category === 'galaxy' && (d.menu ?? 'galaxy') === m).map((d) => ({ id: d.id, name: d.short }));
     // A galaxy with no picture is reached as its black hole: listed once, with the galaxies.
     const smbh = EXTRAGALACTIC.filter((d) => d.hole && (d.image || d.category === 'blackhole') && byId.has(d.image ? `${d.id}-hole` : d.id)).map((d) => ({ id: d.image ? `${d.id}-hole` : d.id, name: d.hole!.short }));
-    // Under every sub-heading the famous ones and the record holders; all of its kind behind its last row.
-    const row = (e: CatalogEntry, note = entryNote(e)): DrillRow => ({ id: e.twin ?? e.id, name: e.title, meta: shortLy(e.distPc), note, title: note, words: wordsOf(e), run: () => this.goCatalog(e) });
+    // Under every sub-heading the famous ones and the record holders; all of its kind behind its button.
+    const row = (e: CatalogEntry, tag?: string): DrillRow => ({ id: e.twin ?? e.id, name: e.title, meta: shortLy(e.distPc), title: entryNote(e), tag, swatch: css(CATALOGS[e.kind].color), words: wordsOf(e), run: () => this.goCatalog(e) });
     const page = (kind: CatalogKind): DrillPage => ({
       id: kind,
       title: CATALOGS[kind].title,
@@ -340,9 +370,9 @@ export class GalaxyHud {
           rows: [
             ...rows.map((r) => {
               const won = best.find((x) => x.e.twin === r.id);
-              return won ? { ...r, note: `${won.note} · ${r.note}` } : r;
+              return won ? { ...r, tag: won.tag } : r;
             }),
-            ...best.filter((x) => !x.e.twin || !has.has(x.e.twin)).map((x) => row(x.e, x.note)),
+            ...best.filter((x) => !x.e.twin || !has.has(x.e.twin)).map((x) => row(x.e, x.tag)),
           ],
           page: page(kind),
         };
@@ -412,7 +442,7 @@ export class GalaxyHud {
             const key = r.id ?? r.name;
             if (seen.has(key) || key.startsWith('cat-')) continue;
             seen.add(key);
-            out.push({ id: key, name: r.name, group: x.title ?? it.title, meta: r.meta, words: `${r.note ?? ''} ${byId.get(key)?.name ?? ''} ${it.title}`, go: r.run });
+            out.push({ id: key, name: r.name, group: x.title ?? it.title, meta: r.meta, words: `${r.title ?? ''} ${byId.get(key)?.name ?? ''} ${it.title}`, go: r.run });
           }
       }
       // Listed on the universe map: found here too, and taken there.
@@ -433,7 +463,7 @@ export class GalaxyHud {
       }
       const ns = view.nearStars;
       if (ns.loaded) {
-        this.foundStars ??= this.starRows(ns.named()).map((r) => ({ id: `star-${r.name}`, name: r.name, group: tx('Yıldızlar'), meta: r.meta, words: `${r.note ?? ''} ${r.words ?? ''}`, quiet: true, go: r.run }));
+        this.foundStars ??= this.starRows(ns.named()).map((r) => ({ id: `star-${r.name}`, name: r.name, group: tx('Yıldızlar'), meta: r.meta, words: `${r.title ?? ''} ${r.words ?? ''}`, quiet: true, go: r.run }));
         out.push(...this.foundStars);
       }
       return out;
@@ -664,20 +694,22 @@ export class GalaxyHud {
   private nearLists: DrillGroup[] | null = null;
 
   /** Rows for stars of the near-star catalogues. */
-  private starRows(idx: readonly number[], more: (i: number) => string = () => ''): DrillRow[] {
+  private starRows(idx: readonly number[], more: (i: number) => Partial<DrillRow> = () => ({})): DrillRow[] {
     const ns = this.view.nearStars;
     return idx.map((i) => {
       const st = ns.star(i);
       const kind = starKind(st);
-      const name = starTitle(st);
+      // One without a name in the catalogue is told from the others by its place on the sky.
+      const name = starTitle(st) === kind ? `${st.gaia ? 'Gaia' : 'HYG'} ${skyPlace(ns.equatorial(i))}` : starTitle(st);
       const made = this.madeStar(i);
       return {
         id: made?.id,
         name,
-        note: [name === kind ? '' : kind, more(i)].filter(Boolean).join(' · ') || undefined,
         meta: shortLy(st.distPc),
         words: `${st.names?.designation ?? ''} ${st.names?.hip ? `HIP ${st.names.hip}` : ''}`,
         title: kind,
+        swatch: starSwatch(bvToKelvin(ns.bvOf(i))),
+        ...more(i),
         run: () => (made ? this.go(made) : void ns.setOn(true).then(() => this.goNearStar(i))),
       };
     });
@@ -693,7 +725,7 @@ export class GalaxyHud {
 
   /**
    * The stars by type: the hand-made ones, the best known and the record holders of the type, and every
-   * star of it that has a name or a catalogue number behind the last row (the million without are left to
+   * star of it that has a name or a catalogue number behind the heading's button (the million without are left to
    * the map). `made`: rows of the hand-made destinations of a category.
    */
   private starGroups(made: (c: Category) => DrillRow[]): DrillGroup[] {
@@ -706,8 +738,9 @@ export class GalaxyHud {
       { title: tx('Değişen yıldızlar'), rows: made('variable') },
       { title: tx('Kaçak yıldızlar'), rows: made('runaway') },
     ];
-    if (!ns.loaded) {
-      void ns.ready().then(() => this.menu.refresh('stars'));
+    const unnamed = ns.unnamed;
+    if (!unnamed) {
+      void ns.sortUnnamed().then(() => this.menu.refresh('stars'));
       return [{ title: tx('Güneş’in komşuları'), rows: [random] }, { title: tx('Süperdevler'), rows: giants.filter((r) => !orange(r)) }, { title: tx('Dev yıldızlar'), rows: giants.filter(orange) }, ...others, { title: tx('Beyaz ve kahverengi cüceler'), rows: made('dwarf') }];
     }
     const classOf = (i: number) => starClass(ns.absMagOf(i), ns.bvOf(i), ns.spectOf(i));
@@ -715,31 +748,55 @@ export class GalaxyHud {
     const dist = (i: number) => ns.distOf(i);
     const named = ns.named().filter((i) => starTitle(ns.star(i)) !== starKind(ns.star(i)));
     const free = named.filter(own);
-    const first = (list: readonly number[], n: number, key: (i: number) => number) => [...list].sort((x, y) => key(x) - key(y)).filter((i, k, a) => n === list.length || a.findIndex((j) => starTitle(ns.star(j)) === starTitle(ns.star(i))) === k).slice(0, n);
-    const mag = (i: number) => `${ns.vmagOf(i).toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${tx('kadir')}`;
-    const type = (id: string, title: string, is: (i: number) => boolean, front: DrillRow[] = []): DrillGroup => {
+    /** The first `n` by `key`, a double star's two parts once (all of them: just in order). */
+    const first = (list: readonly number[], n: number, key: (i: number) => number) => {
+      const sorted = list.map((i) => [i, key(i)] as const).sort((x, y) => x[1] - y[1]).map(([i]) => i);
+      if (n === list.length) return sorted;
+      const names = new Set<string>();
+      const out: number[] = [];
+      for (const i of sorted) {
+        if (out.length >= n) break;
+        const name = starTitle(ns.star(i));
+        if (names.has(name)) continue;
+        names.add(name);
+        out.push(i);
+      }
+      return out;
+    };
+    // Listed by brightness: that figure stands on the right, the distance in the tooltip.
+    const mag = (i: number) => ({ meta: `${ns.vmagOf(i).toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${tx('kadir')}`, title: `${starKind(ns.star(i))} · ${shortLy(ns.distOf(i))}` });
+    const source = tx('Hipparcos (HYG), Gaia DR3');
+    // The hundreds of thousands without a name: the nearest of them, and how many there are.
+    const nameless = (l: UnnamedStars): DrillGroup => ({
+      title: l.total > l.nearest.length
+        ? tx`Katalogda adı olmayanlar: en yakın ${l.nearest.length.toLocaleString(locale)} / ${l.total.toLocaleString(locale)}`
+        : tx('Katalogda adı olmayanlar'),
+      rows: this.starRows(l.nearest),
+    });
+    const type = (id: string, title: string, is: (i: number) => boolean, front: DrillRow[] = [], more?: UnnamedStars): DrillGroup => {
       const all = named.filter(is);
       const mine = all.filter(own);
       // Known by a proper name: the brightest in our sky. Then the nearest of the type.
       const famous = first(mine.filter((i) => ns.star(i).names?.name), 6, (i) => ns.vmagOf(i));
       // The nearest dwarfs are in the list of neighbours above, or have planets and are listed with those.
       const near = id === 'st-super' || id === 'st-giant' ? first(mine, 1, dist) : [];
-      const note = (i: number) => (near.includes(i) ? tx`Rekor: ${tx('en yakın')}` : '');
+      const note = (i: number) => (near.includes(i) ? { tag: tx('en yakın') } : {});
       return {
         title,
         rows: [...front, ...this.starRows([...new Set([...famous, ...near])], note)],
-        page: all.length > famous.length
+        page: more || all.length > famous.length
           ? {
               id,
               title,
-              count: all.length,
-              source: tx('Hipparcos (HYG), Gaia DR3'),
+              count: all.length + (more?.nearest.length ?? 0),
+              source,
               rows: async () => {
                 const near = first(all, all.length, dist);
                 const has = (i: number) => !!ns.star(i).names?.name;
                 return [
                   { title: tx('Bilinen adlar'), rows: this.starRows(near.filter(has)) },
                   { title: tx('Yalnız katalog kodu olanlar'), rows: this.starRows(near.filter((i) => !has(i))) },
+                  ...(more ? [nameless(more)] : []),
                 ];
               },
             }
@@ -755,12 +812,12 @@ export class GalaxyHud {
       return m === undefined || (c.cls === 'M') === m;
     };
     this.nearLists = [
-      { title: tx('Güneş’in komşuları'), rows: [random, ...this.starRows(first(free, 12, dist))] },
-      { title: tx('Dünya’dan en parlak görünenler'), rows: this.starRows(first(free, 12, (i) => ns.vmagOf(i)), mag) },
-      type('st-super', tx('Süperdevler'), is('supergiant'), giants.filter((r) => !orange(r))),
-      type('st-giant', tx('Dev yıldızlar'), is('giant'), giants.filter(orange)),
-      type('st-main', tx('Güneş benzeri ve sıcak yıldızlar'), is('dwarf', false)),
-      type('st-red', tx('Kırmızı cüceler'), is('dwarf', true)),
+      { title: tx('Güneş’in komşuları'), rows: [random, ...this.starRows(first(free, 12, dist))], page: { id: 'st-near', title: tx('Güneş’in komşuları'), count: named.length + unnamed.all.nearest.length, source, rows: async () => [{ title: tx('Adı ya da katalog numarası olanlar'), rows: this.starRows(first(named, named.length, dist)) }, nameless(unnamed.all)] } },
+      { title: tx('Dünya’dan en parlak görünenler'), rows: this.starRows(first(free, 12, (i) => ns.vmagOf(i)), mag), page: { id: 'st-bright', title: tx('Dünya’dan en parlak görünenler'), count: named.length, source, rows: async () => [{ rows: this.starRows(first(named, named.length, (i) => ns.vmagOf(i)), mag) }] } },
+      type('st-super', tx('Süperdevler'), is('supergiant'), giants.filter((r) => !orange(r)), unnamed.supergiant),
+      type('st-giant', tx('Dev yıldızlar'), is('giant'), giants.filter(orange), unnamed.giant),
+      type('st-main', tx('Güneş benzeri ve sıcak yıldızlar'), is('dwarf', false), [], unnamed.main),
+      type('st-red', tx('Kırmızı cüceler'), is('dwarf', true), [], unnamed.red),
       type('st-white', tx('Beyaz ve kahverengi cüceler'), is('white'), made('dwarf')),
       ...others,
     ];

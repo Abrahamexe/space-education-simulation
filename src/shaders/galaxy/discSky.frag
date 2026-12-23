@@ -5,6 +5,8 @@ precision highp float;
 
 uniform sampler2D uSkyA;
 uniform sampler2D uSkyB;
+uniform vec3 uFillA;       // a sky still being made: up to this height (0..1) it holds one pass more;
+uniform vec3 uFillB;       // what makes up for the passes missing below and above that
 uniform vec2 uGain;        // exposure × presence of each
 uniform float uPix;        // angle of one screen pixel (rad)
 uniform vec4 uFocus;       // direction to the object in focus (disc frame), its angular radius (0: none)
@@ -28,8 +30,8 @@ void main() {
   vec3 d = normalize(vDir);
   vec2 uv = vec2(atan(d.y, d.x) / 6.2831853 + 0.5, asin(clamp(d.z, -1.0, 1.0)) / 3.1415927 + 0.5);
   vec3 c = vec3(0.0);
-  if (uGain.x > 0.0) c += textureLod(uSkyA, uv, 0.0).rgb * uGain.x;
-  if (uGain.y > 0.0) c += textureLod(uSkyB, uv, 0.0).rgb * uGain.y;
+  if (uGain.x > 0.0) c += textureLod(uSkyA, uv, 0.0).rgb * uGain.x * (uv.y < uFillA.x ? uFillA.y : uFillA.z);
+  if (uGain.y > 0.0) c += textureLod(uSkyB, uv, 0.0).rgb * uGain.y * (uv.y < uFillB.x ? uFillB.y : uFillB.z);
   // The bright bulge and the faint rim in one picture.
   c *= pow(max(lu(c), 1e-4) / 0.8, 0.55);
   c /= 1.0 + 0.5 * lu(c);

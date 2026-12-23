@@ -17,6 +17,7 @@ uniform float uExposure;   // > 0: a long exposure for sub-pixel points (faint s
 uniform float uCloudPc;    // size of one particle's cloud of light (pc)
 uniform float uGlow;       // its strength
 uniform float uDesat;      // the colour, pulled towards grey
+uniform float uSpreadPx;   // from this size on a cloud only spreads: its light no longer grows
 #endif
 
 attribute vec3 aColor;
@@ -39,6 +40,8 @@ void main() {
   px = clamp(uCloudPc * uScale / d, 1.5, 140.0);
   // Capped: a compact one seen from near by would saturate into a flat white disc.
   alpha = min(flux / (px * px * 0.26) * uGlow, 1.5);
+  float spread = min(1.0, uSpreadPx / px);
+  alpha *= spread * spread;
   // Clouds right next to the camera would be single big blobs: they fade out up close.
   alpha *= smoothstep(uCloudPc * 0.8, uCloudPc * 2.3, d);
   // Too faint to see: not drawn at all (a large sprite costs its whole area even when invisible).

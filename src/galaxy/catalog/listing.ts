@@ -1,5 +1,4 @@
 import { tx } from '../../i18n/core.ts';
-import { entryNote } from './entryDef';
 import type { CatalogEntry, CatalogKind } from './catalogs';
 
 /** How a catalogue is laid out in the menu: which names people know, and who holds its records. */
@@ -78,11 +77,11 @@ const RECORDS: Record<CatalogKind, () => [string, (e: CatalogEntry) => number | 
 };
 
 /** The record holders of a catalogue, each once, with what for. */
-export function records(kind: CatalogKind, list: readonly CatalogEntry[]): { e: CatalogEntry; note: string }[] {
+export function records(kind: CatalogKind, list: readonly CatalogEntry[]): { e: CatalogEntry; tag: string }[] {
   const out = new Map<CatalogEntry, string[]>();
   for (const [label, score] of RECORDS[kind]()) {
     const e = top(list, score);
     if (e) out.set(e, [...(out.get(e) ?? []), label]);
   }
-  return [...out].map(([e, labels]) => ({ e, note: `${tx`Rekor: ${labels.join(', ')}`}${e.twin ? '' : ` · ${entryNote(e)}`}` }));
+  return [...out].map(([e, labels]) => ({ e, tag: labels.join(', ') }));
 }

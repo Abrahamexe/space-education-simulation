@@ -16,7 +16,8 @@ import {
 } from 'three';
 import starsVert from '../shaders/galaxy/stars.vert?raw';
 import { DiscSky } from './DiscSky';
-import { catalog } from './catalog/catalogs';
+import { DEEP_SKY } from '../config/deepsky';
+import { catalog, type CatalogEntry } from './catalog/catalogs';
 import { DiscVolume } from './DiscVolume';
 import { GasBody } from './objects/GasBody';
 import { StarDots } from './objects/StarDots';
@@ -100,7 +101,7 @@ export function makePoints(
   pos: ArrayLike<number>,
   col: ArrayLike<number>,
   size: ArrayLike<number>,
-  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'haze'; cloudPc?: number; glow?: number },
+  o: { brightness: number; nearFade: number; minPx: number; maxPx?: number; soft?: 'haze'; cloudPc?: number; glow?: number; spreadPx?: number },
 ): StarPoints {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(floats(pos), 3));
@@ -124,6 +125,8 @@ export function makePoints(
               uDesat: { value: 0.4 },
               uCloudPc: { value: o.cloudPc ?? 300 },
               uGlow: { value: o.glow ?? 3 },
+              // By default the largest size a cloud is drawn at: no effect.
+              uSpreadPx: { value: o.spreadPx ?? 140 },
             }
           : {}),
       },
@@ -304,18 +307,28 @@ export class GalaxyModel {
   /** The Galaxy's known globular clusters at their measured places (Harris 2010). */
   private async addGlobulars(): Promise<void> {
     const list = await catalog('globulars');
-    const pos: number[] = [];
-    const col: number[] = [];
-    const size: number[] = [];
-    for (const e of list) {
-      pos.push(e.position.x, e.position.y, e.position.z);
-      // The bright ones (Omega Centauri: a million stars) stand out from the faint.
-      const k = Math.min(1.3, 10 ** (-0.16 * ((e.get('mv') ?? -6) + 7.5)));
-      col.push(1.0 * k, 0.86 * k, 0.62 * k);
-      size.push(45);
-    }
-    // Each a ball of ~10^5 stars most of them within some 14 pc: a small fuzzy glow, a point from afar.
-    this.add(makePoints(pos, col, size, { brightness: 1.3, nearFade: 400, minPx: 2, maxPx: 8, soft: 'haze', cloudPc: 14, glow: 1.5 }), 'galaxy-globulars');
+    const made = new Map(DEEP_SKY.map((d) => [d.id, d]));
+    const cloud = (entries: readonly CatalogEntry[], name: string) => {
+      const pos: number[] = [];
+      const col: number[] = [];
+      const size: number[] = [];
+      for (const e of entries) {
+        // One built by hand stands at its own distance, a little off the catalogue's: one place for both.
+        const own = e.twin ? made.get(e.twin) : undefined;
+        const at = own ? equatorialToScene(own.ra, own.dec).multiplyScalar(own.distPc) : e.position;
+        pos.push(at.x, at.y, at.z);
+        // The bright ones (Omega Centauri: a million stars) stand out from the faint.
+        const k = Math.min(1.3, 10 ** (-0.16 * ((e.get('mv') ?? -6) + 7.5)));
+        col.push(1.0 * k, 0.86 * k, 0.62 * k);
+        size.push(45);
+      }
+      // Each a ball of ~10^5 stars most of them within some 14 pc: a small fuzzy glow, a point from afar.
+      // Near by, that glow would saturate into a flat white ball: it thins out as it grows.
+      this.add(makePoints(pos, col, size, { brightness: 1.3, nearFade: 400, minPx: 2, maxPx: 8, soft: 'haze', cloudPc: 14, glow: 1.5, spreadPx: 8 }), name);
+    };
+    cloud(list.filter((e) => !e.twin), 'galaxy-globulars');
+    // Those built by hand keep their place while the disc turns (turnBack), and so do their points.
+    cloud(list.filter((e) => e.twin), 'galaxy-made-globulars');
   }
 
   private addDeepField(): void {

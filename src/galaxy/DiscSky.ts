@@ -52,8 +52,14 @@ interface Sky {
   target: WebGLRenderTarget;
   /** Scene position (pc) it was made for. */
   at: Vector3;
+  /** Exposure, and the one it eases to (measured again when all passes are in). */
   gain: number;
-  /** 0..1, eases to 1 once finished and back to 0 when the next one takes over. */
+  goal: number;
+  /** Passes that are whole, and rows of the next one. */
+  pass: number;
+  row: number;
+  q: SkyQuality;
+  /** 0..1, eases to 1 once the first pass is in and back to 0 when the next one takes over. */
   shown: number;
 }
 
@@ -61,7 +67,7 @@ interface Sky {
  * The Milky Way behind the objects inside it. The volume of the whole disc (DiscVolume) is made for
  * the view from outside; from within, the same picture, light and dust are marched once for the whole
  * sky, a strip a frame, and reused: near an object the backdrop hardly changes. A flight makes the sky
- * of its destination on the way.
+ * of its destination on the way. It shows from the first pass on, a little grainy; the others clear it up.
  */
 export class DiscSky {
   readonly mesh: Mesh<SphereGeometry, ShaderMaterial>;
@@ -74,7 +80,7 @@ export class DiscSky {
   private readonly ortho = new OrthographicCamera();
   private readonly skies: (Sky | null)[] = [null, null];
   private current = 0;
-  private job: { slot: number; at: Vector3; pass: number; row: number; q: SkyQuality; waiting: boolean } | null = null;
+  private job: { slot: number; at: Vector3; q: SkyQuality; resume: boolean; waiting: boolean } | null = null;
   private hasPicture = false;
   private hasNoise = false;
   private readonly tmp = new Vector3();
@@ -124,6 +130,8 @@ export class DiscSky {
         uniforms: {
           uSkyA: { value: null },
           uSkyB: { value: null },
+          uFillA: { value: new Vector3(0, 1, 1) },
+          uFillB: { value: new Vector3(0, 1, 1) },
           uGain: { value: { x: 0, y: 0 } },
           uPix: { value: 0.001 },
           uFocus: { value: new Vector4() },
@@ -175,6 +183,9 @@ export class DiscSky {
       const s = this.skies[i];
       if (!s) continue;
       s.shown = MathUtils.clamp(s.shown + (i === this.current ? dt : -dt) / 0.7, 0, 1);
+      s.gain += (s.goal - s.gain) * (1 - Math.exp(-dt * 3));
+      const fill = (i ? u.uFillB : u.uFillA).value as Vector3;
+      fill.set(s.row / (s.q.width / 2), s.q.passes / (s.pass + 1), s.q.passes / Math.max(1, s.pass));
       const off = s.at.distanceTo(camera.position) / Math.max(1, this.outside(s.at));
       g[i] = s.gain * k * MathUtils.smoothstep(s.shown, 0, 1) * (1 - MathUtils.smoothstep(off, FITS_PC[0], FITS_PC[1]));
     }
@@ -205,62 +216,77 @@ export class DiscSky {
       this.job = null;
     }
     const cur = this.skies[this.current];
-    if (cur && near(cur.at)) return;
+    if (cur && near(cur.at)) {
+      if (cur.pass >= cur.q.passes) return;
+      // Left half made for a flight that came back: carried on with.
+      if (cur.q === this.quality) {
+        this.job = { slot: this.current, at: cur.at.clone(), q: cur.q, resume: true, waiting: false };
+        return;
+      }
+    }
     const slot = cur ? 1 - this.current : this.current;
     // The other one is still fading out.
     if ((this.skies[slot]?.shown ?? 0) > 0) return;
-    this.job = { slot, at: want.clone(), pass: 0, row: 0, q: this.quality, waiting: false };
+    this.job = { slot, at: want.clone(), q: this.quality, resume: false, waiting: false };
   }
 
   private strip(renderer: WebGLRenderer): void {
     const job = this.job!;
     const { width: w, passes } = job.q;
     const h = w / 2;
-    // The band of the disc costs several times what the poles do; a slower screen leaves a frame more time, a busy card less.
-    const band = Math.abs((job.row + job.q.rows / 2) / h - 0.5) < 0.17;
-    const rows = Math.round(job.q.rows * (band ? 0.35 : 1.35) * gpuBudget.piece * MathUtils.clamp(gpuBudget.refresh / 7, 1, 2.2)) || 1;
     let sky = this.skies[job.slot];
     if (!sky || sky.target.width !== w) {
       sky?.target.dispose();
       const target = new WebGLRenderTarget(w, h, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping });
-      sky = { target, at: new Vector3(), gain: 0, shown: 0 };
+      sky = { target, at: new Vector3(), gain: 0, goal: 0, pass: 0, row: 0, q: job.q, shown: 0 };
       this.skies[job.slot] = sky;
     }
+    const fresh = !job.resume;
+    if (fresh) {
+      job.resume = true;
+      sky.pass = sky.row = sky.gain = sky.goal = 0;
+      sky.q = job.q;
+      sky.at.copy(job.at);
+    }
+    // The band of the disc costs several times what the poles do; a slower screen leaves a frame more time, a busy card less.
+    const band = Math.abs((sky.row + job.q.rows / 2) / h - 0.5) < 0.17;
+    const rows = Math.round(job.q.rows * (band ? 0.35 : 1.35) * gpuBudget.piece * MathUtils.clamp(gpuBudget.refresh / 7, 1, 2.2)) || 1;
     const u = this.bake.uniforms;
     const old = renderer.getRenderTarget();
     const autoClear = renderer.autoClear;
     renderer.autoClear = false;
     const t = sky.target;
-    if (job.pass === 0 && job.row === 0) {
-      sky.gain = 0;
-      sky.at.copy(job.at);
+    if (fresh) {
       renderer.setRenderTarget(t);
       renderer.clear();
     }
     this.toDisc(this.tmp.copy(job.at).sub(GAL.centre).multiplyScalar(0.001), u.uCam.value as Vector3);
-    u.uPass.value = job.pass;
+    u.uPass.value = sky.pass;
     u.uTexel.value = (2 * Math.PI) / w;
     this.bake.blendAlpha = 1 / passes;
     this.bakeQuad.material = this.bake;
     t.scissorTest = true;
-    t.scissor.set(0, job.row, w, rows);
+    t.scissor.set(0, sky.row, w, rows);
     renderer.setRenderTarget(t);
     renderer.render(this.scene, this.ortho);
     t.scissorTest = false;
-    job.row += rows;
-    if (job.row >= h) {
-      job.row = 0;
-      job.pass++;
+    sky.row += rows;
+    if (sky.row >= h) {
+      sky.row = 0;
+      sky.pass++;
+      // The first is enough to show, the last settles the exposure.
+      if (sky.pass === 1 || sky.pass >= passes) this.expose(renderer, sky);
     }
-    if (job.pass >= passes) this.finish(renderer, job.slot, sky);
     renderer.setRenderTarget(old);
     renderer.autoClear = autoClear;
   }
 
-  /** All passes are in: read a few hundred samples back, set the exposure, show it. */
-  private finish(renderer: WebGLRenderer, slot: number, sky: Sky): void {
+  /** Read a few hundred samples back, set the exposure and show it; with all passes in, the job is done. */
+  private expose(renderer: WebGLRenderer, sky: Sky): void {
     const job = this.job!;
-    job.waiting = true;
+    const last = sky.pass >= sky.q.passes;
+    const missing = sky.q.passes / sky.pass;
+    job.waiting = last;
     this.probe.uniforms.uSky.value = sky.target.texture;
     this.bakeQuad.material = this.probe;
     renderer.setRenderTarget(this.probeTarget);
@@ -269,16 +295,22 @@ export class DiscSky {
     renderer
       .readRenderTargetPixelsAsync(this.probeTarget, 0, 0, PROBE[0], PROBE[1], buf)
       .then(() => {
+        // Given up meanwhile for another destination.
+        if (this.job !== job) return;
         const f = (i: number) => DataUtils.fromHalfFloat(buf[i]);
         const L: number[] = [];
         for (let i = 0; i < buf.length; i += 4) L.push(f(i) * 0.3 + f(i + 1) * 0.5 + f(i + 2) * 0.2);
         L.sort((a, b) => a - b);
         // Not brightened without end: from far outside the band is a small part of the sky.
-        sky.gain = 0.8 / Math.max(L[Math.floor(L.length * 0.93)], 0.02);
+        sky.goal = 0.8 / Math.max(L[Math.floor(L.length * 0.93)] * missing, 0.02);
+        if (sky.gain > 0) return;
+        sky.gain = sky.goal;
         sky.shown = 0;
-        this.current = slot;
+        this.current = job.slot;
       })
       .catch(() => undefined)
-      .finally(() => (this.job = null));
+      .finally(() => {
+        if (last && this.job === job) this.job = null;
+      });
   }
 }

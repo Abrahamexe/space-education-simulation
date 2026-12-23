@@ -44,6 +44,15 @@ function mainSeqMag(bv: number): number {
   return MAIN_SEQ[MAIN_SEQ.length - 1][1];
 }
 
+/** Stars without a name: how many there are, and the nearest of them. */
+export interface UnnamedStars {
+  total: number;
+  nearest: number[];
+}
+export type UnnamedType = 'all' | 'supergiant' | 'giant' | 'main' | 'red';
+/** As many of a type as a list is any use for; the map has them all. */
+const UNNAMED_MOST = 1000;
+
 export type StarLum = 'dwarf' | 'giant' | 'supergiant' | 'white';
 
 /** Standard B − V upper edges of the spectral classes (main sequence). */
@@ -350,6 +359,42 @@ export class NearStars {
   /** Every star with a catalogue name, by index. */
   named(): number[] {
     return [...this.starNames.keys()];
+  }
+
+  /** The stars without a name in the catalogue, by type; null until `sortUnnamed` is done. */
+  unnamed: Record<UnnamedType, UnnamedStars> | null = null;
+  private sorting: Promise<void> | null = null;
+
+  /** Goes through them all once, some at a time so that no frame waits. */
+  sortUnnamed(): Promise<void> {
+    return (this.sorting ??= (async () => {
+      await this.ready();
+      const make = (): UnnamedStars & { reach: number } => ({ total: 0, nearest: [], reach: Infinity });
+      const out = { all: make(), supergiant: make(), giant: make(), main: make(), red: make() };
+      const byDist = (x: number, y: number) => this.distOf(x) - this.distOf(y);
+      const trim = (l: UnnamedStars & { reach: number }) => {
+        l.nearest.sort(byDist).splice(UNNAMED_MOST);
+        if (l.nearest.length === UNNAMED_MOST) l.reach = this.distOf(l.nearest[UNNAMED_MOST - 1]);
+      };
+      const add = (l: UnnamedStars & { reach: number }, i: number, d: number) => {
+        l.total++;
+        if (d >= l.reach) return;
+        l.nearest.push(i);
+        if (l.nearest.length >= UNNAMED_MOST * 4) trim(l);
+      };
+      for (let i = 0; i < this.absMag.length; i++) {
+        if (i % 20_000 === 19_999) await new Promise((ok) => setTimeout(ok));
+        if (this.starNames.has(i)) continue;
+        const d = this.distOf(i);
+        add(out.all, i, d);
+        const { cls, lum } = starClass(this.absMag[i], this.bv[i]);
+        if (lum === 'supergiant' || lum === 'giant') add(out[lum], i, d);
+        // A "red dwarf" brighter than any is a star of odd measurements: in no list.
+        else if (lum === 'dwarf' && (cls !== 'M' || this.absMag[i] >= 7)) add(cls === 'M' ? out.red : out.main, i, d);
+      }
+      for (const l of Object.values(out)) trim(l);
+      this.unnamed = out;
+    })());
   }
 
   /** Distance from the Sun (pc), absolute V, B − V and apparent V of star i, for list scores. */

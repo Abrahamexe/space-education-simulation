@@ -16,6 +16,8 @@ export class Pace {
   every = 1;
   private readonly gaps: number[] = [];
   private last = 0;
+  /** What a frame cost at the last decision (ms). */
+  private cost = 0;
   private drawn = 0;
   private over = 0;
   private under = 0;
@@ -47,8 +49,10 @@ export class Pace {
     const short = this.gaps[8];
     this.gaps.length = 0;
     const times = short / this.screen;
-    // Shorter, or no multiple of the old one (the window moved to another screen).
-    if (times < 0.9 || Math.abs(times - Math.round(times)) > 0.12) {
+    // Shorter, or no multiple of the old one (the window moved to another screen). Longer gaps say nothing
+    // about the screen while frames themselves take longer than its refresh.
+    const busy = this.cost > this.screen * 0.9;
+    if (times < 0.9 || (!busy && Math.abs(times - Math.round(times)) > 0.12)) {
       this.screen = Math.max(4, short);
       this.every = 1;
       this.over = this.under = 0;
@@ -57,6 +61,7 @@ export class Pace {
 
   /** What a frame costs now (ms), with everything that can be drawn coarser already so (`least`). */
   decide(cost: number, least: boolean): void {
+    this.cost = cost;
     if (this.trying > 0) this.trying--;
     this.over = least && cost > this.interval * 1.05 ? this.over + 1 : 0;
     if (this.over >= SLOWER_AFTER && (this.every + 1) * this.screen <= SLOWEST) {

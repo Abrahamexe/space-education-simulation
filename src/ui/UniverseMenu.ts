@@ -24,7 +24,7 @@ const GROUP_NAME: Record<PlaceGroup, string> = {
 };
 
 /** Swatch per kind of place (the map's own colours). */
-const SWATCH: Record<string, string> = {
+export const PLACE_SWATCH: Record<string, string> = {
   home: '#f2b35e',
   galaxy: '#a9c8ff',
   cluster: '#ffd9a0',
@@ -61,7 +61,7 @@ export class UniverseMenu {
       id: p.t.def.id,
       name: nameOf(p),
       meta: p.t.def.kind === 'home' ? tx('biz') : distance(p.t),
-      swatch: SWATCH[p.t.def.kind] ?? '#fff',
+      swatch: PLACE_SWATCH[p.t.def.kind] ?? '#fff',
       title: p.t.def.type,
       run: () => onGo(p.t),
     });

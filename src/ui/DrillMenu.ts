@@ -12,8 +12,10 @@ export interface DrillRow {
   name: string;
   /** Short figure or word on the right. */
   meta?: string;
-  /** A second line under the name. */
+  /** A second line under the name, for rows that are not plain things of their heading. */
   note?: string;
+  /** What it holds the record for: a small framed word under the name. */
+  tag?: string;
   /** The thing's colour on the map. */
   swatch?: string;
   title?: string;
@@ -25,7 +27,7 @@ export interface DrillRow {
 export interface DrillGroup {
   title?: string;
   rows: readonly DrillRow[];
-  /** The whole catalogue these rows are picked from: opened by the last row of the group. */
+  /** The whole catalogue these rows are picked from: opened by the button on the group's heading. */
   page?: DrillPage;
 }
 
@@ -228,15 +230,14 @@ export class DrillMenu {
     this.render(true, true);
   }
 
-  /** The last row of a group: the way to all of its kind. */
-  private allRow(p: DrillPage): HTMLButtonElement {
+  /** The button on a group's heading: the way to all of its kind. */
+  private allButton(p: DrillPage): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'dm-row dm-all';
+    b.className = 'dm-all';
     b.dataset.page = p.id;
-    b.innerHTML = `<span class="dm-name"></span><span class="dm-meta"></span><span class="dm-go" aria-hidden="true">${icon('next')}</span>`;
-    (b.children[0] as HTMLElement).textContent = tx('Tüm katalog');
-    (b.children[1] as HTMLElement).textContent = p.count?.toLocaleString(locale) ?? '';
+    b.innerHTML = `<span></span>${icon('next')}`;
+    (b.children[0] as HTMLElement).textContent = `${tx('Tümü')} ${p.count?.toLocaleString(locale) ?? ''}`.trim();
     b.title = tx`${p.title}: bilinenlerin hepsi`;
     b.addEventListener('click', () => this.enter(p));
     return b;
@@ -402,12 +403,11 @@ export class DrillMenu {
       let n = 0;
       for (const g of groups) {
         if (!g.rows.length && !g.page) continue;
-        if (g.title) this.list.append(this.heading(g.title));
+        if (g.title || g.page) this.list.append(this.heading(g.title ?? tx('Öne çıkanlar'), g.page));
         for (const r of g.rows) {
           this.list.append(this.row(r));
           n++;
         }
-        if (g.page) this.list.append(this.allRow(g.page));
       }
       if (!n && this.open.empty) {
         const p = document.createElement('p');
@@ -452,11 +452,14 @@ export class DrillMenu {
     requestAnimationFrame(() => delete this.list.dataset.enter);
   }
 
-  private heading(text: string): HTMLElement {
+  private heading(text: string, page?: DrillPage): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'dm-group';
     const h = document.createElement('h3');
-    h.className = 'dm-group';
     h.textContent = text;
-    return h;
+    el.append(h);
+    if (page) el.append(this.allButton(page));
+    return el;
   }
 
   private title(text: string): HTMLElement {
@@ -480,6 +483,12 @@ export class DrillMenu {
       name.append(s);
     }
     (b.querySelector('.dm-meta') as HTMLElement).textContent = r.meta ?? '';
+    if (r.tag) {
+      const s = document.createElement('span');
+      s.className = 'dm-tag';
+      s.textContent = r.tag;
+      b.append(s);
+    }
     if (r.title) b.title = r.title;
     b.addEventListener('click', () => r.run());
     return b;
@@ -487,9 +496,9 @@ export class DrillMenu {
 
   private mark(): void {
     const id = this.current;
-    // Selected, but listed only in a group's whole catalogue: that row carries the mark.
+    // Selected, but listed only in a group's whole catalogue: the way there carries the mark.
     const listed = !!id && !!this.list.querySelector(`.dm-row[data-id="${CSS.escape(id)}"]`);
-    for (const b of this.list.querySelectorAll<HTMLElement>('.dm-row')) b.setAttribute('aria-current', String(!!id && (b.dataset.page ? !listed && id.startsWith(`cat-${b.dataset.page}-`) : b.dataset.id === id)));
+    for (const b of this.list.querySelectorAll<HTMLElement>('.dm-row, .dm-all')) b.setAttribute('aria-current', String(!!id && (b.dataset.page ? !listed && id.startsWith(`cat-${b.dataset.page}-`) : b.dataset.id === id)));
     for (const b of this.list.querySelectorAll<HTMLElement>('.dm-sec')) {
       const s = this.items.find((i) => i !== 'gap' && i.id === b.dataset.sec);
       const holds = !!id && !!s && s !== 'gap' && s.kind !== 'action' && (s.has ? s.has(id) : !s.live && this.groupsOf(s).some((g) => g.rows.some((r) => r.id === id)));

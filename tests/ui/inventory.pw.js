@@ -127,7 +127,7 @@ async (page) => {
   const gx = '.gx-left';
   await lists(G, gx, [['nebulae', 'orion'], ['stars', ''], ['clusters', ''], ['systems', ''], ['holes', 'sgr-a'], ['structures', '']]);
   // The full catalogues: behind the last row of each sub-heading.
-  for (const [id, pages] of [['nebulae', ['hii', 'remnants', 'planetaries']], ['stars', ['st-super', 'st-giant', 'st-main']], ['clusters', ['globulars', 'open']], ['systems', ['systems']], ['holes', ['holes', 'pulsars']]]) {
+  for (const [id, pages] of [['nebulae', ['hii', 'remnants', 'planetaries']], ['stars', ['st-near', 'st-bright', 'st-super', 'st-giant', 'st-main', 'st-red']], ['clusters', ['globulars', 'open']], ['systems', ['systems']], ['holes', ['holes', 'pulsars']]]) {
     await open(`${gx} .dm-sec[data-sec="${id}"]`);
     for (const p of pages) {
       await page.waitForSelector(`${gx} [data-page="${p}"]`, { timeout: 15000 }).catch(() => 0);

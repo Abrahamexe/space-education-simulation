@@ -43,3 +43,13 @@ test('a window moved to a 60 Hz screen is measured again', () => {
   run(p, 60, 4, 100);
   assert.ok(Math.abs(p.screen - 1000 / 60) < 0.1);
 });
+
+test('frames that the graphics card holds up are not taken for a slower screen', () => {
+  const p = new Pace();
+  run(p, 72, 4, 100);
+  p.decide(17, false);
+  // Every frame comes a refresh and a half after the last.
+  let t = 1e6;
+  for (let i = 0; i < 200; i++) p.due((t += 20.8));
+  assert.ok(Math.abs(p.screen - 1000 / 72) < 0.1);
+});
