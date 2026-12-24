@@ -58,7 +58,7 @@ export class ShowStage {
   /** The runaway pulsars' paths would read as lines of the show. */
   private paths(on: boolean): void {
     this.view.scene.traverse((o) => {
-      if (o.name === 'flight') o.visible = on;
+      if (o.name.startsWith('flight-')) o.visible = on;
     });
   }
 

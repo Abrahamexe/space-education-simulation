@@ -19,6 +19,7 @@ import { BANDS } from '../config/bands';
 import { hasBands, openBands } from './Bands';
 import { lessonsItem } from './lessons/lessons';
 import { ConstellationShow } from './shows/ConstellationShow';
+import { LightShow } from './shows/LightShow';
 import { ShowStage, type Show, type ShowHost } from './shows/ShowStage';
 import { Measure, type End } from './measure';
 import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
@@ -656,7 +657,7 @@ export class GalaxyHud {
       openList: (id) => this.menu.go(id),
       refresh: (id) => this.menu.refresh(id),
     };
-    return [new ConstellationShow(host)];
+    return [new ConstellationShow(host), new LightShow(host)];
   }
 
   /** A show's card: its own content in the card of this view. */

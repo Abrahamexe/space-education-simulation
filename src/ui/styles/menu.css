@@ -2377,3 +2377,36 @@ body:is(.photo-on, .bands-on, .tour-on, .lesson-live) .show-labels {
 :root.vw-760 .galaxy-card:has(.show-card) {
   max-height: 38vh;
 }
+
+.show-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font: var(--t-cap-xs);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+
+.show-date input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--c-hairline-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--c-ink);
+  color-scheme: dark;
+  font: var(--t-body-sm);
+}
+
+.show-card .show-priv {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--c-ink-3);
+}
+
+.show-card .ct-main {
+  margin-top: 14px;
+}
