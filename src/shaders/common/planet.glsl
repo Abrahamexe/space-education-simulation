@@ -147,6 +147,12 @@ float umbra(vec3 P) {
   return clamp((occ - uSunAngRadius - sep) / max(occ - uSunAngRadius, 1e-6), 0.0, 1.0);
 }
 
+// The camera, or for a planet seen from far off (a telescope's view) a point on the same ray nearer to it:
+// hundreds of radii away the sums below would lose the thin air's height in rounding.
+vec3 nearCamera(vec3 cam, vec3 hit, vec3 rd) {
+  return distance(cam, hit) > 8.0 ? hit - rd * 6.0 : cam;
+}
+
 // Ray / sphere (centred at origin). Returns (tNear, tFar); tNear > tFar = miss.
 vec2 raySphere(vec3 ro, vec3 rd, float r) {
   float b = dot(ro, rd);

@@ -163,8 +163,9 @@ export class Hud {
     this.beforeTour = () => menu.close();
     // Esc puts a list's scene away first, whatever has the focus.
     ctx.nav.beforeBack = () => menu.leaveScene();
-    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
+    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.frames, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
     ctx.pin = (id, pin) => this.labels.pin(id, pin);
+    ctx.nameOnly = (ids) => (this.labels.only = ids && new Set(ids));
     ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.
     ctx.playground?.onChange(() => {
@@ -179,6 +180,7 @@ export class Hud {
       else if (e.code === 'KeyN' && !ctx.playground?.active) menu.toggle('flybys');
       else if (e.code === 'KeyL' && !ctx.playground?.active) menu.toggle('interiors');
       else if (e.code === 'KeyV' && !ctx.playground?.active) menu.toggle('weather');
+      else if (e.code === 'KeyT' && !ctx.playground?.active) menu.toggle('frames');
     });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
     this.path.el.dataset.reveal = '';

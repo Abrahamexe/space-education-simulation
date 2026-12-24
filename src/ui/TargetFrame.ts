@@ -37,7 +37,7 @@ export class TargetFrame {
   update(): void {
     const { engine, nav } = this.ctx;
     const body = engine.rig.focusTarget;
-    if (!(body instanceof CelestialBody) || engine.rig.mapMode || document.body.classList.contains('mode-galaxy')) return this.hide();
+    if (!(body instanceof CelestialBody) || engine.rig.mapMode || document.body.classList.contains('mode-galaxy') || engine.pose) return this.hide();
     const cam = engine.camera;
     engine.origin.toRender(body.getAbsolutePosition(this.p), this.p);
     this.q.copy(this.p).applyMatrix4(cam.matrixWorldInverse);

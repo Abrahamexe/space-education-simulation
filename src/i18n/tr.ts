@@ -286,6 +286,7 @@ export const tr = {
       ['N', tx('Asteroit yaklaşmaları')],
       ['V', tx('Uzay havası')],
       ['L', tx('İç yapılar')],
+      ['T', tx('Ünlü kareler')],
       ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],

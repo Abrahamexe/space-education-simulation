@@ -56,8 +56,8 @@ float sunVisibility(vec3 p, vec3 L) {
 void main() {
   #include <logdepthbuf_fragment>
 
-  vec3 ro = uCamLocal;
   vec3 rd = normalize(vLocal - uCamLocal);
+  vec3 ro = nearCamera(uCamLocal, vLocal, rd);
   vec3 L = uSunDirLocal;
 
   vec2 tA = raySphere(ro, rd, uTop);

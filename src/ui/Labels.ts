@@ -108,6 +108,9 @@ export class Labels {
     }
   }
 
+  /** While set, only these bodies are named, the chosen one too only if it is among them. */
+  only: ReadonlySet<string> | null = null;
+
   private readonly pins = new Map<string, Pin & { el: HTMLElement }>();
 
   /** A name for something that is no body of the system (an asteroid passing by); null takes it away. */
@@ -215,6 +218,7 @@ export class Labels {
       const pr = projected.get(it.key);
       let show = !!pr && pr.r < MAX_RADIUS_PX;
       const body = it.entry.body;
+      if (this.only && !this.only.has(it.entry.id)) show = false;
       if (show && body instanceof Moon && body.relevanceWeight < 0.35) show = false;
       // Asteroids crowd the inner system: named only up close, or when picked.
       if (show && pr && it.entry.kind === 'asteroid' && it.entry.id !== sel && it.entry.id !== hov && pr.depth > ASTEROID_NEAR * sunDist) show = false;

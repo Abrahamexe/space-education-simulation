@@ -2728,3 +2728,170 @@ body.ship-on > :not(#app, .ship, .loading) * {
 :root.vw-760 .wave-plot {
   height: 60px;
 }
+
+/* ---- "Ünlü kareler": a photograph over the scene it was taken of ------------------------------ */
+.frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 12;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  outline: 1px solid var(--c-hairline-strong);
+  transition: opacity 420ms ease, visibility 0s 420ms;
+}
+
+.frame[data-on='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 420ms ease;
+}
+
+/* Corner marks, as on a viewfinder. */
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  --l: linear-gradient(var(--c-ink-2), var(--c-ink-2));
+  background:
+    var(--l) 0 0 / 16px 1px,
+    var(--l) 0 0 / 1px 16px,
+    var(--l) 100% 0 / 16px 1px,
+    var(--l) 100% 0 / 1px 16px,
+    var(--l) 0 100% / 16px 1px,
+    var(--l) 0 100% / 1px 16px,
+    var(--l) 100% 100% / 16px 1px,
+    var(--l) 100% 100% / 1px 16px;
+  background-repeat: no-repeat;
+}
+
+.panel-actions .pill[hidden] {
+  display: none;
+}
+
+.frame-photo {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+.frame-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.frame-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -22px;
+  width: 44px;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+  outline: 0;
+}
+
+.frame-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--c-ink);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+}
+
+.frame-handle i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border: 1px solid var(--c-ink);
+  background: #000 linear-gradient(var(--c-ink), var(--c-ink)) 50% / 1px 10px no-repeat;
+}
+
+.frame-handle:focus-visible i {
+  outline: 1px solid var(--c-ink);
+  outline-offset: 3px;
+}
+
+.frame-tag {
+  position: absolute;
+  top: 10px;
+  padding: 3px 6px;
+  background: rgba(0, 0, 0, 0.62);
+  color: var(--c-ink);
+  font: var(--t-cap-sm);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  transition: opacity 200ms ease;
+}
+
+.frame-tag[data-tag='photo'] {
+  left: 10px;
+}
+
+.frame-tag[data-tag='live'] {
+  right: 10px;
+}
+
+.frame[data-sides='photo'] [data-tag='live'],
+.frame[data-sides='live'] [data-tag='photo'] {
+  opacity: 0;
+}
+
+.frame footer {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  width: max(100%, 470px);
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+}
+
+.frame footer p {
+  margin: 0;
+  color: var(--c-ink-2);
+  font: var(--t-cap-sm);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+}
+
+.frame footer div {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.frame .pill {
+  height: 30px;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.frame .pill[aria-pressed='true'] {
+  background: var(--c-ink);
+  color: #000;
+}
+
+@media (max-width: 759px) {
+  .frame footer {
+    top: calc(100% + 10px);
+    width: calc(100vw - 24px);
+    justify-content: center;
+  }
+
+  .frame footer p {
+    display: none;
+  }
+}

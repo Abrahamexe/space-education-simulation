@@ -198,6 +198,7 @@ export class Engine {
 
     this.rig.update();
     this.applyViewShift();
+    this.pose?.(this.camera, this.viewShift);
     this.camera.updateMatrixWorld();
 
     for (const e of this.lateUpdatables) if (this.solar || !e.solarOnly) e.item.update(ctx);
@@ -218,6 +219,17 @@ export class Engine {
   setViewShift(x: number, y: number): void {
     this.viewShift.tx = x;
     this.viewShift.ty = y;
+  }
+
+  /**
+   * Has the last word on the camera, after the rig and the shift of the picture (a photograph's own view).
+   * Whoever takes it away puts the field of view back and calls `reshift`.
+   */
+  pose: ((camera: PerspectiveCamera, shift: { readonly x: number; readonly y: number }) => void) | null = null;
+
+  /** Sets the picture's shift again after something else has changed it. */
+  reshift(): void {
+    this.applyViewShift(true);
   }
 
   /** No panel stands in the picture (photo mode): what is looked at is in its middle. */

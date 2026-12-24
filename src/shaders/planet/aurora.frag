@@ -20,8 +20,8 @@ varying vec3 vLocal;
 
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 ro = uCamLocal;
   vec3 rd = normalize(vLocal - uCamLocal);
+  vec3 ro = nearCamera(uCamLocal, vLocal, rd);
   vec2 a = raySphere(ro, rd, uTop);
   if (a.x > a.y || a.y < 0.0) discard;
   float t0 = max(a.x, 0.0);

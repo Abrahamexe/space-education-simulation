@@ -672,10 +672,13 @@ export class Spacecraft implements Focusable {
 
   // ---- Frame ------------------------------------------------------------------------
 
-  /**
-   * camAbs: the camera's absolute position. view.closeUp: the camera is on a
-   * spacecraft (only its own path is drawn then).
-   */
+  /** Where it is at a time, while none of it is shown (a view from its place). */
+  locate(jd: number): boolean {
+    const s = this.trajectory.stateAt(jd, this.state);
+    if (s) this.place(s, jd, this.abs);
+    return !!s;
+  }
+
   update(ctx: FrameContext, show: boolean): void {
     const jd = ctx.time.jdTdb;
     this.jd = jd;
@@ -701,7 +704,8 @@ export class Spacecraft implements Focusable {
   }
 
   /**
-   * Everything that depends on where the camera is, run after the camera has
+   * camAbs: the camera’s absolute position. view.closeUp: the camera is on a spacecraft (only its own path is drawn
+   * then). Everything that depends on where the camera is, run after the camera has
    * moved this frame (a fast craft followed at real scale moves many of its
    * own sizes per frame: last frame's camera would be far off).
    */

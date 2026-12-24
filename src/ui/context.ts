@@ -52,6 +52,8 @@ export interface UiContext {
   staged?: readonly StagedList[];
   /** A name of its own in the scene, for what is no body here; null takes it away. */
   pin?: (id: string, pin: Pin | null) => void;
+  /** Only these bodies are named (a scene of a few things); null: all again. */
+  nameOnly?: (ids: readonly string[] | null) => void;
   /** Keeps the true scale while something scientific is shown. */
   trueScale?: TrueScale;
   /** To a region (Lagrange points, belts, heliosphere) from search. */
