@@ -154,6 +154,10 @@ export class UniverseMenu {
   }
 
   /** Mark the selected place (null: none). */
+  refresh(id: string): void {
+    for (const m of this.menus.values()) m.refresh(id);
+  }
+
   setCurrent(id: string | null): void {
     for (const m of this.menus.values()) m.setCurrent(id);
   }

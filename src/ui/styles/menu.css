@@ -2661,3 +2661,70 @@ body.ship-on > :not(#app, .ship, .loading) * {
   font-size: 9px;
   letter-spacing: 0.06em;
 }
+
+/* ==== Mergers: the wave along the foot of the picture =================================================== */
+.waves {
+  grid-template-rows: auto 1fr auto auto;
+}
+
+.waves [data-say] {
+  max-width: 56ch;
+}
+
+.waves dd {
+  font-size: clamp(16px, 1.5vw, 23px);
+}
+
+.waves dd small {
+  font: var(--t-cap-xs);
+  color: var(--c-ink-3);
+}
+
+.wave-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font: var(--t-cap-xs);
+  letter-spacing: 0.08em;
+  color: var(--c-ink-2);
+  text-shadow: 0 0 6px #000;
+}
+
+.wave-bar i {
+  height: 6px;
+  border: 1px solid var(--c-ink-2);
+  border-top: 0;
+}
+
+.wave-plot {
+  position: relative;
+  height: 84px;
+  margin-top: 12px;
+}
+
+.wave-plot canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.wave-plot i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #fff;
+}
+
+:root.vw-760 .waves dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:root.vw-760 .waves dl div:first-child {
+  grid-column: 1 / -1;
+}
+
+:root.vw-760 .wave-plot {
+  height: 60px;
+}

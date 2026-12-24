@@ -171,7 +171,11 @@ export class Engine {
    * Which scene the frame shows: the solar scene (default) or another view
    * with its own camera (the galaxy). Post-processing follows.
    */
+  /** The scene on the screen. */
+  shown: Scene | null = null;
+
   setView(scene: Scene = this.scene, camera: PerspectiveCamera = this.camera): void {
+    this.shown = scene;
     this.postfx.composer.setMainScene(scene);
     this.postfx.composer.setMainCamera(camera);
     const solar = scene === this.scene;
