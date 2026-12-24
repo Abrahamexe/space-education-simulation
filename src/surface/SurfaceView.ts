@@ -4,6 +4,7 @@ import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
 import { DAYS_PER_JULIAN_YEAR, JD_J2000, SECONDS_PER_DAY } from '../config/astro';
 import {
+  altAz,
   computeSky,
   constellationAt,
   fromAltAz,
@@ -62,6 +63,13 @@ export interface ConstellationDef {
   label: [number, number];
   lines: [number, number][][];
   bounds: [number, number][][];
+}
+
+/** Arriving for something: when, what to look at and how wide (deg). */
+export interface SurfaceArrival {
+  jd: number;
+  target: SurfaceTarget;
+  fov: number;
 }
 
 export type SurfaceTarget =
@@ -435,14 +443,15 @@ export class SurfaceView implements Updatable {
 
   // ---- Enter / leave ---------------------------------------------------------------------
 
-  enter(): void {
+  enter(at?: SurfaceArrival): void {
     if (this.activeFlag) return;
     this.activeFlag = true;
     this.look.enabled = true;
     // The real sky of this moment, and it goes on as the real one does.
     const time = this.engine.time;
     this.clockBefore = { paused: time.paused, rate: time.rate };
-    time.setNow();
+    if (at) time.setJd(at.jd);
+    else time.setNow();
     time.paused = false;
     time.setRate(1 / SECONDS_PER_DAY);
     this.applyLandscape();
@@ -462,7 +471,13 @@ export class SurfaceView implements Updatable {
       // Landing: from the horizon the eyes lift to the sky.
       this.look.alt = 5;
       this.look.fov = 100;
-      this.look.lookAt(fromAltAz(alt, this.look.az), 75, 1.5);
+      const dir = at && this.dirOf(at.target);
+      if (dir) {
+        this.look.az = altAz(dir).az;
+        this.selected = at.target;
+        this.tracking = at.target.kind === 'body';
+        this.look.lookAt(dir, at.fov, 1.5);
+      } else this.look.lookAt(fromAltAz(alt, this.look.az), 75, 1.5);
     }
     this.engine.setView(this.scene, this.camera);
     this.fns.forEach((f) => f(true));

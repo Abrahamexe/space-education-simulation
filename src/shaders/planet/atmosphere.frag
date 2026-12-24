@@ -105,6 +105,10 @@ void main() {
   vec3 inscatter = (sumR * uBetaR * phaseR + sumM * uBetaM * phaseM * uMieTint)
                  * uIntensity * uSunColor * uSunIntensity;
 
+  // No sunlight to scatter inside an eclipse's shadow: taken where the ray meets the ground, or passes
+  // lowest. (The occluders are in this shell's own space here.)
+  if (uOccluderCount > 0) inscatter *= eclipseFrom(ro + rd * (ground ? t1 : max(-dot(ro, rd), t0)), L);
+
   vec3 trans = exp(-(uBetaR * odR + uBetaM * MIE_EXTINCTION * odM));
   float T = dot(trans, vec3(1.0 / 3.0));
 

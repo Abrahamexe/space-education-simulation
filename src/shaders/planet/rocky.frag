@@ -15,6 +15,7 @@ uniform sampler2D uMap;
 uniform float uBumpStrength;
 uniform float uLommel;
 uniform vec3 uTint;
+uniform vec3 uShadowLight;   // light bent into the planet's shadow by its air (the eclipsed Moon)
 uniform float uHaze;         // opaque haze (Titan): evens out light and detail
 
 varying vec2 vUv;
@@ -60,6 +61,13 @@ void main() {
   float light = regolith(dot(N, L), dot(N, V), uLommel) * day * eclipse(vPosW);
 
   vec3 col = albedo * (uSunColor * uSunIntensity * light + uAmbient + starLight(vPosW, N));
+  // Red, darker towards the middle of the shadow, a little bluish at its very edge (ozone).
+  float deep = umbra(vPosW);
+  if (deep > 0.0 && uShadowLight.r > 0.0) {
+    vec3 bent = uShadowLight * mix(1.0, 0.3, deep) * smoothstep(0.0, 0.05, deep);
+    bent = mix(bent, vec3(dot(bent, vec3(0.5))) * vec3(0.75, 0.95, 1.15), 0.55 * (1.0 - smoothstep(0.02, 0.16, deep)));
+    col += albedo * bent * uSunIntensity * regolith(dot(N, L), dot(N, V), uLommel) * day;
+  }
   col = applyHeat(col, albedo);
   gl_FragColor = vec4(col, 1.0);
 }

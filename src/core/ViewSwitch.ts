@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Sun } from '../bodies/Sun';
 import type { GalaxyView } from '../galaxy/GalaxyView';
 import type { UniverseView } from '../universe/UniverseView';
-import type { SurfaceView } from '../surface/SurfaceView';
+import type { SurfaceArrival, SurfaceView } from '../surface/SurfaceView';
 import { UNIVERSE_VIEW } from '../config/universe';
 import { KM_PER_AU } from '../config/astro';
 import { directionToPose } from './CameraRig';
@@ -183,8 +183,8 @@ export class ViewSwitch {
     return !!this.surface?.active;
   }
 
-  /** Solar System → the sky from the ground. */
-  goToSurface(): void {
+  /** Solar System → the sky from the ground: now, or at a moment with something to look at. */
+  goToSurface(at?: SurfaceArrival): void {
     const s = this.surface;
     if (!s || s.active || this.galaxy.active || this.inUniverse || this.swapping || this.leaving) return;
     const ready = s.prepareEntry().catch(() => undefined);
@@ -211,7 +211,7 @@ export class ViewSwitch {
         this.selection.select(null);
         this.engine.postfx.setFlareSource(null);
         document.body.classList.add('mode-surface');
-        s.enter();
+        s.enter(at);
       }, 1700, 1.5);
     });
   }

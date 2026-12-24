@@ -172,7 +172,7 @@ async function boot(): Promise<void> {
   views.onChange((on) => on && playground.exit());
   // The playground is its own world: zooming out to light-years stays here.
   playground.onChange(() => spacecraft.setPlayground(playground.active));
-  const hud = new Hud({ engine, system, galactic, views, selection, nav, scaleTransition, quality, playground, spacecraft, viewLayers: [galaxyHud.layers.el, universeHud.layers.el, surfaceHud.layers.el] });
+  const hud = new Hud({ engine, system, galactic, views, selection, nav, scaleTransition, quality, playground, spacecraft, place: () => ({ site: surface.site, name: surface.siteName }), viewLayers: [galaxyHud.layers.el, universeHud.layers.el, surfaceHud.layers.el] });
   hud.search.add({ on: () => universe.active, items: () => universeHud.searchItems(), more: () => universeHud.searchMore() });
   hud.search.add({ on: () => galaxy.active, items: () => galaxyHud.searchItems(), more: () => galaxyHud.searchMore() });
   hud.search.add({ on: () => surface.active, items: () => surfaceHud.searchItems() });

@@ -9,6 +9,7 @@ import { tx } from '../i18n/core.ts';
 import type { Spacecraft } from '../spacecraft/Spacecraft';
 import type { UiContext } from './context';
 import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow } from './DrillMenu';
+import { Events } from './Events';
 import { lessonsItem } from './lessons/lessons';
 
 const SUN_SWATCH = '#f2b35e';
@@ -53,11 +54,13 @@ const CRAFT_ORDER: CraftGroup[] = ['earth', 'moon', 'sun', 'telescope', 'planeta
 export class SolarMenu {
   readonly el: HTMLElement;
   private readonly menu: DrillMenu;
+  readonly events: Events;
 
   constructor(
     private readonly ctx: UiContext,
     private readonly craftMode: (on: boolean) => void,
   ) {
+    this.events = new Events(ctx, () => this.menu.go('events'), (id) => this.menu.setCurrent(id));
     const t = strings().nav;
     const kind = (k: FocusEntry['kind']) => ctx.system.focusables.filter((e) => e.kind === k);
     const section = (id: FocusEntry['kind'], title: string, fill: () => readonly DrillGroup[]): DrillItem => ({
@@ -98,7 +101,7 @@ export class SolarMenu {
       },
     ];
     const pg = ctx.playground;
-    items.push('gap', lessonsItem());
+    items.push('gap', this.events.section, lessonsItem());
     if (pg)
       items.push({
         kind: 'action',
@@ -153,6 +156,12 @@ export class SolarMenu {
   /** Leaves the spacecraft mode if it is on. */
   closeCraft(): void {
     if (this.menu.section === 'craft') this.menu.back();
+  }
+
+  /** The sky events' list, open or shut (O). */
+  toggleEvents(): void {
+    if (this.menu.section === 'events') this.menu.back();
+    else this.menu.go('events');
   }
 
   /** To a craft, on a date it has, once the scale has settled. */

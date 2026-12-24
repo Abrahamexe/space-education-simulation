@@ -1539,3 +1539,100 @@
   font: 400 12px/1.3 var(--f-ui);
   color: var(--c-ink-2);
 }
+
+/* ---- The clock's date panel ---- */
+
+.time-when > .time-text {
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.time-when > .time-text:hover .time-date,
+.time-when > .time-text[aria-expanded='true'] .time-date {
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.time-when .pb-pop {
+  padding: 16px;
+  right: auto;
+  left: 0;
+}
+
+.when-label {
+  display: block;
+  margin: 0 0 8px;
+  font: var(--t-cap-xs);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+
+.when-form {
+  margin-bottom: 16px;
+}
+
+.when-row {
+  display: flex;
+  gap: 8px;
+}
+
+.when-row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--c-hairline-strong);
+  border-radius: 0;
+  background: none;
+  color: var(--c-ink);
+  color-scheme: dark;
+  font: 400 13px/1 var(--f-ui);
+}
+
+.when-next {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--c-hairline);
+}
+
+.when-next button {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--c-ink-2);
+  font: 400 13px/1.2 var(--f-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.when-next button:nth-child(even) {
+  border-left: 1px solid var(--c-hairline);
+}
+
+.when-next button:nth-child(n + 3) {
+  border-top: 1px solid var(--c-hairline);
+}
+
+.when-next button:hover {
+  color: var(--c-ink);
+  background: var(--c-chip);
+}
+
+:root.vw-760 .time-when .pb-pop {
+  position: fixed;
+  bottom: 120px;
+  left: max(var(--s-2), env(safe-area-inset-left));
+  right: max(var(--s-2), env(safe-area-inset-right));
+  width: auto;
+}
+
+/* iOS zooms into inputs smaller than this. */
+:root.vw-760 .when-row input {
+  font-size: 16px;
+}

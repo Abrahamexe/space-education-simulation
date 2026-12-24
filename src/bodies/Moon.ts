@@ -203,10 +203,29 @@ export class Moon extends CelestialBody {
     const x = camDist / Math.max(reach, 1e-6);
     this.relevance = 1 - MathUtils.smoothstep(x, M.fadeStartOrbits, M.fadeEndOrbits);
     super.updateView(ctx, sunRender, fadeNear);
+    if (this.data.id === 'moon') this.lightShadow(sunRender);
     if (this.orbit) {
       this.orbit.line.visible = this.relevance > 0.01 && this.orbitsEnabled;
       this.orbit.opacity = M.orbitOpacity * this.relevance;
     }
+  }
+
+  /**
+   * Lunar eclipse: sunlight bent through the Earth's air reddens the shadow. In truth it is tens of
+   * thousands of times fainter than the full Moon; as the lit part goes, the eye (and the exposure) opens to it.
+   */
+  private lightShadow(sunRender: Vector3): void {
+    const light = this.surfaceMaterial.uniforms.uShadowLight.value as Vector3;
+    const me = this.getRenderPosition(this.tmp);
+    const toSun = this.tmp2.copy(sunRender).sub(me).normalize();
+    const earth = this.parent.getRenderPosition(this.tmp3).sub(me);
+    const along = earth.dot(toSun);
+    if (along <= 0) return void light.set(0, 0, 0);
+    const across = earth.addScaledVector(toSun, -along).length();
+    // How far in the Moon is: 0 as it touches the shadow, 1 once it is all inside.
+    const edge = this.parent.getRadius() - (along * 0.00465);
+    const inside = MathUtils.clamp((edge + this.radius - across) / (2 * this.radius), 0, 1);
+    light.set(1, 0.32, 0.1).multiplyScalar(inside * (0.06 + 0.32 * MathUtils.smoothstep(inside, 0.6, 1)));
   }
 
   orbitsEnabled = true;

@@ -106,8 +106,8 @@ uniform vec4 uOccluders[MAX_OCCLUDERS]; // xyz render-space centre, w radius
 uniform int uOccluderCount;
 uniform float uSunAngRadius;            // radians
 
-float eclipse(vec3 P) {
-  vec3 L = normalize(uSunPosW - P);
+/** Share of the Sun seen from P, looking along L. */
+float eclipseFrom(vec3 P, vec3 L) {
   float vis = 1.0;
   for (int i = 0; i < MAX_OCCLUDERS; i++) {
     if (i >= uOccluderCount) break;
@@ -123,6 +123,20 @@ float eclipse(vec3 P) {
     vis *= 1.0 - overlap * maxCover;
   }
   return vis;
+}
+
+float eclipse(vec3 P) {
+  return eclipseFrom(P, normalize(uSunPosW - P));
+}
+
+/** How deep in the first occluder's full shadow a point is: 0 outside or at its edge, 1 on the axis. */
+float umbra(vec3 P) {
+  if (uOccluderCount < 1) return 0.0;
+  vec3 toOcc = uOccluders[0].xyz - P;
+  float dist = length(toOcc);
+  float occ = asin(min(uOccluders[0].w / dist, 1.0));
+  float sep = acos(clamp(dot(toOcc / dist, normalize(uSunPosW - P)), -1.0, 1.0));
+  return clamp((occ - uSunAngRadius - sep) / max(occ - uSunAngRadius, 1e-6), 0.0, 1.0);
 }
 
 // Ray / sphere (centred at origin). Returns (tNear, tFar); tNear > tFar = miss.

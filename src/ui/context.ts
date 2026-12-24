@@ -8,6 +8,8 @@ import type { GalacticMotion } from '../bodies/GalacticMotion';
 import type { ViewSwitch } from '../core/ViewSwitch';
 import type { Playground } from '../playground/Playground';
 import type { SpacecraftLayer } from '../spacecraft/SpacecraftLayer';
+import type { Site } from '../surface/astro';
+import type { EventCard, Events } from './Events';
 
 /** What UI components may talk to. */
 export interface UiContext {
@@ -23,6 +25,14 @@ export interface UiContext {
   spacecraft?: SpacecraftLayer;
   /** Into the spacecraft mode and to this craft (search). */
   openCraft?: (id: string) => void;
+  /** Sky events: the left menu's list, the date panel and search start them. */
+  events?: Events;
+  /** Puts an event's card in the place of its body's; null brings the body's back. */
+  showEvent?: (card: EventCard | null) => void;
+  /** A line at the top of the screen for a few seconds. */
+  notice?: (text: string) => void;
+  /** Where the observer stands (the sky view's place). */
+  place: () => { site: Site; name: string };
   /** The "Katmanlar" panels of the other views; each shows in its own view. */
   viewLayers: readonly HTMLElement[];
 }

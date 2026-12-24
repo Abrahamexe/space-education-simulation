@@ -69,6 +69,10 @@ export class Earth extends Planet {
         uClouds: su.uClouds, // same uniform object: texture swaps reach both
         uCloudOffset: su.uCloudOffset,
         uOpacity: { value: E.cloudOpacity as number },
+        // The same shadows as on the ground.
+        uOccluders: su.uOccluders,
+        uOccluderCount: su.uOccluderCount,
+        uSunAngRadius: su.uSunAngRadius,
         uTwilightTint: { value: new Color(...E.twilightTint) },
       },
       transparent: true,

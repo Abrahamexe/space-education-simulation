@@ -9,6 +9,7 @@ import {
   SphereGeometry,
   SrcAlphaFactor,
   Vector3,
+  Vector4,
   type Object3D,
 } from 'three';
 import vertexShader from '../shaders/planet/atmosphere.vert?raw';
@@ -88,6 +89,9 @@ export class Atmosphere {
         uHM: { value: c.hM },
         uG: { value: cfg.g },
         uIntensity: { value: cfg.intensity },
+        uOccluders: { value: Array.from({ length: 4 }, () => new Vector4()) },
+        uOccluderCount: { value: 0 },
+        uSunAngRadius: { value: 0.00465 },
         uMieTint: { value: 'mieTint' in cfg ? new Color(...cfg.mieTint) : new Color(1, 1, 1) },
       },
       transparent: true,
@@ -123,6 +127,20 @@ export class Atmosphere {
       m.material.side = side;
       m.material.depthTest = !inside;
       m.material.needsUpdate = true;
+    }
+  }
+
+  /** The bodies that stand before the Sun (render space), brought into the shell's own space. */
+  setOccluders(from: Record<string, { value: unknown }>, radius: number): void {
+    const u = this.mesh.material.uniforms;
+    const n = from.uOccluderCount.value as number;
+    u.uOccluderCount.value = n;
+    if (!n) return;
+    u.uSunAngRadius.value = from.uSunAngRadius.value;
+    const src = from.uOccluders.value as Vector4[];
+    for (let i = 0; i < n; i++) {
+      const p = this.mesh.worldToLocal(this.tmp.set(src[i].x, src[i].y, src[i].z));
+      (u.uOccluders.value as Vector4[])[i].set(p.x, p.y, p.z, src[i].w / radius);
     }
   }
 

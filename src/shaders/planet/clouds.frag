@@ -82,7 +82,8 @@ void main() {
   float relief = c - cloudAt(uv + toSun * 0.7, lod + 0.5);
   float shade = (1.0 - 0.55 * smoothstep(0.0, 0.35, block)) * clamp(1.0 + relief * 0.75, 0.55, 1.25);
 
-  float lit = softTerminator(NdotL, 0.08) * (0.25 + 0.75 * max(NdotL, 0.0));
+  // The Moon's shadow falls on the clouds as on the ground below them.
+  float lit = softTerminator(NdotL, 0.08) * (0.25 + 0.75 * max(NdotL, 0.0)) * eclipse(vPosW);
   // Grazing light is redder (longer path through the atmosphere).
   float grazing = 1.0 - smoothstep(0.0, 0.35, NdotL);
   vec3 tint = mix(vec3(1.0), uTwilightTint, grazing * step(-0.1, NdotL));

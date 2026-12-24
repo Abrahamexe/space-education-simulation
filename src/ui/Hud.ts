@@ -150,13 +150,17 @@ export class Hud {
     left.append(menu.el);
     ctx.nav.scaleMode = () => ctx.scaleTransition.mode;
     ctx.openCraft = (id) => void menu.openCraft(id);
+    ctx.events = menu.events;
+    ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.
     ctx.playground?.onChange(() => {
       if (ctx.playground?.active) menu.closeCraft();
     });
     window.addEventListener('keydown', (e) => {
       const other = ['mode-galaxy', 'mode-surface', 'mode-universe'].some((c) => document.body.classList.contains(c));
-      if (e.code === 'KeyU' && !other && !isTypingOrChord(e)) menu.toggleCraft();
+      if (other || isTypingOrChord(e)) return;
+      if (e.code === 'KeyU') menu.toggleCraft();
+      else if (e.code === 'KeyO' && !ctx.playground?.active) menu.toggleEvents();
     });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
     this.path.el.dataset.reveal = '';
@@ -183,7 +187,9 @@ export class Hud {
     this.notice.className = 'notice';
     this.notice.setAttribute('role', 'status');
 
-    document.body.append(this.labels.el, root, new InfoPanel(ctx).el, this.hint.el, this.notice);
+    const panel = new InfoPanel(ctx);
+    ctx.showEvent = (card) => panel.showEvent(card);
+    document.body.append(this.labels.el, root, panel.el, this.hint.el, this.notice);
     this.root = root;
     uiScale.fit();
     let mode = '';

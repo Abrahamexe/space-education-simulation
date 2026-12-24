@@ -299,6 +299,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
       uOccluderCount: { value: 0 },
       uSunAngRadius: { value: 0.00465 },
       uHeat: { value: 0 },
+      uShadowLight: { value: new Vector3() },
     };
   }
 
@@ -557,6 +558,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     this.atmosphere?.updateView(ctx.cameraPosition, sunRender);
     this.rings?.updateView(ctx.cameraPosition, sunRender, ctx.time.elapsed);
     this.updateEclipses(sunRender);
+    this.atmosphere?.setOccluders(u, this.radius);
 
     // Marker: visible while the disk is only a pixel or two across.
     const pos = this.getRenderPosition(this.tmp);

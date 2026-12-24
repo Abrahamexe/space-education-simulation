@@ -1,4 +1,4 @@
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { CAMERA, INTERACTION, RENDER } from '../config/visual';
@@ -328,6 +328,21 @@ export class CameraRig {
   /** Field of view (vertical, degrees) the camera returns to after flights. */
   get fov(): number {
     return this.baseFov;
+  }
+
+  /** The followed body is kept however far the camera stands (a staged view, a scale switch under way). */
+  keepFocus = false;
+
+  /** Turns the camera round its target, on top of what the user does. */
+  swing(q: Quaternion): void {
+    if (this.anim) return;
+    const t = this.controls.target;
+    this.camera.position.sub(t).applyQuaternion(q).add(t);
+  }
+
+  /** Back to the camera's own field of view. */
+  resetFov(): void {
+    this.setFov(RENDER.fovDeg);
   }
 
   setFov(deg: number): void {
@@ -693,7 +708,7 @@ export class CameraRig {
       this.applyZoom(dt);
       this.applyFly(dt);
       this.controls.update();
-      if (!this.mapModeFlag) this.checkRelease();
+      if (!this.mapModeFlag && !this.keepFocus) this.checkRelease();
     }
 
     // Rebase the floating origin around the orbit target if it drifted.

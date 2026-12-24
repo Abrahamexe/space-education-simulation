@@ -15,6 +15,7 @@ import { sheetHtml, solarSheet } from './science';
 import { firstSentence, statsHtml, tabsHtml, wireTabs } from './cardTabs';
 import { uiScale } from './UiScale';
 import type { UiContext } from './context';
+import type { EventCard } from './Events';
 import { tx, locale } from '../i18n/core.ts';
 
 /** True heliocentric position (km), whatever the scale on screen. */
@@ -108,6 +109,8 @@ export class InfoPanel {
     (el.querySelector('.panel-close') as HTMLElement).addEventListener('click', () => ctx.selection.select(null));
     el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
+      const act = t.closest<HTMLElement>('[data-event-act]');
+      if (act) return this.event?.act(act.dataset.eventAct as string);
       if (t.closest('[data-live-toggle]')) return this.toggleObservation();
       if (t.closest('[data-live-retry]')) return this.pollObservation();
       if (t.closest('[data-live-look]')) return this.lookAtTarget();
@@ -176,6 +179,18 @@ export class InfoPanel {
     return { id: e.id, name: e.name, at: (out) => origin.toRender(e.body.getAbsolutePosition(out), out), real: (out) => trueKm(e, out) };
   }
 
+  /** What is happening stands in the place of its body's card. */
+  private event: EventCard | null = null;
+
+  showEvent(card: EventCard | null): void {
+    if (!card && !this.event) return;
+    this.event = card;
+    const e = this.ctx.selection.selected;
+    // Written again even when the same body stays selected.
+    this.current = null;
+    if (e && (card ? card.body === e.id : true)) this.show(e);
+  }
+
   private show(e: FocusEntry | null): void {
     if (!e) {
       this.measure.subject(null);
@@ -192,7 +207,8 @@ export class InfoPanel {
     this.current = e;
     this.el.dataset.entering = String(!wasOpen);
     this.el.dataset.swapping = 'true';
-    this.render(buildInfo(e, this.ctx.system));
+    if (this.event?.body === e.id) this.renderEvent(this.event);
+    else this.render(buildInfo(e, this.ctx.system));
     this.scroll.scrollTop = 0;
     this.el.dataset.open = 'true';
     // Force the "hidden" state to apply, then release it so the content
@@ -242,6 +258,16 @@ export class InfoPanel {
     };
     this.el.addEventListener('pointerup', end);
     this.el.addEventListener('pointercancel', end);
+  }
+
+  private renderEvent(card: EventCard): void {
+    this.scroll.innerHTML = card.html;
+    [...this.scroll.children].forEach((c, i) => (c as HTMLElement).style.setProperty('--i', String(i)));
+    this.el.setAttribute('aria-labelledby', 'panel-title');
+    this.measure.subject(null);
+    this.liveEl = this.obsEl = this.info = null;
+    this.lastLive = 0;
+    this.updateLive();
   }
 
   private render(info: BodyInfo): void {
@@ -651,9 +677,16 @@ export class InfoPanel {
 
   /** Real heliocentric distance and light time, refreshed a few times a second. */
   private updateLive(): void {
-    if (!this.liveEl || !this.current) return;
+    if (!this.current) return;
     const now = performance.now();
     if (now - this.lastLive < LIVE_REFRESH_MS) return;
+    const evLive = this.scroll.querySelector('[data-event-live]');
+    if (evLive && this.event) {
+      this.lastLive = now;
+      evLive.textContent = this.event.live();
+      return;
+    }
+    if (!this.liveEl) return;
     this.lastLive = now;
     if (this.obs) this.updateObservation();
     const body = this.current.body as Partial<CelestialBody> & { earthDistanceKm?: number };
