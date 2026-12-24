@@ -1,6 +1,7 @@
 import * as A from 'astronomy-engine';
 import { BufferAttribute, BufferGeometry, NormalBlending, Points, ShaderMaterial } from 'three';
-import { parseTle, tleState, TLE_VALID_DAYS, type TleElements } from '../spacecraft/LiveTle';
+import { CELESTRAK_WAIT_MS, parseTle, tleState, tleText, TLE_VALID_DAYS, type TleElements } from '../spacecraft/LiveTle';
+import { satMagnitude } from '../core/passes.ts';
 import { mulMat3Vec, observer, type Mat3, type Site, type Vec3 } from './astro';
 import { tx } from '../i18n/core.ts';
 import { projUniforms, SKY_PROJECT } from './projection';
@@ -126,12 +127,14 @@ export class Satellites {
       if (!text) {
         const parts = await Promise.all(
           GROUPS.map((g) =>
-            fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=TLE`)
+            fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=TLE`, { signal: AbortSignal.timeout(CELESTRAK_WAIT_MS) })
               .then((r) => (r.ok ? r.text() : ''))
               .catch(() => ''),
           ),
         );
         text = parts.join('\n');
+        // CelesTrak out of reach: at least the ones everybody looks for, from its public copy.
+        if (!text.trim()) text = (await Promise.all(Object.keys(NAMES).map((n) => tleText(Number(n)).catch(() => '')))).join('\n');
         if (text.trim()) {
           try {
             localStorage.setItem(STORE_KEY, JSON.stringify({ t: Date.now(), text }));
@@ -197,11 +200,7 @@ export class Satellites {
       const along = x * sun[0] + y * sun[1] + z * sun[2];
       const perp = Math.hypot(x - along * sun[0], y - along * sun[1], z - along * sun[2]);
       const lit = along > 0 || perp > RE;
-      // Phase angle (Sun–satellite–observer) and a diffuse sphere's phase law, relative to half phase.
-      const cosPh = -(tx * sun[0] + ty * sun[1] + tz * sun[2]) / range;
-      const ph = Math.acos(Math.max(-1, Math.min(1, cosPh)));
-      const F = (Math.sin(ph) + (Math.PI - ph) * Math.cos(ph)) / Math.PI;
-      const mag = s.stdMag + 5 * Math.log10(range / 1000) - 2.5 * Math.log10(Math.max(F, 1e-3) * Math.PI);
+      const mag = satMagnitude(s.stdMag, range, -(tx * sun[0] + ty * sun[1] + tz * sun[2]) / range);
       s.dir = d;
       s.lit = lit;
       s.mag = lit ? mag : 99;

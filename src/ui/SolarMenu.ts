@@ -8,8 +8,9 @@ import { strings } from '../i18n';
 import { tx } from '../i18n/core.ts';
 import type { Spacecraft } from '../spacecraft/Spacecraft';
 import type { UiContext } from './context';
-import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow } from './DrillMenu';
+import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow, type DrillSection } from './DrillMenu';
 import { Events } from './Events';
+import { Orbiters } from './Orbiters';
 import { lessonsItem } from './lessons/lessons';
 
 const SUN_SWATCH = '#f2b35e';
@@ -55,15 +56,18 @@ export class SolarMenu {
   readonly el: HTMLElement;
   private readonly menu: DrillMenu;
   readonly events: Events;
+  readonly orbiters: Orbiters;
 
   constructor(
     private readonly ctx: UiContext,
     private readonly craftMode: (on: boolean) => void,
   ) {
     this.events = new Events(ctx, () => this.menu.go('events'), (id) => this.menu.setCurrent(id));
+    this.orbiters = new Orbiters(ctx, () => this.menu.go('orbiters'), (id) => this.menu.setCurrent(id));
+    this.orbiters.refresh = () => this.menu.refresh('orbiters');
     const t = strings().nav;
     const kind = (k: FocusEntry['kind']) => ctx.system.focusables.filter((e) => e.kind === k);
-    const section = (id: FocusEntry['kind'], title: string, fill: () => readonly DrillGroup[]): DrillItem => ({
+    const section = (id: FocusEntry['kind'], title: string, fill: () => readonly DrillGroup[]): DrillSection => ({
       id,
       title,
       count: kind(id).length,
@@ -84,7 +88,14 @@ export class SolarMenu {
       section('dwarf', tx('Cüce gezegenler'), () => this.grouped(kind('dwarf'))),
       section('asteroid', tx('Asteroitler'), () => this.grouped(kind('asteroid'))),
       section('comet', tx('Kuyruklu yıldızlar'), () => this.grouped(kind('comet'))),
-      section('region', tx('Bölgeler'), () => this.grouped(kind('region'))),
+      {
+        ...section('region', tx('Bölgeler'), () => this.grouped(kind('region'))),
+        hint: tx('Gerçek ölçekte ve gerçek yerlerinde'),
+        onOpen: (open) => {
+          if (open) void ctx.trueScale?.hold('region');
+          else if (ctx.trueScale?.release('region') && !ctx.views.moving) void ctx.scaleTransition.settled().then(() => ctx.nav.home());
+        },
+      },
       'gap',
       {
         id: 'craft',
@@ -99,6 +110,7 @@ export class SolarMenu {
         },
         has: (x) => SPACECRAFT.some((c) => c.id === x),
       },
+      this.orbiters.section,
     ];
     const pg = ctx.playground;
     items.push('gap', this.events.section, lessonsItem());
@@ -125,8 +137,17 @@ export class SolarMenu {
       name: e.name,
       swatch,
       meta: INTERSTELLAR.has(e.id) && e.kind === 'comet' ? tx('yıldızlararası') : (TAGS[e.id] ?? ''),
-      run: () => void this.ctx.nav.flyTo(e),
+      run: () => (e.kind === 'region' ? void this.openRegion(e.id) : void this.ctx.nav.flyTo(e)),
     };
+  }
+
+  /** To a region, in its list, once the scale has settled. */
+  async openRegion(id: string): Promise<void> {
+    const entry = this.ctx.nav.entry(id);
+    if (!entry) return;
+    this.menu.go('region');
+    await this.ctx.scaleTransition.settled();
+    await this.ctx.nav.flyTo(entry);
   }
 
   /** Moons under their planet; small bodies under their group (the data's `group`), in GROUPS order. */
@@ -162,6 +183,12 @@ export class SolarMenu {
   toggleEvents(): void {
     if (this.menu.section === 'events') this.menu.back();
     else this.menu.go('events');
+  }
+
+  /** What circles the Earth, open or shut (I). */
+  toggleOrbiters(): void {
+    if (this.menu.section === 'orbiters') this.menu.back();
+    else this.menu.go('orbiters');
   }
 
   /** To a craft, on a date it has, once the scale has settled. */

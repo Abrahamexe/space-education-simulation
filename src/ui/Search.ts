@@ -135,7 +135,7 @@ export class Search {
     this.button.setAttribute('aria-expanded', 'true');
     this.input.value = '';
     const source = this.sources.find((x) => x.on());
-    this.pool = source?.items() ?? [...this.bodies(), ...(this.ctx.events?.searchItems() ?? [])];
+    this.pool = source?.items() ?? [...this.bodies(), ...(this.ctx.events?.searchItems() ?? []), ...(this.ctx.orbiters?.searchItems() ?? [])];
     void source?.more?.()?.then(() => {
       if (!this.isOpen || !source.on()) return;
       this.pool = source.items();
@@ -186,7 +186,7 @@ export class Search {
       .sort((a, b) => GROUP_ORDER.indexOf(a.kind) - GROUP_ORDER.indexOf(b.kind))
       .map((e) => {
         const parent = e.parent ? (names.get(e.parent) ?? '') : undefined;
-        return { id: e.id, name: e.name, group: t.groups[e.kind], meta: parent, parent, go: () => (e.kind === 'craft' && this.ctx.openCraft ? this.ctx.openCraft(e.id) : void this.ctx.nav.flyTo(e)) };
+        return { id: e.id, name: e.name, group: t.groups[e.kind], meta: parent, parent, go: () => (e.kind === 'craft' && this.ctx.openCraft ? this.ctx.openCraft(e.id) : e.kind === 'region' && this.ctx.openRegion ? this.ctx.openRegion(e.id) : void this.ctx.nav.flyTo(e)) };
       });
   }
 

@@ -78,6 +78,9 @@ export class Navigator {
     return new Vector3((dir.x / flat) * Math.cos(el), Math.sin(el), (dir.z / flat) * Math.cos(el));
   }
 
+  /** Takes a click at a point of the screen before the bodies do (the Earth's satellites). */
+  interceptAt: ((x: number, y: number) => boolean) | null = null;
+
   /** Takes a pick instead of a flight (the second end of a measurement). */
   intercept: ((e: FocusEntry) => boolean) | null = null;
 

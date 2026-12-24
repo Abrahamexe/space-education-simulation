@@ -139,9 +139,12 @@ export class InfoPanel {
         // Fly one frame later: the comet must first update its activity at
         // the new date, or the framing would still be the bare nucleus.
         const entry = this.current;
-        const off = ctx.engine.onFrame(() => {
-          off();
-          void ctx.nav.flyTo(entry);
+        // How near it comes to what: true distances, until another body is chosen.
+        void ctx.trueScale?.hold('passage').then(() => {
+          const off = ctx.engine.onFrame(() => {
+            off();
+            void ctx.nav.flyTo(entry);
+          });
         });
         return;
       }
@@ -201,6 +204,7 @@ export class InfoPanel {
       return;
     }
     if (e.id === this.current?.id) return;
+    this.ctx.trueScale?.release('passage');
     this.stopObservation();
     this.stopRover();
     const wasOpen = this.el.dataset.open === 'true';

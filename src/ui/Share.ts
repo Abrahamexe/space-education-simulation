@@ -71,7 +71,7 @@ export class Share {
       // A moving object is found by its name; the map stands still.
       if (!s.id || universe.active) s.at = triple(pose.at);
     } else {
-      const event = ctx.events?.currentId;
+      const event = ctx.events?.currentId ?? ctx.orbiters?.currentId;
       const body = rig.followed ?? ctx.nav.entry('sun')!.body;
       s.id = event ? undefined : (ctx.selection.selected?.id ?? ctx.system.focusables.find((e) => e.body === body)?.id ?? 'sun');
       if (event) s.event = event;
@@ -112,7 +112,7 @@ export class Share {
     // Far off, the clock of here says nothing.
     if (universe.active) return { title: universe.targets.find((t) => t.def.id === universeHud.selectedId)?.def.name ?? universe.currentScale().name, date: '' };
     if (galaxy.active) return { title: galaxy.targets.find((t) => t.id === galaxyHud.selectedId)?.name ?? tx('Samanyolu'), date: '' };
-    return { title: ctx.events?.currentTitle ?? ctx.selection.selected?.name ?? tx('Güneş Sistemi'), date };
+    return { title: ctx.events?.currentTitle ?? ctx.orbiters?.currentTitle ?? ctx.selection.selected?.name ?? tx('Güneş Sistemi'), date };
   }
 
   // ---- From a link to its view -----------------------------------------------------------
@@ -139,7 +139,7 @@ export class Share {
     }
     if (s.view === 'solar') {
       if (views.level !== 'solar' && !(await this.reach('solar'))) return;
-      if (s.event && ctx.events?.open(s.event)) return;
+      if (s.event && (ctx.orbiters?.open(s.event) || ctx.events?.open(s.event))) return;
       clock();
       ctx.scaleTransition.set(s.real ? 'real' : 'cinematic');
       await ctx.scaleTransition.settled();

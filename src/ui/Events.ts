@@ -2,7 +2,6 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { EventGuides } from '../bodies/EventGuides';
 import { KM_PER_AU, SECONDS_PER_DAY } from '../config/astro';
-import type { ScaleMode } from '../core/scale';
 import {
   allEvents,
   bestMoment,
@@ -28,6 +27,7 @@ import type { UiContext } from './context';
 import type { DrillGroup, DrillPage, DrillRow, DrillSection } from './DrillMenu';
 import { km, num } from './format';
 import type { SearchItem } from './Search';
+import { Stage } from './stage';
 
 const DAY = 86_400_000;
 const REAL = 1 / SECONDS_PER_DAY;
@@ -88,7 +88,7 @@ export interface EventCard {
 export class Events {
   private readonly guides: EventGuides;
   private on: SkyEvent | null = null;
-  private before: { jd: number | null; rate: number; paused: boolean; scale: ScaleMode; galaxy: boolean; belts: boolean } | null = null;
+  private readonly stage: Stage;
   private token = 0;
   private narrowed = false;
 
@@ -98,6 +98,7 @@ export class Events {
     private readonly openList: () => void,
     private readonly mark: (id: string) => void,
   ) {
+    this.stage = new Stage(ctx);
     const earth = this.body('Earth');
     this.guides = new EventGuides(earth, ctx.engine.world);
     ctx.engine.addLate(this.guides, 1, true);
@@ -134,7 +135,7 @@ export class Events {
   /** The date the list starts from: today, or where the user has taken the clock. */
   private get from(): Date {
     const now = Date.now();
-    const clock = julianToDate(this.before ? (this.before.jd ?? dateToJulian(new Date())) : this.ctx.engine.time.jd);
+    const clock = julianToDate(this.stage.dateBefore ?? this.ctx.engine.time.jd);
     return Math.abs(clock.getTime() - now) < DAY ? new Date(now) : clock;
   }
 
@@ -313,21 +314,10 @@ export class Events {
     this.openList();
     const token = ++this.token;
     const time = ctx.engine.time;
-    if (!this.before) {
-      const now = Math.abs(time.jd - dateToJulian(new Date())) < 1e-3;
-      this.before = { jd: now ? null : time.jd, rate: time.rate, paused: time.paused, scale: ctx.scaleTransition.mode, galaxy: ctx.galactic.enabled, belts: ctx.system.showBelts };
-    }
     this.on = null;
     this.guides.clear();
     this.widen();
-    ctx.engine.rig.keepFocus = true;
-    // The trails of the way through the galaxy would cross the picture.
-    ctx.galactic.enabled = false;
-    // Shadows and discs in line need true sizes and distances; the planets' places seen from above do not.
-    const near = e.kind === 'solar' || e.kind === 'lunar' || e.kind === 'phase' || e.kind === 'transit' || e.kind === 'season';
-    // The belts' bodies and their short trails would drift through the picture.
-    ctx.system.showBelts = false;
-    ctx.scaleTransition.set(near ? 'real' : 'cinematic');
+    this.stage.enter();
     this.play(e);
     const entry = ctx.nav.entry(this.cardBody(e))!;
     this.on = e;
@@ -415,21 +405,9 @@ export class Events {
 
   /** Out of the list: clock, scale and view as they were. */
   private leave(): void {
-    const b = this.before;
     const was = this.on;
     this.drop();
-    this.before = null;
-    if (!b) return;
-    const { ctx } = this;
-    const time = ctx.engine.time;
-    if (b.jd === null) time.setNow();
-    else time.setJd(b.jd);
-    time.setRate(b.rate);
-    time.paused = b.paused;
-    ctx.scaleTransition.set(b.scale);
-    if (b.galaxy) ctx.galactic.enabled = true;
-    ctx.system.showBelts = b.belts;
-    if (was && !ctx.views.moving) void ctx.nav.home();
+    if (this.stage.leave() && was && !this.ctx.views.moving) void this.ctx.nav.home();
   }
 
   // ---- From the ground -----------------------------------------------------------------------

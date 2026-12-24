@@ -7,6 +7,7 @@ import { Hint } from './Hint';
 import { InfoPanel } from './InfoPanel';
 import { Labels } from './Labels';
 import { MainMenu } from './MainMenu';
+import { TrueScale } from './stage';
 import { SolarMenu } from './SolarMenu';
 import { TimeControls } from './TimeControls';
 import { Search } from './Search';
@@ -104,6 +105,7 @@ export class Hud {
       }
       layers.sync();
     };
+    ctx.trueScale = new TrueScale(ctx);
     const layers = new Layers({
       // In spacecraft mode the craft's paths go with the planets' lines.
       orbits: {
@@ -120,6 +122,10 @@ export class Hud {
         get: () => science.habitableZones,
         set: (v) => {
           science.habitableZones = v;
+          // Where the zone lies between the planets: only true distances say it.
+          ctx.nav.wide = v;
+          if (v) void ctx.trueScale?.hold('habitable').then(() => ctx.nav.home());
+          else if (ctx.trueScale?.release('habitable')) void ctx.scaleTransition.settled().then(() => ctx.nav.home());
           if (v) this.showNotice(t.tools.habitableNotice);
         },
       },
@@ -150,7 +156,9 @@ export class Hud {
     left.append(menu.el);
     ctx.nav.scaleMode = () => ctx.scaleTransition.mode;
     ctx.openCraft = (id) => void menu.openCraft(id);
+    ctx.openRegion = (id) => void menu.openRegion(id);
     ctx.events = menu.events;
+    ctx.orbiters = menu.orbiters;
     ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.
     ctx.playground?.onChange(() => {
@@ -161,6 +169,7 @@ export class Hud {
       if (other || isTypingOrChord(e)) return;
       if (e.code === 'KeyU') menu.toggleCraft();
       else if (e.code === 'KeyO' && !ctx.playground?.active) menu.toggleEvents();
+      else if (e.code === 'KeyI' && !ctx.playground?.active) menu.toggleOrbiters();
     });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
     this.path.el.dataset.reveal = '';

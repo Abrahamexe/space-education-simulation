@@ -482,6 +482,7 @@ export class SurfaceView implements Updatable {
     this.clockBefore = { paused: time.paused, rate: time.rate };
     if (at) time.setJd(at.jd);
     else time.setNow();
+    if (at?.target?.kind === 'sat') this.setLayer('satellites', true);
     time.paused = false;
     time.setRate(1 / SECONDS_PER_DAY);
     this.applyLandscape();

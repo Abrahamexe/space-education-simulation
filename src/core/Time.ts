@@ -3,7 +3,7 @@ import {
   JD_J2000,
   JD_UNIX_EPOCH,
   SECONDS_PER_DAY,
-} from '../config/astro';
+} from '../config/astro.ts';
 
 /**
  * Simulation clock.

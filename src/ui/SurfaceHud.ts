@@ -551,11 +551,15 @@ export class SurfaceHud {
     return MoonPhase(d) < 180;
   }
 
-  private offsetMin(d: Date): number {
+  /** The place's clock ahead of UTC (min). */
+  offsetMin(d: Date): number {
     const tz = tzFor(this.city);
     if (tz) return tzOffsetMin(tz, d);
     // A free site: the nearest whole-hour zone by longitude (marked "≈").
-    return Math.round(this.view.site.lonDeg / 15) * 60;
+    const byLon = Math.round(this.view.site.lonDeg / 15) * 60;
+    // Clocks keep a country's zone, not the meridian's: near enough to this computer's, it is that one.
+    const own = -d.getTimezoneOffset();
+    return Math.abs(own - byLon) <= 90 ? own : byLon;
   }
 
   private sync(): void {

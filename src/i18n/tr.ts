@@ -282,6 +282,7 @@ export const tr = {
       ['G', tx('Galaktik hareket (Güneş ile birlikte yol al)')],
       ['B', tx('Yaşanabilir bölgeler')],
       ['O', tx('Gök olayları')],
+      ['I', tx('Dünya çevresi: uydular ve enkaz')],
       ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],

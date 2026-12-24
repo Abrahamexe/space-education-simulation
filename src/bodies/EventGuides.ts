@@ -13,7 +13,8 @@ const SIGHT_PX = 1.4;
 const PATH_COLOR = '#ffd9a0';
 const SIGHT_COLOR = '#cfd6e4';
 
-const material = (color: string, opacity: number, dash = 0) =>
+/** A thin line of light, drawn as a ribbon. */
+export const lineMaterial = (color: string, opacity: number, dash = 0) =>
   new ShaderMaterial({
     vertexShader: pathVert,
     fragmentShader: pathFrag,
@@ -60,7 +61,7 @@ export class EventGuides implements Updatable {
     this.hidePath();
     const group = new Group();
     const add = (list: Vector3[], opacity: number) => {
-      const mesh = new Mesh(ribbonGeometry(ribbonData(list.flatMap((p) => [p.x, p.y, p.z]))), material(PATH_COLOR, opacity));
+      const mesh = new Mesh(ribbonGeometry(ribbonData(list.flatMap((p) => [p.x, p.y, p.z]))), lineMaterial(PATH_COLOR, opacity));
       mesh.frustumCulled = false;
       mesh.renderOrder = 22;
       group.add(mesh);
@@ -87,7 +88,7 @@ export class EventGuides implements Updatable {
       // Many samples: the dashes are counted in them.
       const points = new Float64Array(3 * 129);
       const data = ribbonData(points);
-      const mesh = new Mesh(ribbonGeometry(data), material(SIGHT_COLOR, 0.55, 2));
+      const mesh = new Mesh(ribbonGeometry(data), lineMaterial(SIGHT_COLOR, 0.55, 2));
       mesh.frustumCulled = false;
       this.world.add(mesh);
       this.sights.push({ from, to: t, mesh, data, points });

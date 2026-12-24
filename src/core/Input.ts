@@ -49,6 +49,7 @@ export class Input {
     if (!d || e.button !== 0) return;
     const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
     if (moved > INTERACTION.clickMaxMovePx || performance.now() - d.t > INTERACTION.clickMaxMs) return;
+    if (this.engine.rig.active && this.nav.interceptAt?.(e.clientX, e.clientY)) return;
     const hit = this.picker.pick(e.clientX, e.clientY);
     // One click is enough: waiting to see whether a second click follows
     // made every click feel late, and "double-click to go" was not obvious.
