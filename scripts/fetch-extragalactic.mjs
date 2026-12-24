@@ -4,7 +4,7 @@
 // plus a 1K copy used for sampling/preview.
 // Run: node scripts/fetch-extragalactic.mjs [id ...]
 import sharp from 'sharp';
-import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 // FETCH_UA overrides the client name sent to Wikimedia / ESA.
 const UA = { 'User-Agent': process.env.FETCH_UA ?? 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
@@ -67,6 +67,12 @@ const DIRECT = {
   ngc253: 'https://cdn.eso.org/images/large/eso1152a.jpg',
 };
 
+/**
+ * The galaxies of src/config/laniakea.ts: id → image URL, who made it, and the part round the galaxy that is
+ * kept ([x, y, width, height] in pixels of the picture at most 8192 px long).
+ */
+const LANIAKEA = JSON.parse(readFileSync('scripts/laniakea-pictures.json', 'utf8'));
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(params) {
@@ -95,6 +101,7 @@ for (const [id, title] of [
   ...Object.entries(FILES),
   ...Object.entries(ESA_HUBBLE).map(([k, v]) => [k, `esahubble:${v}`]),
   ...Object.entries(DIRECT).map(([k, v]) => [k, `url:${v}`]),
+  ...Object.entries(LANIAKEA).map(([k, v]) => [k, `url:${v.url}`]),
 ]) {
   if (only.length && !only.includes(id)) continue;
   const src = `${SRC}/${id}_src.jpg`;
@@ -115,10 +122,12 @@ for (const [id, title] of [
     await sharp(buf, { limitInputPixels: false }).resize({ width: 8192, height: 8192, fit: 'inside', withoutEnlargement: true }).flatten().jpeg({ quality: 95 }).toFile(src);
     await sleep(1500);
   }
-  const meta = await sharp(src).metadata();
+  const crop = LANIAKEA[id]?.crop;
+  const picture = () => (crop ? sharp(src).extract({ left: crop[0], top: crop[1], width: crop[2], height: crop[3] }) : sharp(src));
+  const meta = crop ? { width: crop[2], height: crop[3] } : await sharp(src).metadata();
   const long = Math.max(meta.width, meta.height);
-  const hi = await sharp(src).resize({ width: Math.round((Math.min(4096, long) * meta.width) / long) }).jpeg({ quality: 90, mozjpeg: true }).toFile(`${OUT}/${id}_4k.jpg`);
-  const lo = await sharp(src).resize({ width: Math.round((1024 * meta.width) / long) }).jpeg({ quality: 88, mozjpeg: true }).toFile(`${OUT}/${id}_1k.jpg`);
+  const hi = await picture().resize({ width: Math.round((Math.min(4096, long) * meta.width) / long) }).jpeg({ quality: id in LANIAKEA ? 87 : 90, mozjpeg: true }).toFile(`${OUT}/${id}_4k.jpg`);
+  const lo = await picture().resize({ width: Math.round((1024 * meta.width) / long) }).jpeg({ quality: 88, mozjpeg: true }).toFile(`${OUT}/${id}_1k.jpg`);
   sizes[id] = [hi.width, hi.height];
   console.log(id.padEnd(10), `${hi.width}x${hi.height}`, `${(hi.size / 1024).toFixed(0)} KB`, `1k ${lo.width}x${lo.height}`);
 }

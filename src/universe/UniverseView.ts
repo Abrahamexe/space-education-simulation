@@ -16,6 +16,7 @@ import { AGE_NOW, CosmicWebSim, type SimDetail } from './CosmicWebSim';
 import { VoidShells } from './VoidShells';
 import { LocalGroupDeep } from './LocalGroupDeep';
 import { CloseUps, type CloseView } from './CloseUps';
+import { GalaxyPoints } from './catalog/GalaxyPoints';
 
 /** Formation time-lapse: first moment shown (Gyr, the CMB) and the pace (decades of time per second). */
 const SIM_T0 = 3.8e-4;
@@ -143,6 +144,8 @@ export class UniverseView implements Updatable {
   private readonly lgDeep: LocalGroupDeep;
   /** The places as bodies (galaxies, clusters, quasars, the first galaxies). */
   readonly closeUps: CloseUps;
+  /** The named galaxies of Laniakea, as dots. */
+  readonly catalog = new GalaxyPoints();
   /** A place is picked: the glowing sky behind it steps back so that it can be seen. */
   subject = false;
   private calm = 0;
@@ -155,7 +158,7 @@ export class UniverseView implements Updatable {
     this.model = new UniverseModel(loader);
     this.camera = new PerspectiveCamera(RENDER.fovDeg, 1, 1e-4, 1e6);
     this.camera.up.copy(this.up);
-    this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.sgGrid);
+    this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.sgGrid, this.catalog.group);
     this.lgDeep = new LocalGroupDeep(loader);
     this.buildSgGrid();
     const c = new OrbitControls(this.camera, engine.canvas);
@@ -387,6 +390,11 @@ export class UniverseView implements Updatable {
 
   private lgName(t: UniverseTarget): string {
     return t.def.id.slice(3);
+  }
+
+  /** A Local Group member drawn from its photograph. */
+  hasPhoto(name: string): boolean {
+    return this.model.photos.some((p) => p.name === name);
   }
 
   /** How many times larger than life the Milky Way and Andromeda are drawn (1: true size). */
@@ -657,6 +665,7 @@ export class UniverseView implements Updatable {
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
     this.lgDeep.update(this.camera, ctx.time.delta, ctx.viewportHeight, this.simOn, this.closeUps.inCloud);
     this.closeUps.update(this.camera, this.lgDeep.camera, ctx.time.delta, scale, this.simOn);
+    this.catalog.update(this.simOn ? 0 : 1 - this.closeUps.amount, scale, this.distance);
     this.setLens(this.simOn ? null : this.closeUps.blackHole(window.innerHeight));
     if (this.simOn && this.sim) {
       if (this.simPlaying && this.sim.ready) {

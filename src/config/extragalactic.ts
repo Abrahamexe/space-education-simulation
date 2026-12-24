@@ -15,6 +15,7 @@
  * the jets their galaxies are known for.
  */
 import type { DepthSpec, Facts, NebulaDef } from './deepsky';
+import { LANIAKEA_GALAXIES } from './laniakea.ts';
 import { tx } from '../i18n/core.ts';
 
 type RGB = readonly [number, number, number];
@@ -83,7 +84,7 @@ export interface ExtraDef {
   /** Menu group: a galaxy, or a black hole on its own (no picture). */
   category: 'galaxy' | 'blackhole';
   /** Sub-group in the "Samanyolu dışında" menu (galaxies). */
-  menu?: 'galaxy' | 'interacting' | 'cluster' | 'deep';
+  menu?: 'galaxy' | 'virgo' | 'interacting' | 'cluster' | 'deep';
   ra: number;
   dec: number;
   distPc: number;
@@ -104,6 +105,8 @@ export interface ExtraDef {
     /** With `stellar`: what the picture is for (NebulaDef.bodyApart). */
     use?: 'front' | 'light';
   };
+  /** How it looks from the ground: size (arcmin), position angle, visual magnitude. */
+  sky?: { maj: number; min: number; pa: number; mag: number };
   hole?: HoleDef;
   halo?: HaloDef;
   stellar?: StellarDef;
@@ -255,6 +258,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     name: 'M87 (Virgo A)',
     short: 'M87',
     category: 'galaxy',
+    menu: 'virgo',
     ra: 187.7059,
     dec: 12.3911,
     distPc: 16_400_000,
@@ -1260,4 +1264,5 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
       didYouKnow: tx('Adını içinde bulunduğu Anka Kuşu takımyıldızından, bir de küllerinden yeniden doğan mitolojik kuştan alıyor.'),
     },
   },
+  ...LANIAKEA_GALAXIES,
 ];

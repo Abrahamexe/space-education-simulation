@@ -36,7 +36,7 @@ test('Laniakea or not, as the map draws its boundary', () => {
     const out = [i, j, k].some((x) => x < 0 || x >= n);
     assert.equal(inside, !out && cells[(k * n + j) * n + i] > 127, p.id);
   }
-  assert.equal(seen, 18);
+  assert.equal(seen, 87);
   // The same for the menu: nothing outside the boundary is on Laniakea's list.
   for (const p of [...LANDMARKS, ...PLACES]) {
     if (!p.distMpc || scaleOfPlace(p.id, p.distMpc) !== 'laniakea') continue;

@@ -17,7 +17,7 @@ import { LESSONS } from '../config/lessons';
 import { LESSON_LIST, lessonsItem, openLesson } from './lessons/lessons';
 import { Lab } from './lab/Lab';
 import type { LabAction, LabTab } from './lab/content';
-import type { DrillItem, DrillRow } from './DrillMenu';
+import type { DrillItem, DrillPage, DrillRow } from './DrillMenu';
 import { EvidenceScene, evidenceNote, evidenceStates } from './evidence/EvidenceScene';
 import { AGE_NOW, scaleAt, SIM_BOX } from '../universe/CosmicWebSim';
 
@@ -40,14 +40,20 @@ import { layerRow, popGroup, segmented, type PopButton } from './popButton';
 import { sizeChoice, sizeNoteOf } from './sizeChoice';
 import { sizeMode } from '../core/sizeMode';
 import { Measure, type End } from './measure';
-import { distanceError, sheetHtml, sheetOf } from './science';
+import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
 import { factsCard } from './cardTabs';
 import type { SearchItem } from './Search';
 import { ScalePathBar } from './ScalePathBar';
 import { holeRow, UniverseMenu } from './UniverseMenu';
 import { SCALE_IDS, type Level, type UniverseScale } from './scalePath';
-import { scaleOfPlace } from '../config/universeMenu';
-import { extraOf, laniakeaFact, ON_MAP, outsideOf } from '../config/closeups';
+import { LOCAL_GROUP_MPC, scaleOfPlace } from '../config/universeMenu';
+import { extraOf, laniakeaFact, ON_MAP, outsideOf, setGuest } from '../config/closeups';
+import { addPainted, dropPainted } from '../core/painted';
+import { bodyOf, isEntryId, PAGE, paintOf, type GalaxyEntry } from '../universe/catalog/entry';
+import { factsOf, kindOf, LIST_SOURCE, SOURCE } from '../universe/catalog/facts';
+import { galaxies, galaxiesNow, GALAXY_COUNT, setKnown } from '../universe/catalog/galaxies';
+import { placeOf, swatchOf } from '../universe/catalog/GalaxyPoints';
+import { paint } from '../universe/catalog/painter';
 import { strings } from '../i18n';
 import { tx, locale, pct } from '../i18n/core.ts';
 
@@ -74,6 +80,16 @@ function lightYears(mpc: number): string {
   if (ly < 1e6) return tx`${f(ly / 1000, 0)} bin ışık yılı`;
   if (ly < 1e9) return tx`${f(ly / 1e6, ly < 1e7 ? 1 : 0)} milyon ışık yılı`;
   return tx`${f(ly / 1e9, 1)} milyar ışık yılı`;
+}
+
+const shortLy = (mpc: number): string => lightYears(mpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly');
+/** Other words a galaxy of the list is found by. */
+const wordsOf = (e: GalaxyEntry): string => [e.name, e.messier ? `M ${e.messier} Messier ${e.messier}` : '', e.common].join(' ');
+/** A measured distance with its error and paper, for the scientific tab. */
+function measuredOf(e: GalaxyEntry | undefined): Subject['dist'] {
+  if (!e) return undefined;
+  const ref = { M: 'cf4', N: 'cf3', P: 'phangs' }[e.how as string];
+  return ref && e.err ? [e.distMpc * 1e6, e.err * 1e6, e.err * 1e6, ref, 'mean'] : undefined;
 }
 
 /** Two significant figures. */
@@ -110,21 +126,27 @@ function dwarfFacts(id: string): { stats: [string, string][]; text: string } | n
   if (d.feh !== null) stats.push([tx('Ağır element oranı'), tx`Güneş’in %${num(100 * 10 ** d.feh)} kadarı`]);
   return {
     stats,
-    text: tx('Seyrek bir cüce galaksi: arkasındaki galaksiler içinden görünür. Boyu, basıklığı, gökyüzündeki eğimi ve ışığı ölçülmüştür (McConnachie 2012). Yıldızların tek tek yerleri ve bize doğru derinliği tahminîdir; parlaklığı görülebilsin diye artırıldı.'),
+    text: tx('Seyrek bir cüce galaksi: arkasındaki galaksiler içinden görünür. Boyu, basıklığı, gökyüzündeki eğimi ve ışığı ölçülmüştür (Local Volume Database, Pace 2025). Yıldızların tek tek yerleri ve bize doğru derinliği tahminîdir; parlaklığı görülebilsin diye artırıldı.'),
   };
 }
 
-function lgType(code: string, group: string, name = ''): string {
-  const c = code.trim();
+function lgType(g: { name: string; group: string; type: string; host?: string; maybe?: boolean }): string {
+  const c = g.type.trim();
   const kind =
-    c === '????' || !c ? tx('tartışmalı cüce galaksi')
+    g.maybe ? tx('cüce galaksi ya da yıldız kümesi')
+    : c === '????' || !c ? tx('tartışmalı cüce galaksi')
     : /^S/.test(c) ? tx('sarmal galaksi')
     : c === 'cE' ? tx('yoğun eliptik galaksi')
     : c.startsWith('dE') || c.startsWith('dSph') ? tx('cüce eliptik galaksi')
     : c === 'dIrr' ? tx('cüce düzensiz galaksi')
     : c.includes('Irr') ? tx('düzensiz galaksi')
     : tx('galaksi');
-  const of = group === 'MW' ? tx('Samanyolu’nun uydusu') : group === 'M31' && !name.startsWith('Andromeda (') ? tx('Andromeda’nın uydusu') : '';
+  const of =
+    g.host === 'LMC' ? tx('Büyük Macellan Bulutu’nun uydusu')
+    : g.host === 'M33' ? tx('Üçgen Galaksisi’nin uydusu')
+    : g.group === 'MW' ? tx('Samanyolu’nun uydusu')
+    : g.group === 'M31' && !g.name.startsWith('Andromeda (') ? tx('Andromeda’nın uydusu')
+    : '';
   return of ? `${kind} · ${of}` : kind;
 }
 
@@ -171,21 +193,21 @@ export class UniverseHud {
     // Landmarks plus the brighter Local Group members.
     const dwarfs = new Set(DWARFS.map((x) => x.name));
     const local: UniverseTarget[] = data.localGroup
-      .filter((g) => ((g.vmag ?? 0) < -13.5 || extraOf(`lg-${g.name}`) || dwarfs.has(g.name)) && g.name !== 'The Galaxy')
+      .filter((g) => ((g.vmag ?? 0) < -13.5 || extraOf(`lg-${g.name}`) || dwarfs.has(g.name) || view.hasPhoto(g.name)) && g.name !== 'The Galaxy')
       // Brightest first: they win where labels would overlap.
       .sort((a, b) => (a.vmag ?? 0) - (b.vmag ?? 0))
       .map((g) => {
         const def: Landmark = {
           id: `lg-${g.name}`,
-          name: extraOf(`lg-${g.name}`)?.short ?? tx(g.name),
+          name: extraOf(`lg-${g.name}`)?.short ?? (g.name === 'Fornax' ? tx('Fırın Cücesi (Fornax)') : tx(g.name)),
           kind: 'galaxy',
           ra: g.ra,
           dec: g.dec,
           distMpc: g.dMpc,
           // The faint ones only once the camera is among them.
           range: [0, (g.vmag ?? 0) < -13.5 || !dwarfs.has(g.name) ? 14 : 1.2],
-          type: tx`Yerel Grup üyesi · ${lgType(g.type, g.group, g.name)}`,
-          text: tx`Yerel Grup’taki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
+          type: g.dMpc < LOCAL_GROUP_MPC ? tx`Yerel Grup üyesi · ${lgType(g)}` : tx`Yerel Grup’un hemen dışında · ${lgType(g)}`,
+          text: tx`Yakınımızdaki galaksilerden biri (McConnachie 2012 kataloğu). Samanyolu’na uzaklığı ${lightYears(g.dMpc)}.`,
           frameMpc: lgFrameMpc(g.name),
         };
         return { def, distMpc: g.dMpc, position: radecUnit(g.ra, g.dec).applyMatrix4(EQ_TO_SCENE).normalize().multiplyScalar(g.dMpc) };
@@ -194,19 +216,12 @@ export class UniverseHud {
     this.labels = document.createElement('div');
     this.labels.className = 'labels galaxy-labels universe-labels';
     this.labels.setAttribute('aria-hidden', 'true');
-    for (const t of [...view.targets, ...local]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'label';
-      b.tabIndex = -1;
-      b.dataset.kind = t.def.kind === 'home' ? 'sun' : t.def.kind;
-      // The centres of the flow wear its colours (FlowField.ts).
-      if (FLOW_CENTRES.some((c) => c.id === t.def.id)) b.dataset.flow = t.def.id;
-      b.textContent = t.def.name.replace(/ \(Wolf.*\)$/, '');
-      b.addEventListener('click', () => this.go(t));
-      this.labels.appendChild(b);
-      this.items.push({ t, el: b, w: t.def.name.length * CHAR_PX + 22, visible: false, x: 0, y: 0 });
-    }
+    for (const t of [...view.targets, ...local]) this.addItem(t);
+    setKnown(
+      this.items
+        .filter((x) => x.t.def.kind === 'galaxy' || extraOf(x.t.def.id)?.image || extraOf(x.t.def.id)?.stellar)
+        .map(({ t }) => ({ id: t.def.id, names: `${t.def.name} ${extraOf(t.def.id)?.name ?? ''}`, ra: t.def.ra, dec: t.def.dec })),
+    );
 
     this.bar = document.createElement('div');
     this.bar.className = 'galaxy-bar universe-bar cluster';
@@ -216,7 +231,7 @@ export class UniverseHud {
     this.readout = this.bar.querySelector('.galaxy-readout') as HTMLElement;
     this.layers = layersPop(
       'lay-universe',
-      [...LAYERS.map(([id, name, key, color]) => layerRow(`data-layer="${id}"`, name, key, { color })), layerRow('data-labels', tx('Etiketler'), 'E')].join(''),
+      [...LAYERS.map(([id, name, key, color]) => layerRow(`data-layer="${id}"`, name, key, { color })), layerRow('data-list', tx('Galaksi kataloğu'), 'C', { color: '#9cc7ff', title: tx`Laniakea’nın adı olan ${GALAXY_COUNT.toLocaleString(locale)} galaksisi: noktaya tıkla, yanına git` }), layerRow('data-labels', tx('Etiketler'), 'E')].join(''),
     );
     // The map's look and the camera (B, M).
     const look = segmented(tx('Görünüm'), [
@@ -240,6 +255,15 @@ export class UniverseHud {
     const layerRows = [...this.layers.pop.querySelectorAll<HTMLButtonElement>('[data-layer]')];
     layerRows.forEach((b) => b.addEventListener('click', () => toggleLayer(b.dataset.layer as LayerKey)));
     lab.addEventListener('click', () => this.setLabels(!this.labelsOn));
+    const listBtn = this.layers.pop.querySelector('[data-list]') as HTMLButtonElement;
+    listBtn.setAttribute('aria-pressed', 'false');
+    this.toggleList = () => {
+      const on = !view.catalog.on;
+      listBtn.setAttribute('aria-pressed', String(on));
+      listBtn.setAttribute('aria-busy', String(on));
+      void view.catalog.setOn(on).catch(() => undefined).then(() => listBtn.setAttribute('aria-busy', 'false'));
+    };
+    listBtn.addEventListener('click', () => this.toggleList());
     const sync = () => {
       look.sync();
       layerRows.forEach((b) => b.setAttribute('aria-pressed', String(view[b.dataset.layer as LayerKey])));
@@ -321,7 +345,7 @@ export class UniverseHud {
 
     const credit = document.createElement('p');
     credit.className = 'galaxy-credit';
-    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Derin alan: NASA, ESA, HUDF Ekibi · Yakın görünümler: Hubble, Webb, ESO, NOIRLab · Perseus Kümesi: ESA/Euclid (CC BY-SA 3.0 IGO) · Malin 1: Legacy Surveys/D. Lang (CC BY-SA 4.0) · CMB: NASA/WMAP Bilim Ekibi');
+    credit.textContent = tx('Veri: 2MRS (Huchra+ 2012) · SDSS DR17 · McConnachie 2012 · Local Volume Database · OpenNGC (CC BY-SA 4.0) · Cosmicflows-4 · Derin alan: NASA, ESA, HUDF Ekibi · Yakın görünümler: Hubble, Webb, ESO, NOIRLab · Perseus Kümesi: ESA/Euclid (CC BY-SA 3.0 IGO) · Malin 1: Legacy Surveys/D. Lang (CC BY-SA 4.0) · CMB: NASA/WMAP Bilim Ekibi');
 
     this.sizeNote = document.createElement('b');
     this.sizeNote.className = 'size-note';
@@ -346,10 +370,9 @@ export class UniverseHud {
       this.items.map((it) => ({ t: it.t, sub: sub.get(it.t.def.id) })),
       this.learnItems(),
       (t) =>
-        t.distMpc > 0.002 && t.def.kind !== 'edge'
-          ? lightYears(t.distMpc).replace(/ ışık yılı$/, ' ıy').replace(/ light years?$/, ' ly')
-          : '',
+        t.distMpc > 0.002 && t.def.kind !== 'edge' ? shortLy(t.distMpc) : '',
       (t, hole) => this.go(t, hole ? 'hole' : undefined),
+      { page: this.listPage(), onPage: (open) => void view.catalog.show(open).catch(() => undefined), has: isEntryId },
     );
     // The column and the layer switches follow the camera: places of this scale, layers seen from here.
     this.syncMenu = () => {
@@ -373,6 +396,7 @@ export class UniverseHud {
         else if (this.card.dataset.open === 'true') this.closeCard();
         else void view.returnHome();
       } else if (e.code === 'KeyE') this.setLabels(!this.labelsOn);
+      else if (e.code === 'KeyC') this.toggleList();
       else if (e.code === 'KeyM') engine.rig.mapMode = !engine.rig.mapMode;
       else if (e.code === 'KeyD') toggleLayer('darkMatter');
       else if (e.code === 'KeyA') toggleLayer('flow');
@@ -396,6 +420,7 @@ export class UniverseHud {
     view.onActiveChange((on) => {
       if (!on) {
         this.closeCard();
+        this.tip.hidden = true;
         for (const it of this.items) this.setVisible(it, false);
       } else this.showScaleCard('laniakea');
     });
@@ -406,9 +431,31 @@ export class UniverseHud {
     engine.canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
     engine.canvas.addEventListener('pointerup', (e) => {
       if (!view.active || !down || this.lab?.inspecting || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+      const c = view.simActive ? null : view.catalog.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+      if (c) return this.goEntry(c);
       const hit = view.pickFlow(e.clientX, e.clientY);
       if (hit) this.showFlow(hit);
     });
+    this.tip.className = 'galaxy-tip';
+    this.tip.hidden = true;
+    document.body.append(this.tip);
+    let seen = 0;
+    engine.canvas.addEventListener('pointermove', (e) => {
+      if (!view.active || e.buttons || e.pointerType === 'touch' || performance.now() - seen < 40) return;
+      seen = performance.now();
+      const c = view.catalog.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
+      if (!c && this.tip.hidden) return;
+      this.tip.hidden = !c;
+      engine.canvas.style.cursor = c ? 'pointer' : '';
+      if (!c) return;
+      this.tip.textContent = c.title;
+      const small = document.createElement('small');
+      small.textContent = `${kindOf(c)} · ${shortLy(c.distMpc)}`;
+      this.tip.append(small);
+      const x = Math.min(e.clientX + 14, window.innerWidth - this.tip.offsetWidth - 8);
+      this.tip.style.transform = `translate(${x}px, ${e.clientY + 14}px)`;
+    });
+    engine.canvas.addEventListener('pointerleave', () => (this.tip.hidden = true));
   }
 
   private showFlow(f: FlowHit): void {
@@ -523,7 +570,7 @@ export class UniverseHud {
   private endOf(t: UniverseTarget): End | null {
     if (t.def.kind === 'edge') return null;
     const at = (out: Vector3) => out.copy(t.position);
-    const e = distanceError([t.def.id, extraOf(t.def.id)?.id ?? '']);
+    const e = distanceError([t.def.id, extraOf(t.def.id)?.id ?? '']) ?? measuredOf(this.entries.get(t.def.id))?.[1];
     return { id: t.def.id, name: t.def.kind === 'home' ? tx('Samanyolu') : t.def.name, at, real: at, error: e && e / 1e6 };
   }
 
@@ -541,14 +588,15 @@ export class UniverseHud {
     const own = [tx('Uzaklık'), tx('Bugünkü uzaklık')];
     const dwarf = dwarfFacts(t.def.id);
     const stats = facts ? [...far, ...facts.stats.filter(([k]) => !own.includes(k))] : [...far, ...(dwarf?.stats ?? [])];
-    const basin = laniakeaFact(t.def);
+    const entry = this.entries.get(t.def.id);
+    const basin: [string, string] | undefined = entry ? ['Laniakea', tx('İçinde (haritanın akış hesabı)')] : laniakeaFact(t.def);
     if (basin) stats.push(basin);
     const def = extra ?? (inside?.kind === 'nebula' ? inside : undefined);
     const region = ['void', 'wall', 'supercluster', 'attractor', 'spot', 'edge'].includes(t.def.kind);
     const science = !(t.distMpc > 0)
       ? undefined
       : sheetHtml(
-          sheetOf({ name: t.def.name, ids: [t.def.id, ...(extra ? [extra.id] : [])], ra: t.def.ra, dec: t.def.dec, distPc: t.distMpc * 1e6, z: t.def.z, def, hole: close?.target.kind === 'blackhole', region }),
+          sheetOf({ name: t.def.name, ids: [t.def.id, ...(extra ? [extra.id] : [])], ra: t.def.ra, dec: t.def.dec, distPc: t.distMpc * 1e6, z: t.def.z, def, hole: close?.target.kind === 'blackhole', region, dist: measuredOf(entry), source: entry && SOURCE[entry.how], placedBy: entry && 'OpenNGC' }),
           t.def.kind !== 'edge',
         );
     const size = close && close.target.kind !== 'blackhole' ? sizeNoteOf(extra ?? (inside?.kind === 'nebula' ? inside : undefined)) : undefined;
@@ -582,7 +630,7 @@ export class UniverseHud {
     this.showCard(
       tx('Evren haritası'),
       tx('Gerçek gözlem verisi'),
-      tx('Her nokta gerçek bir galaksi: yakın evren 2MRS (44 bin galaksi, bütün gökyüzü), uzak ağ SDSS (260 bin galaksi, kuzey gökyüzü), Yerel Grup McConnachie 2012 kataloğu. Mavi parıltı galaksilerden hesaplanan karanlık madde yoğunluğu, çizgiler galaksi akışı, dış küre WMAP’in kozmik mikrodalga arka plan haritası. Uzaklıklar kırmızıya kaymadan (H0 = 70) hesaplandı.'),
+      tx('Her nokta gerçek bir galaksi: yakın evren 2MRS (44 bin galaksi, bütün gökyüzü), uzak ağ SDSS (260 bin galaksi, kuzey gökyüzü), Yerel Grup McConnachie 2012 kataloğu ve Local Volume Database (Pace 2025). Mavi parıltı galaksilerden hesaplanan karanlık madde yoğunluğu, çizgiler galaksi akışı, dış küre WMAP’in kozmik mikrodalga arka plan haritası. Uzaklıklar kırmızıya kaymadan (H0 = 70) hesaplandı.'),
     );
   }
 
@@ -654,7 +702,94 @@ export class UniverseHud {
 
   /** What the search box finds here. */
   searchItems(): SearchItem[] {
-    return this.menu.searchItems();
+    const list = galaxiesNow();
+    if (list) this.found ??= list.filter((e) => !e.twin).map((e) => ({ id: e.id, name: e.title, group: tx('Laniakea’nın galaksileri'), meta: shortLy(e.distMpc), words: `${wordsOf(e)} ${kindOf(e)}`, quiet: true, go: () => this.goEntry(e) }));
+    return [...this.menu.searchItems(), ...(this.found ?? [])];
+  }
+
+  /** The full list, while the search box waits for it (null: it is here). */
+  searchMore(): Promise<unknown> | null {
+    return galaxiesNow() ? null : galaxies().catch(() => undefined);
+  }
+
+  private found: SearchItem[] | null = null;
+
+  /** The full list as a page of the menu. */
+  private listPage(): DrillPage {
+    const row = (e: GalaxyEntry): DrillRow => ({
+      id: e.twin ?? e.id,
+      name: e.messier ? `M${e.messier}` : e.name,
+      meta: shortLy(e.distMpc),
+      swatch: swatchOf(e),
+      title: e.messier ? `${e.name} · ${kindOf(e)}` : kindOf(e),
+      words: wordsOf(e),
+      run: () => this.goEntry(e),
+    });
+    return {
+      id: PAGE,
+      title: tx('Laniakea’nın galaksileri'),
+      count: GALAXY_COUNT,
+      source: LIST_SOURCE,
+      rows: () =>
+        galaxies().then((l) => [
+          { title: tx('Messier galaksileri'), rows: l.filter((e) => e.messier).map(row) },
+          { title: tx('Bütün NGC ve IC galaksileri'), rows: l.filter((e) => !e.messier).map(row) },
+        ]),
+    };
+  }
+
+  /** Galaxies of the list that have a body just now, the last few: the one flown from stays until the next is reached. */
+  private readonly guests: string[] = [];
+
+  /** Card and flight for a galaxy of the list; one with a hand-made place goes there. */
+  private goEntry(e: GalaxyEntry): void {
+    this.tip.hidden = true;
+    const known = this.items.find((x) => x.t.def.id === (e.twin ?? e.id));
+    if (known) return this.go(known.t);
+    if (this.guests.length >= 3) this.dropGuest(this.guests.shift()!);
+    const p = paintOf(e);
+    if (p) addPainted(e.id, paint(p));
+    const def = bodyOf(e, factsOf(e));
+    setGuest(e.id, def);
+    this.entries.set(e.id, e);
+    this.view.closeUps.addGuest(def);
+    this.guests.push(e.id);
+    const t: UniverseTarget = {
+      def: { id: e.id, name: def.short, kind: 'galaxy', group: 'galaxies', ra: e.ra, dec: e.dec, distMpc: e.distMpc, range: [0, Infinity], nearMpc: 1.2, type: def.facts.type, text: def.facts.text, frameMpc: Math.max(e.distMpc * 0.4, 1.5) },
+      distMpc: e.distMpc,
+      position: placeOf(e),
+    };
+    this.addItem(t);
+    this.go(t);
+  }
+
+  private dropGuest(id: string): void {
+    this.view.closeUps.removeGuest(id);
+    setGuest(id, null);
+    dropPainted(id);
+    this.entries.delete(id);
+    const i = this.items.findIndex((x) => x.t.def.id === id);
+    if (i >= 0) this.items.splice(i, 1)[0].el.remove();
+  }
+
+  /** The list's entry behind a place that came from it. */
+  private readonly entries = new Map<string, GalaxyEntry>();
+  /** The name of the dot under the pointer. */
+  private readonly tip = document.createElement('div');
+  private toggleList: () => void = () => {};
+
+  private addItem(t: UniverseTarget): void {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'label';
+    b.tabIndex = -1;
+    b.dataset.kind = t.def.kind === 'home' ? 'sun' : t.def.kind;
+    // The centres of the flow wear its colours (FlowField.ts).
+    if (FLOW_CENTRES.some((c) => c.id === t.def.id)) b.dataset.flow = t.def.id;
+    b.textContent = t.def.name.replace(/ \(Wolf.*\)$/, '');
+    b.addEventListener('click', () => this.go(t));
+    this.labels.appendChild(b);
+    this.items.push({ t, el: b, w: t.def.name.length * CHAR_PX + 22, visible: false, x: 0, y: 0 });
   }
 
   private evidenceScene: EvidenceScene | null = null;

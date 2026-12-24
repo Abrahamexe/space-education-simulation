@@ -1,6 +1,6 @@
 import { DEEP_SKY, type Facts, type NebulaDef } from '../config/deepsky';
 import { tx } from '../i18n/core.ts';
-import { EXTRAGALACTIC } from '../config/extragalactic';
+import { EXTRAGALACTIC, type ExtraDef } from '../config/extragalactic';
 
 /**
  * Deep-sky objects on the surface sky: nebulae, galaxies and clusters at their J2000 positions. The
@@ -129,8 +129,9 @@ function build(): SkyObject[] {
     photo: DsoPhoto | undefined,
     facts: Facts | undefined,
     fallbackKind: DsoKind,
+    sky?: ExtraDef['sky'],
   ) => {
-    const t = TRUTH[id];
+    const t = TRUTH[id] ?? (sky && { ...sky, kind: 'galaxy' as const });
     out.push({
       id,
       name,
@@ -165,16 +166,17 @@ function build(): SkyObject[] {
     }
   }
   for (const g of EXTRAGALACTIC) {
-    if (!g.image) continue;
+    if (!g.image && !g.sky) continue;
     add(
       g.id,
       g.name,
       g.ra,
       g.dec,
       g.distPc,
-      { folder: 'extragalactic', file: g.image.skyFile ?? g.image.file, anchor: g.image.anchor, ...placed(g.image.widthPc, g.distPc, g.image.onSky), aspect: g.image.aspect },
+      g.image && { folder: 'extragalactic', file: g.image.skyFile ?? g.image.file, anchor: g.image.anchor, ...placed(g.image.widthPc, g.distPc, g.image.onSky), aspect: g.image.aspect },
       g.facts,
       'galaxy',
+      g.sky,
     );
   }
   // The Magellanic Clouds: far too large for the galaxy view's pictures, but two of the sky's finest

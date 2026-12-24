@@ -135,7 +135,7 @@ function pointsMaterial(): PointsMat {
   }) as PointsMat;
 }
 
-function pointCloud(pos: Float32Array, color: Float32Array, size: Float32Array): Points<BufferGeometry, PointsMat> {
+export function pointCloud(pos: Float32Array, color: Float32Array, size: Float32Array): Points<BufferGeometry, PointsMat> {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('aColor', new BufferAttribute(color, 3));

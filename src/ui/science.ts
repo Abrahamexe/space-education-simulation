@@ -2,6 +2,8 @@ import measured from '../data/generated/science.json';
 import { H0, OMEGA_M, comovingMpc } from '../config/universe';
 import type { ClusterDef, DeepDef, NebulaDef, PlanetDef, PulsarSpin, StarDef } from '../config/deepsky';
 import type { ExtraDef } from '../config/extragalactic';
+import { LANIAKEA_GALAXIES } from '../config/laniakea';
+import { FRAME } from '../universe/catalog/paint';
 import * as F from '../physics/formulas';
 import { trueSize } from '../galaxy/objects/trueSize';
 import { tx } from '../i18n/core.ts';
@@ -109,6 +111,10 @@ export interface Subject {
   hole?: boolean;
   /** Its mass, for a hole without a def of its own (Sgr A*). */
   holeMass?: number;
+  /** Whose place on the sky it has, where that is another catalogue. */
+  placedBy?: string;
+  /** Its distance with the error, for a thing that is not in science.json. */
+  dist?: Measured['dist'];
   /** Whose catalogue it comes from, when no paper of its own is known. */
   source?: string;
   /** A place on the map without a body: a wall, a void. */
@@ -136,10 +142,10 @@ export function sheetOf(s: Subject): Sheet {
     const d = F.sexagesimal(s.dec, 0);
     const [l, b] = F.galactic(s.ra, s.dec);
     const sep = (x: string) => x.replace('.', num(0.1, 1).charAt(1));
-    row(tx('Sağ açıklık · dik açıklık (J2000)'), `${tx`${a.a}sa ${a.b}dk ${sep(a.c)}sn`} · ${d.sign}${d.a}° ${d.b}′ ${d.c}″`, s.region ? 'derived' : 'measured', undefined, s.region ? tx('bölgenin ortası') : s.source);
+    row(tx('Sağ açıklık · dik açıklık (J2000)'), `${tx`${a.a}sa ${a.b}dk ${sep(a.c)}sn`} · ${d.sign}${d.a}° ${d.b}′ ${d.c}″`, s.region ? 'derived' : 'measured', undefined, s.region ? tx('bölgenin ortası') : (s.placedBy ?? s.source));
     row(tx('Galaktik boylam · enlem'), `l ${num(l, 2)}° · b ${num(b, 2)}°`, 'derived');
   }
-  const dist = m.dist;
+  const dist = m.dist ?? s.dist;
   if (m.plx) row(tx('Paralaks'), `${withError(m.plx[0], m.plx[1], m.plx[1])} mas`, 'measured', m.plx[2]);
   if (dist) {
     row(tx`Uzaklık (${METHOD[dist[4]]})`, parsecs(dist[0], dist[1], dist[2]), dist[4] === 'plx' ? 'derived' : 'measured', dist[3]);
@@ -258,15 +264,25 @@ function spin(p: PulsarSpin, rows: Row[], equations: Equation[]): void {
   );
 }
 
+/** A galaxy of the full list: its picture is painted, not photographed. */
+const painted = (d: DeepDef | ExtraDef): boolean => !('kind' in d) && !!d.image?.file.startsWith('painted/');
+/** Too few stars in the survey to match them: the archive's own field and turn. */
+const BY_ARCHIVE: ReadonlySet<string> = new Set(['eso137', 'eso510', 'ngc7252']);
+function matchedBy(d: DeepDef | ExtraDef): string {
+  if (painted(d)) return 'OpenNGC';
+  if (BY_ARCHIVE.has(d.id)) return tx('fotoğraf arşivinin verdiği alan');
+  return LANIAKEA_GALAXIES.some((g) => g.id === d.id) ? tx('gökyüzü taramasıyla eşleştirildi (DSS2, Pan-STARRS ya da Legacy)') : tx('DSS2 taramasıyla eşleştirildi');
+}
+
 /** The picture's true width, from its angle on the sky. */
 function width(d: DeepDef | ExtraDef, pc: number, far: number, rows: Row[], equations: Equation[]): void {
   const k = trueSize(d as NebulaDef);
   const w = 'kind' in d ? (d as NebulaDef).widthPc : d.image?.widthPc;
   if (k === undefined || !w) return;
-  const rad = (w * k) / d.distPc;
+  const rad = (w * k) / d.distPc / (painted(d) ? FRAME : 1);
   const deg = (rad * 180) / Math.PI;
   const angle = deg >= 1 ? `${sig(deg, 3)}°` : deg >= 1 / 60 ? `${sig(deg * 60, 3)}′` : `${sig(deg * 3600, 3)}″`;
-  rows.push({ label: tx('Fotoğrafın gökyüzündeki genişliği'), value: angle, status: 'measured', source: tx('DSS2 taramasıyla eşleştirildi') });
+  rows.push({ label: painted(d) ? tx('Gökyüzündeki boyu') : tx('Fotoğrafın gökyüzündeki genişliği'), value: angle, status: 'measured', source: matchedBy(d) });
   equations.push({ title: tx('Açıdan gerçek genişlik'), law: far > 1 ? 's = θ d / (1 + z)' : 's = θ d', worked: `${sci(rad, 3)} rad × ${parsecs(pc)}${far > 1 ? ` / ${sig(far, 4)}` : ''} = ${parsecs((rad * pc) / far)}` });
 }
 
@@ -298,6 +314,7 @@ function planetSheet({ def: p, host, id }: NonNullable<Subject['planet']>, rows:
 function drawnOf(d: DeepDef | ExtraDef | undefined, hole?: boolean): string | undefined {
   if (hole) return tx('diskin rengi ve parlaklığı; ışığın bükülmesi denklemlerden');
   if (!d) return undefined;
+  if (painted(d)) return tx('kolları, toz şeritleri ve yıldız kümeleri: ölçülen türüne ve boyuna göre çizildi');
   if (!('kind' in d)) return d.image ? tx('derinliği: fotoğraf biçim modeline oturtuldu') : tx('biçimi ve rengi: ölçülen boyuna göre çizildi');
   switch (d.kind) {
     case 'nebula':

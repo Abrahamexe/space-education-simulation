@@ -52,6 +52,8 @@ const CONTEXT_N = 256;
  */
 const OWN_STARS_RAD = (0.2 * Math.PI) / 180;
 const REAL_NEIGHBOURS: ReadonlySet<string> = new Set(['cartwheel']);
+/** The picture holds the whole of it: the survey would only double its rim. */
+const NO_SURVEY: ReadonlySet<string> = new Set(['ngc4567']);
 
 /**
  * Width (radians) of the survey cut-out round a picture. Must match fieldDeg() in
@@ -386,7 +388,8 @@ export class SlicedNebula implements DeepObject {
 
   /** The survey round the picture (absent for objects without a cut-out: nothing is drawn). */
   private loadContext(): void {
-    if (this.def.category === 'galaxy' && contextFieldRad(this.def) < OWN_STARS_RAD && !REAL_NEIGHBOURS.has(this.def.id)) {
+    // A painted picture has no survey of its own either.
+    if (this.def.image.startsWith('painted/') || NO_SURVEY.has(this.def.id) || (this.def.category === 'galaxy' && contextFieldRad(this.def) < OWN_STARS_RAD && !REAL_NEIGHBOURS.has(this.def.id))) {
       this.ctxState = 'missing';
       return;
     }

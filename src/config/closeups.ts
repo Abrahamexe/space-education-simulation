@@ -44,6 +44,7 @@ function groupOfExtra(d: ExtraDef): PlaceGroup {
   if (d.menu === 'cluster') return 'clusters';
   if (d.menu === 'interacting') return 'odd';
   if (d.menu === 'deep') return 'lights';
+  if (d.menu === 'virgo') return 'virgoGals';
   return d.distPc < NEIGHBOUR_MPC * 1e6 ? 'near' : 'galaxies';
 }
 
@@ -80,8 +81,17 @@ export function mapIdOf(id: string): string | undefined {
   return MAP_OF.get(id);
 }
 
+/** Galaxies of the full list that stand on the map just now (UniverseHud.goEntry). */
+const GUESTS = new Map<string, ExtraDef>();
+export function setGuest(id: string, def: ExtraDef | null): void {
+  if (def) GUESTS.set(id, def);
+  else GUESTS.delete(id);
+}
+
 /** The extragalactic entry behind a place on the map. */
 export function extraOf(mapId: string): ExtraDef | undefined {
+  const guest = GUESTS.get(mapId);
+  if (guest) return guest;
   const id = ON_MAP[mapId] ?? mapId;
   return EXTRAGALACTIC.find((d) => d.id === id);
 }

@@ -44,7 +44,7 @@ function catalogue() {
     const block = deep.slice(m.index, m.index + 1500);
     out.push({ id: m[1], ra: num(block, 'ra'), dec: num(block, 'dec'), distPc: num(block, 'distPc'), widthPc: num(block, 'widthPc'), galaxy: /category: 'galaxy'/.test(block) });
   }
-  const extra = readFileSync(join(ROOT, 'src', 'config', 'extragalactic.ts'), 'utf8');
+  const extra = ['extragalactic.ts', 'laniakea.ts'].map((f) => readFileSync(join(ROOT, 'src', 'config', f), 'utf8')).join('\n');
   const ids = [...extra.matchAll(/\n {4}id: '([\w-]+)'/g)];
   ids.forEach((m, i) => {
     const block = extra.slice(m.index, ids[i + 1]?.index ?? extra.length);

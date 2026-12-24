@@ -116,6 +116,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 
 ### Yerel Grup
 - **Yakından 3B**: evren haritasında Yerel Grup'un fotoğrafı olan 25 üyesi sol menüden seçilir; kamera galaksiye Dünya'dan görüldüğü açıdan, önden varır ve galaksi ekranı doldurur. Uzaktan düz fotoğraf olarak görünen galaksi, yaklaştıkça Samanyolu görünümündekiyle aynı 3B sisteme geçer: eğik disk, kenardan disk, küresel cüce ya da derin bulut biçimindeki bir kabartma; yan açılarda biçimi taşıyan yumuşak parçacıklar; 1K'dan 4K'ya geçen görüntü.
+- **Bütün bilinen üyeler**: 2012'den sonra bulunan cüceler de Local Volume Database'den (Pace 2025) eklendi; fotoğrafı olmayan cüceler ölçülen boyuna, basıklığına ve ışığına göre yıldız yıldız çizilir.
 - **Ölçülmüş biçimler**: her galaksinin yönü ve eğimi fotoğrafındaki ışıktan ölçülür; M31, M33, LMC, NGC 300, NGC 3109 ve WLM için yayımlanmış eğimler kullanılır. NGC 147 ve NGC 185 Pan-STARRS taramasından; Wikimedia Commons'ta fotoğrafı olmayan DDO 125, DDO 190, NGC 4163, IC 4662 ve IC 3104, DESI Legacy Surveys ve DSS2 taramalarından kesilir.
 - **Büyütülmüş galaksiler**: uzaktan bakınca galaksiler gerçek yerlerinde ama büyütülmüş çizilir (kaç kat olduğu ekranda yazar); yaklaştıkça gerçek boyutlarına iner.
 - **Arka plan**: galaksilerin arkasında 2MRS ve SDSS'in gerçek galaksileri, en geride Hubble Ultra Derin Alanı'nın sönük galaksileri durur.
@@ -124,7 +125,8 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Gerçek galaksiler**: yakın evren 2MRS'ten (44 bin galaksi, bütün gök), uzak ağ SDSS'ten (260 bin galaksi), dış kürede WMAP'in mikrodalga arka plan haritası.
 - **Laniakea**: galaksilerden hesaplanan kozmik ağ hacim olarak çizilir. Akış çizgileri vardıkları merkezin rengini taşır, üzerlerinden süzülen ışık yönü gösterir; Samanyolu'nun yolu beyazdır. Bir çizgiye tıklayınca hızı ve gittiği yer açılır.
 - **Katmanlar**: karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), sıcak küme gazı (`X`), kozmik boşluklar (`V`); sinematik ve bilimsel görünüm (`B`).
-- **Keşfet**: 175 hedef, ait olduğu yere göre dört ölçekte (Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren): Yerel Grup galaksileri, Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, yakın komşular (M81, M82, Erboğa A), ünlü galaksiler, çarpışan ve tuhaf galaksiler, süper kütleli kara delikler (M31*, M87*, TON 618), kümeler ve üstkümeler (Başak, Saç, Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Sloan Büyük Duvarı, Quipu, Dipol İtici, Dev Yay, Büyük Halka) ve en uzak ışıklar (Earendel, MACS0647-JD, Huge-LQG, CMB Soğuk Noktası).
+- **Laniakea'nın galaksileri** (`C`): OpenNGC'deki 3.799 galaksi gerçek yerinde bir noktadır; noktaya tıklayınca ya da adı aranınca yanına gidilir. Ünlü 80 galaksi fotoğrafından ya da ölçülen ışığından, ötekiler ölçülen boyundan, eğiminden ve türünden çizilir. Kart hangisinin ölçüldüğünü, hangisinin temsilî olduğunu ve uzaklığın nereden geldiğini yazar.
+- **Keşfet**: 340 hedef, ait olduğu yere göre dört ölçekte (Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren): Yerel Grup galaksileri, Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, yakın komşular (M81, M82, Erboğa A), ünlü galaksiler, çarpışan ve tuhaf galaksiler, süper kütleli kara delikler (M31*, M87*, TON 618), kümeler ve üstkümeler (Başak, Saç, Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Sloan Büyük Duvarı, Quipu, Dipol İtici, Dev Yay, Büyük Halka) ve en uzak ışıklar (Earendel, MACS0647-JD, Huge-LQG, CMB Soğuk Noktası).
 
 ### Fizik oyun alanı (`P`)
 Güneş Sistemi'ne yeni cisimler ekleyip sonucu gerçek fizikle izleyin.
@@ -172,6 +174,8 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 | `npm run milkyway`, `npm run conart`, `npm run landscapes` | Gökyüzündeki Samanyolu, takımyıldız figürleri, manzaralar |
 | `npm run deepsky`, `npm run extragalactic` | Derin uzay ve galaksi dışı nesne verileri |
 | `npm run universe` | Evren haritasının galaksi verileri (2MRS, SDSS) |
+| `node scripts/build-galaxy-list.mjs` | Laniakea'nın galaksi listesi (OpenNGC, Cosmicflows, PHANGS) |
+| `node scripts/build-lvdb.mjs` | Yerel Grup'un sonradan bulunan cüceleri (Local Volume Database) |
 | `node scripts/build-localgroup.mjs` | Yerel Grup görüntüleri: uzak görünüm için düz fotoğraflar, 3B için 1K/4K tam kareler ve ölçülen biçimler |
 | `npm run lg:data`, `npm run bake:lg` | Yerel Grup verileri ve M31 N-cisim simülasyonu |
 | `npm run bake:dm` | Karanlık madde laboratuvarının simülasyonu |
@@ -211,6 +215,7 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 |---|---|
 | `1`–`4` | Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren |
 | `D` `A` `L` `X` `V` `G` | Karanlık madde, akış, Laniakea, sıcak gaz, boşluklar, galaksiler |
+| `C` | Galaksi kataloğu |
 | `B` | Bilimsel görünüm |
 
 | Tuş | Gökyüzü |

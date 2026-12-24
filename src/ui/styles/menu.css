@@ -611,6 +611,12 @@
   background: var(--swatch);
 }
 
+/* Beside the name, not between it and the line under it. */
+.dm-row:has(small) .dm-dot {
+  align-self: start;
+  margin-top: 5px;
+}
+
 .dm-gap {
   display: block;
   height: 18px;

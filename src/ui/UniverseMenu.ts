@@ -1,7 +1,7 @@
 import { holeNameOf } from '../config/closeups';
 import { groupOf, PLACE_GROUPS, scaleOfPlace, type PlaceGroup } from '../config/universeMenu';
 import type { UniverseTarget } from '../universe/UniverseView';
-import { DrillMenu, type DrillItem, type DrillRow } from './DrillMenu';
+import { DrillMenu, type DrillItem, type DrillPage, type DrillRow } from './DrillMenu';
 import { crumbs, SCALE_IDS, type UniverseScale } from './scalePath';
 import type { SearchItem } from './Search';
 import { tx } from '../i18n/core.ts';
@@ -23,7 +23,9 @@ const GROUP_NAME: Record<PlaceGroup, string> = {
   edge: tx('Grubun diğer üyeleri'),
   near: tx('Yakın komşu galaksiler'),
   galaxies: tx('Galaksiler'),
+  virgoGals: tx('Başak Kümesi’nin galaksileri'),
   odd: tx('Çarpışmalar ve tuhaf galaksiler'),
+  groups: tx('Galaksi grupları'),
   clusters: tx('Kümeler ve üstkümeler'),
   holes: tx('Süper kütleli kara delikler'),
   walls: tx('Duvarlar ve yaylar'),
@@ -36,6 +38,8 @@ const GROUP_HINT: Partial<Record<PlaceGroup, string>> = {
   clouds: tx('Uydu galaksilerimizdeki bulutsular ve yıldızlar'),
   near: tx('Yerel Grup’un üyesi değil, hemen ötesindeki gruplarda'),
   galaxies: tx('Yerel Grup’un ötesindeki ünlü galaksiler'),
+  virgoGals: tx('En yakın büyük kümenin parlak üyeleri'),
+  groups: tx('Birkaç büyük galaksi ve çevrelerindeki cüceler'),
   odd: tx('Birleşen, dağılan ve sıra dışı galaksiler'),
   clusters: tx('Yüzlerce galaksiyi bir arada tutan yapılar'),
   holes: tx('Galaksilerin merkezindeki devler'),
@@ -74,6 +78,8 @@ export class UniverseMenu {
     private readonly learn: readonly DrillItem[],
     distance: (t: UniverseTarget) => string,
     onGo: (t: UniverseTarget, hole?: boolean) => void,
+    /** Every named galaxy of Laniakea, one step behind its famous ones. */
+    all: { page: DrillPage; onPage: (open: boolean) => void; has: (id: string) => boolean },
   ) {
     this.el = document.createElement('div');
     this.el.className = 'ux-left';
@@ -103,7 +109,15 @@ export class UniverseMenu {
         const rows = holes.length && g === 'holes'
           ? [...list, ...holes].sort((a, b) => a.t.distMpc - b.t.distMpc).map((p) => (holes.includes(p) ? hole(p) : row(p)))
           : (items.length || !home ? list : [home, ...list]).flatMap((p) => (holes.includes(p) ? [row(p), hole(p)] : [row(p)]));
-        items.push({ id: g, title: GROUP_NAME[g], hint: GROUP_HINT[g], count: rows.length, fill: () => [{ rows }] });
+        const whole = g === 'galaxies' && scale === 'laniakea';
+        items.push({
+          id: g,
+          title: GROUP_NAME[g],
+          hint: GROUP_HINT[g],
+          count: rows.length,
+          fill: () => [{ rows, page: whole ? all.page : undefined }],
+          ...(whole && { onPage: (p: string | null) => all.onPage(p !== null), has: (id: string) => all.has(id) || rows.some((r) => r.id === id) }),
+        });
         for (const r of rows)
           if (r.id !== home?.t.def.id || scale === 'local')
             this.places.push({ id: r.id!, name: r.name, group: GROUP_NAME[g], meta: r.meta, words: r.title, go: r.run });

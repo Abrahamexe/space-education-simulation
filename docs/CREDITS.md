@@ -229,6 +229,61 @@ Bilgi panelindeki Türkçe tanıtım metinleri ve "Biliyor muydunuz?" bilgileri 
 
 Uzaktan görünen düz sürümlerde gökyüzü arka planı çıkarılıp kırpıldı. Yakından görünen 3B sürümler fotoğrafın tamamını kullanır; galaksinin eğimi ve yönü fotoğraftaki ışığın ikinci momentlerinden ölçüldü, eğimler gerektiğinde yayımlanmış değerlerle (M31 Walterbos ve Kennicutt 1987; M33 Corbelli ve Schneider 1997; LMC van der Marel ve Kallivayalil 2014; NGC 300 Puche ve diğ. 1990; NGC 3109 Jobin ve Carignan 1990; WLM Leaman ve diğ. 2012) düzeltildi.
 
+## Laniakea ve Yerel Grup'un galaksileri (scripts/fetch-extragalactic.mjs, build-galaxy-list.mjs, build-lvdb.mjs)
+
+Fotoğraflar galaksinin çevresine kırpıldı ve küçültüldü; yönleri ve genişlikleri DSS2, Pan-STARRS ve Legacy taramalarındaki yıldızlarla, ESO 137-001, ESO 510-G13 ve NGC 7252 için arşivin verdiği değerlerle belirlendi. Adres bilgisi `scripts/laniakea-pictures.json` dosyasındadır.
+
+| Görüntü (arşivdeki adı) | Kaynak | Lisans |
+|---|---|---|
+| M61 (NGC 4303) (potw1901a), M77 (NGC 1068) (eso1720a), Güney Fırıldağı (M83) (eso0825a), M95 (NGC 3351) (potw1212a), M99 (NGC 4254) (potw2123a), İğne Gözü Galaksisi (NGC 247) (eso1107a), NGC 1055 (eso1707a), NGC 1097 (eso0438d), NGC 1232 (eso9845d), NGC 1313 (eso0643a), Fırın A (NGC 1316) (eso1411a), NGC 2207 ve IC 2163 (ngc2207), NGC 3190 (eso0617a), Kayıp Galaksi (NGC 4535) (potw1312a), NGC 4945 (eso0931a), Kondor Galaksisi (NGC 6872) (eso9924b), NGC 7793 (eso0914b) | ESO | CC BY 4.0 |
+| M58 (NGC 4579) (noao-m58), M90 (NGC 4569) (noao-m90), M91 (NGC 4548) (noao-m91), M98 (NGC 4192) (noao-m98), İğ Galaksisi (M102, NGC 5866) (noao-m102), M108 (NGC 3556) (noao-m108), M109 (NGC 3992) (noao-m109) | NOIRLab/NSF/AURA | CC BY 4.0 |
+| Hamburger Galaksisi (NGC 3628) (noao-ngc3628), NGC 3718 (noao-ngc3718), NGC 4214 (noao-ngc4214), Hokey Sopası (NGC 4656) (noao-ngc4656) | T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA) | CC BY 4.0 |
+| NGC 1512 (noirlab2210a), İspanyol Dansçı (NGC 1566) (noirlab2208a), NGC 1672 (iotw2205a) | Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), J. Miller (Gemini Observatory/NSF NOIRLab), M. Zamani & D. de Martin (NSF NOIRLab) | CC BY 4.0 |
+| Ayçiçeği Galaksisi (M63) (noao-m63hugo), İğne Galaksisi (NGC 4565) (noao-n4565hugo) | KPNO/NOIRLab/NSF/AURA/Bruce Hugo and Leslie Gaul/Adam Block | CC BY 4.0 |
+| M66 (NGC 3627) (noao-m66hapeman), NGC 3079 (noao-n3079hapeman_2) | KPNO/NOIRLab/NSF/AURA/Jeff Hapeman/Adam Block | CC BY 4.0 |
+| M100 (NGC 4321) (eso1042c), NGC 2997 (eso1042f) | ESO/P. Grosbøl | CC BY 4.0 |
+| NGC 7424 (gemini0604b), IC 5332 (gemini-ic5332final) | International Gemini Observatory | CC BY 4.0 |
+| M65 (NGC 3623) (noao-m65greiner) | KPNO/NOIRLab/NSF/AURA/Doc. G. and Dick Goddard/Adam Block | CC BY 4.0 |
+| Hayalet Galaksi (M74) (gemini0607a) | International Gemini Observatory/GMOS Commissioning Team | CC BY 4.0 |
+| M88 (NGC 4501) (noao-m88quinn) | KPNO/NOIRLab/NSF/AURA/Jim Quinn/Adam Block | CC BY 4.0 |
+| M94 (NGC 4736) (noao-m94) | Hillary Mathis, N.A.Sharp/NOIRLab/NSF/AURA | CC BY 4.0 |
+| M96 (NGC 3368) (noirlab2620a) | DESI Legacy Imaging Surveys/LBNL/DOE & KPNO/CTIO/NOIRLab/NSF/AURA Image processing: M. Rodriguez (Gemini Observatory/NSF NOIRLab), J. Miller (Gemini Observatory/NSF NOIRLab), T.A. Rector (University of Alaska Anchorage/NSF NOIRLab) & M. Zamani (NSF NOIRLab) | CC BY 4.0 |
+| M106 (NGC 4258) (noirlab2112a) | KPNO/NOIRLab/NSF/AURA Acknowledgment: PI: M.T. Patterson (New Mexico State University) Image processing: T.A. Rector (University of Alaska Anchorage), M. Zamani & D. de Martin | CC BY 4.0 |
+| NGC 660 (gemini1210a) | International Gemini Observatory/AURA | CC BY 4.0 |
+| NGC 891 (iotw2023a) | KPNO/NOIRLab/NSF/AURA Acknowledgments: PI: M.T. Patterson (New Mexico State University) Image processing: Travis Rector (University of Alaska Anchorage), Mahdi Zamani & Davide de Martin | CC BY 4.0 |
+| NGC 1433 (noirlab2628e) | Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA Acknowledgment: PIs: G. Narayan & T. Murphey (University of Illinois at Urbana-Champaign) Image processing: M. Zamani & D. de Martin (NSF NOIRLab) | CC BY 4.0 |
+| NGC 1792 (eso0338b) | ESO/P. Barthel | CC BY 4.0 |
+| NGC 1808 (iotw2320b) | Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA Image processing: R. Colombari and M. Zamani (NSF NOIRLab) | CC BY 4.0 |
+| NGC 2403 (iotw2221a) | KPNO/NOIRLab/NSF/AURA/M. T. Patterson (New Mexico State University) Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), M. Zamani & D. de Martin (NSF NOIRLab) | CC BY 4.0 |
+| UFO Galaksisi (NGC 2683) (noao-n2683matthews) | KPNO/NOIRLab/NSF/AURA/Doug Matthews/Adam Block | CC BY 4.0 |
+| Sarmal Yay Galaksisi (NGC 2685) (iotw2415a) | International Gemini Observatory/NOIRLab/NSF/AURA/L. Bassino Image processing: J. Miller (Gemini Observatory/NSF NOIRLab), M. Rodriguez (Gemini Observatory/NSF NOIRLab), & M. Zamani (NSF NOIRLab) | CC BY 4.0 |
+| NGC 2841 (noao-n2841kukol) | KPNO/NOIRLab/NSF/AURA/Peter Kukol/Adam Block | CC BY 4.0 |
+| NGC 3621 (eso1104a) | ESO and Joe DePasquale | CC BY 4.0 |
+| NGC 4449 (noirlab2416a) | International Gemini Observatory/NOIRLab/NSF/AURA Image Processing: J. Miller (International Gemini Observatory/NSF NOIRLab), M. Rodriguez (International Gemini Observatory/NSF NOIRLab), T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), M. Zamani (NSF NOIRLab) Acknowledgements: PI: P. Frank Winkler (Middlebury College), Knox S. Long (STScI/Eureka Scientific Inc), and William P. Blair (Johns Hopkins University) | CC BY 4.0 |
+| Kelebek Galaksileri (NGC 4567 ve 4568) (noirlab2219a) | International Gemini Observatory/NOIRLab/NSF/AURA Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), J. Miller (Gemini Observatory/NSF NOIRLab), M. Zamani (NSF NOIRLab) & D. de Martin (NSF NOIRLab) | CC BY 4.0 |
+| Balina Galaksisi (NGC 4631) (noao-n4631vickery) | KPNO/NOIRLab/NSF/AURA/John Vickery and Jim Matthes/Adam Block | CC BY 4.0 |
+| NGC 4725 (noao-n4725needham) | KPNO/NOIRLab/NSF/AURA/Rick Needham/Flynn Haase | CC BY 4.0 |
+| NGC 5033 (noao-n5033stuffings) | KPNO/NOIRLab/NSF/AURA/Jeff and Mike Stuffings/Adam Block | CC BY 4.0 |
+| Kıymık Galaksisi (NGC 5907) (noao-n5907ehrhorn) | KPNO/NOIRLab/NSF/AURA/Brad Ehrhorn/Adam Block | CC BY 4.0 |
+| NGC 6744 (iotw2434a) | Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA Image processing: R. Colombari & M. Zamani (NSF NOIRLab) | CC BY 4.0 |
+| Havai Fişek Galaksisi (NGC 6946) (noao-ngc6946kpno) | KPNO/NOIRLab/NSF/AURA/T.A. Rector (University of Alaska Anchorage)/H. Schweiker (WIYN) | CC BY 4.0 |
+| Barış İçin Atom Galaksisi (NGC 7252) (potw1806a) | NASA & ESA, Acknowledgement: Judy Schmidt (Geckzilla) | CC BY 4.0 |
+| NGC 7331 (iotw2451a) | International Gemini Observatory/NOIRLab/NSF/AURA Image Processing: J. Miller (International Gemini Observatory/NSF NOIRLab), M. Rodriguez (International Gemini Observatory/NSF NOIRLab) & M. Zamani (NSF NOIRLab) | CC BY 4.0 |
+| Küçük Sombrero (NGC 7814) (noao-n7814block) | KPNO/NOIRLab/NSF/AURA/Adam Block | CC BY 4.0 |
+| Gizli Galaksi (IC 342) (noao0703a) | NOIRLab/NSF/AURA/T.A. Rector (NSF NOIRLab/University of Alaska Anchorage) & H. Schweiker (WIYN/NSF NOIRLab) | CC BY 4.0 |
+| ESO 137-001 (eso1437e) | NASA, ESA, CXC | CC BY 4.0 |
+| ESO 510-G13 (opo0123a) | NASA/ESA and The Hubble Heritage Team (STScI/AURA) | CC BY 4.0 |
+
+| Veri | Kaynak | Lisans |
+|---|---|---|
+| 3.799 galaksinin adı, yeri, türü, boyu ve parlaklığı (`public/data/universe/galaxies.json.z`) | [OpenNGC](https://github.com/mattiaverga/OpenNGC) (Mattia Verga) | CC BY-SA 4.0; türetilen dosya da aynı lisansladır |
+| Uzaklıklar | Cosmicflows-4 (Tully ve ark. 2023, VizieR J/ApJ/944/94); Cosmicflows-3 (Tully ve ark. 2016, J/AJ/152/50); PHANGS–ALMA (Leroy ve ark. 2021, J/ApJS/257/43); ölçülmemişse 2MRS ya da OpenNGC'deki hızdan, H0 = 70 | Kaynak gösterilerek |
+| Yerel Grup'un 2012'den sonra bulunan cüceleri | [Local Volume Database](https://github.com/apace7/local_volume_database) v1.1.3 (Pace 2025, OJAp 8) | CC0 |
+| Eliptik galaksilerin yarı ışık yarıçapı | ATLAS3D (Cappellari ve ark. 2011); RC3 (de Vaucouleurs ve ark. 1991) | — |
+| Küresel küme sayıları | Harris, Harris & Alessi 2013 | — |
+
+Fotoğrafı olmayan galaksiler bu ölçülerden çizilir (`src/universe/catalog/paint.ts`); kolların ve toz şeritlerinin yerleri temsilîdir.
+
 ## Karanlık madde kanıt durakları (scripts/build-evidence.mjs)
 
 | Görüntü | Kaynak | Lisans |

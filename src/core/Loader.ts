@@ -7,6 +7,7 @@ import {
   type ColorSpace,
   type WebGLRenderer,
 } from 'three';
+import { paintedUrl } from './painted';
 import { decodePicture, PICTURE_WORKERS } from './pictures';
 import { fillInStrips, STRIPS_FROM } from './uploads';
 
@@ -47,8 +48,8 @@ export class Loader {
     this.maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
   }
 
-  private url(path: string): string {
-    return `${import.meta.env.BASE_URL}${path}`;
+  private async url(path: string): Promise<string> {
+    return (await paintedUrl(path)) ?? `${import.meta.env.BASE_URL}${path}`;
   }
 
   private configure(tex: Texture, opts: TextureOptions): Texture {
@@ -78,7 +79,7 @@ export class Loader {
   private async fetch(path: string): Promise<Texture> {
     if (/(^|[_/])[48]k[_.]/i.test(path) && typeof createImageBitmap === 'function') {
       try {
-        const res = await fetch(this.url(path));
+        const res = await fetch(await this.url(path));
         if (!res.ok) throw new Error(`${res.status} ${path}`);
         const bitmap = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
         const tex = new Texture(bitmap);
@@ -88,7 +89,7 @@ export class Loader {
         /* fall back to the <img> path below */
       }
     }
-    const tex = await this.loader.loadAsync(this.url(path));
+    const tex = await this.loader.loadAsync(await this.url(path));
     const img = tex.image as HTMLImageElement | undefined;
     try {
       await img?.decode?.();
@@ -137,7 +138,7 @@ export class Loader {
     let tex: Texture;
     let px: Uint8ClampedArray | null = null;
     if (PICTURE_WORKERS) {
-      const p = await decodePicture(this.url(path), n);
+      const p = await decodePicture(await this.url(path), n);
       tex = new Texture(p.bitmap);
       tex.flipY = false;
       px = p.px;

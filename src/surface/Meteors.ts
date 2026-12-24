@@ -97,6 +97,15 @@ function rotateAbout(p: Vec3, ax: Vec3, ang: number): Vec3 {
   return [p[0] * c + ax[0] * s, p[1] * c + ax[1] * s, p[2] * c + ax[2] * s];
 }
 
+/** 0..1 over the speeds meteors have (km/s). */
+const fastness = (v: number) => Math.min(1, Math.max(0, (v - 20) / 50));
+
+/** Fast meteors burn greener-blue (Mg, Fe lines), slow ones yellow-orange (Na). */
+export function meteorColor(v: number): [number, number, number] {
+  const fast = fastness(v);
+  return fast > 0.6 ? [0.8, 1.0, 0.95] : fast < 0.3 ? [1.0, 0.85, 0.6] : [1.0, 0.97, 0.9];
+}
+
 export class Meteors {
   readonly streaks: Mesh<BufferGeometry, ShaderMaterial>;
   /** Showers with a rate worth naming now (ZHR ≥ 2), and their ZHR. */
@@ -236,7 +245,7 @@ export class Meteors {
     const mag = 5.5 - Math.log(1 / Math.max(1e-3, Math.random())) / Math.log(POP_R);
     // In the same units as the stars (a 1st-magnitude meteor is as bright as Vega-class stars and brighter).
     const bright = Math.min(10, Math.max(0.7, 1.4 * Math.pow(10, 0.4 * (4 - mag))));
-    const fast = Math.min(1, Math.max(0, (v - 20) / 50));
+    const fast = fastness(v);
     this.list.push({
       p0: p,
       ax,
@@ -244,8 +253,7 @@ export class Meteors {
       t: 0,
       life: (0.9 - 0.5 * fast) * (0.7 + Math.random() * 0.6),
       bright,
-      // Fast meteors burn greener-blue (Mg, Fe lines), slow ones yellow-orange (Na).
-      color: fast > 0.6 ? [0.8, 1.0, 0.95] : fast < 0.3 ? [1.0, 0.85, 0.6] : [1.0, 0.97, 0.9],
+      color: meteorColor(v),
     });
   }
 

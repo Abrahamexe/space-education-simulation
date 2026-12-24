@@ -1,10 +1,15 @@
 import * as A from 'astronomy-engine';
 import type { Engine } from '../core/Engine';
-import { mulMat3Vec, observer, radecToVec, refract, riseTransitSet, altAz, type SkyBodyId, type Vec3 } from '../surface/astro';
+import { bvToKelvin, mulMat3Vec, observer, radecToVec, refract, riseTransitSet, altAz, type SkyBodyId, type Vec3 } from '../surface/astro';
 import { directionShort, moonPhaseName, planetLook, whereInSky } from '../surface/skyGuide';
 import type { SurfaceView } from '../surface/SurfaceView';
 import { STAR_STRIDE } from '../surface/StarLayer';
+import { meteorColor } from '../surface/Meteors';
+import type { DsoKind } from '../surface/deepSkyCatalog';
+import { blackbodyLinear } from '../utils/color';
 import { DrillMenu, type DrillItem } from './DrillMenu';
+import { CATALOGS } from '../galaxy/catalog/catalogs';
+import { PLACE_SWATCH } from './UniverseMenu';
 import type { SearchItem } from './Search';
 import { lang, locale, tx } from '../i18n/core.ts';
 
@@ -33,8 +38,23 @@ interface Row {
   title: string;
   where: string;
   note: string;
+  /** Its dot (none: the row is not a thing in the sky). */
+  swatch?: string;
   go: () => void;
 }
+
+const css = (c: readonly number[]) => `rgb(${c.map((x) => Math.round(x * 255)).join(',')})`;
+/** The colours these kinds have in the Milky Way's menu. */
+const DSO_SWATCH: Record<DsoKind, string> = {
+  galaxy: PLACE_SWATCH.galaxy,
+  nebula: css(CATALOGS.hii.color),
+  planetary: css(CATALOGS.planetaries.color),
+  remnant: css(CATALOGS.remnants.color),
+  cluster: css(CATALOGS.open.color),
+  globular: css(CATALOGS.globulars.color),
+};
+/** The satellites' colour in the sky: sunlight. */
+const SAT_SWATCH = '#fff7e6';
 
 export class SurfaceMenu {
   readonly el: HTMLElement;
@@ -58,7 +78,7 @@ export class SurfaceMenu {
       title,
       live: true,
       empty,
-      fill: () => [{ rows: rows().map((r) => ({ name: r.title, note: [r.where, r.note].filter(Boolean).join(' · '), run: r.go })) }],
+      fill: () => [{ rows: rows().map((r) => ({ name: r.title, note: [r.where, r.note].filter(Boolean).join(' · '), swatch: r.swatch, run: r.go })) }],
     });
     this.menu = new DrillMenu(tx('Gökyüzü'), [
       {
@@ -162,6 +182,11 @@ export class SurfaceMenu {
     return refract(mulMat3Vec(this.view.sky!.eqjToView, radecToVec(raDeg * DEG, decDeg * DEG)));
   }
 
+  /** A star's own colour, from its B−V. */
+  private starSwatch(i: number): string {
+    return `#${blackbodyLinear(bvToKelvin(this.view.stars!.data[i * STAR_STRIDE + 3])).getHexString()}`;
+  }
+
   private conBrightest(): Map<string, number> {
     const st = this.view.stars;
     if (this.brightestByCon || !st) return this.brightestByCon ?? new Map();
@@ -194,6 +219,7 @@ export class SurfaceMenu {
         return {
           title: lang === 'tr' ? x.c.tr : x.c.la,
           where: whereInSky(x.aa.az, x.aa.alt),
+          swatch: x.i === undefined ? '#cfd6e4' : this.starSwatch(x.i),
           note: star ? tx`en parlak yıldızı ${star} (${n1(x.mag)})` : '',
           go: () => {
             v.select(null);
@@ -219,6 +245,7 @@ export class SurfaceMenu {
       out.push({
         title: `${m.name} · ${n1(mag)} ${tx('kadir')}`,
         where: whereInSky(aa.az, aa.alt),
+        swatch: this.starSwatch(m.i),
         note: ly ? tx`${Math.round(ly)} ışık yılı uzakta` : '',
         go: () => v.select({ kind: 'star', i: m.i }, { look: true, fov: 40 }),
       });
@@ -238,6 +265,7 @@ export class SurfaceMenu {
       .slice(0, all ? 200 : 16)
       .map(({ it, aa }) => ({
         title: it.obj.name,
+        swatch: DSO_SWATCH[it.obj.kind],
         where: whereInSky(aa.az, aa.alt),
         note: `${n1(it.obj.mag)} ${tx('kadir')}${it.obj.mag > v.limit ? ` · ${tx('yakınlaşınca görünür')}` : ''}`,
         go: () => {
@@ -256,6 +284,7 @@ export class SurfaceMenu {
       const seen = Math.max(0, Math.sin(aa.alt * DEG)) * a.zhr;
       return {
         title: tx`${a.s.name} · ZHR ≈${Math.round(a.zhr)}`,
+        swatch: css(meteorColor(a.s.v)),
         where: aa.alt > 0 ? tx`radyant ${whereInSky(aa.az, aa.alt)}` : tx`radyant ufkun altında`,
         note: aa.alt > 0 ? tx`karanlık gökte saatte ≈${Math.max(1, Math.round(seen))} meteor · zirve ${a.s.peak}` : tx`zirve ${a.s.peak}`,
         go: () => v.select({ kind: 'shower', id: a.s.id }, { look: true, fov: 90 }),
@@ -278,6 +307,7 @@ export class SurfaceMenu {
         const aa = altAz(x.dir);
         return {
           title: `${x.name} · ${n1(x.mag)} ${tx('kadir')}`,
+          swatch: SAT_SWATCH,
           where: whereInSky(aa.az, aa.alt),
           note: tx`${Math.round(x.heightKm)} km yükseklikte · hızla hareket eder`,
           go: () => v.select({ kind: 'sat', id: x.norad }, { look: true, track: true, fov: 40 }),

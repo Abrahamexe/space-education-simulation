@@ -19,6 +19,7 @@
 // object or a disputed distance: it is left out and listed at the end.
 // Run: node scripts/build-science.mjs   (downloads once into assets-src/science)
 
+import { inflateSync } from 'node:zlib';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEEP_SKY } from '../src/config/deepsky.ts';
 import { EXTRAGALACTIC } from '../src/config/extragalactic.ts';
@@ -62,6 +63,8 @@ const refs = {
   gaia: ads('Gaia DR3 (2023)', '2023A&A...674A...1G'),
   hip: ads('Hipparcos, van Leeuwen 2007', '2007A&A...474..653V'),
   cf4: ads('Cosmicflows-4, Tully+ 2023', '2023ApJ...944...94T'),
+  cf3: ads('Cosmicflows-3, Tully+ 2016', '2016AJ....152...50T'),
+  phangs: ads('PHANGS–ALMA, Leroy+ 2021', '2021ApJS..257...43L'),
   mcc: ads('McConnachie 2012', '2012AJ....144....4M'),
   bv21: ads('Baumgardt & Vasiliev 2021', '2021MNRAS.505.5957B'),
   hr24: ads('Hunt & Reffert 2024', '2024A&A...686A..42H'),
@@ -150,6 +153,13 @@ for (const o of EXTRAGALACTIC) {
   if (!l.length) { left.push(`${o.id}: not in CF4`); continue; }
   const m = Object.keys(METHOD).filter((k) => l[0][k]);
   if (set(o, l, (r) => [...fromDm(+r.DM, +r.e_DM, +r.e_DM), 'cf4', m.length === 1 ? METHOD[m[0]] : 'mean'])) of(o.id).vcmb = [+l[0].Vcmb, 'cf4'];
+}
+// Not measured there, or only roughly: what the list of Laniakea's galaxies goes by (build-galaxy-list.mjs).
+const LISTED = JSON.parse(inflateSync(readFileSync('public/data/universe/galaxies.json.z'))).rows.map(([name, ra, dec, mpc, err, how]) => ({ name, ra, dec, mpc, err, how }));
+for (const o of EXTRAGALACTIC) {
+  if (objects[o.id]?.dist || o.distPc > 3e8) continue;
+  const l = closest(LISTED, o, 0.01, (r) => r.ra, (r) => r.dec).filter((r) => r.err && { N: 1, P: 1, M: 1 }[r.how]);
+  if (l.length) set(o, l, (r) => [r.mpc * 1e6, r.err * 1e6, r.err * 1e6, { M: 'cf4', N: 'cf3', P: 'phangs' }[r.how], 'mean']);
 }
 /** Named in Turkish in universe.json (build-universe.mjs). */
 const LG = { LMC: 'Büyük Macellan Bulutu', SMC: 'Küçük Macellan Bulutu', Andromeda: 'Andromeda (M31)', Triangulum: 'Üçgen (M33)' };

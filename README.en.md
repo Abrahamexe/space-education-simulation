@@ -116,6 +116,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 
 ### The Local Group
 - **Up close in 3D**: on the universe map, pick any of the Local Group's 25 photographed members from the left menu; the camera arrives face on, from the angle we see it from Earth, and the galaxy fills the view. A flat photo from afar, it turns into the same 3D system as in the galaxy view as you approach: a relief shaped as a tilted disc, an edge-on disc, a spheroidal dwarf or a deep cloud; soft particles carrying the shape at grazing angles; a picture that sharpens from 1K to 4K.
+- **Every known member**: the dwarfs found since 2012 come from the Local Volume Database (Pace 2025); those without a photograph are drawn star by star after their measured size, flattening and light.
 - **Measured shapes**: each galaxy's orientation and tilt are measured from the light in its photograph; published inclinations are used for M31, M33, the LMC, NGC 300, NGC 3109 and WLM. NGC 147 and NGC 185 come from the Pan-STARRS survey; DDO 125, DDO 190, NGC 4163, IC 4662 and IC 3104, which have no usable photograph on Wikimedia Commons, are cut from the DESI Legacy Surveys and DSS2.
 - **Enlarged galaxies**: from afar the galaxies stand in their true places but are drawn larger (how many times is written on screen); they shrink to true size as you approach.
 - **Backdrop**: behind the galaxies, the real galaxies of 2MRS and SDSS, and furthest back the faint galaxies of the Hubble Ultra Deep Field.
@@ -124,7 +125,8 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Real galaxies**: the nearby universe from 2MRS (44,000 galaxies, the whole sky), the distant web from SDSS (260,000 galaxies), WMAP's microwave background map on the outer sphere.
 - **Laniakea**: the cosmic web computed from the galaxies is drawn as a volume. Flow lines carry the colour of the centre they end in, and light running along them shows the direction; the Milky Way's own path is white. Click a line for its speed and destination.
 - **Layers**: the dark-matter density (`D`), the galaxy flow (`A`), the Laniakea basin (`L`), hot cluster gas (`X`), cosmic voids (`V`); cinematic and scientific looks (`B`).
-- **Explore**: 175 destinations on four scales, each where it belongs (Local Group, Laniakea, cosmic web, observable universe): the Local Group galaxies, nebulae and giant stars in the Magellanic Clouds, near neighbours (M81, M82, Centaurus A), famous galaxies, colliding and peculiar galaxies, supermassive black holes (M31*, M87*, TON 618), clusters and superclusters (Virgo, Coma, Vela, Saraswati, the Ophiuchus outburst), walls and voids (the Sloan Great Wall, Quipu, the Dipole Repeller, the Giant Arc, the Big Ring) and the most distant light (Earendel, MACS0647-JD, Huge-LQG, the CMB Cold Spot).
+- **The galaxies of Laniakea** (`C`): the 3,799 galaxies of OpenNGC, each a dot at its real place; click a dot or search a name to fly there. 80 famous ones are built from their photographs or their measured light, the others are drawn after their measured size, tilt and type. The card says what is measured, what is illustrative and where the distance comes from.
+- **Explore**: 340 destinations on four scales, each where it belongs (Local Group, Laniakea, cosmic web, observable universe): the Local Group galaxies, nebulae and giant stars in the Magellanic Clouds, near neighbours (M81, M82, Centaurus A), famous galaxies, colliding and peculiar galaxies, supermassive black holes (M31*, M87*, TON 618), clusters and superclusters (Virgo, Coma, Vela, Saraswati, the Ophiuchus outburst), walls and voids (the Sloan Great Wall, Quipu, the Dipole Repeller, the Giant Arc, the Big Ring) and the most distant light (Earendel, MACS0647-JD, Huge-LQG, the CMB Cold Spot).
 
 ### Physics playground (`P`)
 Add new bodies to the Solar System and watch the outcome with real physics.
@@ -172,6 +174,8 @@ Then open `http://localhost:5173` in your browser. A Chromium-based browser with
 | `npm run milkyway`, `npm run conart`, `npm run landscapes` | The Milky Way of the sky, constellation artwork, landscapes |
 | `npm run deepsky`, `npm run extragalactic` | Deep-sky and extragalactic object data |
 | `npm run universe` | The universe map's galaxy data (2MRS, SDSS) |
+| `node scripts/build-galaxy-list.mjs` | The list of Laniakea's galaxies (OpenNGC, Cosmicflows, PHANGS) |
+| `node scripts/build-lvdb.mjs` | Local Group dwarfs found since (Local Volume Database) |
 | `node scripts/build-localgroup.mjs` | Local Group images: flat photos for afar, 1K/4K full frames for 3D, and the measured shapes |
 | `npm run lg:data`, `npm run bake:lg` | Local Group data and the M31 N-body simulation |
 | `npm run bake:dm` | The dark matter lab's simulation |
@@ -211,6 +215,7 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 |---|---|
 | `1`–`4` | Local Group, Laniakea, cosmic web, observable universe |
 | `D` `A` `L` `X` `V` `G` | Dark matter, flow, Laniakea, hot gas, voids, galaxies |
+| `C` | Galaxy catalogue |
 | `B` | Scientific look |
 
 | Key | Sky |

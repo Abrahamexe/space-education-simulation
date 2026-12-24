@@ -3,10 +3,10 @@ import type { UniverseScale } from '../ui/scalePath';
 /** The Local Group's three spirals: a list of their own at the head of its menu. */
 const BIG: ReadonlySet<string> = new Set(['mw', 'lg-Andromeda (M31)', 'lg-Üçgen (M33)']);
 
-export type PlaceGroup = 'big' | 'mwSats' | 'clouds' | 'm31Sats' | 'edge' | 'near' | 'galaxies' | 'odd' | 'clusters' | 'holes' | 'walls' | 'voids' | 'lights';
+export type PlaceGroup = 'big' | 'mwSats' | 'clouds' | 'm31Sats' | 'edge' | 'near' | 'galaxies' | 'virgoGals' | 'odd' | 'groups' | 'clusters' | 'holes' | 'walls' | 'voids' | 'lights';
 
 /** The groups in the order they are listed. */
-export const PLACE_GROUPS: readonly PlaceGroup[] = ['big', 'mwSats', 'clouds', 'm31Sats', 'edge', 'near', 'galaxies', 'odd', 'clusters', 'holes', 'walls', 'voids', 'lights'];
+export const PLACE_GROUPS: readonly PlaceGroup[] = ['big', 'mwSats', 'clouds', 'm31Sats', 'edge', 'near', 'galaxies', 'virgoGals', 'odd', 'groups', 'clusters', 'holes', 'walls', 'voids', 'lights'];
 
 /** The Local Group holds together to about here (Mpc); what lies beyond belongs to other small groups. */
 export const LOCAL_GROUP_MPC = 1.5;
@@ -17,7 +17,7 @@ export const LOCAL_GROUP_MPC = 1.5;
  * listed with the cosmic web.
  */
 export const NOT_LANIAKEA: ReadonlySet<string> = new Set([
-  'perseuscl', 'arp220', 'stephan', 'mice', 'df44', 'tadpole', 'cartwheel', 'hoag',
+  'ngc7252', 'perseuscl', 'arp220', 'stephan', 'mice', 'df44', 'tadpole', 'cartwheel', 'hoag',
   'perseus', 'coma', 'ophiuchus', 'shapley', 'cfa2wall', 'quipu', 'repeller',
 ]);
 

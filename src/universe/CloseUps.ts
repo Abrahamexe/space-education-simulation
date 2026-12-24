@@ -76,7 +76,7 @@ export class CloseUps {
   /** A picture changed size, and its views' distances with it. */
   onResize: (views: readonly CloseView[]) => void = () => undefined;
 
-  constructor(places: readonly UniverseTarget[], loader: Loader) {
+  constructor(places: readonly UniverseTarget[], private readonly loader: Loader) {
     for (const t of places) {
       const distPc = t.distMpc * PC;
       // At the map's own distance, so that the card, the menu and the readout agree.
@@ -99,6 +99,20 @@ export class CloseUps {
       const def = closeUpOf(`lg-${g.name}`);
       if (def) this.addExtra(`lg-${g.name}`, { ...def, ra: g.ra, dec: g.dec, distPc: g.dMpc * PC }, loader);
     }
+  }
+
+  /** A galaxy of the full list comes to stand on the map, and goes again. */
+  addGuest(def: ExtraDef): void {
+    if (!this.items.has(def.id)) this.addExtra(def.id, def, this.loader);
+  }
+
+  removeGuest(id: string): void {
+    const it = this.items.get(id);
+    if (!it) return;
+    this.items.delete(id);
+    this.objects.splice(this.objects.indexOf(it.obj), 1);
+    this.scene.remove(it.obj.group);
+    (it.obj as ExtraObject).dispose();
   }
 
   private addExtra(id: string, def: ExtraDef, loader: Loader): void {

@@ -183,7 +183,7 @@ export class ExtraObject implements DeepObject {
     }
 
     // A galaxy known only by its stars or its glow (no picture, no black hole of its own): they are the place.
-    if (!def.image && !def.hole && (def.halo || def.nebula)) {
+    if (!def.image && !def.hole && (def.halo || def.stellar || def.nebula)) {
       this.targets.push({
         id: def.id,
         name: def.name,
