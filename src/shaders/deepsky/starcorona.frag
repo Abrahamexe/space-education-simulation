@@ -9,6 +9,7 @@
 uniform float uTime;
 uniform vec3 uAxis;
 uniform float uIntensity;
+uniform float uFade;
 uniform float uExtent;
 uniform float uSwirl;
 uniform float uBreath;
@@ -101,7 +102,7 @@ void main() {
     float a = acos(clamp(dot(o / r, normalize(uBurst[i].xyz)), -1.0, 1.0));
     c += white * exp(-a * a * 30.0 - x * 6.0) * uBurst[i].w * 0.7;
   }
-  c *= uIntensity * uBreath * edge
+  c *= uIntensity * uFade * uBreath * edge
 #if KIND == 3
     * smoothstep(0.87, 1.0, r)
 #endif

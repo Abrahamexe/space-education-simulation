@@ -1,5 +1,6 @@
 import { Color } from 'three';
 import { CelestialBody } from '../bodies/CelestialBody';
+import type { Sun } from '../bodies/Sun';
 import type { FocusEntry } from '../bodies/SolarSystem';
 import { SPACECRAFT, type CraftDef, type CraftGroup } from '../config/spacecraft';
 import { MAIN_BODIES } from '../core/Navigator';
@@ -13,6 +14,7 @@ import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow, type DrillSe
 import { Events } from './Events';
 import { Flybys } from './Flybys';
 import { DeepTime } from './DeepTime';
+import { SunLifeShow } from './shows/SunLifeShow';
 import { Frames } from './Frames';
 import { Interiors } from './Interiors';
 import { Orbiters } from './Orbiters';
@@ -68,6 +70,7 @@ export class SolarMenu {
   readonly interiors: Interiors;
   readonly frames: Frames;
   readonly deep: DeepTime;
+  readonly sunLife: SunLifeShow;
 
   constructor(
     private readonly ctx: UiContext,
@@ -81,6 +84,7 @@ export class SolarMenu {
     this.interiors = new Interiors(ctx, () => this.menu.go('interiors'), (id) => this.menu.setCurrent(id));
     this.frames = new Frames(ctx, () => this.menu.go('frames'), (id) => this.menu.setCurrent(id));
     this.deep = new DeepTime(ctx, () => this.menu.go('deep'), (id) => this.menu.setCurrent(id));
+    this.sunLife = new SunLifeShow(ctx.engine, ctx.nav.entry('sun')!.body as Sun, (id) => this.menu.setCurrent(id), (text) => ctx.notice?.(text));
     this.weather = new SpaceWeather(ctx, () => this.menu.go('weather'), (id) => this.menu.setCurrent(id));
     this.weather.refresh = () => this.menu.refresh('weather');
     const t = strings().nav;
@@ -134,6 +138,7 @@ export class SolarMenu {
       this.interiors.section,
       this.frames.section,
       this.deep.section,
+      this.sunLife.section,
     ];
     const pg = ctx.playground;
     items.push('gap', this.events.section, lessonsItem());

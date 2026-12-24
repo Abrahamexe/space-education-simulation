@@ -136,6 +136,7 @@ export class AnimatedStar {
         uniforms: {
           uTime: { value: 0 },
           uBrightness: { value: L.brightness },
+          uFade: this.fade,
           uTint: { value: tint },
           uSeed,
           uLump: { value: L.lump },
@@ -164,6 +165,7 @@ export class AnimatedStar {
           uExtent: { value: L.coronaExtent },
           uLimbRadius: { value: 1 },
           uIntensity: { value: L.corona },
+          uFade: this.fade,
           uSwirl: { value: 0 },
           uBreath: { value: 1 },
           uSeed,
@@ -179,6 +181,17 @@ export class AnimatedStar {
     this.corona.frustumCulled = false;
     this.corona.renderOrder = 10;
     this.group.add(this.corona);
+  }
+
+  private readonly fade = { value: 1 };
+
+  /** For a star that changes with age: its temperature, and how far this kind of surface shows (1: alone). */
+  become(tempK: number, fade: number): void {
+    (this.surface.material.uniforms.uTint.value as Color).copy(starTint(tempK));
+    this.fade.value = fade;
+    this.group.visible = fade > 0.003;
+    // Always: another setting would be another shader, compiled in the middle of the change.
+    this.surface.material.transparent = true;
   }
 
   private lastElapsed = -1;

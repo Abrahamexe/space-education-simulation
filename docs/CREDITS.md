@@ -455,6 +455,15 @@ Fotoğraflar NASA'nın kamuya açık görüntü arşivindendir (images.nasa.gov)
 | On dört pulsarın dönemi ve yavaşlaması | ATNF Pulsar Kataloğu (Manchester ve ark. 2005) |
 | Yıldız gemisinin göğü | ESO/S. Brunier panoraması; yıldızlar HYG ve Gaia DR3 |
 
+## Güneş'in ömrü (scripts/build-sunlife.mjs, public/data/sunlife.json)
+
+| Veri | Kaynak |
+|---|---|
+| Yarıçap, parlaklık, sıcaklık, kütle | MIST v1.2, 1 Güneş kütlesi (Choi ve ark. 2016; Dotter 2016; MESA: Paxton ve ark.), bugünkü Güneş'e oranlandı |
+| Dünya'nın yutulması, karşılaştırma | Schröder & Smith 2008 |
+| Yaşanabilir kuşak | Kopparapu ve ark. 2014 |
+| Güneş'in bulutsusunun sönüklüğü | Gesicki ve ark. 2018 |
+
 ## Kütleçekim dalgaları (scripts/build-mergers.mjs, public/data/universe/mergers.json)
 
 | Veri | Kaynak |

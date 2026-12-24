@@ -14,6 +14,7 @@
 
 uniform float uTime;
 uniform float uBrightness;
+uniform float uFade;      // 1 but where one kind passes into another
 uniform vec3 uTint;       // the colour of its temperature, deepened
 uniform float uSeed;
 uniform float uGravity;   // how much dimmer the equator is than the poles
@@ -142,5 +143,5 @@ void main() {
     float rib = exp(-pow((yy - wv - 0.22) / 0.1, 2.0)) + 0.7 * exp(-pow((yy - wv + 0.24) / 0.08, 2.0));
     c += uFlareColor * (rib * exp(-x * x * 0.7) + 0.35 * exp(-L * L / (uFlareSize * uFlareSize))) * f.w * uFlareIntensity;
   }
-  gl_FragColor = vec4(c * uBrightness, 1.0);
+  gl_FragColor = vec4(c * uBrightness, uFade);
 }

@@ -3046,6 +3046,7 @@ body.deep-on .hud-bottom > .time {
   color: var(--c-ink-2);
 }
 
+:is(.deep, .sunlife) .btn-icon[data-play]::before,
 .deep .btn-icon::before {
   content: '';
   width: 12px;
@@ -3054,7 +3055,7 @@ body.deep-on .hud-bottom > .time {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-.deep .btn-icon[data-icon='pause']::before {
+:is(.deep, .sunlife) .btn-icon[data-icon='pause']::before {
   clip-path: polygon(0 0, 33% 0, 33% 100%, 0 100%, 0 0, 67% 0, 100% 0, 100% 100%, 67% 100%, 67% 0);
 }
 
@@ -3285,4 +3286,104 @@ body.deep-on .label[data-kind='pin'] {
   padding: 3px 7px;
   background: rgba(0, 0, 0, 0.66);
   color: var(--swatch);
+}
+
+/* ==== "Güneş'in ömrü" ================================================================================= */
+.sunlife {
+  grid-template-rows: auto 1fr auto;
+}
+
+.sunlife .deep-now b {
+  font-size: 23px;
+}
+
+.sunlife .deep-chart {
+  background: none;
+}
+
+.sunlife .deep-chart .line {
+  stroke: #ffc27a;
+}
+
+.sunlife .deep-marks button {
+  background-image: linear-gradient(#ffe2b8, #ffe2b8);
+}
+
+.sunlife footer {
+  cursor: default;
+}
+
+.sunlife footer dl {
+  margin-top: 14px;
+}
+
+.sunlife footer dd {
+  font-size: clamp(16px, 1.5vw, 23px);
+}
+
+.sunlife header [data-more] {
+  max-width: 52ch;
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+}
+
+.sunlife header [data-say] {
+  min-height: 0;
+  color: var(--c-ink);
+}
+
+.sunlife .deep-chart {
+  height: 44px;
+  margin-top: 4px;
+}
+
+.sunlife .pill:disabled {
+  opacity: 0.35;
+}
+
+.sl-names {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sl-names span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: var(--t-cap-xs);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c-ink);
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.sl-names span[data-show] {
+  opacity: 1;
+}
+
+.sl-names .sl-zone {
+  color: #7fe0a0;
+}
+
+:root.vw-760 .sunlife dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:root.vw-760 .sunlife .pill:disabled {
+  display: none;
+}
+
+:root.vw-760 .sunlife header [data-more] {
+  font-size: 12.5px;
+}
+
+:root.vw-760 .sunlife footer dd {
+  font-size: 15px;
 }
