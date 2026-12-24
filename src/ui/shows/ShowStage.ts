@@ -1,4 +1,5 @@
 import { sizeMode, type SizeMode } from '../../core/sizeMode';
+import type { Engine } from '../../core/Engine';
 import type { GalaxyView } from '../../galaxy/GalaxyView';
 import type { DrillSection } from '../DrillMenu';
 import type { SearchItem } from '../Search';
@@ -20,12 +21,15 @@ export interface Show {
 /** What a show may ask of the galaxy view's interface. */
 export interface ShowHost {
   readonly view: GalaxyView;
+  readonly engine: Engine;
   readonly stage: ShowStage;
   /** Fills the card beside the scene; `act` hears its [data-act] buttons and inputs. */
   card(html: string, act: (what: string, el: HTMLElement) => void): HTMLElement;
   mark(id: string | null): void;
   openList(id: string): void;
   refresh(id: string): void;
+  /** To a thing of this view, by its id. */
+  go(id: string): void;
 }
 
 /**

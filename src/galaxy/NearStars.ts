@@ -331,6 +331,11 @@ export class NearStars {
     return out;
   }
 
+  /** Places (pc), absolute magnitudes and colours of all of them, for a view that draws them its own way. */
+  get table(): { pos: Float32Array; absMag: Float32Array; bv: Float32Array } {
+    return { pos: this.pos, absMag: this.absMag, bv: this.bv };
+  }
+
   /** Stars loaded (the lists and the random pick work once this is true). */
   get loaded(): boolean {
     return this.count > 0;

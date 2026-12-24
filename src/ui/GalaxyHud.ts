@@ -21,6 +21,7 @@ import { lessonsItem } from './lessons/lessons';
 import { ConstellationShow } from './shows/ConstellationShow';
 import { LightShow } from './shows/LightShow';
 import { PlaqueShow } from './shows/PlaqueShow';
+import { ShipShow } from './shows/ShipShow';
 import { ShowStage, type Show, type ShowHost } from './shows/ShowStage';
 import { Measure, type End } from './measure';
 import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
@@ -186,7 +187,7 @@ export class GalaxyHud {
   private readonly layerBtns: { labels: HTMLButtonElement; orbits: HTMLButtonElement };
 
   constructor(
-    engine: Engine,
+    private readonly engine: Engine,
     private readonly view: GalaxyView,
     onPath?: (level: Level) => void,
   ) {
@@ -652,13 +653,15 @@ export class GalaxyHud {
     this.stage = new ShowStage(this.view);
     const host: ShowHost = {
       view: this.view,
+      engine: this.engine,
       stage: this.stage,
       card: (html, act) => this.showOwn(html, act),
       mark: (id) => this.menu.setCurrent(id),
       openList: (id) => this.menu.go(id),
       refresh: (id) => this.menu.refresh(id),
+      go: (id) => void this.goId(id),
     };
-    return [new ConstellationShow(host), new LightShow(host), new PlaqueShow(host)];
+    return [new ConstellationShow(host), new LightShow(host), new PlaqueShow(host), new ShipShow(host)];
   }
 
   /** A show's card: its own content in the card of this view. */
