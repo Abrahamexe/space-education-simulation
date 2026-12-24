@@ -396,6 +396,8 @@ export class Events {
   /** Another body was chosen: its card and lines go, the date stays. */
   private drop(): void {
     this.token++;
+    // Its own fast clock ends with it.
+    if (this.on) this.ctx.engine.time.setRate(REAL);
     this.on = null;
     this.guides.clear();
     this.widen();
@@ -407,7 +409,7 @@ export class Events {
   private leave(): void {
     const was = this.on;
     this.drop();
-    if (this.stage.leave() && was && !this.ctx.views.moving) void this.ctx.nav.home();
+    this.stage.leave(!!was);
   }
 
   // ---- From the ground -----------------------------------------------------------------------

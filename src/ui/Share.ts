@@ -70,7 +70,8 @@ export class Share {
       s.id = (universe.active ? universeHud.selectedId : galaxyHud.selectedId) ?? undefined;
       if (universe.active) s.scale = universe.currentScale().id;
       // A moving object is found by its name; the map stands still.
-      if (!s.id || universe.active) s.at = triple(pose.at);
+      // One of a catalogue is kept with its place too, should the list have changed since.
+      if (!s.id || universe.active || /^(cat|near-star)-/.test(s.id)) s.at = triple(pose.at);
     } else {
       const event = ctx.staged?.find((l) => l.currentId)?.currentId;
       const body = rig.followed ?? ctx.nav.entry('sun')!.body;
@@ -148,6 +149,11 @@ export class Share {
       // The bodies stand in their places of that date a frame later.
       await ctx.engine.nextFrame(() => undefined);
       const e = (s.id && nav.entry(s.id)) || nav.entry('sun')!;
+      // A craft is there only within its own mode, on a date it has.
+      if (e.kind === 'craft' && ctx.openCraft) {
+        ctx.openCraft(e.id);
+        return;
+      }
       if (e.id !== 'sun') ctx.selection.select(e);
       if (!s.offset) return void nav.flyTo(e);
       const offset = vector(s.offset);
@@ -160,10 +166,10 @@ export class Share {
     views.cancelRoute();
     clock();
     if (s.view === 'galaxy') {
-      const known = !!s.id && galaxyHud.goId(s.id);
+      const known = !!s.id && (await galaxyHud.goId(s.id));
       if (s.offset) await galaxy.flyToPose(vector(s.offset), vector(s.up ?? triple(galaxy.pose.up)), known ? undefined : vector(s.at ?? [0, 0, 0]));
     } else {
-      if (s.id) universeHud.goPlace(s.id);
+      if (s.id) await universeHud.goPlace(s.id);
       else void universeHud.selectScale(level as UniverseScale);
       if (s.offset && s.at) await universe.flyToPose(vector(s.offset), vector(s.up ?? triple(universe.pose.up)), vector(s.at));
     }

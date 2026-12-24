@@ -93,6 +93,11 @@ export class Tour {
     closePops();
     ctx.playground?.exit();
     ctx.selection.select(null);
+    // "Where they are right now": the clock too.
+    const { time } = ctx.engine;
+    time.setNow();
+    time.setRate(1 / 86_400);
+    time.paused = false;
     const stops = this.stops(opening);
     this.el.innerHTML = `
       <div class="tour-text" aria-live="polite"><h2></h2><p></p></div>

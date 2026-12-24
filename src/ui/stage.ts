@@ -5,7 +5,9 @@ import type { UiContext } from './context';
 
 /** What a staged view (an event, the Earth's satellites) changes, kept to be put back on leaving it. */
 export class Stage {
-  private before: { jd: number | null; rate: number; paused: boolean; scale: ScaleMode; galaxy: boolean; belts: boolean } | null = null;
+  /** The one that is set, if any. */
+  static now: Stage | null = null;
+  before: { jd: number | null; rate: number; paused: boolean; scale: ScaleMode; galaxy: boolean; belts: boolean } | null = null;
 
   constructor(private readonly ctx: UiContext) {}
 
@@ -23,12 +25,16 @@ export class Stage {
     const { ctx } = this;
     const { time, rig } = ctx.engine;
     if (!this.before) ctx.notice?.(tx('Gerçek ölçek, gerçek yerler. Listeden çıkınca önceki görünüme dönersin.'));
+    // Where the true scale was already on for something else, what was before that counts.
+    const held = ctx.trueScale?.before;
+    if (!this.before) this.from = ctx.selection.selected?.kind === 'craft' ? null : (ctx.selection.selected?.id ?? null);
+    Stage.now = this;
     this.before ??= {
       jd: Math.abs(time.jd - dateToJulian(new Date())) < 1e-3 ? null : time.jd,
       rate: time.rate,
       paused: time.paused,
-      scale: ctx.scaleTransition.mode,
-      galaxy: ctx.galactic.enabled,
+      scale: held?.scale ?? ctx.scaleTransition.mode,
+      galaxy: held?.galaxy ?? ctx.galactic.enabled,
       belts: ctx.system.showBelts,
     };
     rig.keepFocus = true;
@@ -37,11 +43,15 @@ export class Stage {
     ctx.scaleTransition.set('real');
   }
 
-  /** Everything as it was; false if nothing had been changed. */
-  leave(): boolean {
+  /** The body whose card was open before. */
+  private from: string | null = null;
+
+  /** Everything as it was; `moved`: the camera too, for it was taken somewhere. */
+  leave(moved: boolean): void {
     const b = this.before;
-    if (!b) return false;
+    if (!b) return;
     this.before = null;
+    if (Stage.now === this) Stage.now = null;
     const { ctx } = this;
     const { time, rig } = ctx.engine;
     rig.keepFocus = false;
@@ -49,10 +59,23 @@ export class Stage {
     else time.setJd(b.jd);
     time.setRate(b.rate);
     time.paused = b.paused;
-    ctx.scaleTransition.set(b.scale);
-    if (b.galaxy) ctx.galactic.enabled = true;
     ctx.system.showBelts = b.belts;
-    return true;
+    const away = ctx.views.moving || !!ctx.playground?.active;
+    const held = ctx.trueScale?.before;
+    if (held) rig.keepFocus = true;
+    else {
+      ctx.scaleTransition.set(b.scale);
+      if (b.galaxy) ctx.galactic.enabled = true;
+    }
+    if (!moved || away) return;
+    // The flight already ends at the distance of the scale to come.
+    rig.holdFraming = true;
+    void ctx.scaleTransition.settled().then(() => (rig.holdFraming = false));
+    const e = this.from && ctx.nav.entry(this.from);
+    if (e) void ctx.scaleTransition.settled().then(() => {
+      if (!Stage.now && !ctx.views.moving) void ctx.nav.flyTo(e);
+    });
+    else void ctx.nav.home();
   }
 }
 
@@ -62,7 +85,8 @@ export class Stage {
  */
 export class TrueScale {
   private readonly holders = new Set<string>();
-  private before: { scale: ScaleMode; galaxy: boolean } | null = null;
+  /** What was before the first of them, while one holds. */
+  before: { scale: ScaleMode; galaxy: boolean } | null = null;
 
   constructor(private readonly ctx: UiContext) {}
 
@@ -70,7 +94,7 @@ export class TrueScale {
   async hold(who: string): Promise<void> {
     const st = this.ctx.scaleTransition;
     const { galactic, engine } = this.ctx;
-    if (!this.holders.size) this.before = { scale: st.mode, galaxy: galactic.enabled };
+    if (!this.holders.size) this.before = { scale: Stage.now?.before?.scale ?? st.mode, galaxy: Stage.now?.before?.galaxy ?? galactic.enabled };
     this.holders.add(who);
     // The trails of the way through the galaxy would cross the picture; a Sun this small still holds the camera.
     galactic.enabled = false;
@@ -88,6 +112,8 @@ export class TrueScale {
     const st = this.ctx.scaleTransition;
     const back = this.before;
     this.before = null;
+    // A list still shows real things: it brings the mode back itself.
+    if (Stage.now) return false;
     // Not before the way home has begun: a Sun this small would let go of the camera.
     const { engine } = this.ctx;
     const free = () => engine.nextFrame(() => {

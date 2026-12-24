@@ -186,18 +186,23 @@ export class Search {
       .sort((a, b) => GROUP_ORDER.indexOf(a.kind) - GROUP_ORDER.indexOf(b.kind))
       .map((e) => {
         const parent = e.parent ? (names.get(e.parent) ?? '') : undefined;
-        return { id: e.id, name: e.name, group: t.groups[e.kind], meta: parent, parent, go: () => (e.kind === 'craft' && this.ctx.openCraft ? this.ctx.openCraft(e.id) : e.kind === 'region' && this.ctx.openRegion ? this.ctx.openRegion(e.id) : void this.ctx.nav.flyTo(e)) };
+        return { id: e.id, name: e.name, words: e.id, group: t.groups[e.kind], meta: parent, parent, go: () => (e.kind === 'craft' && this.ctx.openCraft ? this.ctx.openCraft(e.id) : e.kind === 'region' && this.ctx.openRegion ? this.ctx.openRegion(e.id) : void this.ctx.nav.flyTo(e)) };
       });
+  }
+
+  /** "Messier 87", "M 87" and "M87" are one name. */
+  private static squash(s: string): string {
+    return s.replace(/\bmessier\s*(?=\d)/g, 'm').replace(/\b(m|ngc|ic|hd|hip|sh2|gj|psr)\s+(?=[\dbj])/g, '$1');
   }
 
   /** Rank everything against the query; an empty query lists it all by group. */
   private match(query: string): SearchItem[] {
-    const q = fold(query.trim());
+    const q = Search.squash(fold(query.trim()));
     if (!q) return this.pool.filter((e) => !e.quiet);
     const ranked: { e: SearchItem; rank: Rank; i: number }[] = [];
     this.pool.forEach((e, i) => {
       let f = this.folded.get(e);
-      if (!f) this.folded.set(e, (f = { name: fold(e.name), words: fold(e.words ?? '') }));
+      if (!f) this.folded.set(e, (f = { name: Search.squash(fold(e.name)), words: Search.squash(fold(e.words ?? '')) }));
       const { name } = f;
       let rank: Rank | null = null;
       if (name.startsWith(q)) rank = Rank.Prefix;

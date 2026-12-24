@@ -105,8 +105,8 @@ async function read(kind: CatalogKind): Promise<readonly CatalogEntry[]> {
   const out = rows.map((row, i): CatalogEntry => {
     const [name, ra, dec, distPc] = row as [string, number, number, number];
     const dir = equatorialToScene(ra, dec);
-    // Two sources' distances differ: a third either way is the same object.
-    const twin = known.find((k) => k.dir.dot(dir) > cos && Math.abs(Math.log(k.d.distPc / distPc)) < 0.45);
+    // Two sources' distances differ: a third either way is the same object (remnants': more).
+    const twin = known.find((k) => k.dir.dot(dir) > cos && Math.abs(Math.log(k.d.distPc / distPc)) < (kind === 'remnants' ? 0.6 : 0.45));
     return {
       kind,
       id: `cat-${kind}-${i}`,

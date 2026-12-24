@@ -25,7 +25,9 @@ import { ScalePathBar } from './ScalePathBar';
 import { holeRow, UniverseMenu } from './UniverseMenu';
 import { SCALE_IDS, type Level, type UniverseScale } from './scalePath';
 import { LOCAL_GROUP_MPC, scaleOfPlace } from '../config/universeMenu';
-import { extraOf, laniakeaFact, ON_MAP, outsideOf, setGuest } from '../config/closeups';
+import { extraOf, laniakeaFact, mapIdOf, ON_MAP, outsideOf, setGuest } from '../config/closeups';
+import { DEEP_SKY } from '../config/deepsky';
+import { EXTRAGALACTIC } from '../config/extragalactic';
 import { addPainted, dropPainted } from '../core/painted';
 import { bodyOf, isEntryId, PAGE, paintOf, type GalaxyEntry } from '../universe/catalog/entry';
 import { factsOf, kindOf, LIST_SOURCE, SOURCE } from '../universe/catalog/facts';
@@ -434,9 +436,12 @@ export class UniverseHud {
     return this.selected;
   }
 
-  goPlace(id: string): void {
+  async goPlace(id: string): Promise<void> {
     const t = this.items.find((x) => x.t.def.id === id)?.t;
-    if (t) this.go(t);
+    if (t) return this.go(t);
+    // One of the full list, which may have to be fetched first.
+    const e = (await galaxies().catch(() => [])).find((x) => x.id === id);
+    if (e) this.goEntry(e);
   }
 
   /**
@@ -551,7 +556,13 @@ export class UniverseHud {
   searchItems(): SearchItem[] {
     const list = galaxiesNow();
     if (list) this.found ??= list.filter((e) => !e.twin).map((e) => ({ id: e.id, name: e.title, group: tx('Laniakea’nın galaksileri'), meta: shortLy(e.distMpc), words: `${wordsOf(e)} ${kindOf(e)}`, quiet: true, go: () => this.goEntry(e) }));
-    return [...this.menu.searchItems(), ...(this.found ?? [])];
+    // A place also answers to its card's full name and to its names in the list.
+    const more = new Map<string, string>();
+    const add = (id: string | null | undefined, s: string) => id && more.set(id, `${more.get(id) ?? ''} ${s}`);
+    for (const d of [...EXTRAGALACTIC, ...DEEP_SKY]) add(mapIdOf(d.id), d.name);
+    for (const e of list ?? []) add(e.twin, wordsOf(e));
+    const places = this.menu.searchItems().map((p) => (more.has(p.id) ? { ...p, words: `${p.words ?? ''}${more.get(p.id)}` } : p));
+    return [...places, ...(this.found ?? [])];
   }
 
   /** The full list, while the search box waits for it (null: it is here). */

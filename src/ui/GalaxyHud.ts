@@ -457,6 +457,8 @@ export class GalaxyHud {
     this.menu = new DrillMenu(tx('Samanyolu'), items);
     this.searchItems = () => {
       const out: SearchItem[] = [];
+      // A hand-made object also answers to its catalogue names.
+      const twinWords = (id: string) => CATALOG_KINDS.flatMap((k) => (catalogNow(k) ?? []).filter((e) => e.twin === id).map(wordsOf)).join(' ');
       const seen = new Set<string>();
       for (const it of items) {
         if (it === 'gap' || it.kind === 'action') continue;
@@ -465,7 +467,7 @@ export class GalaxyHud {
             const key = r.id ?? r.name;
             if (seen.has(key) || key.startsWith('cat-')) continue;
             seen.add(key);
-            out.push({ id: key, name: r.name, group: x.title ?? it.title, meta: r.meta, words: `${r.title ?? ''} ${byId.get(key)?.name ?? ''} ${it.title}`, go: r.run });
+            out.push({ id: key, name: r.name, group: x.title ?? it.title, meta: r.meta, words: `${key} ${r.title ?? ''} ${byId.get(key)?.name ?? ''} ${it.title} ${twinWords(key)}`, go: r.run });
           }
       }
       // Listed on the universe map: found here too, and taken there.
@@ -882,7 +884,22 @@ export class GalaxyHud {
     return this.selected;
   }
 
-  goId(id: string): boolean {
+  /** Goes to a thing by its id, also one of a catalogue that is not here yet. */
+  async goId(id: string): Promise<boolean> {
+    const listed = /^cat-([a-z]+)-(\d+)$/.exec(id);
+    if (listed && listed[1] in CATALOGS) {
+      const e = (await catalog(listed[1] as CatalogKind).catch(() => [])).find((x) => x.id === id);
+      if (e) this.goCatalog(e);
+      return !!e;
+    }
+    const near = /^near-star-(\d+)/.exec(id);
+    if (near) {
+      if (!this.view.nearStars.on) this.toggleNear();
+      await this.view.nearStars.setOn(true);
+      const i = Number(near[1]);
+      if (i < this.view.nearStars.count) this.goNearStar(i);
+      return i < this.view.nearStars.count;
+    }
     const t = this.items.find((x) => x.t.id === id)?.t;
     if (t && t.kind !== 'sun') this.go(t);
     return !!t;

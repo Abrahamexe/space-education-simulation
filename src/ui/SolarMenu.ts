@@ -5,6 +5,7 @@ import { SPACECRAFT, type CraftDef, type CraftGroup } from '../config/spacecraft
 import { MAIN_BODIES } from '../core/Navigator';
 import { julianToDate } from '../core/Time';
 import { strings } from '../i18n';
+import { Stage } from './stage';
 import { tx } from '../i18n/core.ts';
 import type { Spacecraft } from '../spacecraft/Spacecraft';
 import type { UiContext } from './context';
@@ -185,6 +186,13 @@ export class SolarMenu {
   /** Out of whichever list is open. */
   close(): void {
     if (this.menu.section) this.menu.back();
+  }
+
+  /** Closes a list that has set the view up for itself; false if none has. */
+  leaveScene(): boolean {
+    if (!Stage.now) return false;
+    this.close();
+    return true;
   }
 
   /** Into the spacecraft mode, or back out of it (U). */

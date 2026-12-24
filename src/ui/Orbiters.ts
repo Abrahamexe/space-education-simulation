@@ -148,7 +148,7 @@ export class Orbiters {
     this.token++;
     this.swarm.visible = false;
     this.dropCard();
-    if (this.stage.leave() && !this.ctx.views.moving) void this.ctx.nav.home();
+    this.stage.leave(true);
   }
 
   private dropCard(): void {

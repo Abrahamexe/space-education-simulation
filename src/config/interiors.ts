@@ -64,7 +64,7 @@ export const INTERIORS: readonly Interior[] = [
     id: 'earth',
     lead: tx('İçini en iyi bildiğimiz gezegen: deprem dalgaları katmanlardan geçerken hızlanır, yavaşlar ve kırılır.'),
     known: tx('Sınırlar on binlerce deprem kaydından; birkaç kilometre doğrulukla bilinir. Kabuk okyanus altında ~7 km, dağların altında 70 km’ye varır.'),
-    source: 'PREM (Dziewonski ve Anderson 1981); Anzellini 2013 (Science)',
+    source: 'PREM (Dziewonski & Anderson 1981); Anzellini 2013 (Science)',
     layers: [
       { name: tx('Kabuk'), r: 6371, kind: 'rock', color: CRUST, range: tx('5–70 km; ortalama 24 km çizildi'), note: tx('Katı kaya; üzerinde yaşadığımız ince deri') },
       { name: tx('Üst manto'), r: 6346.6, kind: 'rock', color: '#a9542c', hot: 0.12, range: tx('670 km derine kadar'), note: tx('Katı ama akabilen kaya; levhaları taşır') },
@@ -101,7 +101,7 @@ export const INTERIORS: readonly Interior[] = [
     id: 'saturn',
     lead: tx('Halkalarındaki dalgalar, gezegenin içindeki titreşimleri ele verdi: çekirdeği bulanık ve devasa.'),
     known: tx('Cassini’nin halkalarda gördüğü dalgalar ve kütleçekim ölçümü birlikte kullanıldı. Zarfın dibinde hidrojen metalikleşir; bunun derinliği iyi bilinmediği için ayrı çizilmedi.'),
-    source: 'Mankovich ve Fuller 2021 (Nature Astronomy)',
+    source: 'Mankovich & Fuller 2021 (Nature Astronomy)',
     layers: [
       { name: tx('Hidrojen ve helyum zarfı'), r: 58232, kind: 'gas', color: '#d3b98a', range: tx('dıştaki yaklaşık %40'), note: tx('Dışta gaz, derinde sıvı ve metalik hidrojen; helyum yağmuru olabilir') },
       { name: tx('Yayılmış çekirdek'), r: 34939, kind: 'liquid', color: '#b57a48', hot: 0.5, soft: true, range: tx('yarıçapın yaklaşık 0,60’ı'), note: tx('Buz, kaya ve metalik hidrojen karışımı; 55 Dünya kütlesi') },

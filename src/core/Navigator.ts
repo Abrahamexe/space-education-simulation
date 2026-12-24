@@ -161,8 +161,12 @@ export class Navigator {
     return this.flyTo(next);
   }
 
+  /** Something of its own to leave first. */
+  beforeBack: (() => boolean) | null = null;
+
   /** Esc: moon → its planet, anything else → home. */
   back(): Promise<void> {
+    if (this.beforeBack?.()) return Promise.resolve();
     const cur = this.selection.selected;
     if (cur?.body instanceof Moon) {
       const parent = this.entry((cur.body.parent as CelestialBody).id);

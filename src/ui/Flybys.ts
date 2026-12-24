@@ -236,6 +236,7 @@ export class Flybys {
   private drop(): void {
     this.token++;
     if (!this.on) return;
+    this.ctx.engine.time.setRate(REAL);
     this.on = null;
     this.path.show(null);
     this.ctx.pin?.('flyby', null);
@@ -246,7 +247,7 @@ export class Flybys {
   private leave(): void {
     const was = this.on;
     this.drop();
-    if (this.stage.leave() && was && !this.ctx.views.moving) void this.ctx.nav.home();
+    this.stage.leave(!!was);
   }
 
   private card(f: Flyby): EventCard {

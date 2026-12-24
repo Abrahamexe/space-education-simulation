@@ -257,7 +257,7 @@ export class Interiors {
   private leave(): void {
     const was = this.on;
     this.drop();
-    if (this.stage.leave() && was && !this.ctx.views.moving) void this.ctx.nav.home();
+    this.stage.leave(!!was);
   }
 
   private card(d: Interior): EventCard {

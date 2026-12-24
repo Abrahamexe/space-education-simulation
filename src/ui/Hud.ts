@@ -161,12 +161,14 @@ export class Hud {
     ctx.events = menu.events;
     // The tour starts from the headings: a list's own scene is put away first.
     this.beforeTour = () => menu.close();
+    // Esc puts a list's scene away first, whatever has the focus.
+    ctx.nav.beforeBack = () => menu.leaveScene();
     ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
     ctx.pin = (id, pin) => this.labels.pin(id, pin);
     ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.
     ctx.playground?.onChange(() => {
-      if (ctx.playground?.active) menu.closeCraft();
+      if (ctx.playground?.active) menu.close();
     });
     window.addEventListener('keydown', (e) => {
       const other = ['mode-galaxy', 'mode-surface', 'mode-universe'].some((c) => document.body.classList.contains(c));

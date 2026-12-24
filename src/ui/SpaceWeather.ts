@@ -195,7 +195,7 @@ export class SpaceWeather {
     this.token++;
     this.earth.showOval(null);
     this.dropCard();
-    if (this.stage.leave() && !this.ctx.views.moving) void this.ctx.nav.home();
+    this.stage.leave(true);
   }
 
   /** The lights of now belong to now. */

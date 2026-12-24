@@ -2199,3 +2199,22 @@ body.tour-on > :not(#app, .tour, .loading) * {
     bottom: calc(var(--hud-bottom) + 66px);
   }
 }
+
+/* One line a row on a phone: the framed tag is left to the wider menus. */
+:root.vw-760 .dm-tag {
+  display: none;
+}
+
+.sf-rate {
+  min-width: 13ch;
+}
+
+:root.vw-760 .sf-date {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+/* The developer panel is of no use on a phone, and its button lay over the text. */
+:root.vw-760 .dev-toggle {
+  display: none;
+}

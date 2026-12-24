@@ -377,6 +377,12 @@ export class SurfaceView implements Updatable {
       if (!this.activeFlag) return false;
     }
     this.own ??= { site: this.site, name: this.siteName, bortle: this.bortle };
+    if (!this.world) {
+      const { jd } = this.engine.time;
+      const now = Date.now() / 86_400_000 + 2440587.5;
+      // A link's own date stays; ours moves on to daylight and comes back on leaving.
+      this.homeClock = keepTime ? null : { jd: Math.abs(jd - now) < 1e-3 ? null : jd };
+    }
     this.world = w;
     this.site = w.site;
     this.siteName = w.name;
@@ -414,10 +420,17 @@ export class SurfaceView implements Updatable {
     this.look.lookAt(fromAltAz(30, this.look.az), 75);
   }
 
+  /** The clock before the Moon or Mars (null in it: now). */
+  private homeClock: { jd: number | null } | null = null;
+
   private endWorld(): void {
     if (!this.world) return;
     this.world = null;
     this.selected = null;
+    const c = this.homeClock;
+    this.homeClock = null;
+    if (c?.jd === null) this.engine.time.setNow();
+    else if (c) this.engine.time.setJd(c.jd);
     this.terrain.release();
     this.syncLayers();
   }

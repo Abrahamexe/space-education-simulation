@@ -61,7 +61,7 @@ function triple(v: string | null, limit = 1e13): Triple | undefined {
   return n.length === 3 && n.every((x) => Number.isFinite(x) && Math.abs(x) <= limit) ? (n as Triple) : undefined;
 }
 
-const word = (v: string | null) => (v && /^[\p{L}\p{N} .:+'*()−-]{1,80}$/u.test(v) ? v : undefined);
+const word = (v: string | null) => (v && /^[\p{L}\p{N} .,°’/:+'*()−-]{1,80}$/u.test(v) ? v : undefined);
 
 /** Null when the text is no view of ours. */
 export function decodeShare(hash: string): ShareState | null {

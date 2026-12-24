@@ -246,6 +246,16 @@ export class ViewSwitch {
    */
   navigateTo(to: Level): void {
     const token = ++this.routeToken;
+    // A change of view under way: called off if it has only begun, waited for otherwise.
+    if (this.leaving && !this.galaxy.active && to === 'solar') {
+      this.leaving = false;
+      void this.nav.home();
+      return;
+    }
+    if (this.moving && this.level === to) {
+      void this.waitUntil(() => !this.moving).then(() => token === this.routeToken && this.level !== to && this.navigateTo(to));
+      return;
+    }
     const settled = (ok: () => boolean) => this.waitUntil(() => ok() && !this.swapping && !this.leaving);
     void runRoute(
       routeTo(this.level, to),
