@@ -287,6 +287,7 @@ export const tr = {
       ['V', tx('Uzay havası')],
       ['L', tx('İç yapılar')],
       ['T', tx('Ünlü kareler')],
+      ['Z', tx('Dünya’nın geçmişi')],
       ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],

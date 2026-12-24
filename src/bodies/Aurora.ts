@@ -47,11 +47,14 @@ export class Aurora {
     u.uOvalOn.value = t ? 1 : 0;
   }
 
+  /** Not drawn: another age is shown on the globe. */
+  off = false;
+
   updateView(cameraPos: Vector3, sunPos: Vector3, elapsed: number): void {
     const u = this.mesh.material.uniforms;
     const cam = this.mesh.worldToLocal((u.uCamLocal.value as Vector3).copy(cameraPos));
     const d = cam.length();
-    this.mesh.visible = d < REACH;
+    this.mesh.visible = !this.off && d < REACH;
     if (!this.mesh.visible) return;
     (u.uSunDirLocal.value as Vector3).copy(this.mesh.worldToLocal(this.tmp.copy(sunPos))).normalize();
     u.uTime.value = elapsed;

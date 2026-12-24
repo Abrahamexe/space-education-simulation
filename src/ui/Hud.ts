@@ -163,9 +163,13 @@ export class Hud {
     this.beforeTour = () => menu.close();
     // Esc puts a list's scene away first, whatever has the focus.
     ctx.nav.beforeBack = () => menu.leaveScene();
-    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.frames, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
+    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.frames, menu.deep, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
     ctx.pin = (id, pin) => this.labels.pin(id, pin);
     ctx.nameOnly = (ids) => (this.labels.only = ids && new Set(ids));
+    ctx.viewLift = (px) => {
+      this.lift = px;
+      this.updateViewShift(document.querySelector<HTMLElement>('.panel')?.dataset.open === 'true');
+    };
     ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.
     ctx.playground?.onChange(() => {
@@ -181,6 +185,7 @@ export class Hud {
       else if (e.code === 'KeyL' && !ctx.playground?.active) menu.toggle('interiors');
       else if (e.code === 'KeyV' && !ctx.playground?.active) menu.toggle('weather');
       else if (e.code === 'KeyT' && !ctx.playground?.active) menu.toggle('frames');
+      else if (e.code === 'KeyZ' && !ctx.playground?.active) menu.toggle('deep');
     });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
     this.path.el.dataset.reveal = '';
@@ -247,17 +252,18 @@ export class Hud {
     window.setTimeout(() => this.hint.show(), 1200);
   }
 
+  private lift = 0;
   private updateViewShift(open: boolean): void {
     const panel = document.querySelector('.panel') as HTMLElement | null;
     if (!open || !panel) {
-      this.ctx.engine.setViewShift(0, 0);
+      this.ctx.engine.setViewShift(0, this.lift);
       return;
     }
     const sheet = uiScale.width <= MOBILE_MAX_WIDTH;
     // Window pixels: the panel's own size is in zoomed interface pixels.
     const box = panel.getBoundingClientRect();
-    if (sheet) this.ctx.engine.setViewShift(0, box.height / 2);
-    else this.ctx.engine.setViewShift((box.width + 16 * uiScale.zoom) / 2, 0);
+    if (sheet) this.ctx.engine.setViewShift(0, box.height / 2 + this.lift);
+    else this.ctx.engine.setViewShift((box.width + 16 * uiScale.zoom) / 2, this.lift);
   }
 
   showNotice(text: string): void {

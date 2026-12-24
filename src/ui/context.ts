@@ -52,6 +52,8 @@ export interface UiContext {
   staged?: readonly StagedList[];
   /** A name of its own in the scene, for what is no body here; null takes it away. */
   pin?: (id: string, pin: Pin | null) => void;
+  /** Raises the picture's middle (CSS px) over a band along the bottom. */
+  viewLift?: (px: number) => void;
   /** Only these bodies are named (a scene of a few things); null: all again. */
   nameOnly?: (ids: readonly string[] | null) => void;
   /** Keeps the true scale while something scientific is shown. */

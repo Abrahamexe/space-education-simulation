@@ -2986,3 +2986,303 @@ body.ship-on > :not(#app, .ship, .loading) * {
     display: none;
   }
 }
+
+/* ---- "Dünya'nın geçmişi": 540 million years along the foot of the picture --------------------- */
+body.deep-on .hud-bottom > .time {
+  visibility: hidden;
+}
+
+:root:not(.vw-760) body.deep-on .hud-bottom {
+  grid-template-areas: 'deep deep deep' 'time nav tools';
+}
+
+.deep {
+  grid-area: deep;
+  min-width: 0;
+  pointer-events: auto;
+  animation: deep-in 420ms ease both;
+}
+
+@keyframes deep-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.deep-now {
+  display: grid;
+  grid-template-columns: 34px auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  text-shadow: 0 0 10px #000, 0 0 3px #000;
+}
+
+.deep-now p {
+  margin: 0;
+}
+
+.deep-now b {
+  font: 300 25px/1.1 var(--f-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+
+.deep-now [data-period] {
+  margin-left: 12px;
+  font: var(--t-cap-sm);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--c-ink-2);
+}
+
+.deep-now [data-say] {
+  justify-self: end;
+  font: var(--t-body);
+  line-height: 1.3;
+  text-align: right;
+  color: var(--c-ink-2);
+}
+
+.deep .btn-icon::before {
+  content: '';
+  width: 12px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.deep .btn-icon[data-icon='pause']::before {
+  clip-path: polygon(0 0, 33% 0, 33% 100%, 0 100%, 0 0, 67% 0, 100% 0, 100% 100%, 67% 100%, 67% 0);
+}
+
+.deep-chart {
+  position: relative;
+  height: 58px;
+  margin-top: 8px;
+  border-block: 1px solid var(--c-hairline-strong);
+  background: rgba(3, 4, 6, 0.62);
+}
+
+.deep-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.deep-chart .band {
+  fill: rgba(255, 140, 90, 0.17);
+}
+
+.deep-chart .line {
+  fill: none;
+  stroke: #ff9d6b;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.deep-deg {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  font: var(--t-cap-xs);
+  color: var(--c-ink-3);
+}
+
+.deep-deg[data-low] {
+  top: auto;
+  bottom: 4px;
+}
+
+.deep-deg[data-what] {
+  left: 34px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.deep-head {
+  position: absolute;
+  top: -1px;
+  bottom: -19px;
+  width: 1px;
+  background: #fff;
+  pointer-events: none;
+}
+
+.deep-head::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  background: #fff;
+}
+
+.deep-chart input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.deep-chart:has(input:focus-visible) {
+  outline: 1px solid var(--c-ink);
+  outline-offset: 3px;
+}
+
+/* Over the slider: each stop is a mark on the lower edge. */
+.deep-marks {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 0;
+}
+
+.deep-marks button {
+  position: absolute;
+  bottom: 0;
+  width: 15px;
+  height: 24px;
+  margin-left: -7.5px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(#a9dcb2, #a9dcb2) 50% 100% / 1px 11px no-repeat;
+  cursor: pointer;
+}
+
+.deep-marks button[data-dying] {
+  background-image: linear-gradient(#ff7a5c, #ff7a5c);
+  background-size: 1px 17px;
+}
+
+.deep-marks button[data-on] {
+  background-size: 3px 22px;
+}
+
+.deep-periods {
+  display: flex;
+  height: 18px;
+}
+
+.deep-periods span {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--c-hairline-strong);
+  font: var(--t-cap-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+  container-type: inline-size;
+}
+
+.deep-periods span:first-child {
+  border-left: 1px solid var(--c-hairline-strong);
+}
+
+.deep-periods i {
+  font-style: normal;
+}
+
+@container (max-width: 62px) {
+  .deep-periods i {
+    display: none;
+  }
+}
+
+.deep-stats dd small {
+  display: block;
+  margin-top: 3px;
+  font: var(--t-cap-xs);
+  letter-spacing: 0.02em;
+  color: var(--c-ink-3);
+}
+
+.deep-place {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+.deep-place span {
+  font: var(--t-cap-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+
+.deep-place select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--c-hairline-strong);
+  border-radius: 0;
+  background: #0a0b0e;
+  color: var(--c-ink);
+  font: 400 13px/1 var(--f-ui);
+}
+
+.deep-place b {
+  grid-column: 1 / -1;
+  font: 300 18px/1.25 var(--f-ui);
+  color: #ffd166;
+}
+
+:root.vw-760 .panel > .deep {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  padding: 0 12px 6px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72) 30%);
+}
+
+:root.vw-760 .deep-now [data-say] {
+  display: none;
+}
+
+:root.vw-760 .deep-chart {
+  height: 44px;
+}
+
+:root.vw-760 .deep-now b {
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+:root.vw-760 :is(.deep-deg, .deep-periods i) {
+  display: none;
+}
+
+:root.vw-760 .deep-periods {
+  height: 7px;
+}
+
+:root.vw-760 .deep-head {
+  bottom: -8px;
+}
+
+:root.vw-760 body.deep-on .hud-bottom {
+  grid-template-areas:
+    'deep deep'
+    'nav nav'
+    'time tools';
+}
+
+/* The places followed stand out from cloud and ice. */
+body.deep-on .label[data-kind='pin'] {
+  padding: 3px 7px;
+  background: rgba(0, 0, 0, 0.66);
+  color: var(--swatch);
+}
