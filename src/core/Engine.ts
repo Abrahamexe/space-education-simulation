@@ -64,6 +64,8 @@ export class Engine {
   /** Principal-point shift (CSS px) so the focus centres in the free area beside a panel. */
   private readonly viewShift = { x: 0, y: 0, tx: 0, ty: 0 };
   private renderScale = 1;
+  /** A photograph's own pixel ratio while it is taken. */
+  private photoRatio: number | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({
@@ -214,15 +216,19 @@ export class Engine {
     this.viewShift.ty = y;
   }
 
+  /** No panel stands in the picture (photo mode): what is looked at is in its middle. */
+  centred = false;
+
   private applyViewShift(force = false): void {
     const v = this.viewShift;
-    if (!force && v.x === v.tx && v.y === v.ty) return;
+    const [tx, ty] = this.centred ? [0, 0] : [v.tx, v.ty];
+    if (!force && v.x === tx && v.y === ty) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const k = reduce ? 1 : 1 - Math.exp(-this.time.delta * VIEW_SHIFT_RATE);
-    v.x += (v.tx - v.x) * k;
-    v.y += (v.ty - v.y) * k;
-    if (Math.abs(v.tx - v.x) < 0.5) v.x = v.tx;
-    if (Math.abs(v.ty - v.y) < 0.5) v.y = v.ty;
+    v.x += (tx - v.x) * k;
+    v.y += (ty - v.y) * k;
+    if (Math.abs(tx - v.x) < 0.5) v.x = tx;
+    if (Math.abs(ty - v.y) < 0.5) v.y = ty;
     if (v.x === 0 && v.y === 0) this.camera.clearViewOffset();
     else this.camera.setViewOffset(this.width, this.height, v.x, v.y, this.width, this.height);
   }
@@ -234,6 +240,40 @@ export class Engine {
     this.resize(true);
   }
 
+  /** Size of the picture on the page (CSS px). */
+  get viewSize(): { width: number; height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  /** Right after the next frame is drawn, while its pixels are still there. */
+  nextFrame<T>(use: () => T): Promise<T> {
+    return new Promise((resolve) => {
+      const off = this.onFrame(() => {
+        off();
+        resolve(use());
+      });
+    });
+  }
+
+  /**
+   * The view drawn at `ratio` pixels to a CSS px and handed to `use` once it has settled: gas, the Milky
+   * Way and the bloom build up over a number of frames. The clock stands still meanwhile.
+   */
+  async photograph<T>(ratio: number, use: (canvas: HTMLCanvasElement) => T, frames = 48): Promise<T> {
+    const paused = this.time.paused;
+    this.time.paused = true;
+    this.photoRatio = ratio;
+    this.resize(true);
+    try {
+      for (let i = 1; i < frames; i++) await this.nextFrame(() => undefined);
+      return await this.nextFrame(() => use(this.canvas));
+    } finally {
+      this.photoRatio = null;
+      this.time.paused = paused;
+      this.resize(true);
+    }
+  }
+
   private resize(force = false): void {
     const parent = this.canvas.parentElement ?? this.canvas;
     const w = Math.max(1, parent.clientWidth);
@@ -241,7 +281,7 @@ export class Engine {
     if (!force && w === this.width && h === this.height) return;
     this.width = w;
     this.height = h;
-    const pr = Math.min(window.devicePixelRatio, this.pixelRatioCap) * this.renderScale;
+    const pr = this.photoRatio ?? Math.min(window.devicePixelRatio, this.pixelRatioCap) * this.renderScale;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
     this.postfx.setSize(w, h);

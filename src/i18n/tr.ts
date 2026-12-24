@@ -281,6 +281,8 @@ export const tr = {
       ['Y · E · K', tx('Yörünge çizgileri ve galaktik izler, etiketler, kuşaklar')],
       ['G', tx('Galaktik hareket (Güneş ile birlikte yol al)')],
       ['B', tx('Yaşanabilir bölgeler')],
+      ['O', tx('Gök olayları')],
+      ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],
   },

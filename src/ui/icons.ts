@@ -48,7 +48,11 @@ import layers from '@phosphor-icons/core/assets/regular/stack-simple.svg?raw';
 import view from '@phosphor-icons/core/assets/regular/eye.svg?raw';
 import external from '@phosphor-icons/core/assets/regular/arrow-square-out.svg?raw';
 
-const ICONS = { list, layers, view, learn, play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, picture, grid, atmosphere, planet, events, moon, asteroid, comet, path, region, next, external, sparkle } as const;
+import camera from '@phosphor-icons/core/assets/regular/camera.svg?raw';
+import link from '@phosphor-icons/core/assets/regular/link.svg?raw';
+import download from '@phosphor-icons/core/assets/regular/download-simple.svg?raw';
+
+const ICONS = { camera, link, download,  list, layers, view, learn, play, pause, forward, rewind, close, gear, orbits, labels, home, now, target, belts, back, search, help, galaxy, dev, hand, zoomOut, sun, habitable, atom, craft, mapPin, horizon, constellation, picture, grid, atmosphere, planet, events, moon, asteroid, comet, path, region, next, external, sparkle } as const;
 export type IconName = keyof typeof ICONS;
 
 /** Inline icon markup, hidden from assistive tech (buttons carry labels). */

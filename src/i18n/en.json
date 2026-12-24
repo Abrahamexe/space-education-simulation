@@ -4599,5 +4599,20 @@
  "Büyük kavuşum": "The great conjunction",
  "{0} geçişi": "Transit of {0}",
  "{0}, sabah göğü": "{0}, morning sky",
- "{0}, akşam göğü": "{0}, evening sky"
+ "{0}, akşam göğü": "{0}, evening sky",
+ "Fotoğraf çek": "Take a photograph",
+ "Paylaşma, dil, yardım ve ayarlar (?)": "Sharing, language, help and settings (?)",
+ "Bağlantıyı kopyala": "Copy the link",
+ "Bu görünüm": "This view",
+ "Ekran": "Screen",
+ "Künye": "Caption",
+ "Çek ve indir": "Take and download",
+ "Çerçeve": "Frame",
+ "Bu ekranın fotoğrafı çekilemiyor.": "This screen cannot be photographed.",
+ "İndirildi": "Downloaded",
+ "Çekilemedi; daha küçük bir boyut dene.": "It did not work; try a smaller size.",
+ "Oyun alanının bağlantısı alınamaz; önce oyun alanından çık.": "The playground has no link; leave the playground first.",
+ "Bağlantı kopyalandı. İçinde gözlem yerinin adı ve yaklaşık konumu (0,1°) var.": "Link copied. It holds the name and rough position (0.1°) of the observing place.",
+ "Bağlantı kopyalandı: açan, bu görünümü görür.": "Link copied: whoever opens it sees this view.",
+ "Kopyalanamadı; bağlantı adres çubuğunda.": "Could not copy; the link is in the address bar."
 }

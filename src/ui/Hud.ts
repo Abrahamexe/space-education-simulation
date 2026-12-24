@@ -44,7 +44,7 @@ export class Hud {
   private noticeTimer = 0;
   private freeNoticeShown = false;
 
-  constructor(private readonly ctx: UiContext) {
+  constructor(readonly ctx: UiContext) {
     const t = strings();
     const root = document.createElement('div');
     root.className = 'hud';

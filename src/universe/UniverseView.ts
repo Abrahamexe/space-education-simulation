@@ -448,6 +448,16 @@ export class UniverseView implements Updatable {
     return this.flyTo(new Vector3(), UV.entryMpc, dir, 2.5).then(() => this.leave());
   }
 
+  /** Where the camera stands from the point it looks at (Mpc), which way is up, and that point. */
+  get pose(): { offset: Vector3; up: Vector3; at: Vector3 } {
+    return { offset: this.camera.position.clone().sub(this.controls.target), up: this.camera.up.clone(), at: this.controls.target.clone() };
+  }
+
+  /** To a view as it once stood (a shared link). */
+  flyToPose(offset: Vector3, up: Vector3, at: Vector3): Promise<void> {
+    return this.flyTo(at, Math.max(offset.length(), this.controls.minDistance), offset, 0, up);
+  }
+
   /** The scale last flown to (drives the scale path). */
   scaleId: Scale['id'] = SCALES[1].id;
 

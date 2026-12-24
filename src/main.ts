@@ -38,6 +38,7 @@ import { ScaleTransition } from './core/ScaleTransition';
 import { QualityManager } from './core/QualityManager';
 import { bindMainRender, yieldMainRender } from './ui/darkmatter/gate';
 import { Hud } from './ui/Hud';
+import { Share } from './ui/Share';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { strings } from './i18n';
 import { CAMERA, STARFIELD } from './config/visual';
@@ -178,6 +179,8 @@ async function boot(): Promise<void> {
   hud.search.add({ on: () => surface.active, items: () => surfaceHud.searchItems() });
   galaxyHud.openSearch = () => hud.search.open();
   new PlaygroundPanel(engine, playground);
+  const share = new Share({ ctx: hud.ctx, galaxy, galaxyHud, universe, universeHud, surface });
+  const shared = share.read();
   views.onChange((on) => on && hud.showNotice(strings().galaxy.enterNotice));
   engine.rig.onMapModeChange((on) => on && hud.showNotice(strings().tools.cameraFreeNotice));
   engine.onContextLost(() => hud.showNotice(strings().errors.contextLost));
@@ -213,6 +216,8 @@ async function boot(): Promise<void> {
   // Opening shot: approach the Sun, hold a beat, then settle
   // into the system overview, unless the user has already taken control.
   let userTookOver = false;
+  // A shared link goes straight to its view.
+  if (shared) userTookOver = true;
   let introOver = () => {};
   // Nothing loads or compiles behind it: that is what made it stutter.
   loader.quiet = new Promise((r) => (introOver = r));
@@ -222,7 +227,10 @@ async function boot(): Promise<void> {
   };
   const offInterrupt = engine.rig.onInterrupt(takeOver);
   for (const ev of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(ev, takeOver, { once: true });
-  void engine.rig.flyPose(intro.from, intro.to, CAMERA.intro.durationS).then(() => {
+  if (shared) {
+    introOver();
+    void share.open(shared);
+  } else void engine.rig.flyPose(intro.from, intro.to, CAMERA.intro.durationS).then(() => {
     window.setTimeout(() => {
       offInterrupt();
       // Not over a flight the user started meanwhile (e.g. "Samanyolu" from the scale path).

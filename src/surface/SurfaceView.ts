@@ -68,8 +68,10 @@ export interface ConstellationDef {
 /** Arriving for something: when, what to look at and how wide (deg). */
 export interface SurfaceArrival {
   jd: number;
-  target: SurfaceTarget;
+  target?: SurfaceTarget;
   fov: number;
+  /** Looking this way instead of at the target (deg). */
+  look?: { az: number; alt: number };
 }
 
 export type SurfaceTarget =
@@ -341,7 +343,33 @@ export class SurfaceView implements Updatable {
 
   // ---- Site and settings -----------------------------------------------------------------
 
+  /** The user's own place while someone else's is visited (a shared link): it is that one that is kept. */
+  private own: { site: Site; name: string; bortle: number } | null = null;
+
+  /** Until the view is left or a place is chosen. */
+  visit(site: Site, name: string): void {
+    this.own ??= { site: this.site, name: this.siteName, bortle: this.bortle };
+    const c = CITIES.find((x) => x.name === name);
+    this.site = c ? { latDeg: c.lat, lonDeg: c.lon, heightM: c.h } : site;
+    this.siteName = name;
+    if (c) this.bortle = c.bortle;
+    this.lastJd = Number.NaN;
+    this.applyLandscape();
+    this.changeFns.forEach((f) => f());
+  }
+
+  private endVisit(): void {
+    if (!this.own) return;
+    this.site = this.own.site;
+    this.siteName = this.own.name;
+    this.bortle = this.own.bortle;
+    this.own = null;
+    this.lastJd = Number.NaN;
+    this.changeFns.forEach((f) => f());
+  }
+
   setCity(c: City): void {
+    this.own = null;
     this.site = { latDeg: c.lat, lonDeg: c.lon, heightM: c.h };
     this.siteName = c.name;
     this.bortle = c.bortle;
@@ -351,6 +379,7 @@ export class SurfaceView implements Updatable {
   }
 
   setSite(lat: number, lon: number, name: string, heightM = 0): void {
+    this.own = null;
     this.site = { latDeg: Math.max(-90, Math.min(90, lat)), lonDeg: ((((lon + 180) % 360) + 360) % 360) - 180, heightM };
     this.siteName = name;
     this.lastJd = Number.NaN;
@@ -417,7 +446,8 @@ export class SurfaceView implements Updatable {
 
   private save(): void {
     try {
-      const s: Saved = { city: this.siteName, lat: this.site.latDeg, lon: this.site.lonDeg, h: this.site.heightM, bortle: this.bortle, layers: this.layers, projection: this.look.projection, landscape: this.landscapeChoice, v: 2 };
+      const { site, name, bortle } = this.own ?? { site: this.site, name: this.siteName, bortle: this.bortle };
+      const s: Saved = { city: name, lat: site.latDeg, lon: site.lonDeg, h: site.heightM, bortle, layers: this.layers, projection: this.look.projection, landscape: this.landscapeChoice, v: 2 };
       localStorage.setItem(STORE_KEY, JSON.stringify(s));
     } catch {
       /* storage blocked */
@@ -471,11 +501,12 @@ export class SurfaceView implements Updatable {
       // Landing: from the horizon the eyes lift to the sky.
       this.look.alt = 5;
       this.look.fov = 100;
-      const dir = at && this.dirOf(at.target);
-      if (dir) {
+      const seen = at?.target ? this.dirOf(at.target) : null;
+      const dir = at?.look ? fromAltAz(at.look.alt, at.look.az) : seen;
+      if (at && dir) {
         this.look.az = altAz(dir).az;
-        this.selected = at.target;
-        this.tracking = at.target.kind === 'body';
+        if (seen && at.target) this.selected = at.target;
+        this.tracking = !at.look && at.target?.kind === 'body';
         this.look.lookAt(dir, at.fov, 1.5);
       } else this.look.lookAt(fromAltAz(alt, this.look.az), 75, 1.5);
     }
@@ -497,6 +528,7 @@ export class SurfaceView implements Updatable {
     this.selected = null;
     this.tracking = false;
     this.setMount('altaz');
+    this.endVisit();
     this.fns.forEach((f) => f(false));
     this.exitHandler?.();
   }

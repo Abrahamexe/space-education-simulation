@@ -766,6 +766,21 @@ export class GalaxyView implements Updatable {
     });
   }
 
+  /** Where the camera stands from the point it looks at (pc), which way is up, and that point. */
+  get pose(): { offset: Vector3; up: Vector3; at: Vector3 } {
+    return { offset: this.camera.position.clone().sub(this.controls.target), up: this.camera.up.clone(), at: this.controls.target.clone() };
+  }
+
+  /** To a view as it once stood (a shared link); round the object it was of, if there is one. */
+  flyToPose(offset: Vector3, up: Vector3, at?: Vector3): Promise<void> {
+    if (at) {
+      this.follow = null;
+      this.focusR = 0;
+      this.controls.minDistance = 0.05;
+    }
+    return this.flyTo(at ?? this.follow ?? this.controls.target.clone(), Math.max(offset.length(), this.controls.minDistance), offset, 0, up);
+  }
+
   /** Fly to a label's object. */
   flyToTarget(t: GalaxyTarget): Promise<void> {
     if (t.kind === 'sun') return this.returnToSun();

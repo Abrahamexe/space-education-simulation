@@ -1,6 +1,7 @@
 import { strings } from '../i18n';
 import { QUALITY_ORDER } from '../config/quality';
 import { LangSwitch } from './LangSwitch';
+import { icon } from './icons';
 import { popButton, popGroup, segmented, type PopButton } from './popButton';
 import { UI_SIZE_ORDER, uiScale } from './UiScale';
 import { isTypingOrChord } from './Toolbar';
@@ -18,7 +19,7 @@ export class MainMenu {
   constructor(ctx: UiContext) {
     const t = strings().tools;
     const h = strings().help;
-    this.pb = popButton({ cls: 'main-menu', ic: 'list', label: tx('Menü'), title: tx('Dil, yardım ve ayarlar (?)'), iconOnly: true });
+    this.pb = popButton({ cls: 'main-menu', ic: 'list', label: tx('Menü'), title: tx('Paylaşma, dil, yardım ve ayarlar (?)'), iconOnly: true });
     this.el = this.pb.el;
     this.el.dataset.reveal = '';
     this.el.style.setProperty('--i', '1');
@@ -61,7 +62,19 @@ export class MainMenu {
     const credits = document.createElement('p');
     credits.className = 'pb-note';
     credits.textContent = t.creditsText;
-    this.pb.pop.append(popGroup(tx('Dil'), new LangSwitch().el), popGroup(t.quality, quality.el, autoRow), popGroup(t.uiSize, size.el), help, popGroup(t.credits, credits));
+    const share = document.createElement('div');
+    share.className = 'pb-acts';
+    share.innerHTML = `
+      <button type="button" data-do="photo">${icon('camera')}<span>${tx('Fotoğraf çek')}</span><kbd>J</kbd></button>
+      <button type="button" data-do="link">${icon('link')}<span>${tx('Bağlantıyı kopyala')}</span></button>`;
+    share.addEventListener('click', (e) => {
+      const what = (e.target as HTMLElement).closest<HTMLElement>('[data-do]')?.dataset.do;
+      if (!what) return;
+      this.pb.setOpen(false);
+      if (what === 'photo') ctx.share?.photo();
+      else ctx.share?.copyLink();
+    });
+    this.pb.pop.append(popGroup(tx('Bu görünüm'), share), popGroup(tx('Dil'), new LangSwitch().el), popGroup(t.quality, quality.el, autoRow), popGroup(t.uiSize, size.el), help, popGroup(t.credits, credits));
 
     window.addEventListener('keydown', (e) => {
       if (e.key !== '?' || isTypingOrChord(e)) return;

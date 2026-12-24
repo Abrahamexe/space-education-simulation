@@ -228,7 +228,15 @@ export class CameraRig {
     return this.camera.position.distanceTo(this.controls.target);
   }
 
-  /** No body is being followed (free camera). */
+  /** The body followed, and where the camera stands from the point it turns round. */
+  get followed(): Focusable | null {
+    return this.focus;
+  }
+
+  offset(out = new Vector3()): Vector3 {
+    return out.subVectors(this.camera.position, this.controls.target);
+  }
+
   /** Input and camera updates on/off (off while the galaxy view is shown). */
   get active(): boolean {
     return this.activeFlag;

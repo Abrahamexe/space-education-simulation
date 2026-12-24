@@ -235,6 +235,24 @@ export class Events {
     }));
   }
 
+  /** The event being shown, for a link to it. */
+  get currentId(): string | null {
+    return this.on?.id ?? null;
+  }
+
+  get currentTitle(): string | null {
+    return this.on && this.title(this.on);
+  }
+
+  /** An event by its id (a shared link): its date is at the id's end. */
+  open(id: string): boolean {
+    const day = Date.parse(`${id.slice(-10)}T00:00Z`);
+    if (!Number.isFinite(day)) return false;
+    const e = allEvents(new Date(day - DAY), new Date(day + 2 * DAY), this.ctx.place().site, SHOWERS).find((x) => x.id === id);
+    if (e) void this.start(e);
+    return !!e;
+  }
+
   /** The next of a kind (the date panel's shortcuts). */
   next(what: 'new' | 'full' | 'solar' | 'lunar'): void {
     const from = this.ctx.engine.time.date;

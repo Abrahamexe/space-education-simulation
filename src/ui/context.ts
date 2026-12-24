@@ -31,6 +31,8 @@ export interface UiContext {
   showEvent?: (card: EventCard | null) => void;
   /** A line at the top of the screen for a few seconds. */
   notice?: (text: string) => void;
+  /** The present view as a link, and as a picture (every view's menu offers them). */
+  share?: { copyLink: () => void; photo: () => void };
   /** Where the observer stands (the sky view's place). */
   place: () => { site: Site; name: string };
   /** The "Katmanlar" panels of the other views; each shows in its own view. */

@@ -859,6 +859,17 @@ export class GalaxyHud {
     this.go(t);
   }
 
+  /** The object whose card is open. */
+  get selectedId(): string | null {
+    return this.selected;
+  }
+
+  goId(id: string): boolean {
+    const t = this.items.find((x) => x.t.id === id)?.t;
+    if (t && t.kind !== 'sun') this.go(t);
+    return !!t;
+  }
+
   private go(t: GalaxyTarget): void {
     if (this.measure.take(this.endOf(t))) return;
     // A neighbour galaxy of the backdrop: its own place is on the universe map.

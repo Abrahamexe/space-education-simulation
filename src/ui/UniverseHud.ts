@@ -430,6 +430,10 @@ export class UniverseHud {
   }
 
   /** Fly to a place by its id (the search of another view, the sky's "Uzayda göster"). */
+  get selectedId(): string | null {
+    return this.selected;
+  }
+
   goPlace(id: string): void {
     const t = this.items.find((x) => x.t.def.id === id)?.t;
     if (t) this.go(t);
