@@ -108,6 +108,8 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Asteroit yaklaşmaları** (`N`): Dünya'nın yakınından geçen asteroitler, JPL'nin hesapladığı yolda, yer eşzamanlı yörünge ve Ay'ın uzaklığıyla yan yana.
 - **Uzay havası** (`V`): NOAA'nın canlı Kp dizini ve kutup ışığı kuşağı, Dünya'nın üzerinde.
 - **İç yapılar** (`L`): sekiz gezegen, Ay, Europa, Ganymede ve Enceladus kesilip açılır; her katmanın kalınlığı, belirsizliği ve kaynağı kartta yazar.
+- **Ünlü kareler** (`T`): uzaydan çekilmiş on bir ünlü fotoğraf, çekildiği yerden ve saatten kurulan canlı sahnenin üzerinde; aradaki çizgi sürüklenince fotoğraf ile sahne karşılaştırılır.
+- **Dünya'nın geçmişi** (`Z`): 540 milyon yıl boyunca yürüyen kıtalar, küre üzerinde kesintisiz oynar. Her çağın sıcaklığı, karbondioksiti, gün uzunluğu ve Ay'ın uzaklığı yazar; seçilen şehrin o zamanki yeri işaretlenir.
 
 ### Samanyolu
 - **Hacimli galaksi**: disk, çubuk, şişkinlik ve toz, ekran kartında ışını adım adım izlenen gerçek bir hacimdir; NASA/JPL-Caltech/ESO/R. Hurt haritasını izler, yaklaşınca toz ipleri ve yıldız bulutları belirir. Disk gerçek hız eğrisiyle döner: içteki gaz ve yıldızlar kolların arasından öne geçer, dıştakiler geride kalır. Diskin ölçülmüş S biçimli bükülmesi, etiketli sarmal kollar, küresel kümeler, kendi fotoğraflarından 3B kurulan Macellan Bulutları ve Yay Cüce Gökadası.
@@ -120,6 +122,10 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Dalga boyları**: Yengeç, Cassiopeia A, Tarantula ve Yaratılış Sütunları görünür ışıkta, kızılötesinde ve X-ışınında yan yana; üçü birlikte yakınlaşır ve kayar.
 - **Kara delikler**: Sgr A* ve çevresindeki S yıldızları, Cygnus X-1, Gaia BH3; Schwarzschild jeodeziklerini ışın izlemeyle çözen merceklenme ve foton halkası. Gaz diski hacimlidir ve her delikte beslenmesine göre farklıdır: Sgr A* sönük ve kalın, TON 618 parlak ve ince; Cygnus X-1 eşinden gaz çeker, Gaia BH'lerin diski yoktur.
 - **Yıldızlar ve ötegezegenler**: yüzey yıldızın türüne göre değişir (dev, Güneş benzeri, kırmızı, beyaz ve kahverengi cüce, sıcak yıldız). Her ötegezegenin ölçülmüş yarıçap ve sıcaklığından türetilmiş, kendine özgü temsili bir yüzeyi vardır; sistem görünümünde büyütülerek çizilir, büyütme oranı ekranda yazar, yaklaşınca gerçek boyutuna iner.
+- **Takımyıldızlar uzayda**: çizgiler gerçek uzaklıklarına açılır; yandan bakınca bir figürün yıldızlarının birbirinden ne kadar uzak olduğu görülür.
+- **Işık küren**: doğduğun günden beri yol alan ışığın ulaştığı yıldızlar ve gezegenleri, bir sonraki yıldıza kalan süreyle.
+- **Voyager'ın haritası**: altın plaktaki on dört pulsar uzayda; atışları duyulur, haritanın yapıldığı tarih onlardan bulunur.
+- **Yıldız gemisi**: 1 g ivmeyle gerçek yıldızlara yolculuk; görelilikle büzülen, renk değiştiren gök ve gemi ile Dünya'nın ayrılan saatleri.
 
 ### Yerel Grup
 - **Yakından 3B**: evren haritasında Yerel Grup'un fotoğrafı olan 25 üyesi sol menüden seçilir; kamera galaksiye Dünya'dan görüldüğü açıdan, önden varır ve galaksi ekranı doldurur. Uzaktan düz fotoğraf olarak görünen galaksi, yaklaştıkça Samanyolu görünümündekiyle aynı 3B sisteme geçer: eğik disk, kenardan disk, küresel cüce ya da derin bulut biçimindeki bir kabartma; yan açılarda biçimi taşıyan yumuşak parçacıklar; 1K'dan 4K'ya geçen görüntü.
@@ -133,6 +139,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Laniakea**: galaksilerden hesaplanan kozmik ağ hacim olarak çizilir. Akış çizgileri vardıkları merkezin rengini taşır, üzerlerinden süzülen ışık yönü gösterir; Samanyolu'nun yolu beyazdır. Bir çizgiye tıklayınca hızı ve gittiği yer açılır.
 - **Katmanlar**: karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), sıcak küme gazı (`X`), kozmik boşluklar (`V`); sinematik ve bilimsel görünüm (`B`).
 - **Laniakea'nın galaksileri** (`C`): OpenNGC'deki 3.799 galaksi gerçek yerinde bir noktadır; noktaya tıklayınca ya da adı aranınca yanına gidilir. Ünlü 80 galaksi fotoğrafından ya da ölçülen ışığından, ötekiler ölçülen boyundan, eğiminden ve türünden çizilir. Kart hangisinin ölçüldüğünü, hangisinin temsilî olduğunu ve uzaklığın nereden geldiğini yazar.
+- **Kütleçekim dalgaları**: LIGO, Virgo ve KAGRA'nın ölçtüğü 350 birleşme; iki kara deliğin son saniyeleri bükülen ışıkla birlikte izlenir ve sesi duyulur.
 - **Keşfet**: 340 hedef, ait olduğu yere göre dört ölçekte (Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren): Yerel Grup galaksileri, Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, yakın komşular (M81, M82, Erboğa A), ünlü galaksiler, çarpışan ve tuhaf galaksiler, süper kütleli kara delikler (M31*, M87*, TON 618), kümeler ve üstkümeler (Başak, Saç, Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Sloan Büyük Duvarı, Quipu, Dipol İtici, Dev Yay, Büyük Halka) ve en uzak ışıklar (Earendel, MACS0647-JD, Huge-LQG, CMB Soğuk Noktası).
 
 ### Fizik oyun alanı (`P`)
@@ -208,6 +215,7 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 | `Y` `E` `K` | Yörüngeler, etiketler, kuşaklar |
 | `G` `B` `U` | Galaktik hareket, yaşanabilir bölgeler, uzay araçları |
 | `O` `I` `N` `V` `L` | Gök olayları, Dünya çevresi, asteroit yaklaşmaları, uzay havası, iç yapılar |
+| `T` `Z` | Ünlü kareler, Dünya'nın geçmişi |
 | `J` | Fotoğraf çek |
 | `P` | Fizik oyun alanı |
 

@@ -108,6 +108,8 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Asteroid flybys** (`N`): asteroids passing close to the Earth on the path JPL computed, next to the geostationary orbit and the Moon's distance.
 - **Space weather** (`V`): NOAA's live Kp index and auroral oval, drawn over the Earth.
 - **Interiors** (`L`): the eight planets, the Moon, Europa, Ganymede and Enceladus cut open; the card gives each layer's thickness, its uncertainty and its source.
+- **Famous pictures** (`T`): eleven well-known photographs taken from space, laid over the live scene set up from where and when each was taken; drag the line between them to compare photograph and scene.
+- **The Earth's past** (`Z`): 540 million years of moving continents play on the globe without a break. Each age gives its temperature, carbon dioxide, length of the day and distance of the Moon; the city you choose is marked where it lay then.
 
 ### The Milky Way
 - **A volumetric galaxy**: the disc, bar, bulge and dust are a real volume, marched ray by ray on the graphics card; it follows the NASA/JPL-Caltech/ESO/R. Hurt map, and up close threads of dust and star clouds appear. The disc turns by the measured rotation curve: gas and stars near the centre run ahead through the arms, those outside fall behind. The disc's measured S-shaped warp, labelled spiral arms, globular clusters, the Magellanic Clouds built in 3D from their own photographs, and the Sagittarius Dwarf Galaxy.
@@ -120,6 +122,10 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Wavelengths**: the Crab, Cassiopeia A, the Tarantula and the Pillars of Creation side by side in visible light, infrared and X-rays; the three zoom and move together.
 - **Black holes**: Sgr A* and the S stars round it, Cygnus X-1, Gaia BH3; lensing ray-traced through Schwarzschild geodesics, and the photon ring. The gas disc is a volume, different for each hole by how it is fed: Sgr A* dim and thick, TON 618 bright and thin; Cygnus X-1 pulls gas from its companion, and the Gaia black holes have no disc.
 - **Stars and exoplanets**: the surface depends on the kind of star (giant, Sun-like, red, white and brown dwarf, hot star). Every exoplanet has its own representative surface derived from its measured radius and temperature; in the system view planets are drawn enlarged, the factor is written on screen, and they shrink to true size as you approach.
+- **Constellations in space**: the lines open out to their true distances; from the side you see how far apart the stars of one figure are.
+- **Your light sphere**: the stars and planets reached by the light that left on the day you were born, and the wait until the next one.
+- **Voyager's map**: the fourteen pulsars of the golden record in space; hear their beats, and work out from them when the map was made.
+- **The starship**: a journey to real stars at 1 g; the sky gathers and changes colour as relativity says, and the clocks of ship and Earth drift apart.
 
 ### The Local Group
 - **Up close in 3D**: on the universe map, pick any of the Local Group's 25 photographed members from the left menu; the camera arrives face on, from the angle we see it from Earth, and the galaxy fills the view. A flat photo from afar, it turns into the same 3D system as in the galaxy view as you approach: a relief shaped as a tilted disc, an edge-on disc, a spheroidal dwarf or a deep cloud; soft particles carrying the shape at grazing angles; a picture that sharpens from 1K to 4K.
@@ -133,6 +139,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Laniakea**: the cosmic web computed from the galaxies is drawn as a volume. Flow lines carry the colour of the centre they end in, and light running along them shows the direction; the Milky Way's own path is white. Click a line for its speed and destination.
 - **Layers**: the dark-matter density (`D`), the galaxy flow (`A`), the Laniakea basin (`L`), hot cluster gas (`X`), cosmic voids (`V`); cinematic and scientific looks (`B`).
 - **The galaxies of Laniakea** (`C`): the 3,799 galaxies of OpenNGC, each a dot at its real place; click a dot or search a name to fly there. 80 famous ones are built from their photographs or their measured light, the others are drawn after their measured size, tilt and type. The card says what is measured, what is illustrative and where the distance comes from.
+- **Gravitational waves**: the 350 mergers measured by LIGO, Virgo and KAGRA; watch the last seconds of two black holes with the light bent round them, and hear them.
 - **Explore**: 340 destinations on four scales, each where it belongs (Local Group, Laniakea, cosmic web, observable universe): the Local Group galaxies, nebulae and giant stars in the Magellanic Clouds, near neighbours (M81, M82, Centaurus A), famous galaxies, colliding and peculiar galaxies, supermassive black holes (M31*, M87*, TON 618), clusters and superclusters (Virgo, Coma, Vela, Saraswati, the Ophiuchus outburst), walls and voids (the Sloan Great Wall, Quipu, the Dipole Repeller, the Giant Arc, the Big Ring) and the most distant light (Earendel, MACS0647-JD, Huge-LQG, the CMB Cold Spot).
 
 ### Physics playground (`P`)
@@ -208,6 +215,7 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 | `Y` `E` `K` | Orbits, labels, belts |
 | `G` `B` `U` | Galactic motion, habitable zones, spacecraft |
 | `O` `I` `N` `V` `L` | Sky events, around the Earth, asteroid flybys, space weather, interiors |
+| `T` `Z` | Famous pictures, the Earth's past |
 | `J` | Take a photo |
 | `P` | Physics playground |
 

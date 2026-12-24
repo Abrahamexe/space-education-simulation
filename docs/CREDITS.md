@@ -415,3 +415,48 @@ Değerler hata paylarıyla alındı. Kaynakların %25'ten fazla ayrıştığı y
 | 1.580 süpernova | Pantheon+, Scolnic ve ark. 2022; Brout ve ark. 2022 |
 | Galaksi çiftlerinin bağıntısı | BOSS, Ross ve ark. 2017 (arXiv 1607.03145), şekilden okundu; Alam ve ark. 2017 |
 | Ağın büyüme hızı | SDSS/eBOSS, Alam ve ark. 2021 (arXiv 2007.08991) |
+
+## Dünya'nın geçmişi (scripts/build-paleo.mjs, public/data/paleo)
+
+| Veri | Kaynak |
+|---|---|
+| Kıtaların yükseklik haritaları, 0–540 milyon yıl | Scotese & Wright 2018, PALEOMAP PaleoDEM (EarthByte, CC BY 4.0) |
+| Levhaların dönmeleri ve sınırları | PALEOMAP levha modeli, Scotese 2016 (EarthByte, CC BY 4.0) |
+| Buz örtüleri | PALEOMAP PaleoAtlas, Scotese 2016 |
+| Sıcaklık ve karbondioksit | Judd ve ark. 2024, Science 385, eadk3705 (PhanDA, CC BY 4.0) |
+| Günün uzunluğu, Ay'ın uzaklığı | Farhat ve ark. 2022, A&A 665, L1 (AstroGeo22) |
+| Yok oluşların büyüklüğü | Barnosky ve ark. 2011, Nature 471, 51 |
+| Dönem sınırları | Uluslararası Stratigrafi Kurulu çizelgesi, 2024/12 |
+
+Haritalardan ince kabartma, bitki ve çöl renkleri çizimdir.
+
+## Ünlü kareler (scripts/build-frames.mjs, public/data/frames)
+
+Fotoğraflar NASA'nın kamuya açık görüntü arşivindendir (images.nasa.gov).
+
+| Kare | Kaynak |
+|---|---|
+| Ay'ın arkasından tutulma, Dünya batarken | art002e009301, art002e009287: NASA / Artemis II |
+| Ay, Dünya'nın önünden geçiyor | NASA / NOAA, DSCOVR EPIC |
+| Plüton'un kalbi | PIA19952: NASA / JHUAPL / SwRI |
+| Dünya'nın gülümsediği gün | PIA17172: NASA / JPL-Caltech / SSI |
+| Mars'tan bakınca | PIA10244: NASA / JPL-Caltech / University of Arizona |
+| Soluk mavi nokta | PIA23645: NASA / JPL-Caltech |
+| İki hilal, Neptün, Jüpiter, Dünya ile Ay | PIA02215, PIA01492, PIA00144, PIA00013: NASA / JPL |
+| Güneş'in dış ışığının parlaklığı | Koutchmy & Lamy 1985 |
+
+## Uzaydaki takımyıldızlar, ışık küren, Voyager'ın haritası, yıldız gemisi
+
+| Veri | Kaynak |
+|---|---|
+| Takımyıldız çizgileri | d3-celestial |
+| Yıldızların yeri ve hızı | HYG v4.1 (Hipparcos) |
+| Yakın yıldızların gezegenleri | NASA Ötegezegen Arşivi (pscomppars) |
+| On dört pulsarın dönemi ve yavaşlaması | ATNF Pulsar Kataloğu (Manchester ve ark. 2005) |
+| Yıldız gemisinin göğü | ESO/S. Brunier panoraması; yıldızlar HYG ve Gaia DR3 |
+
+## Kütleçekim dalgaları (scripts/build-mergers.mjs, public/data/universe/mergers.json)
+
+| Veri | Kaynak |
+|---|---|
+| 350 birleşme: kütleler, uzaklıklar | GWTC, LIGO, Virgo ve KAGRA; Gravitational Wave Open Science Center (gwosc.org, CC BY 4.0) |
