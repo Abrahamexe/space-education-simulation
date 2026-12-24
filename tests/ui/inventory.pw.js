@@ -170,8 +170,6 @@ async (page) => {
   const U = 'evren';
   await common(U);
   const un = '.universe-hud .dm:not([hidden])';
-  // The lessons are out until they are made anew (src/config/lessons.ts).
-  checked++;
   await layers(U, '.lay-universe', ['galaxies', 'darkMatter', 'gas', 'flow', 'basin'].map((l) => `data-layer="${l}"`).concat('data-labels'));
   await open('.universe-bar .pb-btn');
   await has(U, 'sinematik/bilimsel', ['.universe-bar .segmented >> nth=0']);
