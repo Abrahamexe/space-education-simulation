@@ -1,9 +1,12 @@
+import { KM_PER_AU } from '../config/astro';
+import { scale, type ScaleMode } from './scale';
 import { MathUtils, Vector3 } from 'three';
 import { BeltPlace } from '../bodies/Regions';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { Moon } from '../bodies/Moon';
 import type { FocusEntry, SolarSystem } from '../bodies/SolarSystem';
 import { INTERACTION } from '../config/visual';
+import sunData from '../data/sun.json';
 import { directionToPose } from './CameraRig';
 import type { Engine } from './Engine';
 import type { Selection } from './Selection';
@@ -14,6 +17,9 @@ const F = INTERACTION.flight;
 /** The main stops, from the Sun outwards (navigation bar, number keys, ← →). */
 export const MAIN_BODIES = ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 const UP = new Vector3(0, 1, 0);
+
+/** The spacecraft mode's overview (NASA's Eyes stands about as far out). */
+const WIDE = { au: 5.2, elevationDeg: 34 };
 
 /**
  * High-level navigation: what "go to Saturn", "back" and "home" mean in
@@ -110,12 +116,23 @@ export class Navigator {
     return rig.flyPose(from, to, seconds, 'power2.out');
   }
 
+  /** The scale the picture is at or on its way to. */
+  scaleMode: () => ScaleMode = () => scale.mode;
+  /** Spacecraft mode: the overview takes in the orbits out to a little beyond Mars. */
+  wide = false;
+
   private homeView(): { direction: Vector3; distance: number } {
     const h = INTERACTION.home;
     const el = MathUtils.degToRad(h.elevationDeg);
     const az = MathUtils.degToRad(h.azimuthDeg);
     const direction = new Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    return { direction, distance: this.entry('sun')!.body.getRadius() * h.radii };
+    if (this.wide) {
+      const el2 = MathUtils.degToRad(WIDE.elevationDeg);
+      direction.set(Math.sin(az) * Math.cos(el2), Math.sin(el2), Math.cos(az) * Math.cos(el2));
+      return { direction, distance: scale.radiusIn(this.scaleMode(), WIDE.au * KM_PER_AU) * Math.max(1, 1.1 / this.engine.camera.aspect) };
+    }
+    // The Sun as large as it will be once a scale switch under way is over.
+    return { direction, distance: scale.radiusIn(this.scaleMode(), sunData.radiusKm) * h.radii };
   }
 
   /**

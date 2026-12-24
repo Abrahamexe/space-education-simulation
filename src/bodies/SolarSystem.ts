@@ -5,6 +5,7 @@ import dwarfData from '../data/dwarf-planets.json';
 import cometData from '../data/comets.json';
 import asteroidData from '../data/asteroids.json';
 import satellitesData from '../data/generated/satellites.json';
+import { TheoryOrbit, planetPosition, smallBodyOrbit } from '../physics/theory';
 import smallBodiesData from '../data/generated/small-bodies.json';
 import { PLANETS } from '../config/visual';
 import { QUALITY_PRESETS, type QualityLevel } from '../config/quality';
@@ -83,9 +84,9 @@ export class SolarSystem {
   ) {
     this.entries.push({ id: 'sun', name: tx('Güneş'), kind: 'star', body: sun });
 
-    // ---- Planets (JPL approximate elements) -----------------------------------
+    // ---- Planets (JPL's mean orbits, led through the places of VSOP87) -----------------------------------
     for (const data of planetsData.planets as unknown as PlanetData[]) {
-      const model = new TableOrbit(data.orbit);
+      const model = new TheoryOrbit(new TableOrbit(data.orbit), (d, out) => planetPosition(data.id, d, out), 5);
       const desc = data as unknown as HeliocentricBodyData;
       const planet =
         data.render.shader === 'earth'
@@ -95,12 +96,12 @@ export class SolarSystem {
       this.planets.push(planet);
     }
 
-    // ---- Dwarf planets and comets (JPL SBDB osculating elements) ----------------
+    // ---- Dwarf planets and comets (JPL osculating elements, followed over the years where the planets change them) ----------------
     const sb = new Map(smallBodiesData.bodies.map((b) => [b.id, b as unknown as OsculatingElementsData]));
     for (const data of dwarfData.bodies as unknown as HeliocentricBodyData[]) {
       const el = sb.get(data.id);
       if (!el) throw new Error(`No SBDB elements for ${data.id}`);
-      const dwarf = new Planet(data, new OsculatingOrbit(el), engine.world, engine.origin, loader);
+      const dwarf = new Planet(data, smallBodyOrbit(data.id) ?? new OsculatingOrbit(el), engine.world, engine.origin, loader);
       dwarf.orbit!.opacity = PLANETS.orbit.minorOpacity;
       this.register(dwarf, 'dwarf', PRIORITY_HELIOCENTRIC);
       this.dwarfs.push(dwarf);
@@ -111,7 +112,7 @@ export class SolarSystem {
       const rock =
         data.id === 'apophis'
           ? new Apophis(data, this.byId.get('earth') as Planet, engine.world, engine.origin, loader)
-          : new Planet(data, new OsculatingOrbit(el), engine.world, engine.origin, loader);
+          : new Planet(data, smallBodyOrbit(data.id) ?? new OsculatingOrbit(el), engine.world, engine.origin, loader);
       rock.orbit!.opacity = PLANETS.orbit.minorOpacity;
       this.register(rock, 'asteroid', PRIORITY_HELIOCENTRIC);
       this.asteroids.push(rock);
@@ -119,7 +120,7 @@ export class SolarSystem {
     for (const data of cometData.comets as unknown as HeliocentricBodyData[]) {
       const el = sb.get(data.id);
       if (!el) throw new Error(`No SBDB elements for ${data.id}`);
-      const comet = new Comet(data, new OsculatingOrbit(el), engine.world, engine.origin, loader, engine.scene);
+      const comet = new Comet(data, smallBodyOrbit(data.id) ?? new OsculatingOrbit(el), engine.world, engine.origin, loader, engine.scene);
       comet.orbit!.opacity = PLANETS.orbit.minorOpacity;
       this.register(comet, 'comet', PRIORITY_HELIOCENTRIC);
       this.comets.push(comet);

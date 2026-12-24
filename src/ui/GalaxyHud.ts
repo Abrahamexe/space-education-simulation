@@ -15,6 +15,7 @@ import { CATALOGS, CATALOG_KINDS, catalog, catalogNow, type CatalogEntry, type C
 import { isKnown, partTitles, records } from '../galaxy/catalog/listing';
 import { entryDef, entryNote } from '../galaxy/catalog/entryDef';
 import { factsCard } from './cardTabs';
+import { lessonsItem } from './lessons/lessons';
 import { Measure, type End } from './measure';
 import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
 import { sizeChoice, sizeNoteOf } from './sizeChoice';
@@ -210,7 +211,7 @@ export class GalaxyHud {
     engine.canvas.addEventListener('pointerup', (e) => {
       const d = down;
       down = null;
-      if (!d || !view.active) return;
+      if (!d || !view.active || document.body.classList.contains('lesson-live')) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || performance.now() - d.t > 500) return;
       const c = view.catalog.pick(view.camera, e.clientX, e.clientY, window.innerWidth, window.innerHeight);
       if (c) return this.goCatalog(c);
@@ -247,7 +248,7 @@ export class GalaxyHud {
     this.bar.innerHTML = `
       <div class="gb-left">
         <button type="button" class="btn-icon" data-pause aria-label="${g.pause}" title="${tx`${g.pause} (Boşluk)`}">${icon('pause')}</button>
-        <button type="button" class="galaxy-speed" data-speed title="${g.speed}">1×</button>
+        <button type="button" class="galaxy-speed" data-speed title="${g.speed}"></button>
       </div>
       <p class="galaxy-readout" aria-live="off"></p>
       <div class="gb-right">
@@ -279,7 +280,8 @@ export class GalaxyHud {
       pauseBtn.setAttribute('aria-label', view.deepPaused ? g.play : g.pause);
       pauseBtn.title = tx`${view.deepPaused ? g.play : g.pause} (Boşluk)`;
       pauseBtn.setAttribute('aria-pressed', String(view.deepPaused));
-      speedBtn.textContent = `${view.deepSpeed}×`;
+      speedBtn.textContent = view.deepSpeed ? tx`Hızlı ${view.deepSpeed}×` : strings().time.realtime;
+      speedBtn.title = view.deepSpeed ? g.speed : tx('Gerçek zaman: her şey şu an bulunduğu yerde. Hızlandırmak için bas.');
     };
     view.onTimeChange(syncTime);
     syncTime();
@@ -431,6 +433,7 @@ export class GalaxyHud {
       section('holes', tx('Kara delikler ve nötron yıldızları'), tx('Çökmüş yıldız kalıntıları'), [group(tx('Kara delikler'), holes, 'holes'), group(tx('Nötron yıldızları'), deep('pulsar'), 'pulsars')], undefined, ['holes', 'pulsars']),
       section('structures', tx('Büyük yapılar'), tx('Kabarcıklar, dalgalar ve galaksiyi saran akıntılar'), [group(undefined, view.structures.defs.map((d) => ({ id: d.id, name: d.short })))]),
       'gap',
+      lessonsItem(),
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
     ];
     this.menu = new DrillMenu(tx('Samanyolu'), items);

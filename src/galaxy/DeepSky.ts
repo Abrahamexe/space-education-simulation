@@ -207,9 +207,9 @@ export class DeepSky {
     await Promise.all(rest);
   }
 
-  update(dt: number, elapsed: number, camera: PerspectiveCamera, zoom: number): void {
+  update(dt: number, elapsed: number, camera: PerspectiveCamera, zoom: number, live = false, fast = elapsed): void {
     this.eye = camera.position;
-    for (const o of this.objects) o.update({ camera, dt, elapsed, focusId: this.focusId });
+    for (const o of this.objects) o.update({ camera, dt, elapsed, fast, live, focusId: this.focusId });
     this.order.apply(this.objects, camera.position, { centre: GAL.centre, backdrop: this.backdrop });
     // Markers guide from afar, step aside up close.
     this.markers.material.uniforms.uBrightness.value = 1.4 * MathUtils.smoothstep(zoom, 20, 400);

@@ -18,12 +18,12 @@ const PATH_BUILD_MS = 4;
  * Telescopes and probes (config/spacecraft.ts) in the solar-system view:
  * builds them, registers them for search, labels, picking and the info
  * card, lights the nearest one from the Sun and hides them all in the
- * playground (its bodies no longer follow the ephemerides) or when the
- * layer is switched off (U).
+ * playground (its bodies no longer follow the ephemerides) or while the
+ * spacecraft mode is off.
  */
 export class SpacecraftLayer {
   readonly crafts: Spacecraft[] = [];
-  /** Off at start: switched on, the view becomes a spacecraft mode (Hud hides the planets' lines). */
+  /** On while the spacecraft list in the left menu is open (Hud: true scale, trails, markers). */
   private on = false;
   private hiddenByPlayground = false;
   private readonly light = new DirectionalLight(0xffffff, 2.2);
@@ -66,7 +66,7 @@ export class SpacecraftLayer {
     this.listeners.forEach((fn) => fn(v));
   }
 
-  /** Spacecraft mode in effect (layer on, not hidden by the playground). */
+  /** Spacecraft mode in effect (on, and not hidden by the playground). */
   get active(): boolean {
     return this.on && !this.hiddenByPlayground;
   }
@@ -100,8 +100,8 @@ export class SpacecraftLayer {
 
   private exag = 1;
 
-  /** Developer panel: path brightness, marker size, all orbits. */
-  tune(o: { pathGain?: number; markerScale?: number; showAllOrbits?: boolean }): void {
+  /** Developer panel: path brightness, marker size. */
+  tune(o: { pathGain?: number; markerScale?: number }): void {
     for (const c of this.crafts) Object.assign(c, o);
   }
 

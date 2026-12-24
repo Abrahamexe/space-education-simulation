@@ -416,14 +416,15 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     menu: 'interacting',
     ra: 9.4213,
     dec: -33.7164,
-    distPc: 153_000_000,
-    framePc: 100_000,
-    image: { file: 'cartwheel', aspect: 3840 / 3534, widthPc: 95_000, anchor: [0.58, 0.55], onSky: [-27.5, 1.19, 0.04, 0], depth: { model: 'disc', incDeg: 32, majorDeg: 90, bulge: 0.03, thick: 0.008, extent: 0.27 }, brightness: 1.0 },
+    // cz / H0 like its neighbours on the map (z = 0.0298, H0 = 70); older texts give 500 million light-years.
+    distPc: 128_000_000,
+    framePc: 84_000,
+    image: { file: 'cartwheel', aspect: 3840 / 3534, widthPc: 79_500, anchor: [0.58, 0.55], onSky: [-27.5, 1.19, 0.04, 0], depth: { model: 'disc', incDeg: 32, majorDeg: 90, bulge: 0.03, thick: 0.008, extent: 0.27 }, brightness: 1.0 },
     facts: {
       type: tx('Halka galaksi'),
       stats: [
-        [tx('Çap'), tx('~144.000 ışık yılı')],
-        [tx('Uzaklık'), tx('~500 milyon ışık yılı')],
+        [tx('Çap'), tx('~120.000 ışık yılı')],
+        [tx('Uzaklık'), tx('~420 milyon ışık yılı')],
       ],
       text: tx('Küçük bir galaksi bu sarmalın tam ortasından geçti; suya atılan taşın halkaları gibi, yıldız oluşumu dalgası dışarıya doğru yayıldı. Dış halka yeni yıldızlarla, iç halka sıcak tozla parlıyor.'),
       didYouKnow: tx('Yaklaşık 400 milyon yıl önceki çarpışmanın izleri hâlâ genişliyor.'),
@@ -822,10 +823,11 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     menu: 'cluster',
     ra: 49.9504,
     dec: 41.5117,
-    distPc: 73_000_000,
-    framePc: 1_150_000,
+    // The same place as the cluster on the map (cz / H0).
+    distPc: 76_700_000,
+    framePc: 1_200_000,
     // Euclid VIS + NISP (ESA, 2023), ~0.7° across.
-    image: { file: 'perseus', aspect: 1, widthPc: 900_000, anchor: [0.5, 0.5], onSky: [-31, 1.04, 0.283, 0.143], depth: { model: 'flat', depth: 0.12 }, brightness: 1.0 },
+    image: { file: 'perseus', aspect: 1, widthPc: 945_000, anchor: [0.5, 0.5], onSky: [-31, 1.04, 0.283, 0.143], depth: { model: 'flat', depth: 0.12 }, brightness: 1.0 },
     facts: {
       type: tx('Galaksi kümesi'),
       stats: [
@@ -1148,8 +1150,8 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     short: tx('Hanny’nin Voorwerp’i'),
     category: 'galaxy',
     menu: 'interacting',
-    ra: 146.0058,
-    dec: 34.8636,
+    ra: 145.2667,
+    dec: 34.73,
     distPc: 220_000_000,
     framePc: 120_000,
     // Hubble (heic1102a): IC 2497 at the top, the green cloud below.
@@ -1205,8 +1207,8 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
     short: 'Alcyoneus',
     category: 'galaxy',
     menu: 'interacting',
-    ra: 125.8379,
-    dec: 52.5506,
+    ra: 123.5904,
+    dec: 52.4028,
     // Oei et al. 2022 (A&A 660, A2): z = 0.2467, lobes 4.99 Mpc end to end. No picture: the galaxy's
     // card is its black hole's (as UHZ1's), with the jets drawn to scale.
     distPc: 1_028_000_000,

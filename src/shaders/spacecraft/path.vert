@@ -30,6 +30,7 @@ uniform vec3 uCamLo;
 // close to the eye.)
 varying vec3 vView;
 varying float vSide;
+varying float vDepth; // the depth the width was made for
 varying float vAlong;
 
 void main() {
@@ -49,6 +50,7 @@ void main() {
   mv.xyz += n * (side * uHalf * 2.0 * depth / projectionMatrix[1][1]);
   vView = mv.xyz;
   vSide = side;
+  vDepth = depth;
   vAlong = along;
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>

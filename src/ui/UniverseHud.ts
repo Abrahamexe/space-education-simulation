@@ -14,6 +14,7 @@ import type { CloseView } from '../universe/CloseUps';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
 import { LESSONS } from '../config/lessons';
+import { LESSON_LIST, lessonsItem, openLesson } from './lessons/lessons';
 import { Lab } from './lab/Lab';
 import type { LabAction, LabTab } from './lab/content';
 import type { DrillItem, DrillRow } from './DrillMenu';
@@ -547,7 +548,7 @@ export class UniverseHud {
     const science = !(t.distMpc > 0)
       ? undefined
       : sheetHtml(
-          sheetOf({ ids: [t.def.id, ...(extra ? [extra.id] : [])], ra: t.def.ra, dec: t.def.dec, distPc: t.distMpc * 1e6, z: t.def.z, def, hole: close?.target.kind === 'blackhole', region }),
+          sheetOf({ name: t.def.name, ids: [t.def.id, ...(extra ? [extra.id] : [])], ra: t.def.ra, dec: t.def.dec, distPc: t.distMpc * 1e6, z: t.def.z, def, hole: close?.target.kind === 'blackhole', region }),
           t.def.kind !== 'edge',
         );
     const size = close && close.target.kind !== 'blackhole' ? sizeNoteOf(extra ?? (inside?.kind === 'nebula' ? inside : undefined)) : undefined;
@@ -559,6 +560,18 @@ export class UniverseHud {
       const own = views.map((x) => option(x.id, x.label));
       pick = segmented(tx('Bakış'), member ? [map, ...own] : [...own, map]).el;
       pick.classList.add('ct-views');
+    }
+    const lesson = LESSON_LIST.find((l) => l.place === t.def.id);
+    if (lesson) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sci-btn';
+      b.textContent = tx('Dersi aç');
+      b.addEventListener('click', () => void openLesson(lesson.id));
+      const row = document.createElement('div');
+      row.className = 'ct-lesson';
+      row.append(...(pick ? [pick] : []), b);
+      pick = row;
     }
     this.showCard(name, facts?.type ?? t.def.type, facts?.text ?? dwarf?.text ?? t.def.text, stats, facts?.didYouKnow, pick, [inside?.kind === 'nebula' ? NEBULA_NOTE : '', size].filter(Boolean).join(' ') || undefined, science);
     this.measure.subject(t.distMpc > 0 ? this.endOf(t) : null);
@@ -595,7 +608,7 @@ export class UniverseHud {
    */
   private learnItems(): DrillItem[] {
     const about: DrillItem = { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() };
-    if (!LESSONS) return [about];
+    if (!LESSONS) return [lessonsItem(), about];
     const scene = (id: string) => () => this.lab?.open('interaction', id);
     const stop = (id: StopId) => () => void this.openLocalGroup(id);
     const title = new Map(LG_STOP_TITLES.map((s) => [s.id, s.title]));

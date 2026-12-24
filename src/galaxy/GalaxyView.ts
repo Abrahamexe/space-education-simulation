@@ -355,6 +355,12 @@ export class GalaxyView implements Updatable {
     this.sunRoute.visible = on;
     if (!on) this.galMyr = 0;
     if (on) this.deepPausedFlag = false;
+    // Its clock counts millions of years: at the real speed nothing would move.
+    if (on && this.deepSpeedValue === 0) this.deepSpeedValue = 1;
+    else if (!on && this.deepSpeedValue === 1) {
+      this.deepSpeedValue = 0;
+      this.resetDisc();
+    }
     this.placeSun();
     this.timeFns.forEach((fn) => fn());
   }
@@ -369,11 +375,14 @@ export class GalaxyView implements Updatable {
   }
 
   private deepPausedFlag = false;
-  private deepSpeedValue = 1;
+  /** From the start the real speed: everything where it is now. Faster is the user's choice. */
+  private deepSpeedValue = 0;
+  /** Seconds run at a faster speed. */
+  private fastClock = 0;
   /** Animation clock (real seconds while running; stops when paused). */
   private deepClock = 0;
   private readonly timeFns = new Set<() => void>();
-  static readonly SPEEDS = [1, 10, 100] as const;
+  static readonly SPEEDS: readonly number[] = [0, 1, 10, 100];
 
   get deepPaused(): boolean {
     return this.deepPausedFlag;
@@ -388,10 +397,14 @@ export class GalaxyView implements Updatable {
     return this.deepSpeedValue;
   }
 
-  /** 1× → 10× → 100× → 1×. */
+  /**
+   * Real speed (0) → 1× → 10× → 100× → real. At the real speed every orbit stands where it is at
+   * this moment and the disc does not turn.
+   */
   cycleDeepSpeed(): void {
     const S = GalaxyView.SPEEDS;
-    this.deepSpeedValue = S[(S.indexOf(this.deepSpeedValue as (typeof S)[number]) + 1) % S.length];
+    this.deepSpeedValue = S[(S.indexOf(this.deepSpeedValue) + 1) % S.length];
+    if (this.deepSpeedValue === 0) this.resetDisc();
     this.deepPausedFlag = false;
     this.timeFns.forEach((fn) => fn());
   }
@@ -896,6 +909,7 @@ export class GalaxyView implements Updatable {
     // frame's positions.
     const running = !this.deepPausedFlag;
     if (running) this.deepClock += ctx.time.delta;
+    if (running && this.deepSpeedValue > 0) this.fastClock += ctx.time.delta;
     // The disc turns, its matter streams through the arms and its outer warp and wave move with the
     // time multiplier (1×/10×/100×); all stop when paused.
     if (running) {
@@ -906,7 +920,7 @@ export class GalaxyView implements Updatable {
     }
     this.nearBodies.update(ctx.time.delta, this.camera.position);
     if (this.focusR === 0) this.deep.focusId = null;
-    this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom);
+    this.deep.update(running ? ctx.time.delta * this.deepSpeedValue : 0, this.deepClock, this.camera, this.zoom, this.deepSpeedValue === 0 && running, this.fastClock);
     this.structures.update(this.zoom, this.camera);
     if (this.sunPathOn && running) {
       this.galMyr += ctx.time.delta * this.deepSpeedValue * GalaxyView.MYR_PER_SECOND;
@@ -1002,7 +1016,9 @@ export class GalaxyView implements Updatable {
     }
 
     const scale = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
-    for (const p of this.model.points) p.material.uniforms.uScale.value = scale;
+    // Stars stay points through a telescope's narrow view (lessons).
+    const wide = ctx.viewportHeight / (2 * Math.tan(MathUtils.degToRad(Math.max(20, this.camera.fov)) / 2));
+    for (const p of this.model.points) p.material.uniforms.uScale.value = wide;
     for (const m of this.deep.scaled()) m.uniforms.uScale.value = scale;
     for (const m of this.catalogMats) m.uniforms.uScale.value = scale;
     this.catalog.update(this.zoom);

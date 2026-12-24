@@ -129,6 +129,8 @@ export function meanAnomalyPhase(M: number): number {
 // ---------------------------------------------------------------------------
 
 export interface OrbitModel {
+  /** The drawn orbit is laid out again this often (days); one year unless stated. */
+  readonly rebuildEveryDays?: number;
   /** Elements at `daysSinceJ2000`. `a` is in AU for heliocentric models, km for satellites. */
   elements(daysSinceJ2000: number, out?: OrbitalElements): OrbitalElements;
 }
@@ -178,6 +180,35 @@ export class OsculatingOrbit implements OrbitModel {
     } else {
       o.M = wrapPi((this.el.meanAnomalyDeg + this.el.meanMotionDegPerDay * (d - this.epochDays)) * DEG);
     }
+    return o;
+  }
+}
+
+/** [days since J2000, a (AU), e, i, node, perihelion, mean anomaly (degrees), motion (degrees per day)] */
+export type ElementRow = [number, number, number, number, number, number, number, number];
+
+/**
+ * Osculating elements at a row of dates. In between, both neighbours are carried to the moment and
+ * blended, so that the slow pull of the planets is followed; before and after the row its end goes on.
+ */
+export class SeriesOrbit implements OrbitModel {
+  readonly rebuildEveryDays = 30;
+  constructor(private readonly rows: readonly ElementRow[]) {}
+  elements(d: number, out?: OrbitalElements): OrbitalElements {
+    const R = this.rows;
+    let i = 0;
+    while (i < R.length - 2 && d >= R[i + 1][0]) i++;
+    const A = R[i];
+    const B = R[Math.min(i + 1, R.length - 1)];
+    const f = B === A ? 0 : MathUtils.clamp((d - A[0]) / (B[0] - A[0]), 0, 1);
+    const turn = (x: number, y: number) => (x + MathUtils.euclideanModulo(y - x + 180, 360) * f - 180 * f) * DEG;
+    const o = out ?? ({} as OrbitalElements);
+    o.a = A[1] + (B[1] - A[1]) * f;
+    o.e = A[2] + (B[2] - A[2]) * f;
+    o.I = (A[3] + (B[3] - A[3]) * f) * DEG;
+    o.Omega = turn(A[4], B[4]);
+    o.omega = turn(A[5], B[5]);
+    o.M = wrapPi(turn(A[6] + A[7] * (d - A[0]), B[6] + B[7] * (d - B[0])));
     return o;
   }
 }

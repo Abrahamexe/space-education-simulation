@@ -181,12 +181,12 @@ export class Search {
     const all = this.ctx.system.focusables;
     const names = new Map(all.map((e) => [e.id, e.name]));
     return all
-      // Spacecraft not yet launched (or past their data) cannot be flown to.
-      .filter((e) => !(e.body as { hidden?: boolean }).hidden)
+      // Spacecraft are always found: choosing one opens their mode, on a date it has. Other bodies not there yet are left out.
+      .filter((e) => e.kind === 'craft' || !(e.body as { hidden?: boolean }).hidden)
       .sort((a, b) => GROUP_ORDER.indexOf(a.kind) - GROUP_ORDER.indexOf(b.kind))
       .map((e) => {
         const parent = e.parent ? (names.get(e.parent) ?? '') : undefined;
-        return { id: e.id, name: e.name, group: t.groups[e.kind], meta: parent, parent, go: () => void this.ctx.nav.flyTo(e) };
+        return { id: e.id, name: e.name, group: t.groups[e.kind], meta: parent, parent, go: () => (e.kind === 'craft' && this.ctx.openCraft ? this.ctx.openCraft(e.id) : void this.ctx.nav.flyTo(e)) };
       });
   }
 

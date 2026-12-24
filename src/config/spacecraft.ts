@@ -1,4 +1,6 @@
 import { tx } from '../i18n/core.ts';
+import { MORE_SPACECRAFT } from './spacecraftMore';
+
 /**
  * Famous space telescopes, probes and the ISS (positions: JPL Horizons via
  * scripts/fetch-spacecraft.mjs; models: NASA 3D Resources, science.nasa.gov,
@@ -11,18 +13,43 @@ export type Axis = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 /** Spacecraft without a free 3D model, built in code (spacecraft/schematic.ts). */
 export type SchematicKind = 'gaia' | 'euclid' | 'clipper' | 'juice' | 'lucy' | 'dart' | 'hera' | 'bepi' | 'orion';
 
+export type CraftGroup = 'earth' | 'moon' | 'sun' | 'telescope' | 'planetary' | 'mars' | 'small' | 'outer';
+
+/** A plain model from published dimensions (m): a body, solar wings, a dish … (spacecraft/schematic.ts). */
+export interface CraftBuild {
+  /** Width, height, depth. */
+  body: number[];
+  col?: string;
+  shape?: string;
+  /** Panels per wing, panel length, panel width; `sides`: 1 or 2 wings. */
+  wings?: number[];
+  sides?: number;
+  /** Dish radius on top, boom length, telescope tube (radius, length), cone (bottom and top radius, height). */
+  dish?: number;
+  boom?: number;
+  tube?: number[];
+  cone?: number[];
+  /** Flat sunshield beside the body (width, height); landing legs; petals of a lander. */
+  shield?: number[];
+  legs?: number;
+  petals?: number;
+}
+
 export interface CraftDef {
   id: string;
   name: string;
-  kind: 'telescope' | 'probe' | 'station' | 'rover';
+  kind: 'telescope' | 'probe' | 'satellite' | 'station' | 'rover' | 'lander';
+  /** Where it stands in the menu. */
+  group: CraftGroup;
   /** Trajectory file (public/data/spacecraft/<track>.bin). */
   track: string;
   /** public/models/spacecraft/<glb>.glb, or a model built in code. */
   /** hide: node-name prefixes dropped on load (stray parts in the source model). */
   /** neutral: bluish palette colours become grey (models exported with flat false colours). */
-  model: { glb: string; hide?: string[]; neutral?: boolean } | { schematic: SchematicKind };
-  /** Largest dimension (m), the model is scaled to it. */
+  model: { glb: string; hide?: string[]; neutral?: boolean } | { schematic: SchematicKind } | { build: CraftBuild };
+  /** Largest dimension (m), the model is scaled to it; `approx`: a rounded figure. */
   sizeM: number;
+  approx?: boolean;
   /** Which model axis points where (Sun, away from it, or Earth), optionally tipped by tiltDeg (Gaia keeps its shield 45° off the Sun). */
   attitude: { axis: Axis; to: 'sun' | 'antisun' | 'earth'; tiltDeg?: number };
   agency: string;
@@ -30,7 +57,7 @@ export interface CraftDef {
   launch: string;
   /** Mission state, one line. */
   status: string;
-  /** Mass at launch (kg). */
+  /** Mass at launch (kg); 0: not published. */
   massKg: number;
   text: string[];
   fact: string;
@@ -44,14 +71,15 @@ export interface CraftDef {
    * A lander: after its cruise data ends it stays on the body's surface at this planetocentric
    * latitude / east longitude (deg), turning with it.
    */
-  landed?: { body: 'mars'; latDeg: number; lonDeg: number; site: string };
+  landed?: { body: 'mars' | 'moon'; latDeg: number; lonDeg: number; site: string };
 }
 
-export const SPACECRAFT: CraftDef[] = [
+const FAMOUS: CraftDef[] = [
   {
     id: 'hubble',
     name: tx('Hubble Uzay Teleskobu'),
     kind: 'telescope',
+    group: 'telescope',
     track: 'hubble',
     norad: 20580,
     model: { glb: 'hubble' },
@@ -72,6 +100,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'jwst',
     name: tx('James Webb Uzay Teleskobu'),
     kind: 'telescope',
+    group: 'telescope',
     track: 'jwst',
     model: { glb: 'jwst' },
     sizeM: 21.2,
@@ -91,6 +120,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'chandra',
     name: tx('Chandra X-ışını Gözlemevi'),
     kind: 'telescope',
+    group: 'telescope',
     track: 'chandra',
     norad: 25867,
     model: { glb: 'chandra' },
@@ -111,6 +141,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'spitzer',
     name: tx('Spitzer Uzay Teleskobu'),
     kind: 'telescope',
+    group: 'telescope',
     track: 'spitzer',
     model: { glb: 'spitzer' },
     sizeM: 4.5,
@@ -131,6 +162,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'kepler',
     name: tx('Kepler Uzay Teleskobu'),
     kind: 'telescope',
+    group: 'telescope',
     track: 'kepler',
     model: { glb: 'kepler' },
     sizeM: 4.7,
@@ -151,6 +183,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'tess',
     name: 'TESS',
     kind: 'telescope',
+    group: 'telescope',
     track: 'tess',
     model: { glb: 'tess' },
     sizeM: 3.9,
@@ -170,6 +203,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'gaia',
     name: 'Gaia',
     kind: 'telescope',
+    group: 'telescope',
     track: 'gaia',
     model: { schematic: 'gaia' },
     sizeM: 10.5,
@@ -190,6 +224,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'euclid',
     name: 'Euclid',
     kind: 'telescope',
+    group: 'telescope',
     track: 'euclid',
     model: { schematic: 'euclid' },
     sizeM: 4.7,
@@ -209,6 +244,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'iss',
     name: tx('Uluslararası Uzay İstasyonu'),
     kind: 'station',
+    group: 'earth',
     track: 'iss',
     norad: 25544,
     // NASA's ISS file carries seven stray 2 m discs stacked beside the station.
@@ -230,6 +266,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'artemis1',
     name: tx('Artemis I · Orion'),
     kind: 'probe',
+    group: 'moon',
     track: 'artemis1',
     model: { schematic: 'orion' },
     sizeM: 19,
@@ -249,6 +286,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'voyager1',
     name: 'Voyager 1',
     kind: 'probe',
+    group: 'outer',
     track: 'voyager1',
     model: { glb: 'voyager' },
     sizeM: 13,
@@ -268,6 +306,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'voyager2',
     name: 'Voyager 2',
     kind: 'probe',
+    group: 'outer',
     track: 'voyager2',
     model: { glb: 'voyager' },
     sizeM: 13,
@@ -287,6 +326,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'pioneer10',
     name: 'Pioneer 10',
     kind: 'probe',
+    group: 'outer',
     track: 'pioneer10',
     model: { glb: 'pioneer' },
     sizeM: 7,
@@ -306,6 +346,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'pioneer11',
     name: 'Pioneer 11',
     kind: 'probe',
+    group: 'outer',
     track: 'pioneer11',
     model: { glb: 'pioneer' },
     sizeM: 7,
@@ -325,6 +366,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'newhorizons',
     name: 'New Horizons',
     kind: 'probe',
+    group: 'outer',
     track: 'newhorizons',
     model: { glb: 'newhorizons' },
     sizeM: 2.7,
@@ -344,6 +386,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'parker',
     name: tx('Parker Güneş Sondası'),
     kind: 'probe',
+    group: 'sun',
     track: 'parker',
     model: { glb: 'parker' },
     sizeM: 3,
@@ -364,6 +407,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'juno',
     name: 'Juno',
     kind: 'probe',
+    group: 'planetary',
     track: 'juno',
     model: { glb: 'juno' },
     sizeM: 20.1,
@@ -383,6 +427,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'cassini',
     name: 'Cassini',
     kind: 'probe',
+    group: 'planetary',
     track: 'cassini',
     model: { glb: 'cassini' },
     sizeM: 14,
@@ -402,6 +447,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'clipper',
     name: 'Europa Clipper',
     kind: 'probe',
+    group: 'planetary',
     track: 'clipper',
     model: { schematic: 'clipper' },
     sizeM: 30.5,
@@ -421,6 +467,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'juice',
     name: 'JUICE',
     kind: 'probe',
+    group: 'planetary',
     track: 'juice',
     model: { schematic: 'juice' },
     sizeM: 27,
@@ -440,6 +487,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'messenger',
     name: 'MESSENGER',
     kind: 'probe',
+    group: 'planetary',
     track: 'messenger',
     model: { glb: 'messenger' },
     sizeM: 6.1,
@@ -459,6 +507,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'bepicolombo',
     name: 'BepiColombo',
     kind: 'probe',
+    group: 'planetary',
     track: 'bepicolombo',
     model: { schematic: 'bepi' },
     sizeM: 30,
@@ -478,6 +527,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'galileo',
     name: 'Galileo',
     kind: 'probe',
+    group: 'planetary',
     track: 'galileo',
     model: { glb: 'galileo', neutral: true },
     sizeM: 11,
@@ -497,6 +547,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'ulysses',
     name: 'Ulysses',
     kind: 'probe',
+    group: 'sun',
     track: 'ulysses',
     model: { glb: 'ulysses' },
     sizeM: 72,
@@ -516,6 +567,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'curiosity',
     name: 'Curiosity',
     kind: 'rover',
+    group: 'mars',
     track: 'curiosity',
     model: { glb: 'curiosity' },
     sizeM: 3,
@@ -536,6 +588,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'perseverance',
     name: 'Perseverance',
     kind: 'rover',
+    group: 'mars',
     track: 'perseverance',
     model: { glb: 'perseverance' },
     sizeM: 3,
@@ -556,6 +609,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'dawn',
     name: 'Dawn',
     kind: 'probe',
+    group: 'small',
     track: 'dawn',
     model: { glb: 'dawn' },
     sizeM: 19.7,
@@ -575,6 +629,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'osirisrex',
     name: 'OSIRIS-REx',
     kind: 'probe',
+    group: 'small',
     track: 'osirisrex',
     model: { glb: 'osirisrex' },
     sizeM: 6.2,
@@ -594,6 +649,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'rosetta',
     name: 'Rosetta',
     kind: 'probe',
+    group: 'small',
     track: 'rosetta',
     model: { glb: 'rosetta' },
     sizeM: 32,
@@ -613,6 +669,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'lucy',
     name: 'Lucy',
     kind: 'probe',
+    group: 'small',
     track: 'lucy',
     model: { schematic: 'lucy' },
     sizeM: 14.3,
@@ -632,6 +689,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'dart',
     name: 'DART',
     kind: 'probe',
+    group: 'small',
     track: 'dart',
     model: { schematic: 'dart' },
     sizeM: 19,
@@ -651,6 +709,7 @@ export const SPACECRAFT: CraftDef[] = [
     id: 'hera',
     name: 'Hera',
     kind: 'probe',
+    group: 'small',
     track: 'hera',
     model: { schematic: 'hera' },
     sizeM: 11.3,
@@ -667,3 +726,6 @@ export const SPACECRAFT: CraftDef[] = [
     color: [0.62, 0.85, 1],
   },
 ];
+
+/** All craft, each menu group in order of launch. */
+export const SPACECRAFT: CraftDef[] = [...FAMOUS, ...MORE_SPACECRAFT].sort((a, b) => a.launch.localeCompare(b.launch));

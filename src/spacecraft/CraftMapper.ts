@@ -3,13 +3,15 @@ import { JD_J2000, KM_PER_AU } from '../config/astro';
 import { scale } from '../core/scale';
 import { ECLIPTIC_TO_SCENE } from '../physics/frames';
 import { positionFromEccentricAnomaly, solveKepler, type OrbitalElements } from '../physics/orbits';
+import type { CelestialBody } from '../bodies/CelestialBody';
 import type { Planet } from '../bodies/Planet';
+import { moonPosition } from '../physics/theory';
 import type { SolarSystem } from '../bodies/SolarSystem';
 import type { CraftCenter } from './Trajectory';
 
 const BODIES = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as const;
 /** Small bodies craft orbit for months: centres only, no push (their drawn discs are tiny). */
-const SMALL_CENTRES = ['vesta', 'ceres', 'bennu', 'churyumov'] as const;
+const SMALL_CENTRES = ['vesta', 'ceres', 'bennu', 'churyumov', 'eros', 'ryugu'] as const;
 
 /**
  * Where a spacecraft is drawn. The cinematic scale compresses heliocentric
@@ -27,6 +29,8 @@ const SMALL_CENTRES = ['vesta', 'ceres', 'bennu', 'churyumov'] as const;
 export class CraftMapper {
   private readonly bodies = new Map<string, Planet>();
   private readonly centres = new Map<string, Planet>();
+  private readonly moon: CelestialBody | undefined;
+  private readonly tmpM = new Vector3();
   private readonly el: OrbitalElements = { a: 0, e: 0, I: 0, Omega: 0, omega: 0, M: 0 };
   private readonly tmp = new Vector3();
   private readonly tmp2 = new Vector3();
@@ -38,18 +42,23 @@ export class CraftMapper {
       if (b?.orbitModel) this.bodies.set(id, b);
     }
     for (const [id, b] of this.bodies) this.centres.set(id, b);
+    this.moon = system.get('moon') as CelestialBody | undefined;
     for (const id of SMALL_CENTRES) {
       const b = system.get(id) as Planet | undefined;
       if (b?.orbitModel) this.centres.set(id, b);
     }
   }
 
-  body(id: string): Planet | undefined {
-    return this.centres.get(id);
+  body(id: string): CelestialBody | undefined {
+    return id === 'moon' ? this.moon : this.centres.get(id);
   }
 
   /** Heliocentric ecliptic position (km) of a planet at a Julian date (the Sun: 0). */
   helioKm(id: CraftCenter | string, jd: number, out: Vector3): Vector3 {
+    if (id === 'moon') {
+      this.helioKm('earth', jd, out);
+      return out.add(moonPosition(jd - JD_J2000, this.tmpM));
+    }
     const b = this.centres.get(id);
     if (!b) return out.set(0, 0, 0);
     const el = b.orbitModel.elements(jd - JD_J2000, this.el);
@@ -81,6 +90,9 @@ export class CraftMapper {
   /** Cruise / flyby mapping (see class notes). */
   helio(pKm: Vector3, jd: number, out: Vector3): Vector3 {
     this.helioToScene(pKm, out);
+    // At the true scale nothing is enlarged: the path is where it is.
+    const enlarged = 1 - scale.blend;
+    if (enlarged <= 0) return out;
     const D = out.length();
     const shells = this.shells(jd);
     let best: { p: Vector3; R: number; L: number; h: number } | null = null;
@@ -96,14 +108,21 @@ export class CraftMapper {
     }
     if (!best || best.h < 1e-12) return out;
     // Monotone push: m(h) = h + R (1 - smoothstep(h, 0, L)), dm/dh > 0 for L ≥ 1.5 R.
-    const m = best.h + best.R * (1 - MathUtils.smoothstep(best.h, 0, best.L));
+    const m = best.h + enlarged * best.R * (1 - MathUtils.smoothstep(best.h, 0, best.L));
     return out.sub(best.p).multiplyScalar(m / best.h).add(best.p);
   }
 
   /** Orbiter mapping: relative position (km, ecliptic) about the centre's drawn position. */
   sat(center: CraftCenter, rKm: Vector3, jd: number, out: Vector3): Vector3 {
-    const b = this.centres.get(center);
-    const base = this.helioToScene(this.helioKm(center, jd, this.tmp), this.tmp);
+    const b = this.body(center);
+    const base = this.tmp;
+    if (center === 'moon') {
+      // The Moon stands where the Earth's own satellite curve puts it.
+      const m = moonPosition(jd - JD_J2000, this.tmpM);
+      const km = m.length();
+      m.applyMatrix3(ECLIPTIC_TO_SCENE).multiplyScalar(scale.satelliteDistance(km, this.centres.get('earth')!.radiusKm) / km);
+      this.helioToScene(this.helioKm('earth', jd, base), base).add(m);
+    } else this.helioToScene(this.helioKm(center, jd, base), base);
     const d = rKm.length();
     if (!b || d === 0) return out.copy(base);
     return out

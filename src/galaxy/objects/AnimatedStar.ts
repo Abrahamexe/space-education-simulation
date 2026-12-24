@@ -101,6 +101,8 @@ export class AnimatedStar {
   private readonly rng: Random;
   private readonly flares: Flare[] = [];
   private nextFlareIn: number;
+  /** Turns made (fraction). */
+  private turned = 0;
   private readonly tmp = new Vector3();
   private readonly tmp2 = new Vector3();
   private readonly tmpQ = new Quaternion();
@@ -192,12 +194,14 @@ export class AnimatedStar {
   /**
    * Per frame. `elapsed` is the galaxy view's animation clock (stops when
    * paused); the step is taken from it, not from the sped-up orbit time.
+   * `simDt` 0: the real speed, at which no star is seen to turn.
    */
-  update(_dt: number, elapsed: number, camera: PerspectiveCamera): void {
+  update(simDt: number, elapsed: number, camera: PerspectiveCamera): void {
     const L = this.look;
     const dt = this.lastElapsed < 0 ? 0 : Math.min(Math.max(elapsed - this.lastElapsed, 0), 0.1);
     this.lastElapsed = elapsed;
-    this.spin.rotation.y = ((elapsed / L.spinS) % 1) * Math.PI * 2;
+    if (simDt > 0) this.turned = (this.turned + dt / L.spinS) % 1;
+    this.spin.rotation.y = this.turned * Math.PI * 2;
     this.surface.material.uniforms.uTime.value = elapsed;
 
     // View-dependent parts, camera-relative.

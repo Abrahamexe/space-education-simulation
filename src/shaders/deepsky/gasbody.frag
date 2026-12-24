@@ -126,7 +126,8 @@ float field(vec3 p, float l, out vec3 em, out vec3 ab) {
 #elif MODEL == 6
   float f = F(p * 1.6 + uAxis * 9.0, l);
   float n = smoothstep(0.4, 1.0, f * 0.5 + F2(p * 4.5 + uAxis * 9.0, l) * 0.42 + F(p.zxy * 10.0, l) * 0.28);
-  float fo = exp(-dot(p, p) * 0.35) * smoothstep(0.12, 0.7, length(p));
+  // Gone before the box ends, so that no straight side of it shows.
+  float fo = exp(-dot(p, p) * 0.35) * smoothstep(0.12, 0.7, length(p)) * (1.0 - smoothstep(0.55, 0.98, length(p / uHalf) + N(p * 0.9 + uAxis, l).x * 0.3));
   // uAxis: a shift of the noise, so no two clouds are alike.
   vec3 w = N(p * 0.35 + uAxis, l);
   vec3 q = p + w * 0.5 + N(p * 0.9 + uAxis, l) * 0.16;

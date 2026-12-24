@@ -11,6 +11,7 @@ import {
   type OrbitalElements,
   type OsculatingElementsData,
 } from '../physics/orbits';
+import { smallBodyOrbit } from '../physics/theory';
 import { Planet, type HeliocentricBodyData } from './Planet';
 
 interface ApophisData {
@@ -30,7 +31,7 @@ const BLEND_DAYS = 1.5;
  * Apophis's orbit from an Aten (a < 1 AU) into an Apollo (a > 1 AU).
  */
 class EncounterOrbit implements OrbitModel {
-  private readonly before = new OsculatingOrbit(DATA.before);
+  private readonly before = smallBodyOrbit('apophis', DATA.before)!;
   private readonly after = new OsculatingOrbit(DATA.after);
   private readonly switchDays = DATA.closestJd - JD_J2000;
   elements(d: number, out?: OrbitalElements): OrbitalElements {

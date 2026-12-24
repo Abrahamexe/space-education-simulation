@@ -57,5 +57,7 @@ void main() {
   // Faint halo stars.
   vec3 sh = hash33(floor(d * 700.0));
   c += vec3(0.85, 0.9, 1.0) * step(0.9975, sh.x) * 0.5 * sh.y;
+  // Through a telescope's narrow view these would grow into blots: they step back.
+  c *= smoothstep(0.00022, 0.0004, length(fwidth(d)));
   gl_FragColor = vec4(c * uIntensity, 1.0);
 }

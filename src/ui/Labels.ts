@@ -1,5 +1,6 @@
 import { labelFloor, labelWidth, onMenu } from './labelFloor';
-import { Vector3 } from 'three';
+import { Color, Vector3 } from 'three';
+import { CelestialBody } from '../bodies/CelestialBody';
 import { Moon } from '../bodies/Moon';
 import type { FocusEntry } from '../bodies/SolarSystem';
 import type { UiContext } from './context';
@@ -15,6 +16,9 @@ const LABEL_H = 18;
 const PAD = 6;
 
 const PRIORITY: Record<FocusEntry['kind'], number> = { star: 0, planet: 1, dwarf: 2, region: 2.5, comet: 3, asteroid: 3.5, moon: 4, craft: 5 };
+
+/** What is named in the spacecraft mode. */
+const CRAFT_VIEW = new Set<FocusEntry['kind']>(['star', 'planet', 'moon', 'craft']);
 
 /** A spacecraft: colour swatch and, for voyages, where its path carries the name. */
 interface PathNamed {
@@ -67,6 +71,7 @@ export class Labels {
       el.appendChild(b);
       this.items.push({ entry, el: b, name: entry.name, visible: false, x: 0, y: 0, key: entry.id });
       // A craft's colour marks its label, and a second label names its path.
+      if (entry.kind === 'planet' && entry.body instanceof CelestialBody) b.style.setProperty('--swatch', `#${new Color(...entry.body.desc.render.orbitColor).getHexString()}`);
       const craft = entry.body as Partial<PathNamed>;
       if (entry.kind === 'craft' && craft.swatch) {
         b.style.setProperty('--swatch', craft.swatch);
@@ -129,6 +134,7 @@ export class Labels {
     const focal = h / 2 / Math.tan((cam.fov * Math.PI) / 360);
     const sel = this.ctx.selection.selected?.id;
     const craftOnly = !!this.ctx.spacecraft?.active;
+    if (this.el.classList.contains('is-craft') !== craftOnly) this.el.classList.toggle('is-craft', craftOnly);
     this.placed = [];
 
     // Big, near disks that can hide labels behind them.
@@ -167,8 +173,10 @@ export class Labels {
       if (show && body instanceof Moon && body.relevanceWeight < 0.35) show = false;
       // Asteroids crowd the inner system: named only up close, or when picked.
       if (show && pr && it.entry.kind === 'asteroid' && it.entry.id !== sel && it.entry.id !== hov && pr.depth > ASTEROID_NEAR * sunDist) show = false;
-      // Spacecraft mode: only the craft (and whatever is selected) are named.
-      if (show && craftOnly && it.entry.kind !== 'craft' && it.entry.id !== sel) show = false;
+      // Spacecraft mode: the craft among the Sun, the planets and (near them) their moons.
+      if (show && craftOnly && !CRAFT_VIEW.has(it.entry.kind) && it.entry.id !== sel) show = false;
+      // The ring round a planet's dot gives way to its disc.
+      if (show && craftOnly && pr) it.el.dataset.disc = String(pr.r > 5);
       if (show && pr) {
         // Off screen?
         if (pr.x < -40 || pr.x > w + 40 || pr.y < -20 || pr.y > floor) show = false;
@@ -188,7 +196,9 @@ export class Labels {
         const x = pr.x + Math.max(pr.r, 3) + PAD;
         const y = pr.y - lh / 2;
         const box = { x, y, w: labelWidth(it.el, it.name.length * CHAR_PX + 22) * z };
-        const hit = this.placed.some((o) => x < o.x + o.w && x + box.w > o.x && Math.abs(y - o.y) < lh);
+        // In the spacecraft mode a marker stands before the name.
+        const mark = craftOnly ? 14 : 0;
+        const hit = this.placed.some((o) => x - mark < o.x + o.w && x + box.w > o.x - mark && Math.abs(y - o.y) < lh);
         if ((hit || onMenu(x, y, box.w, lh)) && it.entry.id !== sel) show = false;
         else {
           this.placed.push(box);

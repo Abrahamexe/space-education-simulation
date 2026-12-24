@@ -123,6 +123,11 @@ class ScaleSystem {
     return logLerp(cinematicRadius(km), realLength(km), this._t);
   }
 
+  /** A radius as it will be once a switch to `mode` is over. */
+  radiusIn(mode: ScaleMode, km: number): number {
+    return mode === 'real' ? realLength(km) : cinematicRadius(km);
+  }
+
   /** Heliocentric distance (km) → scene units. */
   distance(km: number): number {
     if (km <= 0) return 0;

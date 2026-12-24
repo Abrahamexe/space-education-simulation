@@ -43,7 +43,14 @@ void main() {
   // Multiplies what is already drawn by (1 - a).
   gl_FragColor = vec4(0.0, 0.0, 0.0, texture2D(uCtx, suv).r * 0.6 * w);
 #else
+#ifdef STARS
+  // Round a galaxy the survey is our own stars: burnt-out cores with the telescope's cross, which
+  // read as little diamonds. Taken soft, they are round points.
+  vec3 c = textureLod(uCtx, suv, 3.2).rgb;
+  c *= smoothstep(0.02, 0.5, max(c.r, max(c.g, c.b)));
+#else
   vec3 c = texture2D(uCtx, suv).rgb;
+#endif
   c = max(c - 0.02, 0.0) / 0.98;
   // Survey plates burn bright cores white: a soft knee, a little less colour.
   c = c / (1.0 + c);

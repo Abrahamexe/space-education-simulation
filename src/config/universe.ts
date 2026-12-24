@@ -364,7 +364,7 @@ export const LANDMARKS: readonly Landmark[] = [
     name: 'TON 618',
     kind: 'quasar',
     group: 'holes',
-    ra: 186.95,
+    ra: 187.104,
     dec: 31.47,
     z: 2.219,
     range: [1500, 60_000],

@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Data3DTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PlaneGeometry, Points, RGFormat, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Data3DTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PlaneGeometry, Points, RGFormat, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import frag from '../../shaders/darkmatter/collision.frag?raw';
 import { Stage } from '../darkmatter/render/Stage';
 
@@ -103,6 +103,10 @@ function members(d: CollisionData): Points<BufferGeometry, ShaderMaterial> {
 export class CollisionView {
   readonly stage: Stage;
   private readonly quad: Mesh<PlaneGeometry, ShaderMaterial>;
+  /** The gas in a map of half the size: it is smooth, and marching it is the costly part. */
+  private readonly gas: Mesh<PlaneGeometry, ShaderMaterial>;
+  private readonly gasScene = new Scene();
+  private readonly map = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
   private readonly galaxies: Points<BufferGeometry, ShaderMaterial>;
   private readonly tex: Data3DTexture;
   private at = 0;
@@ -122,9 +126,8 @@ export class CollisionView {
     const sky = new TextureLoader().load(`${base}textures/universe/deepfield.webp`);
     sky.colorSpace = SRGBColorSpace;
     sky.minFilter = LinearMipmapLinearFilter;
-    this.quad = new Mesh(
-      new PlaneGeometry(2, 2),
-      new ShaderMaterial({
+    const plane = new PlaneGeometry(2, 2);
+    const material = {
         uniforms: {
           uGas: { value: this.tex },
           uSky: { value: sky },
@@ -134,7 +137,7 @@ export class CollisionView {
           uKT: { value: d.kT },
           uHalo: { value: d.halos.map((h) => new Vector4(0, h.rs, h.m, h.r200)) },
           uLight: { value: new Vector3(1, 1, 1) },
-          uLook: { value: 0 },
+          uGasMap: { value: this.map.texture },
           uUnproject: { value: new Matrix4() },
           uEye: { value: new Vector3() },
           uSeed: { value: 0 },
@@ -143,9 +146,12 @@ export class CollisionView {
         fragmentShader: frag,
         depthTest: false,
         depthWrite: false,
-      }),
-    );
-    this.quad.frustumCulled = false;
+    };
+    this.quad = new Mesh(plane, new ShaderMaterial(material));
+    // Same uniforms, except that a pass must not hold the map it draws into.
+    this.gas = new Mesh(plane, new ShaderMaterial({ ...material, uniforms: { ...material.uniforms, uGasMap: { value: null } }, defines: { GAS: 1 } }));
+    this.gas.frustumCulled = this.quad.frustumCulled = false;
+    this.gasScene.add(this.gas);
     this.galaxies = members(d);
     this.stage.scene.add(this.quad, this.galaxies);
     this.stage.onUpdate(() => this.frame());
@@ -174,10 +180,6 @@ export class CollisionView {
     this.galaxies.material.uniforms.uX.value = x;
   }
 
-  setLook(n: number): void {
-    this.quad.material.uniforms.uLook.value = n;
-  }
-
   setLight(l: { gas?: number; dark?: number; lens?: number; galaxies?: number }): void {
     const u = this.quad.material.uniforms.uLight.value as Vector3;
     if (l.gas !== undefined) u.x = l.gas;
@@ -192,7 +194,14 @@ export class CollisionView {
     const u = this.quad.material.uniforms;
     u.uUnproject.value.multiplyMatrices(c.matrixWorld, c.projectionMatrixInverse);
     u.uEye.value.copy(c.position);
-    const h = this.stage.renderer.domElement.height;
+    const r = this.stage.renderer;
+    const { width, height: h } = r.domElement;
+    const [mw, mh] = [Math.ceil(width / 2), Math.ceil(h / 2)];
+    if (this.map.width !== mw || this.map.height !== mh) this.map.setSize(mw, mh);
+    const back = r.getRenderTarget();
+    r.setRenderTarget(this.map);
+    r.render(this.gasScene, c);
+    r.setRenderTarget(back);
     this.galaxies.material.uniforms.uPx.value = h / (2 * Math.tan((c.fov * Math.PI) / 360));
   }
 
@@ -201,6 +210,8 @@ export class CollisionView {
     (this.quad.material.uniforms.uSky.value as { dispose(): void }).dispose();
     this.quad.geometry.dispose();
     this.quad.material.dispose();
+    this.gas.material.dispose();
+    this.map.dispose();
     this.galaxies.geometry.dispose();
     this.galaxies.material.dispose();
     this.stage.dispose();

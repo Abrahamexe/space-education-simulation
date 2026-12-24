@@ -11,8 +11,10 @@ import {
   orbitNormal,
   positionFromEccentricAnomaly,
   solveKepler,
+  type OrbitModel,
   type OrbitalElements,
 } from '../physics/orbits';
+import { FittedMoonOrbit, TheoryOrbit, moonPosition } from '../physics/theory';
 import { CelestialBody, type BodyDescriptor } from './CelestialBody';
 import { OrbitLine } from './OrbitLine';
 import type { Planet } from './Planet';
@@ -47,6 +49,13 @@ export interface MoonData extends BodyDescriptor {
 
 const M = PLANETS.moons;
 
+const AROUND_PAIR = new Set(['styx', 'nix', 'kerberos', 'hydra']);
+const CHARON = FittedMoonOrbit.of('charon');
+/** Charon / (Pluto + Charon): 105.88 and 869.6 km³/s² (Brozović & Jacobson 2024). */
+const CHARON_SHARE = 105.88 / (105.88 + 869.6);
+const PAIR = new Vector3();
+const PAIR_EL = {} as OrbitalElements;
+
 /**
  * A natural satellite. Elements are JPL mean elements in their native frame
  * (local Laplace plane, parent equator or ecliptic); positions are relative
@@ -57,7 +66,7 @@ const M = PLANETS.moons;
 export class Moon extends CelestialBody {
   /** Follows the parent's position; the moon's orbit line hangs from it. */
   readonly anchor = new Group();
-  private readonly model: SatelliteOrbit;
+  private readonly model: OrbitModel;
   private readonly frame: Matrix3;
   private elements: OrbitalElements = {} as OrbitalElements;
   private readonly meanEl: OrbitalElements = {} as OrbitalElements;
@@ -72,7 +81,7 @@ export class Moon extends CelestialBody {
     loader: Loader,
   ) {
     super(data, world, origin, loader);
-    this.model = new SatelliteOrbit({
+    const mean = new SatelliteOrbit({
       aKm: sat.aKm,
       e: sat.e,
       omegaDeg: sat.omegaDeg,
@@ -84,6 +93,8 @@ export class Moon extends CelestialBody {
       nodePeriodYears: sat.nodePeriodYears,
       epochJd: calendarToJd(sat.epoch),
     });
+    // JPL's rounded mean elements alone lose the place on the orbit within years.
+    this.model = data.id === 'moon' ? new TheoryOrbit(mean, moonPosition, 0.1) : (FittedMoonOrbit.of(data.id) ?? mean);
     this.frame = Moon.frameFor(sat, parent);
 
     this.anchor.name = `${data.id}-anchor`;
@@ -110,15 +121,31 @@ export class Moon extends CelestialBody {
     }
     // "equatorial": the parent's equator (IAU pole at J2000).
     const rot = (parent as Planet).data?.rotation;
-    if (rot && 'poleRaDeg' in rot) return poleFrameFromRaDec(rot.poleRaDeg[0], rot.poleDecDeg[0]);
+    if (rot && 'poleRaDeg' in rot) {
+      // Uranus turns backwards about its IAU north pole, and its moons with it: their frame is the other pole's.
+      if (rot.wDotDegPerDay < 0) return poleFrameFromRaDec(rot.poleRaDeg[0] + 180, -rot.poleDecDeg[0]);
+      return poleFrameFromRaDec(rot.poleRaDeg[0], rot.poleDecDeg[0]);
+    }
     return ECLIPTIC_TO_SCENE.clone();
+  }
+
+  /**
+   * Pluto's small moons circle the point between Pluto and Charon, not Pluto: Charon's share of the
+   * pair's mass times its place, true (km, scene axes).
+   */
+  private offCentre(d: number): Vector3 | null {
+    if (!CHARON || !AROUND_PAIR.has(this.data.id)) return null;
+    CHARON.elements(d, PAIR_EL);
+    return positionFromEccentricAnomaly(PAIR_EL, solveKepler(PAIR_EL.M, PAIR_EL.e), PAIR).applyMatrix3(this.frame).multiplyScalar(CHARON_SHARE);
   }
 
   /** True heliocentric ecliptic position (km): the planet's plus the moon's offset. */
   trueHelioKm(out: Vector3): Vector3 {
     const rel = positionFromEccentricAnomaly(this.elements, solveKepler(this.elements.M, this.elements.e), new Vector3())
-      .applyMatrix3(this.frame)
-      .applyMatrix3(SCENE_TO_ECLIPTIC);
+      .applyMatrix3(this.frame);
+    const off = this.offCentre(this.day);
+    if (off) rel.add(off);
+    rel.applyMatrix3(SCENE_TO_ECLIPTIC);
     const parent = this.parent as unknown as { trueHelioKm?: (o: Vector3) => Vector3 };
     return (parent.trueHelioKm ? parent.trueHelioKm(out) : out.set(0, 0, 0)).add(rel);
   }
@@ -131,13 +158,19 @@ export class Moon extends CelestialBody {
     return M.markerSizePx;
   }
 
+  private day = 0;
+
   protected updatePosition(d: number): void {
+    this.day = d;
     this.elements = this.model.elements(d, this.elements);
     const E = solveKepler(this.elements.M, this.elements.e);
     const p = positionFromEccentricAnomaly(this.elements, E, this.tmp);
     const km = p.length();
     p.applyMatrix3(this.frame).normalize().multiplyScalar(scale.satelliteDistance(km, this.parent.radiusKm));
     this.parent.getAbsolutePosition(this.tmp2);
+    // Off-centre orbits: the whole ellipse stands beside the parent, in the measure of its own distance.
+    const off = this.offCentre(d);
+    if (off) this.tmp2.addScaledVector(off, p.length() / km);
     this.anchor.position.copy(this.tmp2);
     this.absolutePosition.copy(this.tmp2).add(p);
     this.sunDistanceKm = this.parent.heliocentricDistanceKm;

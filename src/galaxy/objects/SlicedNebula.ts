@@ -47,6 +47,13 @@ const DEPTH_N = 512;
 const CONTEXT_N = 256;
 
 /**
+ * Round a galaxy small on the sky the survey shows nothing of its own, only stars of the Milky Way, as
+ * large as the galaxy itself: they do not belong beside it. Kept where the neighbours are real ones.
+ */
+const OWN_STARS_RAD = (0.2 * Math.PI) / 180;
+const REAL_NEIGHBOURS: ReadonlySet<string> = new Set(['cartwheel']);
+
+/**
  * Width (radians) of the survey cut-out round a picture. Must match fieldDeg() in
  * scripts/fetch-context.mjs: nebulae 6 picture widths and at least 1.5° (a close-up crop then sits
  * inside its whole nebula), galaxies 3 widths.
@@ -218,7 +225,7 @@ export class SlicedNebula implements DeepObject {
       new ShaderMaterial({
         vertexShader: sliceVert,
         fragmentShader: contextFrag,
-        defines: dust ? { DUST: '' } : {},
+        defines: { ...(dust ? { DUST: '' } : {}), ...(def.category === 'galaxy' ? { STARS: '' } : {}) },
         uniforms: {
           ...this.uniforms,
           uCtx: { value: null as Texture | null },
@@ -379,6 +386,10 @@ export class SlicedNebula implements DeepObject {
 
   /** The survey round the picture (absent for objects without a cut-out: nothing is drawn). */
   private loadContext(): void {
+    if (this.def.category === 'galaxy' && contextFieldRad(this.def) < OWN_STARS_RAD && !REAL_NEIGHBOURS.has(this.def.id)) {
+      this.ctxState = 'missing';
+      return;
+    }
     this.ctxState = 'loading';
     const base = `textures/context/${this.def.id}`;
     Promise.all([this.loader.loadSampled(`${base}.jpg`, CONTEXT_N), this.loader.loadDeferred(`${base}-dust.jpg`)])
@@ -457,6 +468,7 @@ export class SlicedNebula implements DeepObject {
       count: this.hasBody || d.bodyApart ? 0 : (d.particles ?? 120_000),
       particleSize: d.particleSize ?? 1 / 160,
       wide: d.category === 'birth' && !d.folder,
+      field: d.starField,
     };
     void buildNebula(input, () => this.weight).then((out) => this.applyBuild(out));
   }

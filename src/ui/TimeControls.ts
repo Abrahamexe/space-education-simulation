@@ -32,7 +32,7 @@ function rateLabel(rate: number): string {
 
 /**
  * Bottom-left time controls: slower/back, play/pause, faster along a fixed
- * speed ladder; the current simulation date (UTC) and speed; back to today.
+ * speed ladder; the current simulation date (local time) and speed; back to today.
  */
 export class TimeControls {
   readonly el: HTMLElement;

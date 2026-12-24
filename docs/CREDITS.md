@@ -44,7 +44,10 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Işık hızı (299 792,458 km/s) | SI tanımı |
 | Ekliptik eğikliği J2000 (84381,406″) | IAU 2006 presesyon modeli (Capitaine ve ark. 2003) |
 | Ekvatoral → galaktik dönüşüm matrisi | ESA 1997, *The Hipparcos and Tycho Catalogues*, Cilt 1, §1.5.3 |
-| Gezegen yörünge elemanları (a, e, I, L, ϖ, Ω ve yüzyıllık değişimleri) | JPL SSD, *Keplerian Elements for Approximate Positions of the Major Planets* (E. M. Standish), Tablo 1 (1800–2050) |
+| Gezegen yörünge elemanları (a, e, I, L, ϖ, Ω ve yüzyıllık değişimleri) | JPL SSD, *Keplerian Elements for Approximate Positions of the Major Planets* (E. M. Standish), Tablo 1 (1800–2050): çizilen elipsin biçimi |
+| Gezegenlerin ve Ay'ın o andaki yeri | [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT): VSOP87 ve ELP; JPL Horizons'la karşılaştırıldı |
+| Uyduların ve küçük cisimlerin o andaki yeri (`src/data/generated/orbits.json`) | JPL Horizons (`scripts/fetch-ephemeris.mjs`, `scripts/build-orbits.mjs`). Uydular 1990–2050 konumlarına oturtuldu: büyüklerde 0,1°'nin altında, en kötüsü Dimorphos (~3°). Asteroit ve kuyruklu yıldızlarda iki yılda bir yörünge öğesi. Dactyl, Hiʻiaka ve Namaka'nın yörüngedeki yeri bilinmiyor, temsilî |
+| Ötegezegenlerin yörüngedeki yeri (`src/data/generated/exo-phases.json`) | NASA Exoplanet Archive, `ps` tablosu: geçiş ya da enberi zamanları (`scripts/build-exo-phases.mjs`). Zamanı ölçülmemiş olanlar temsilî |
 | Gezegen kutup yönleri ve ana meridyenleri (α₀, δ₀, W) | IAU WGCCRE (Archinal ve ark. 2011, 2018); periyodik terimler dahil edilmedi (Neptün'de ~0,5° fark) |
 | Ekvator/kutup yarıçapları, eksen eğiklikleri | NASA GSFC *Planetary Fact Sheet* |
 | Dünya atmosferi Rayleigh/Mie katsayıları ve ölçek yükseklikleri | Bruneton & Neyret 2008, *Precomputed Atmospheric Scattering* (deniz seviyesi değerleri) |
@@ -53,7 +56,7 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Uydu yörünge elemanları (a, e, ω, M, i, Ω, P, apsis/düğüm presesyon süreleri, Laplace düzlemi kutupları) | JPL SSD *Planetary Satellite Mean Elements* (ssd.jpl.nasa.gov/sats/elem) |
 | Uydu ortalama yarıçapları ve GM değerleri (kütle = GM/G, yüzey çekimi = GM/R²) | JPL SSD *Planetary Satellite Physical Parameters*; G için CODATA 2018 |
 | Cüce gezegen ve Halley yörünge elemanları, Ceres boyutları, dönme süreleri | JPL *Small-Body Database* API (ssd-api.jpl.nasa.gov/sbdb.api) |
-| Halley son ve sonraki günberi tarihleri (9 Şubat 1986, 28 Temmuz 2061) | NASA / JPL Horizons. Sahnedeki konum sabit oskülasyon elemanlarıyla hesaplandığından gezegen pertürbasyonlarını içermez; yaklaşıktır |
+| Halley son ve sonraki günberi tarihleri (9 Şubat 1986, 28 Temmuz 2061) | NASA / JPL Horizons. |
 | Ceres ve Plüton kutup yönleri / ana meridyenleri | Archinal ve ark. 2018 (IAU WGCCRE) |
 | Plüton yarıçapı (1188,3 km) | Nimmo ve ark. 2017, *Icarus* 287 (New Horizons) |
 | Asteroit, cüce gezegen adayı, kuyruklu yıldız ve yıldızlararası cisim yörüngeleri ('Oumuamua, 2I/Borisov, 3I/ATLAS hiperbolik) | JPL *Small-Body Database* API; boyut ve dönmeler SBDB ile `src/data/asteroids.json`, `dwarf-planets.json`, `comets.json` içindeki `_sources` alanlarında adı geçen yayınlar |
@@ -177,10 +180,12 @@ Galaksinin uzak yarısı toz yüzünden doğrudan haritalanamamıştır; görsel
 |---|---|---|---|
 | Konum ve hızlar (`public/data/spacecraft/*.bin`, `src/data/generated/spacecraft.json`) | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (`scripts/fetch-spacecraft.mjs`) | Kamu malı (NASA/JPL) | Ekliptik J2000 durum vektörleri; Güneş merkezli yolculuk, gezegen merkezli geçiş ve turlar, Dünya merkezli yörüngeler. Örnekler arasında Kepler (iki cisim) ya da Hermite ara değerlemesi. Hubble ve ISS verisi Aralık / Kasım 2026'da, Chandra Mart 2027'de biter; sonrasında araç gizlenir. |
 | Hubble, James Webb, Chandra, Spitzer, Kepler, TESS, ISS, Voyager, Pioneer 10, Parker, Juno, Cassini, MESSENGER, Galileo, Ulysses, Dawn, OSIRIS-REx, Rosetta modelleri (`public/models/spacecraft/*.glb`) | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) | NASA: telif yok, serbest kullanım | `scripts/prepare-spacecraft-models.mjs` ile sadeleştirildi (meshopt, WebP ≤ 2048 px). Pioneer 11 için Pioneer 10, Voyager 2 için Voyager modeli kullanılır. |
+| ACE, Aqua, Aura, Clementine, Deep Impact, Deep Space 1, DSCOVR, InSight, Jason-2 (Jason-3 için), LADEE, LRO, Mars Exploration Rover (Spirit, Opportunity), Mars Odyssey, MAVEN, Mir, MMS, MRO, NEAR, OCO-2, Roman, SDO, SOHO, Stardust, STEREO, Swift, Terra, Wind, WMAP modelleri | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) | NASA: telif yok, serbest kullanım | `scripts/prepare-spacecraft-models.mjs`. MAVEN'ın ağı sadeleştirildi; Terra'nın dosyasında eksik olan panel resimleri çıkarıldı. |
 | New Horizons modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/?p=140363) | NASA: telif yok | |
 | Perseverance modeli | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) (Mars 2020 Perseverance Rover) | NASA: telif yok | |
 | Curiosity modeli | [science.nasa.gov 3D Resources](https://science.nasa.gov/resource/curiosity-rover-3d-model/) | NASA: telif yok | Ağ %40'a sadeleştirildi. |
 | Gaia, Euclid, Europa Clipper, JUICE, Lucy, DART, Hera, BepiColombo, Orion (Artemis I) | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`) | — | Ücretsiz resmi model bulunmadığından yayımlanmış yerleşim çizimlerine dayalı basit yaklaşımlar. |
+| Tiangong, GOES-19, SMAP, NISAR, NuSTAR, SPHEREx, WISE, GALEX, XMM-Newton, INTEGRAL, Herschel, Planck, LISA Pathfinder, IMAP, Aditya-L1, Solar Orbiter, Genesis, BioSentinel, Tesla Roadster, GRAIL, Chandrayaan-2 ve 3, CAPSTONE, Danuri, Mariner 2, Venus Express, Akatsuki, Pathfinder, Phoenix, Mars Express, Mangalyaan, TGO, Hope, Tianwen-1, ESCAPADE, MMX, Hayabusa 1 ve 2, Psyche | Kodda kurulan **şematik** modeller (`src/spacecraft/schematic.ts`, ölçüler `src/config/spacecraftMore.ts`) | — | Gövde, panel, çanak ve direk ölçüleri yaklaşık; küçük aygıtların yeri temsilî. |
 | Hubble ve Webb'in şu anki hedefi (canlı, depolanmaz) | [Space Telescope Live](https://spacetelescopelive.org/) (STScI planlama verisi) | — | `src/spacecraft/LiveObservation.ts`; geliştirme / önizleme sunucusunun proxy'si üzerinden. |
 | Hubble ve Webb'in son açık görüntüleri ve hedef arşivi (canlı, depolanmaz) | [MAST](https://mast.stsci.edu/) (STScI) önizleme JPEG'leri | Kamu malı (NASA/STScI) | `src/spacecraft/LiveImages.ts`; yalnız `PUBLIC` veri hakkı olan 3. düzey kalibre görüntüler. |
 | Curiosity ve Perseverance ham görüntüleri (canlı, depolanmaz) | [NASA/JPL-Caltech raw images](https://mars.nasa.gov/) | NASA/JPL-Caltech: telif yok | İşlenmemiş kareler, yayımlandıkları gibi. |
@@ -279,3 +284,52 @@ Değerler hata paylarıyla alındı. Kaynakların %25'ten fazla ayrıştığı y
 | Ötegezegenler | NASA Ötegezegen Arşivi (NASA Exoplanet Archive) ve kartta adı geçen makaleler |
 | Kara delik kütleleri, uzak galaksiler | Tekil makaleler; her değerin bağlantısı kartında |
 | Güneş Sistemi | JPL DE440, JPL uydu tabloları, JPL Küçük Cisimler Veritabanı, NASA GSFC, IAU 2015 |
+
+## Kart grafikleri (scripts/build-charts.mjs, public/data/charts.json)
+
+| Veri | Kaynak |
+|---|---|
+| Gezegenler: kütlesi ve yarıçapı ayrı ayrı, %30'dan iyi ölçülmüş 1.248 gezegen | NASA Ötegezegen Arşivi (pscomppars), 2026-12-24 |
+| Yıldızlar: sıcaklığı ve yarıçapı hata payıyla bilinen 4.259 gezegenli yıldız | NASA Ötegezegen Arşivi (pscomppars), 2026-12-24 |
+| Galaksiler: uzaklığı kırmızıya kaymadan bağımsız ölçülmüş 1.751 galaksi | Cosmicflows-4, Tully ve ark. 2023 (VizieR J/ApJ/944/94) |
+
+## Uzaklık merdiveni dersi (scripts/build-ladder.mjs, src/data/generated/ladder.json)
+
+| Veri | Kaynak |
+|---|---|
+| Proxima'nın paralaksı | Gaia DR3 (ESA/Gaia/DPAC) |
+| Delta Cephei'nin ışık eğrisi, 92 ölçüm | ESA 1997, Hipparcos Kataloğu, HIP 110991 |
+| Delta Cephei'nin paralaksı | Benedict ve ark. 2002 (arXiv astro-ph/0206214) |
+| Sefelerin dönem–parlaklık bağıntısı | Benedict ve ark. 2007 (arXiv astro-ph/0612465) |
+| Andromeda'daki V1'in ışık eğrisi, 129 plaka | Hubble 1929; sayısallaştıran Templeton ve ark. 2011 (arXiv 1111.0262), şekil 5'ten geri okundu |
+| Andromeda'nın uzaklığı | Li ve ark. 2021 (arXiv 2107.08029) |
+| SN 2011fe'nin V ışık eğrisi, 64 gece | Richmond & Smith 2012 (arXiv 1203.4013) |
+| Hubble sabiti | Riess ve ark. 2022 (arXiv 2112.04510); Planck 2018 |
+
+## Mermi Kümesi dersi (src/ui/lessons/bullet.ts, scripts/bake-bullet.ts)
+
+Çarpışma, bu proje için yazılmış bir gaz dinamiği hesabıdır; galaksilerin yerleri ve gazın ince pürüzleri temsilîdir.
+
+| Veri | Kaynak |
+|---|---|
+| Çarpışmanın kurulumu | Springel & Farrar 2007 (arXiv astro-ph/0703232) |
+| Mach sayısı | Markevitch 2006 (arXiv astro-ph/0511345) |
+| Kütle ile gazın ayrılması | Clowe ve ark. 2006 (arXiv astro-ph/0608407) |
+| Karanlık maddenin çarpışma sınırı | Randall ve ark. 2008 (arXiv 0704.0261) |
+
+## Öteki dersler (scripts/build-lessons.mjs, public/data/lessons.json)
+
+| Veri | Kaynak |
+|---|---|
+| Güneş, Vega, λ Leporis ve VB 8'in tayfları | CALSPEC, Hubble'ın ölçü yıldızları (STScI) |
+| 3C 273'ün tayfı | Brown ve ark. 2019, AGN tayf atlası |
+| Yıldızların yolları ve ömürleri | PARSEC 1.2S, Bressan ve ark. 2012 |
+| Aldebaran, Sirius B, Yengeç, Cygnus X-1 | Heiter ve ark. 2015; Joyce ve ark. 2018, Bond ve ark. 2017; Bietenholz & Nugent 2015; Miller-Jones ve ark. 2021 |
+| 51 Pegasi'nin hızları, 256 ölçüm | Butler ve ark. 2006 (Lick), NASA Ötegezegen Arşivi |
+| HD 189733'ün geçişi | TESS, 41. bölge (NASA/MIT, MAST); Agol ve ark. 2010; Torres ve ark. 2008 |
+| S2'nin 144 konumu | Gillessen ve ark. 2017, şekilden okundu; GRAVITY 2018, 2019 |
+| Sgr A*'nın halkası | Olay Ufku Teleskobu 2022 |
+| M33'ün dönme eğrisi | Corbelli ve ark. 2014 (arXiv 1409.2665), şekilden okundu |
+| 1.580 süpernova | Pantheon+, Scolnic ve ark. 2022; Brout ve ark. 2022 |
+| Galaksi çiftlerinin bağıntısı | BOSS, Ross ve ark. 2017 (arXiv 1607.03145), şekilden okundu; Alam ve ark. 2017 |
+| Ağın büyüme hızı | SDSS/eBOSS, Alam ve ark. 2021 (arXiv 2007.08991) |

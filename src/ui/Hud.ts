@@ -10,7 +10,9 @@ import { MainMenu } from './MainMenu';
 import { SolarMenu } from './SolarMenu';
 import { TimeControls } from './TimeControls';
 import { Search } from './Search';
-import { Layers, Toolbar } from './Toolbar';
+import { Layers, Toolbar, isTypingOrChord } from './Toolbar';
+import type { ScaleMode } from '../core/scale';
+import { tx } from '../i18n/core.ts';
 import { closePops } from './popButton';
 import { uiScale } from './UiScale';
 import { ScalePathBar } from './ScalePathBar';
@@ -69,33 +71,51 @@ export class Hud {
       sys.showOrbits = v;
       ctx.galactic.showTrails = v;
     };
-    // Spacecraft mode (U): the planets' lines and names give way to the craft and
-    // their paths; switching it off brings back what was on before.
-    let beforeCraft: { orbits: boolean; labels: boolean } | null = null;
+    // Spacecraft mode (its list in the left menu, U): everything at its true size and place, the craft
+    // with their trails among the planets' orbits. Leaving it brings back what was on before.
+    // Scale and overview together: the flight already ends at the distance of the new scale.
+    const homeAt = (mode: ScaleMode) => {
+      ctx.scaleTransition.set(mode);
+      ctx.engine.rig.holdFraming = true;
+      void ctx.scaleTransition.settled().then(() => (ctx.engine.rig.holdFraming = false));
+      void ctx.nav.home();
+    };
+    let beforeCraft: { orbits: boolean; labels: boolean; belts: boolean; galaxy: boolean; scale: ScaleMode } | null = null;
     const setCraftMode = (v: boolean) => {
       if (!ctx.spacecraft || ctx.spacecraft.visible === v) return;
       ctx.spacecraft.visible = v;
       if (v) {
-        beforeCraft = { orbits: sys.showOrbits, labels: this.labels.show };
-        setOrbits(false);
+        beforeCraft = { orbits: sys.showOrbits, labels: this.labels.show, belts: sys.showBelts, galaxy: ctx.galactic.enabled, scale: ctx.scaleTransition.mode };
+        if (ctx.galactic.enabled) ctx.galactic.enabled = false;
+        setOrbits(true);
+        sys.showBelts = false;
         this.labels.show = true;
+        ctx.nav.wide = true;
+        homeAt('real');
+        this.showNotice(tx('Uzay araçları: gerçek ölçek, gerçek yerler. Listeden çıkınca önceki görünüme dönersin.'));
       } else if (beforeCraft) {
         setOrbits(beforeCraft.orbits);
+        sys.showBelts = beforeCraft.belts;
         this.labels.show = beforeCraft.labels;
+        ctx.nav.wide = false;
+        if (beforeCraft.galaxy) ctx.galactic.enabled = true;
+        homeAt(beforeCraft.scale);
         beforeCraft = null;
       }
       layers.sync();
     };
     const layers = new Layers({
-      // In spacecraft mode the orbit toggle is about the craft's paths (planet lines are off there).
+      // In spacecraft mode the craft's paths go with the planets' lines.
       orbits: {
-        get: () => (ctx.spacecraft?.visible ? ctx.spacecraft.showPaths : sys.showOrbits),
-        set: (v) => (ctx.spacecraft?.visible ? (ctx.spacecraft.showPaths = v) : setOrbits(v)),
+        get: () => sys.showOrbits,
+        set: (v) => {
+          setOrbits(v);
+          if (ctx.spacecraft) ctx.spacecraft.showPaths = v || !ctx.spacecraft.visible;
+        },
       },
       labels: { get: () => this.labels.show, set: (v) => (this.labels.show = v) },
       belts: { get: () => sys.showBelts, set: (v) => (sys.showBelts = v) },
       galaxy: { get: () => ctx.galactic.enabled, set: (v) => (ctx.galactic.enabled = v) },
-      craft: { get: () => ctx.spacecraft?.visible ?? false, set: (v) => setCraftMode(v) },
       habitable: {
         get: () => science.habitableZones,
         set: (v) => {
@@ -126,7 +146,18 @@ export class Hud {
     // Left column: the bodies (and spacecraft). Bottom band: time · scale path · view tools.
     const left = document.createElement('div');
     left.className = 'hud-left';
-    left.append(new SolarMenu(ctx, () => setCraftMode(true)).el);
+    const menu = new SolarMenu(ctx, setCraftMode);
+    left.append(menu.el);
+    ctx.nav.scaleMode = () => ctx.scaleTransition.mode;
+    ctx.openCraft = (id) => void menu.openCraft(id);
+    // The sandbox's bodies leave their real orbits: the craft have no place there.
+    ctx.playground?.onChange(() => {
+      if (ctx.playground?.active) menu.closeCraft();
+    });
+    window.addEventListener('keydown', (e) => {
+      const other = ['mode-galaxy', 'mode-surface', 'mode-universe'].some((c) => document.body.classList.contains(c));
+      if (e.code === 'KeyU' && !other && !isTypingOrChord(e)) menu.toggleCraft();
+    });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
     this.path.el.dataset.reveal = '';
     this.path.el.style.setProperty('--i', '3');
@@ -173,7 +204,7 @@ export class Hud {
     // and explain the new controls once per visit.
     ctx.engine.rig.onRelease(() => {
       ctx.selection.select(null);
-      if (!this.freeNoticeShown) {
+      if (!this.freeNoticeShown && !ctx.spacecraft?.visible) {
         this.freeNoticeShown = true;
         this.showNotice(t.errors.freeCamera);
       }

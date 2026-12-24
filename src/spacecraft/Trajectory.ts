@@ -14,7 +14,12 @@ export type CraftCenter =
   | 'vesta'
   | 'ceres'
   | 'bennu'
-  | 'churyumov';
+  | 'churyumov'
+  | 'venus'
+  | 'mars'
+  | 'moon'
+  | 'eros'
+  | 'ryugu';
 
 export interface SegmentData {
   center: CraftCenter;
@@ -82,7 +87,8 @@ export class Trajectory {
   }
 
   load(): Promise<void> {
-    if (this.norad && !this.tleLoading) {
+    // Asked of CelesTrak only once the clock on the wall has left the data behind.
+    if (this.norad && !this.tleLoading && Date.now() / 86400000 + 2440587.5 > this.track.endJd - 1) {
       this.tleLoading = fetchTle(this.norad).then((el) => {
         this.tle = el;
         if (el)

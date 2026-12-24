@@ -39,7 +39,9 @@ void main() {
   float l = lu(c);
   c = max(mix(vec3(l), c, 1.25), 0.0) * pow(max(l, 1e-4) / 0.4, 0.3) * 0.46;
   float S = clamp(l, 0.0, 1.0);
-  vec3 st = stars(d, 150.0, 9.0, S) * 2.2 + stars(d, 420.0, 7.0, S) * 0.9 * (0.1 + S * 1.4) + stars(d, 1000.0, 3.0, S) * 0.42 * S;
+  // A telescope's narrow view shows fainter stars, as many to the picture as the wide one.
+  float z = uPix < 0.0003 ? exp2(floor(log2(0.0008 / uPix))) : 1.0;
+  vec3 st = stars(d, 150.0 * z, 9.0, S) * 2.2 + stars(d, 420.0 * z, 7.0, S) * 0.9 * (0.1 + S * 1.4) + stars(d, 1000.0 * z, 3.0, S) * 0.42 * S;
   if (uFocus.w > 0.0) {
     float sep = acos(clamp(dot(d, uFocus.xyz), -1.0, 1.0));
     float out1 = smoothstep(uFocus.w * 0.6, uFocus.w * 2.8, sep);

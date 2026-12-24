@@ -55,7 +55,8 @@ vec3 skyColor(vec3 d) {
   return texture2D(uSky, st).rgb * uSkyGain;
 }
 
-vec3 background(vec3 d) {
+// `rim`: how much of the picture's edge fades to the sky kept for rays that bend out of the picture.
+vec3 background(vec3 d, float rim) {
   vec3 col = skyColor(d);
   vec3 dc = vec3(dot(uCamRot[0], d), dot(uCamRot[1], d), dot(uCamRot[2], d));
   float zf = max(-dc.z, 1e-4);
@@ -63,7 +64,7 @@ vec3 background(vec3 d) {
   float m = max(abs(ndc.x), abs(ndc.y));
   if (dc.z < -1e-4 && m < 1.0) {
     vec3 scene = texture2D(inputBuffer, clamp(ndc * 0.5 + 0.5, 0.0, 1.0)).rgb;
-    col = mix(col, scene, smoothstep(1.0, 0.85, m));
+    col = mix(col, scene, smoothstep(1.0, 1.0 - rim, m));
   }
   return col;
 }
@@ -152,7 +153,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
       vec3 c = ro - rd * B;
       float b = max(length(c), 1e-3);
       vec3 bent = normalize(rd - c / b * (2.0 / b));
-      outputColor = vec4(background(bent), inputColor.a);
+      // Hardly bent, a ray stays in the picture: no fade there.
+      outputColor = vec4(background(bent, clamp(4.0 / (b * uTanHalf), 0.001, 0.15)), inputColor.a);
       return;
     }
     p = ro + rd * (-B - sqrt(disc2));
@@ -197,7 +199,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
     p = pn;
     v = vn;
   }
-  vec3 bg = captured ? vec3(0.0) : uLens < 0.5 ? inputColor.rgb : background(normalize(v));
+  vec3 bg = captured ? vec3(0.0) : uLens < 0.5 ? inputColor.rgb : background(normalize(v), clamp(2.0 * length(normalize(v) - rd) / uTanHalf, 0.001, 0.15));
   vec3 col = acc.rgb + (1.0 - acc.a) * bg;
   if (uLens < 0.5 && dot(ro, rd) < 0.0) {
     float b = length(cross(ro, rd));

@@ -45,11 +45,16 @@ const DEG = Math.PI / 180;
  * n: north Galactic pole. The mid-plane passes Z0 below the Sun.
  */
 export const GAL = (() => {
-  const toCentre = galacticToScene(0, 0);
+  // Towards Sgr A* itself (Reid & Brunthaler 2004), 0.07° from l = 0, b = 0; the plane runs through it,
+  // tilted so that the Sun stands Z0 above.
+  const toCentre = equatorialToScene(266.4168, -29.0078);
+  const centre = toCentre.clone().multiplyScalar(R0_PC);
+  const tilt = Math.asin(Z0_PC / R0_PC);
   const n = galacticToScene(0, Math.PI / 2);
-  const ys = galacticToScene(Math.PI / 2, 0);
+  n.addScaledVector(toCentre, -n.dot(toCentre)).normalize().multiplyScalar(Math.cos(tilt)).addScaledVector(toCentre, -Math.sin(tilt));
   const xs = toCentre.clone().negate();
-  const centre = toCentre.clone().multiplyScalar(R0_PC).addScaledVector(n, -Z0_PC);
+  xs.addScaledVector(n, -xs.dot(n)).normalize();
+  const ys = xs.clone().cross(n);
   return { xs, ys, n, centre };
 })();
 

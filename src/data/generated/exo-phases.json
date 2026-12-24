@@ -1,0 +1,348 @@
+{
+ "_source": "NASA Exoplanet Archive (table ps) by scripts/build-exo-phases.mjs. jd: conjunction (between star and Earth); days: period; turns: uncertainty of the place today.",
+ "planets": {
+  "epseri/b": {
+   "jd": 2454247.88583,
+   "days": 2502,
+   "turns": 0.012,
+   "kind": "periastron",
+   "ref": "Benedict et al. 2006"
+  },
+  "kepler22/b": {
+   "jd": 2454966.69506,
+   "days": 289.864456,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Q1-Q16 KOI Table"
+  },
+  "hd189733/b": {
+   "jd": 2456194.06762,
+   "days": 2.218574944,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Kokori et al. 2023"
+  },
+  "proxima/b": {
+   "jd": 2457897.9,
+   "days": 11.185,
+   "turns": 0.039,
+   "kind": "conjunction",
+   "ref": "Damasso et al. 2020"
+  },
+  "trappist1/b": {
+   "jd": 2457322.51419,
+   "days": 1.51088432,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "trappist1/c": {
+   "jd": 2457282.81139,
+   "days": 2.42179346,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "trappist1/d": {
+   "jd": 2457670.1463,
+   "days": 4.04978035,
+   "turns": 0.001,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "trappist1/e": {
+   "jd": 2457660.36766,
+   "days": 6.09956479,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "trappist1/f": {
+   "jd": 2457671.37373,
+   "days": 9.20659399,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "trappist1/g": {
+   "jd": 2457665.36284,
+   "days": 12.3535557,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "trappist1/h": {
+   "jd": 2457662.57415,
+   "days": 18.7672745,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Ducrot et al. 2020"
+  },
+  "barnard/b": {
+   "jd": 2460244.10525,
+   "days": 3.1542,
+   "turns": 0.054,
+   "kind": "periastron",
+   "ref": "Basant et al. 2025"
+  },
+  "barnard/c": {
+   "jd": 2460242.91222,
+   "days": 4.1244,
+   "turns": 0.047,
+   "kind": "periastron",
+   "ref": "Basant et al. 2025"
+  },
+  "barnard/d": {
+   "jd": 2460244.60291,
+   "days": 2.3402,
+   "turns": 0.072,
+   "kind": "periastron",
+   "ref": "Basant et al. 2025"
+  },
+  "barnard/e": {
+   "jd": 2460247.42244,
+   "days": 6.7392,
+   "turns": 0.094,
+   "kind": "periastron",
+   "ref": "Basant et al. 2025"
+  },
+  "51peg/b": {
+   "jd": 2456326.9323,
+   "days": 4.2307966,
+   "turns": 0.001,
+   "kind": "conjunction",
+   "ref": "Cont et al. 2026"
+  },
+  "kepler186/c": {
+   "jd": 2454970.97708,
+   "days": 7.26730023,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Holczer et al. 2016"
+  },
+  "kepler186/d": {
+   "jd": 2454969.8735,
+   "days": 13.34302938,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Holczer et al. 2016"
+  },
+  "kepler186/b": {
+   "jd": 2454966.33143,
+   "days": 3.88678897,
+   "turns": 0.001,
+   "kind": "conjunction",
+   "ref": "Holczer et al. 2016"
+  },
+  "kepler186/e": {
+   "jd": 2454986.79935,
+   "days": 22.407791,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Holczer et al. 2016"
+  },
+  "kepler186/f": {
+   "jd": 2455009.76728,
+   "days": 129.9533307,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Holczer et al. 2016"
+  },
+  "kepler452/b": {
+   "jd": 2455147.9836,
+   "days": 384.843022,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Morton et al. 2016"
+  },
+  "toi700/b": {
+   "jd": 2458880.0994,
+   "days": 9.97722,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Pass et al. 2026"
+  },
+  "toi700/c": {
+   "jd": 2458821.6219,
+   "days": 16.0511039,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Pass et al. 2026"
+  },
+  "toi700/d": {
+   "jd": 2460763.01612,
+   "days": 37.423457,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Pass et al. 2026"
+  },
+  "toi700/e": {
+   "jd": 2460772.46343,
+   "days": 27.810124,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Pass et al. 2026"
+  },
+  "55cnc/b": {
+   "jd": 2455495.595,
+   "days": 14.651552,
+   "turns": 0.001,
+   "kind": "conjunction",
+   "ref": "Moutou et al. 2026"
+  },
+  "55cnc/c": {
+   "jd": 2455491.23,
+   "days": 44.3936,
+   "turns": 0.011,
+   "kind": "conjunction",
+   "ref": "Moutou et al. 2026"
+  },
+  "55cnc/d": {
+   "jd": 2451517.8,
+   "days": 4799,
+   "turns": 0.005,
+   "kind": "conjunction",
+   "ref": "Moutou et al. 2026"
+  },
+  "55cnc/e": {
+   "jd": 2458723.38328,
+   "days": 0.73654604,
+   "turns": 0.001,
+   "kind": "conjunction",
+   "ref": "Zhang et al. 2021"
+  },
+  "55cnc/f": {
+   "jd": 2455236.4,
+   "days": 260.58,
+   "turns": 0.017,
+   "kind": "conjunction",
+   "ref": "Moutou et al. 2026"
+  },
+  "kelt9/b": {
+   "jd": 2458955.97092,
+   "days": 1.48111874,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Kokori et al. 2023"
+  },
+  "wasp12/b": {
+   "jd": 2459550.24315,
+   "days": 1.09141866569,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Sodickson & Grunblatt 2025"
+  },
+  "kepler16/b": {
+   "jd": 2455212.12316,
+   "days": 228.776,
+   "turns": 0.05,
+   "kind": "conjunction",
+   "ref": "Doyle et al. 2011"
+  },
+  "betapic/b": {
+   "jd": 2449332.80675,
+   "days": 8682,
+   "turns": 0.009,
+   "kind": "periastron",
+   "ref": "Sutlieff et al. 2026"
+  },
+  "betapic/c": {
+   "jd": 2459409.65194,
+   "days": 1202,
+   "turns": 0.036,
+   "kind": "periastron",
+   "ref": "Sutlieff et al. 2026"
+  },
+  "gj581/b": {
+   "jd": 2454724.631,
+   "days": 5.36879,
+   "turns": 0.036,
+   "kind": "conjunction",
+   "ref": "Rosenthal et al. 2021"
+  },
+  "gj581/c": {
+   "jd": 2455183.69,
+   "days": 12.9144,
+   "turns": 0.171,
+   "kind": "conjunction",
+   "ref": "Rosenthal et al. 2021"
+  },
+  "kepler90/h": {
+   "jd": 2454973.50056,
+   "days": 331.60296,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Shaw et al. 2025"
+  },
+  "kepler90/g": {
+   "jd": 2454980.05687,
+   "days": 210.6013843,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Q1-Q17 DR25 KOI Table"
+  },
+  "kepler90/d": {
+   "jd": 2454991.96011,
+   "days": 59.73721246,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Holczer et al. 2016"
+  },
+  "kepler90/e": {
+   "jd": 2454967.3,
+   "days": 91.9401253,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Q1-Q17 DR25 KOI Table"
+  },
+  "kepler90/c": {
+   "jd": 2454972.5687,
+   "days": 8.719375,
+   "turns": 0.002,
+   "kind": "conjunction",
+   "ref": "Cabrera et al. 2014"
+  },
+  "kepler90/b": {
+   "jd": 2454970.6906,
+   "days": 7.008151,
+   "turns": 0.002,
+   "kind": "conjunction",
+   "ref": "Cabrera et al. 2014"
+  },
+  "kepler90/f": {
+   "jd": 2455087.71013,
+   "days": 124.91349729,
+   "turns": 0,
+   "kind": "conjunction",
+   "ref": "Gajdoš et al. 2019"
+  },
+  "kepler90/i": {
+   "jd": 2455644.3488,
+   "days": 14.44912,
+   "turns": 0.006,
+   "kind": "conjunction",
+   "ref": "Shallue & Vanderburg 2018"
+  },
+  "psrb1257/b": {
+   "jd": 2449771.9155,
+   "days": 25.262,
+   "turns": 0.055,
+   "kind": "periastron",
+   "ref": "Konacki and Wolszczan 2003"
+  },
+  "psrb1257/c": {
+   "jd": 2449739.0858,
+   "days": 66.5419,
+   "turns": 0.002,
+   "kind": "periastron",
+   "ref": "Konacki and Wolszczan 2003"
+  },
+  "psrb1257/d": {
+   "jd": 2449762.00759,
+   "days": 98.2114,
+   "turns": 0.001,
+   "kind": "periastron",
+   "ref": "Konacki and Wolszczan 2003"
+  }
+ }
+}

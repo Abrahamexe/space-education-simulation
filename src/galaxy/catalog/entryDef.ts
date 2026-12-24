@@ -148,7 +148,7 @@ function hole(e: CatalogEntry): SystemDef {
     framePc: (4 * a) / AU_PER_PC,
     stars: [
       { name: tx('Kara delik'), radiusSun: 0, tempK: 0, massSun: mass, blackHole: true },
-      { name: tx('Eş yıldız'), radiusSun: (roche(q) * a) / SUN_RADIUS_AU, tempK: temp, massSun: m2 },
+      { name: tx('Eş yıldız'), radiusSun: (roche(q) * a) / SUN_RADIUS_AU, tempK: temp, massSun: m2, unmeasured: 'assumed' },
     ],
     orbit: { aAu: a, e: 0, iDeg: e.get('inc') ?? 40 + 35 * r(1), OmegaDeg: 360 * r(2), omegaDeg: 0, periodYears: days / 365.25, tP: 2020 },
     accretion: { outerAu: a * 0.4 },
@@ -447,7 +447,7 @@ function pulsar(e: CatalogEntry): Drawn {
       framePc: (3.2 * a) / AU_PER_PC,
       stars: [
         { name: tx('Pulsar'), radiusSun: 0, tempK: 0, massSun: m1, pulsar: spin((0.35 * a) / AU_PER_PC) },
-        { name: tx('Eş'), massSun: m2, ...star },
+        { name: tx('Eş'), massSun: m2, unmeasured: 'assumed', ...star },
       ],
       orbit: { aAu: a, e: Math.min(0.95, e.get('ecc') ?? 0), iDeg: 60, OmegaDeg: 360 * r(4), omegaDeg: 360 * r(5), periodYears: pb / 365.25, tP: 2020 },
       facts: { type: type(recycled ? tx('Milisaniye pulsarı (ikili)') : tx('İkili pulsar'), e), stats, text: text.filter(Boolean).join(' ') },
@@ -546,7 +546,7 @@ function system(e: CatalogEntry): SystemDef {
     kind: 'system',
     category: 'system',
     framePc: (2.4 * wide) / AU_PER_PC,
-    stars: [{ name: e.name, radiusSun: R, tempK: T, massSun: M }],
+    stars: [{ name: e.name, radiusSun: R, tempK: T, massSun: M, ...(missing.length ? { unmeasured: 'assumed' as const } : e.get('teff') === null || e.get('rad') === null ? { unmeasured: 'derived' as const } : {}) }],
     ...(planets.length ? { planets, planetInclinationDeg: inc ?? 60 } : {}),
     supergiant: R > 60 && T < 5000,
     facts,

@@ -25,7 +25,7 @@ import type { Focusable, FrameContext } from '../core/types';
 import { keplerStep } from '../playground/kepler';
 import type { CraftMapper } from './CraftMapper';
 import { ribbonData, ribbonGeometry, setRibbonRange, writeRibbon, type RibbonData } from './Ribbon';
-import { buildSchematic } from './schematic';
+import { buildFrom, buildSchematic } from './schematic';
 import pathVert from '../shaders/spacecraft/path.vert?raw';
 import pathFrag from '../shaders/spacecraft/path.frag?raw';
 import { Trajectory, type CraftState, type SegmentData } from './Trajectory';
@@ -54,9 +54,9 @@ const BEAM_PX = 3.2;
 /** The future of a voyage is dashed: one dash per this many samples. */
 const FUTURE_DASH = 6;
 /** Path and orbit opacity: at rest, and for the selected craft (hovered: halfway). */
-const PATH_REST = 0.16;
+const PATH_REST = 0.5;
 const PATH_LIT = 0.9;
-const ORBIT_REST = 0.24;
+const ORBIT_REST = 0.3;
 const ORBIT_LIT = 0.92;
 /**
  * Voyage paths follow the craft's own interpolation between the data
@@ -66,6 +66,14 @@ const ORBIT_LIT = 0.92;
  */
 const PATH_TOLERANCE = 0.006;
 const PATH_MAX_DEPTH = 6;
+
+/** Paths at rest are pale, so the planets' coloured orbits stay apart from them; the chosen craft's takes its colour. */
+const PALE = new Color(0.72, 0.78, 0.86);
+/** A craft this close (CSS px) to the body it circles is part of that body's dot: neither marked nor named. */
+const CROWD_PX = 18;
+/** The trail at rest: this share of one turn round the Sun (all of it for a craft leaving the Solar System). */
+const TRAIL_TURNS = 0.8;
+const GM_SUN = 132712440041.9;
 
 /** A double-precision position as two float32 parts (see path.vert, RTE). */
 function splitCamera(p: Vector3, hi: Vector3, lo: Vector3): void {
@@ -110,6 +118,8 @@ export class Spacecraft implements Focusable {
   readonly trajectory: Trajectory;
   /** Not drawn, picked or labelled (no data for the date). */
   hidden = true;
+  /** Too close to its planet on the screen to be told apart: no name, no marker. */
+  unnamed = false;
   heliocentricDistanceKm = 0;
   earthDistanceKm = 0;
   private readonly pivot = new Group();
@@ -143,6 +153,7 @@ export class Spacecraft implements Focusable {
   private readonly orbit: Mesh;
   private orbitJd = -Infinity;
   private emphasis = 0;
+  private readonly tint: Color;
   /** Size multiplier over the bodies' size curve (developer panel). */
   private exag = 1;
   /** Where the telescope points (live observation): a beam from the craft along this direction. */
@@ -151,7 +162,6 @@ export class Spacecraft implements Focusable {
   /** Developer panel: path brightness and marker size factors, every Earth orbiter's orbit on. */
   pathGain = 1;
   markerScale = 1;
-  showAllOrbits = false;
   /** Paths and orbits drawn at all (the orbit toggle in spacecraft mode). */
   pathsOn = true;
 
@@ -164,6 +174,7 @@ export class Spacecraft implements Focusable {
     private readonly envMap: Texture,
   ) {
     this.trajectory = new Trajectory(def.track, track, def.norad);
+    this.tint = new Color(...def.color);
     this.radius = this.drawnRadius();
     this.group.name = `craft-${def.id}`;
     this.group.add(this.pivot);
@@ -189,6 +200,7 @@ export class Spacecraft implements Focusable {
           uEdge: { value: 0.5 },
           uDash: { value: dash },
           uTaper: { value: 0 },
+          uTrail: { value: new Vector2(0, 0) },
           uCamHi: { value: new Vector3() },
           uCamLo: { value: new Vector3() },
         },
@@ -274,6 +286,7 @@ export class Spacecraft implements Focusable {
           uEdge: { value: 0.5 },
           uDash: { value: 0 },
           uTaper: { value: 0.85 },
+          uTrail: { value: new Vector2(0, 0) },
         },
         transparent: true,
         depthWrite: false,
@@ -302,7 +315,8 @@ export class Spacecraft implements Focusable {
    */
   pathLabelAnchor(out: Vector3): Vector3 | null {
     const p = this.path;
-    if (!p || !this.pathBuilt || !p.past.visible || this.hidden) return null;
+    // Only the whole voyage of the chosen craft is long enough to need its name again.
+    if (!p || !this.pathBuilt || !p.past.visible || this.hidden || this.emphasis < 1) return null;
     const now = this.indexAfter(this.jd);
     const span = this.def.trailYears ? this.def.trailYears * 365.25 : Infinity;
     const a = Number.isFinite(span) ? this.indexAfter(this.jd - span) : 0;
@@ -388,6 +402,7 @@ export class Spacecraft implements Focusable {
       this.modelState = 'ready';
     };
     if ('schematic' in m) done(buildSchematic(m.schematic));
+    else if ('build' in m) done(buildFrom(m.build));
     else
       this.gltf
         .loadAsync(`${import.meta.env.BASE_URL}models/spacecraft/${m.glb}.glb`)
@@ -573,13 +588,18 @@ export class Spacecraft implements Focusable {
     const p = this.path!;
     const now = this.indexAfter(this.jd);
     const n = p.times.length;
-    const span = this.def.trailYears ? this.def.trailYears * 365.25 : Infinity;
+    const full = this.emphasis >= 1;
+    const span = full ? (this.def.trailYears ? this.def.trailYears * 365.25 : Infinity) : onPath ? this.trailDays() : 0;
     const a = Number.isFinite(span) ? this.indexAfter(this.jd - span) : 0;
     const b = Number.isFinite(span) ? this.indexAfter(this.jd + span) : n;
     const tips = onPath && now > 0 && now < n;
     setRibbonRange(p.past.geometry, a, tips ? now : Math.min(now + 1, n));
     setRibbonRange(p.future.geometry, tips ? now : Math.max(now - 1, 0), b);
     p.pastTip.userData.on = p.futureTip.userData.on = tips;
+    // At rest the line dies away behind the craft; the chosen craft shows its whole voyage.
+    const from = p.along[Math.min(a, n - 1)] ?? 0;
+    const to = p.along[Math.min(now, n - 1)] ?? 0;
+    (p.past.material as ShaderMaterial).uniforms.uTrail.value.set(full ? 0 : from, full ? 0 : to);
     if (!tips) return;
     const i0 = (now - 1) * 3;
     const i1 = now * 3;
@@ -589,6 +609,14 @@ export class Spacecraft implements Focusable {
     const k1 = p.along[now];
     this.tipPts.set([pt[i0], pt[i0 + 1], pt[i0 + 2], this.abs.x, this.abs.y, this.abs.z, pt[i1], pt[i1 + 1], pt[i1 + 2]]);
     writeRibbon(p.tip, this.tipPts, (i) => (i === 0 ? k0 : i === 2 ? k1 : k0 + (k1 - k0) * f));
+  }
+
+  /** How far back the resting trail goes: most of one turn round the Sun, everything for an escaping craft. */
+  private trailDays(): number {
+    const { r, v, center } = this.state;
+    if (center !== 'sun') return 120;
+    const a = 1 / (2 / Math.hypot(...r) - (v[0] ** 2 + v[1] ** 2 + v[2] ** 2) / GM_SUN);
+    return a > 0 ? (TRAIL_TURNS * 2 * Math.PI * Math.sqrt(a ** 3 / GM_SUN)) / 86400 : Infinity;
   }
 
   private readonly tipPts = new Float64Array(9);
@@ -649,7 +677,7 @@ export class Spacecraft implements Focusable {
    * spacecraft (only its own path is drawn then).
    */
   update(ctx: FrameContext, show: boolean): void {
-    const jd = ctx.time.jd;
+    const jd = ctx.time.jdTdb;
     this.jd = jd;
     const tr = this.trajectory;
     if (!tr.loaded) {
@@ -697,10 +725,16 @@ export class Spacecraft implements Focusable {
       bu.uHalf.value = (BEAM_PX * ctx.pixelRatio) / 2 / Math.max(ctx.viewportHeight, 1);
       bu.uEdge.value = Math.min(1, 2 / Math.max(BEAM_PX * ctx.pixelRatio, 2));
     }
-    const m = 1 - MathUtils.smoothstep(px, MARKER_FADE_PX[0], MARKER_FADE_PX[1]);
+    // A satellite seen from far off is lost in its planet's dot.
+    // (The Lagrange points are the Earth's from afar too: their trails would all lie on its orbit.)
+    const about = this.mapper.body(this.onSurface(jd) ? this.def.landed!.body : s.center === 'sun' ? 'earth' : s.center);
+    const apart = about ? (this.abs.distanceTo(about.getAbsolutePosition(this.tmp)) / Math.max(camDist, 1e-12)) * (focal / ctx.pixelRatio) : Infinity;
+    this.unnamed = apart < CROWD_PX && this.emphasis === 0;
+    const clear = Math.max(this.emphasis, MathUtils.smoothstep(apart, CROWD_PX * 0.7, CROWD_PX * 1.5));
+    const m = this.unnamed ? 0 : 1 - MathUtils.smoothstep(px, MARKER_FADE_PX[0], MARKER_FADE_PX[1]);
     this.marker.visible = m > 0.01;
     this.marker.material.opacity = m * (0.65 + 0.35 * this.emphasis);
-    this.marker.scale.setScalar((0.011 + 0.004 * this.emphasis) * this.markerScale);
+    this.marker.scale.setScalar((0.007 + 0.005 * this.emphasis) * this.markerScale);
 
     // Paths.
     // On the surface past the data: the last (cruise) segment.
@@ -718,18 +752,20 @@ export class Spacecraft implements Focusable {
     if (this.path && this.pathBuilt) {
       this.updatePathSplit(modeOf(seg) === 'helio');
       // Faint at rest so a crowd of paths stays readable; the chosen craft's stands out.
-      const o = (PATH_REST + (PATH_LIT - PATH_REST) * this.emphasis) * this.pathGain;
+      const o = (PATH_REST + (PATH_LIT - PATH_REST) * this.emphasis) * this.pathGain * clear;
       this.setLine(ctx, this.path.past, o);
       this.setLine(ctx, this.path.future, o * 0.8);
       for (const m of [this.path.past, this.path.future]) {
         const u = (m.material as ShaderMaterial).uniforms;
         splitCamera(camAbs, u.uCamHi.value, u.uCamLo.value);
       }
-      // The layer is a mode of its own (planet lines hidden): every path shows,
-      // except on a craft close-up, where only its own does.
+      // Every trail shows, except on a craft close-up, where only its own does.
       const on = this.pathsOn && (!closeUp || this.emphasis > 0);
-      this.path.past.visible = this.path.future.visible = on;
-      this.path.pastTip.visible = this.path.futureTip.visible = on && this.path.pastTip.userData.on === true;
+      const ahead = on && this.emphasis >= 1;
+      this.path.past.visible = on;
+      this.path.future.visible = ahead;
+      this.path.pastTip.visible = on && this.path.pastTip.userData.on === true;
+      this.path.futureTip.visible = ahead && this.path.pastTip.userData.on === true;
     }
     if (modeOf(seg) === 'sat') {
       const centerDist = Math.hypot(...s.r);
@@ -740,7 +776,7 @@ export class Spacecraft implements Focusable {
       this.orbit.position.copy(centre);
       const camToCenter = centre.distanceTo(camAbs);
       const inside = camToCenter < extent * ORBIT_INSIDE;
-      const near = this.pathsOn && (this.emphasis > 0 || this.showAllOrbits || (!inside && !closeUp));
+      const near = this.pathsOn && (this.emphasis > 0 || (!inside && !closeUp && !this.unnamed));
       this.orbit.visible = near;
       if (near && Math.abs(jd - this.orbitJd) > seg.step * 0.25) {
         this.orbitJd = jd;
@@ -756,6 +792,7 @@ export class Spacecraft implements Focusable {
   private setLine(ctx: FrameContext, l: Mesh, opacity: number): void {
     const u = (l.material as ShaderMaterial).uniforms;
     u.uOpacity.value = opacity;
+    (u.uColor.value as Color).copy(PALE).lerp(this.tint, this.emphasis);
     u.uFade.value.set(this.radius * 6, this.radius * 60);
     const px = (LINE_PX[0] + (LINE_PX[1] - LINE_PX[0]) * this.emphasis) * ctx.pixelRatio;
     u.uHalf.value = px / 2 / Math.max(ctx.viewportHeight, 1);

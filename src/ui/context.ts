@@ -21,6 +21,8 @@ export interface UiContext {
   quality: QualityManager;
   playground?: Playground;
   spacecraft?: SpacecraftLayer;
+  /** Into the spacecraft mode and to this craft (search). */
+  openCraft?: (id: string) => void;
   /** The "Katmanlar" panels of the other views; each shows in its own view. */
   viewLayers: readonly HTMLElement[];
 }

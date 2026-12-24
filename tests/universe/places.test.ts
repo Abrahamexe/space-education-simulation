@@ -52,3 +52,13 @@ test('a Local Group galaxy is drawn by the map: only its black hole is a close-u
   assert.ok(holeNameOf('lg-Andromeda (M31)'));
   assert.equal(closeUpOf('lg-Üçgen (M33)'), undefined);
 });
+
+test('a cluster and its close-up stand at the same place', () => {
+  const pairs: [string, string][] = [['perseus', 'perseuscl'], ['virgo', 'm87']];
+  for (const [mark, close] of pairs) {
+    const a = LANDMARKS.find((l) => l.id === mark)!;
+    const b = place(close);
+    assert.ok(Math.hypot(a.ra - b.ra, a.dec - b.dec) < 0.5, close);
+    assert.ok(Math.abs(a.distMpc! / b.distMpc! - 1) < 0.01, close);
+  }
+});

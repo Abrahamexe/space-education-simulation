@@ -26,6 +26,7 @@ import { GalaxyView } from './galaxy/GalaxyView';
 import { ViewSwitch } from './core/ViewSwitch';
 import { GalaxyHud } from './ui/GalaxyHud';
 import { UniverseHud } from './ui/UniverseHud';
+import { setLessonApp } from './ui/lessons/lessons';
 import { UniverseView } from './universe/UniverseView';
 import { SurfaceView } from './surface/SurfaceView';
 import { SurfaceHud } from './ui/SurfaceHud';
@@ -142,6 +143,7 @@ async function boot(): Promise<void> {
   setMotion(() => engine.rig.isFlying || views.moving || galaxy.moving || universe.moving);
   const galaxyHud = new GalaxyHud(engine, galaxy, (level) => views.navigateTo(level));
   const universeHud = new UniverseHud(engine, universe, (level) => views.navigateTo(level));
+  setLessonApp({ engine, views, nav, galaxy, universe });
   views.scaleHandler = (id) => universeHud.selectScale(id);
   views.placeHandler = (id) => universeHud.goPlace(id);
   galaxyHud.showOnMap = (id) => views.showOnMap(id);

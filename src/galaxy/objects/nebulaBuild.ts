@@ -145,6 +145,8 @@ export interface NebulaBuildInput {
   particleSize: number;
   /** Its gas goes on round the picture (edgeMask). */
   wide?: boolean;
+  /** Stars from side to side, no outline of its own (edgeMask). */
+  field?: boolean;
   /** Spread stars like the picture's light (memberStars.ts). */
   members?: boolean;
   /** Stars of the disc round it (surroundData.ts); null: nothing round it. */
@@ -191,7 +193,7 @@ export function computeNebula(inp: NebulaBuildInput): NebulaBuildOutput {
     lin[3 * k + 1] = LIN[px[k * 4 + 1]];
     lin[3 * k + 2] = LIN[px[k * 4 + 2]];
   }
-  const { alpha, cover: coverF, sky } = edgeAlpha(lin, N, inp.wide);
+  const { alpha, cover: coverF, sky } = edgeAlpha(lin, N, inp.wide, inp.field);
   if (inp.depth.model === 'ellipsoid') {
     // A ball of stars has no end within the picture: it fades in the round, so no corner of the frame shows.
     for (let k = 0; k < N * N; k++) {

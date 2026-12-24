@@ -40,6 +40,13 @@ export class ScaleTransition implements Updatable {
     this.set(this.target === 'real' ? 'cinematic' : 'real');
   }
 
+  /** Resolves once no switch is under way. */
+  settled(): Promise<void> {
+    return this.anim ? new Promise((r) => this.waiting.push(r)) : Promise.resolve();
+  }
+
+  private waiting: (() => void)[] = [];
+
   onChange(fn: (mode: ScaleMode) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -50,6 +57,9 @@ export class ScaleTransition implements Updatable {
     if (!a) return;
     const t = Math.min(1, (performance.now() - a.start) / a.duration);
     scale.setBlend(a.from + (a.to - a.from) * a.ease(t));
-    if (t >= 1) this.anim = null;
+    if (t >= 1) {
+      this.anim = null;
+      this.waiting.splice(0).forEach((fn) => fn());
+    }
   }
 }

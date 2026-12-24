@@ -43,7 +43,7 @@ const UP_SCENE = new Vector3(0, 1, 0);
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Scene direction of an equatorial RA/Dec. */
-function sceneDir(ra: number, dec: number, out = new Vector3()): Vector3 {
+export function sceneDir(ra: number, dec: number, out = new Vector3()): Vector3 {
   return radecUnit(ra, dec, out).applyMatrix4(EQ_TO_SCENE).normalize();
 }
 
@@ -96,6 +96,8 @@ export class UniverseView implements Updatable {
   private galaxiesFlag = true;
   /** The formation time-lapse (built on first use). */
   private sim: CosmicWebSim | null = null;
+  /** The run before, shown until the new one has worked out its field. */
+  private simBefore: CosmicWebSim | null = null;
   private simOn = false;
   private simT = SIM_T0;
   private simPlaying = true;
@@ -272,7 +274,10 @@ export class UniverseView implements Updatable {
 
   /** Rebuild the time-lapse with other parameters (lab experiment) and show today. */
   rebuildSim(opts: { amp: number; om: number }): void {
-    if (this.sim) {
+    if (this.sim?.ready) {
+      this.dropSimBefore();
+      this.simBefore = this.sim;
+    } else if (this.sim) {
       this.scene.remove(this.sim.group);
       this.sim.dispose();
     }
@@ -283,6 +288,13 @@ export class UniverseView implements Updatable {
     this.simT = AGE_NOW;
     this.simPlaying = false;
     this.settingFns.forEach((f) => f());
+  }
+
+  private dropSimBefore(): void {
+    if (!this.simBefore) return;
+    this.scene.remove(this.simBefore.group);
+    this.simBefore.dispose();
+    this.simBefore = null;
   }
 
   /** Points of the time-lapse, by quality level (used by the next run). */
@@ -296,6 +308,7 @@ export class UniverseView implements Updatable {
   exitSim(): void {
     if (!this.simOn) return;
     this.simOn = false;
+    this.dropSimBefore();
     if (this.sim) this.sim.group.visible = false;
     this.model.group.visible = true;
     this.model.sceneGroup.visible = true;
@@ -448,6 +461,11 @@ export class UniverseView implements Updatable {
     const dir = this.camera.position.clone().normalize();
     this.fns.forEach((f) => f(false));
     this.exitHandler?.(dir);
+  }
+
+  /** On the way home to the galaxy view. */
+  get goingHome(): boolean {
+    return this.activeFlag && this.returning;
   }
 
   /** Back to the galaxy: fly to the Milky Way, then hand over. */
@@ -650,7 +668,8 @@ export class UniverseView implements Updatable {
           this.settingFns.forEach((f) => f());
         }
       }
-      const s = this.sim;
+      if (this.sim.ready) this.dropSimBefore();
+      const s = this.simBefore ?? this.sim;
       s.setTime(this.simT);
       s.setScale(scale);
       // Gas joins after recombination, falling into the wells dark matter has already dug.

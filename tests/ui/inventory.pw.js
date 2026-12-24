@@ -82,7 +82,7 @@ async (page) => {
   const S = 'solar';
   if (!mobile) for (const [n, s] of [['marka', '.brand'], ['canlı okuma', '.readout'], ['geliştirici', '.dev-toggle'], ['hız', '.time-rate']]) await has(S, n, [s]);
   await common(S);
-  await layers(S, '.lay-solar', ['orbits', 'labels', 'belts', 'habitable', 'craft', 'galaxy'].map((n) => `data-layer="${n}"`));
+  await layers(S, '.lay-solar', ['orbits', 'labels', 'belts', 'habitable', 'galaxy'].map((n) => `data-layer="${n}"`));
   await lists(S, '.hud-left', [['planet', 'pluto'], ['moon', 'europa'], ['dwarf', 'ceres'], ['asteroid', ''], ['comet', ''], ['region', ''], ['craft', 'hubble']]);
   await has(S, 'oyun alanı', ['.hud-left [data-sec="playground"]']);
   for (const a of ['slower', 'play', 'faster', 'now']) await has(S, `zaman ${a}`, [`.time [data-act="${a}"]`]);
@@ -92,7 +92,7 @@ async (page) => {
   await has(S, 'Sinematik/Gerçek', ['.tools .segmented >> nth=0']);
   await has(S, 'Yörünge/Serbest', ['.tools .segmented >> nth=1']);
   await esc();
-  for (const [n, k] of [['orbits', 'y'], ['labels', 'e'], ['belts', 'k'], ['habitable', 'b'], ['craft', 'u'], ['galaxy', 'g']]) await key(S, n, k, `.lay-solar [data-layer="${n}"]`, 'aria-pressed');
+  for (const [n, k] of [['orbits', 'y'], ['labels', 'e'], ['belts', 'k'], ['habitable', 'b'], ['galaxy', 'g']]) await key(S, n, k, `.lay-solar [data-layer="${n}"]`, 'aria-pressed');
   {
     checked++;
     const paused = () => page.evaluate(() => window.__space.engine.time.paused);
@@ -102,6 +102,19 @@ async (page) => {
     await page.waitForTimeout(250);
     if ((await paused()) === before) missing.push(`${S}: kısayol Space (zaman)`);
     await page.keyboard.press('Space');
+  }
+
+  {
+    // The spacecraft list is a mode: true scale while it is open, the scale from before once it is left.
+    checked++;
+    const state = () => page.evaluate(() => `${window.__space.nav.scaleMode()} ${!!document.querySelector('.hud-left .dm-row[data-id="hubble"]')}`);
+    const before = await state();
+    await page.keyboard.press('u');
+    await page.waitForTimeout(4000);
+    const during = await state();
+    await page.keyboard.press('u');
+    await page.waitForTimeout(4000);
+    if (during !== 'real true' || (await state()) !== before) missing.push(`${S}: uzay araçları modu (U)`);
   }
 
   // Info panel (Mars).

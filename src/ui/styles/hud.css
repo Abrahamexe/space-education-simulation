@@ -462,8 +462,6 @@
   }
 }
 
-/* Spacecraft button at the end of the bar, and its list. */
-
 /* ---- Time controls ------------------------------------------------------------------------ */
 
 .time-text {
@@ -1042,8 +1040,7 @@
   color: var(--c-ink-3);
 }
 
-/* A craft's label carries its colour (the same as its path and marker); the name on its path is the quiet twin. */
-.label[data-kind='craft']::before,
+/* The chosen craft's name on its path: a dash in the path's colour. */
 .label[data-kind='path']::before {
   width: 12px;
   height: 3px;
@@ -1070,6 +1067,28 @@
 .label[data-state='selected'] {
   color: var(--c-accent);
 }
+
+/* Spacecraft mode: a ring in its orbit's colour round each planet's dot, a hexagon round each craft; the name beside it. */
+.labels.is-craft .label:is([data-kind='star'], [data-kind='planet'], [data-kind='craft'])::before { display: none; }
+.labels.is-craft .label:is([data-kind='planet'], [data-kind='craft'])::after {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+}
+.labels.is-craft .label[data-kind='planet']::after { box-sizing: border-box; border: 1px solid var(--swatch); border-radius: 50%; }
+.labels.is-craft .label[data-kind='craft']::after {
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.2 12 4.1v5.8L7 12.8 2 9.9V4.1z' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.labels.is-craft .label[data-disc='true']::after { display: none; }
+.labels.is-craft .label:is([data-kind='star'], [data-kind='planet']) { color: var(--c-ink); }
+.labels.is-craft .label[data-kind='craft'] { font-size: calc(10px * var(--ui-zoom)); letter-spacing: 0.08em; }
+
+/* A name with a very long word ("Reconnaissance"): smaller, so it is not cut in two. */
+.panel-title[data-long] { font-size: calc(24px * var(--ui-zoom)); }
 
 /* ---- First-run hint ------------------------------------------------------------------------------- */
 

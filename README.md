@@ -54,7 +54,23 @@ Güneş Sistemi, Samanyolu, Yerel Grup ve evren haritasındaki cisim kartlarınd
 - **Denklemler**: paralaks, Hubble yasası, Kepler, Stefan–Boltzmann, olay ufku ve diğerleri, cismin kendi sayılarıyla.
 - **Durum etiketi**: her satır *ölçüldü*, *hesaplandı* ya da *temsilî* diye işaretlidir.
 - **Buradan ölç**: düğmeye basıp ikinci bir cisim seçince aralarındaki uzaklık, gökyüzündeki açı ve ışığın yol süresi karta yazılır.
+- **Grafikte göster**: cisim gerçek ölçümlerin arasında görünür: yıldızlar Hertzsprung–Russell, galaksiler Hubble, gezegenler kütle–yarıçap diyagramında.
+- **Başka bir evrende**: uzak cisimlerde H₀ ve Ωₘ değiştirilip uzaklığın ve ışık süresinin nasıl değiştiği görülür.
+- **CSV indir**: kartın değerleri, kaynaklarıyla birlikte tablo olarak iner.
 - **Ölçek** (Görünüm menüsü): Samanyolu ve ötesinde *Sinematik* (büyütülmüş) ya da *Gerçek* boyutlar.
+
+### Dersler
+Güneş Sistemi, Samanyolu ve evren menülerinde. On ders, temelden karmaşığa; uygulamanın kendi sahnelerinde geçer. Her adımda anlatım, sayıları yerine konmuş denklem ve soru vardır. Öğrenci bir değeri değiştirip gerçek ölçümlere oturtur ve bulduğu sayıyı yayımlananla karşılaştırır.
+1. **Uzaklık merdiveni**: paralakstan Sefelere, Andromeda'ya ve Hubble sabitine.
+2. **Işıktan okumak**: Güneş'in sıcaklığı, hidrojenin çizgileri, yıldız türleri ve 3C 273'ün kayması.
+3. **Bir yıldızın hayatı**: Orion'dan beyaz cüceye, süpernovaya ve kara deliğe.
+4. **Ötegezegen bulmak**: 51 Pegasi'nin sallanması ve HD 189733'ün kararması; gezegenin kütlesi, boyu ve yoğunluğu.
+5. **Kara deliği tartmak**: S2'nin yörüngesinden Sgr A*'nın kütlesi, gölgesiyle karşılaştırma.
+6. **M33'ün dönüşü**: görünen maddenin yetmediği yer ve karanlık halenin kütlesi.
+7. **Mermi Kümesi çarpışması**: gaz dinamiği hesabından şok dalgası, kütlenin gazdan ayrılması ve karanlık maddenin kendine çarpma sınırı.
+8. **Genişleyen evren**: 1.580 süpernovadan madde payı ve evrenin yaşı.
+9. **İlk ses dalgaları**: donan ses halkası, galaksilerdeki izi ve cetvel olarak kullanılması.
+10. **Kozmik ağ**: pürüzlerin büyümesi, başka pürüzlülükte bir evren ve ağın ölçülen büyüme hızı.
 
 ### Gökyüzü (planetaryum)
 Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle görülecek gökyüzü. Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da ölçek yolundaki **Gökyüzü** ile açılır.
@@ -73,6 +89,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz). Bakış yönü ve yüksekliği sol menüdeki "Konum ve ayarlar"dan sayıyla da girilebilir.
 
 ### Güneş Sistemi
+- **Şu an, gerçek zaman**: bilgisayarın yerel saatiyle ve gerçek hızda açılır; gezegenler, uydular ve küçük cisimler JPL Horizons'la karşılaştırılmış yerlerinde durur. Samanyolu da gerçek zamanda açılır; hız düğmesi yörüngeleri hızlandırır.
 - **Canlı Güneş**: hareketli plazma yüzeyi, diferansiyel dönme, güneş lekeleri, korona, fışkırmalar ve patlamalar; tamamı prosedürel shader'larla.
 - **Gerçekçi gezegenler**: 4K dokular, atmosfer saçılması; Dünya'da bulutlar, gece şehir ışıkları ve okyanus yansıması. Satürn'ün halkaları gezegene, gezegen halkalara gölge düşürür.
 - **Gerçek yörüngeler**: gezegenler, uydular, cüce gezegenler ve kuyruklu yıldızlar JPL verileri ve Kepler elemanlarıyla konumlanır. Zaman ileri, geri ve istenen hızda akar.
@@ -82,7 +99,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Heliosfer**: sonlanma şoku ve heliyopoz, Voyager'ların onları geçtiği noktalarla.
 - **Galaktik hareket** (`G`): Güneş Sistemi galaksi içinde yaklaşık 248 km/s ile yol alır; gezegenlerin bu hareketle çizdiği sarmal izler.
 - **Yaşanabilir bölgeler** (`B`): Kopparapu (2014) modeliyle.
-- **Uzay araçları** (`U`): Hubble, James Webb, Chandra, Gaia, Euclid, ISS, Voyager 1–2, Pioneer 10–11, New Horizons, Parker, Juno, Europa Clipper, JUICE, BepiColombo, Curiosity, Perseverance ve diğerleri, JPL Horizons verisiyle gerçek konumlarında; NASA 3B modelleri, yolculuk izleri ve Dünya'dan sinyal gecikmesi.
+- **Uzay araçları** (sol menüde ayrı bir yer, `U`): Mariner 2'den Artemis II'ye 103 araç, JPL Horizons verisiyle gerçek konumlarında: Dünya, Ay, Venüs ve Mars çevresinde, Güneş'te, asteroitlerde ve Güneş Sistemi'nin dışına giden yolda. Liste açılınca gerçek ölçeğe geçilir, araçlar izleriyle gezegen yörüngeleri arasında görünür; çıkınca önceki ölçek ve görünüm geri gelir. Bitmiş bir görev seçilince tarih o günlere alınır. Modeli olanlarda NASA 3B modeli, olmayanlarda çizilmiş model var (kartta yazar).
 - **Canlı görüntüler**: Hubble ve Webb'in şu an gözlediği hedef (Space Telescope Live), son haftanın kamuya açık kareleri ve hedefin arşiv görüntüleri (MAST); Curiosity ve Perseverance'ın en yeni ham kareleri (NASA/JPL).
 - **Bilgi kartları**: her cisim için fiziksel veriler, Dünya ile logaritmik kıyas, uzaklık, ışığın yol süresi ve uydular.
 
@@ -146,6 +163,7 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 | `npm run typecheck` | Yalnız TypeScript kontrolü |
 | `npm test` | Birim testleri (`tests/`) |
 | `npm run data` | Yörünge ve fiziksel verileri JPL'den yeniden indirir |
+| `npm run orbits` | Uyduların, küçük cisimlerin ve ötegezegenlerin bugünkü yerleri (JPL Horizons, NASA Exoplanet Archive) |
 | `npm run textures` | Kaynak dokulardan 4K sürümleri üretir |
 | `npm run hires` | Bulutsu ve galaksilerin 16K'ya kadar özgün görüntülerini karolara böler (`public/tiles/`) |
 | `npm run context` | Bulutsu ve galaksilerin çevresindeki DSS2 gök taramasını indirir |

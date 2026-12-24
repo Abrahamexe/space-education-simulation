@@ -70,6 +70,10 @@ export interface DeepContext {
   /** Real seconds since the last frame / since start. */
   dt: number;
   elapsed: number;
+  /** Seconds of sped-up time so far: turning and pulsing follow it, and stand still at the real speed. */
+  fast?: number;
+  /** Everything where it is at this moment (the real speed); otherwise orbits run on by `dt`. */
+  live?: boolean;
   /** The target the camera went to (null in free flight). */
   focusId: string | null;
 }
@@ -135,11 +139,14 @@ export function binaryOffset(o: BinaryOrbit, year: number, out = new Vector3()):
   return out.set(-east, north, -away);
 }
 
-/** Decimal year now. */
+/** Julian year now (2000.0 = J2000), as orbits of stars are given. */
 export function yearNow(): number {
-  const d = new Date();
-  return d.getUTCFullYear() + (d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / (365.25 * 86_400_000);
+  return 2000 + (Date.now() / 86_400_000 + 2_440_587.5 - JD_2000) / 365.25;
 }
+
+const JD_2000 = 2_451_545;
+/** Julian year → Julian date. */
+export const yearToJd = (year: number): number => JD_2000 + (year - 2000) * 365.25;
 
 /** Rotation part of a matrix as a Matrix3 (columns normalised: drops any scale). */
 export function rotationOf(m: Matrix4): Matrix3 {

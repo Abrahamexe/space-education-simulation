@@ -1,4 +1,5 @@
 import factsData from '../data/generated/facts.json';
+import { moonErrorDeg } from '../physics/theory';
 import satellitesData from '../data/generated/satellites.json';
 import smallBodiesData from '../data/generated/small-bodies.json';
 import content from '../i18n/content.tr.json';
@@ -174,8 +175,8 @@ export function solarFigures(e: FocusEntry): SolarFigures | null {
   // The radius of the sphere of the same volume.
   const mean = t ? Math.cbrt(t[0] * t[1] * t[2]) : Math.cbrt(r.equatorial ** 2 * r.polar);
   const f = FACTS[e.id] as Record<string, number> | undefined;
-  if (e.kind === 'star') return { gm: GM_SUN_KM3_S2, radiusKm: f?.radiusKm ?? mean, source: 'IAU 2015' };
-  if (e.kind === 'planet' && f) return { gm: gmOf(e.id), radiusKm: mean, aKm: f.distance1e6km * 1e6, e: f.eccentricity, iDeg: f.inclinationDeg, periodDays: f.orbitalPeriodDays, parentGm: GM_SUN_KM3_S2, source: 'JPL DE440, NASA GSFC' };
+  if (e.kind === 'star') return { star: true, gm: GM_SUN_KM3_S2, radiusKm: f?.radiusKm ?? mean, source: 'IAU 2015' };
+  if (e.kind === 'planet' && f) return { planet: e.name, gm: gmOf(e.id), radiusKm: mean, aKm: f.distance1e6km * 1e6, e: f.eccentricity, iDeg: f.inclinationDeg, periodDays: f.orbitalPeriodDays, parentGm: GM_SUN_KM3_S2, source: 'JPL DE440, NASA GSFC' };
   if (e.kind === 'moon') {
     const parentGm = e.parent ? gmOf(e.parent) : undefined;
     if (e.id === 'moon') return { gm: 4902.8, radiusKm: mean, aKm: 384_400, e: f?.eccentricity, iDeg: f?.inclinationDeg, periodDays: f?.orbitalPeriodDays, parentGm, source: 'JPL DE440, NASA GSFC' };
@@ -222,12 +223,12 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
     if (def.id === 'hubble') info.live = 'hubble';
     if (def.id === 'jwst') info.live = 'webb';
     if (def.id === 'curiosity' || def.id === 'perseverance') info.rover = def.id;
-    info.source = 'schematic' in def.model ? p.craftSourcesSchematic : p.craftSources;
+    info.source = 'glb' in def.model ? p.craftSources : p.craftSourcesSchematic;
     stats.push(
       { label: st.agency, value: def.agency },
       { label: st.launch, value: date(new Date(def.launch + 'T12:00:00Z')) },
-      { label: st.mass, value: `${num(def.massKg, 0)} kg` },
-      { label: st.size, value: `${num(def.sizeM, Number.isInteger(def.sizeM) ? 0 : 1)} m` },
+      ...(def.massKg ? [{ label: st.mass, value: `${num(def.massKg, 0)} kg` }] : []),
+      { label: st.size, value: `${def.approx ? '~' : ''}${num(def.sizeM, Number.isInteger(def.sizeM) ? 0 : 1)} m` },
     );
     if (def.landed) {
       const l = def.landed;
@@ -294,6 +295,9 @@ export function buildInfo(e: FocusEntry, system: SolarSystem): BodyInfo {
       stats.push({ label: st.distanceParent, value: km(sat.aKm) });
       const retro = sat.iDeg > 90 ? ` (${strings().panel.retrograde})` : '';
       stats.push({ label: st.orbit, value: period(sat.periodDays) + retro });
+      const off = moonErrorDeg(body.id);
+      if (off !== null) stats.push({ label: tx('Yörüngedeki yeri'), value: tx`JPL hesabından (±${num(Math.max(off, 0.1), 1)}°)` });
+      else if (body.id !== 'moon') stats.push({ label: tx('Yörüngedeki yeri'), value: tx('ölçülmüş zamanı yok, temsilî') });
       if (gravity) stats.push({ label: st.gravity, value: gravityText(gravity) });
       info.compare = comparisons(radius * 2, massKg ? massKg / 1e24 : null, gravity);
     }

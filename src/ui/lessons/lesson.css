@@ -1,0 +1,458 @@
+/* A lesson: the scene on the left, its explanation on the right, time underneath. */
+.lesson {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 400px;
+  grid-template-areas: 'top side' 'stage side' 'bar side';
+  background: #020308;
+  color: var(--c-ink);
+  font-family: var(--f-ui);
+}
+
+.lesson-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+.lesson-top p {
+  margin: 0;
+  font: var(--t-cap-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+
+.lesson-top h2 {
+  flex: 1;
+  margin: 0;
+  font: 400 17px/1.3 var(--f-display);
+}
+
+.lesson-stage.dm-stage,
+.lesson-stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.lesson-stage:active {
+  cursor: grabbing;
+}
+
+.lesson-status {
+  position: absolute;
+  inset: 45% 24px auto;
+  margin: 0;
+  text-align: center;
+  color: var(--c-ink-2);
+}
+
+.lesson-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 7px;
+  translate: -50% -46px;
+  background: #000;
+  border: 1px solid var(--c-hairline-strong);
+  font: var(--t-cap-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lesson-tag::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 24px;
+  border-left: 1px solid #fff;
+}
+
+.lesson-tag[data-below='true'] {
+  translate: -50% 26px;
+}
+
+.lesson-tag[data-below='true']::after {
+  top: auto;
+  bottom: 100%;
+}
+
+.lesson-tag[hidden],
+.lesson-bar[hidden] {
+  display: none;
+}
+
+.lesson-bar {
+  grid-area: bar;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--c-hairline);
+}
+
+.lesson-time {
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.lesson input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: #fff;
+}
+
+.lesson-marks {
+  position: absolute;
+  inset: auto 8px 0;
+  height: 18px;
+}
+
+.lesson-marks button {
+  position: absolute;
+  padding: 2px 4px;
+  translate: -50%;
+  border: 0;
+  background: none;
+  color: var(--c-ink-2);
+  font: var(--t-cap-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lesson-marks button:hover {
+  color: #fff;
+}
+
+.lesson-bar output {
+  font: var(--t-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-layers {
+  grid-column: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lesson-layers button,
+.lesson-quiz button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--c-hairline);
+  background: none;
+  color: var(--c-ink-3);
+  font: 400 13px/1.3 var(--f-ui);
+  cursor: pointer;
+}
+
+.lesson-layers button[aria-pressed='true'] {
+  border-color: var(--c-hairline-strong);
+  color: #fff;
+}
+
+.lesson-layers button[aria-pressed='false'] {
+  text-decoration: line-through;
+}
+
+.lesson-key {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-cap-xs);
+  color: var(--c-ink-2);
+}
+
+.lesson-key i {
+  height: 6px;
+}
+
+.lesson-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--c-hairline);
+  background: var(--c-bg);
+}
+
+.lesson-step {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px;
+  scrollbar-width: thin;
+}
+
+.lesson-step h3 {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font: 300 26px/1.2 var(--f-display);
+  text-wrap: balance;
+}
+
+.lesson-step h3 span {
+  font: 300 26px/1.2 var(--f-num);
+  color: var(--c-ink-3);
+}
+
+.lesson-text {
+  margin: 14px 0 18px;
+  font: var(--t-body);
+}
+
+.lesson-live {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-height: 58px;
+  margin: 0;
+  border-block: 1px solid var(--c-hairline);
+}
+
+.lesson-live > div {
+  padding: 10px 8px 10px 0;
+}
+
+.lesson-live dt {
+  font: 400 11px/1.3 var(--f-ui);
+  color: var(--c-ink-3);
+}
+
+.lesson-live dd {
+  margin: 5px 0 0;
+  font: var(--t-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson .sci-eq {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+.lesson .sci-eq p {
+  margin: 8px 0 0;
+}
+
+.lesson .sci-law {
+  font: 400 15px/1.45 var(--f-num);
+  color: #fff;
+}
+
+.lesson .sci-num {
+  font: var(--t-num);
+  line-height: 1.5;
+  color: var(--c-ink-2);
+}
+
+.lesson .sci-note {
+  font: var(--t-body-sm);
+  color: var(--c-ink-2);
+}
+
+.lesson-dial {
+  display: block;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--c-hairline);
+  font: var(--t-body-sm);
+}
+
+.lesson-dial output {
+  display: block;
+  min-height: 2.8em;
+  margin-top: 6px;
+  font: var(--t-num);
+}
+
+.lesson-quiz {
+  margin: 0;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+.lesson-quiz legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font: var(--t-cap-sm);
+  color: var(--c-ink-3);
+}
+
+.lesson-quiz p {
+  clear: both;
+  margin: 0;
+  padding: 8px 0 10px;
+  font: var(--t-body-sm);
+}
+
+.lesson-quiz button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  text-align: left;
+  color: var(--c-ink);
+}
+
+.lesson-quiz button:hover {
+  border-color: #fff;
+}
+
+.lesson-quiz button[data-state='right'] {
+  background: #fff;
+  color: #000;
+}
+
+.lesson-quiz button[data-state='wrong'] {
+  color: var(--c-ink-3);
+  text-decoration: line-through;
+}
+
+.lesson-quiz .lesson-why {
+  min-height: 1.5em;
+  padding: 4px 0 0;
+}
+
+.lesson details {
+  padding: 14px 0 4px;
+  font: var(--t-body-sm);
+  color: var(--c-ink-2);
+}
+
+.lesson summary {
+  cursor: pointer;
+}
+
+.lesson details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson details a {
+  color: var(--c-ink);
+}
+
+.lesson-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--c-hairline);
+  font: var(--t-num);
+}
+
+.lesson-nav .sci-btn {
+  margin: 0;
+}
+
+.lesson-nav .sci-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.lesson :focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
+  .lesson {
+    grid-template: auto 38vh auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas: 'top' 'stage' 'bar' 'side';
+  }
+
+  .lesson-top {
+    padding: 8px 16px;
+  }
+
+  .lesson-top h2 {
+    font-size: 15px;
+  }
+
+  .lesson-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 8px 16px;
+  }
+
+  .lesson-bar output {
+    grid-column: 2;
+  }
+
+  .lesson-layers {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .lesson-layers button {
+    flex: none;
+  }
+
+  .lesson-key {
+    display: none;
+  }
+
+  .lesson-side {
+    border-top: 1px solid var(--c-hairline);
+    border-left: 0;
+  }
+
+  .lesson-step {
+    padding: 14px 16px;
+  }
+
+  .lesson-nav {
+    padding-inline: 16px;
+  }
+}
+
+/* Played in the app's own view: the canvas shows through the stage. */
+.lesson[data-live] {
+  background: none;
+  pointer-events: none;
+}
+
+.lesson[data-live] > :not(.lesson-stage) {
+  background: var(--c-bg);
+  pointer-events: auto;
+}
+
+.lesson-stage[data-locked] {
+  pointer-events: auto;
+  cursor: default;
+}
+
+.lesson-stage > canvas:not([data-engine]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lesson [hidden] {
+  display: none;
+}
+
+body.lesson-live > :not(#app, .lesson),
+body.lesson-live > :not(#app, .lesson) * {
+  visibility: hidden !important;
+}

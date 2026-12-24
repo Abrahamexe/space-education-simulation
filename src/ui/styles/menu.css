@@ -1049,6 +1049,77 @@
   border-top: 1px solid var(--c-hairline);
 }
 
+.ct-lesson {
+  margin: 14px 0;
+}
+
+.sci-cosmo label {
+  display: grid;
+  grid-template-columns: 26px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font: var(--t-num);
+}
+
+.sci-cosmo input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  accent-color: #fff;
+}
+
+.sci-cosmo output {
+  text-align: right;
+}
+
+.sci-save {
+  padding: 14px 0 4px;
+}
+
+/* "Grafikte göster". */
+.sci-chart {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+.sci-chart figure {
+  margin: 14px 0 0;
+}
+
+.sci-chart figcaption {
+  margin-bottom: 8px;
+  font: var(--t-cap-sm);
+  color: var(--c-ink-2);
+}
+
+.sci-chart canvas {
+  display: block;
+  width: 100%;
+  height: 300px;
+  font-family: var(--f-num);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.ct-pane .sci-chart-read {
+  min-height: 2.8em;
+  margin: 10px 0 0;
+  font: var(--t-num);
+  color: var(--c-ink-2);
+}
+
+.sci-chart-read b {
+  display: block;
+  font-weight: 500;
+  color: #fff;
+}
+
+.ct-pane .sci-chart .sci-note {
+  margin: 8px 0 0;
+}
+
 .sci-btn {
   min-height: 34px;
   margin-right: 8px;

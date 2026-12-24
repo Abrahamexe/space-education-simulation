@@ -54,7 +54,23 @@ On the object cards of the Solar System, the Milky Way, the Local Group and the 
 - **Equations**: parallax, Hubble's law, Kepler, Stefan–Boltzmann, the event horizon and others, with the object's own numbers.
 - **Status label**: every row is marked *measured*, *calculated* or *illustrative*.
 - **Measure from here**: press it and pick a second object; the card shows the distance between them, their angle on the sky and the light travel time.
+- **Show on chart**: the object among real measurements: stars on the Hertzsprung–Russell diagram, galaxies on the Hubble diagram, planets on the mass–radius diagram.
+- **Another universe**: for distant objects, change H₀ and Ωₘ and see how distance and light travel time change.
+- **Download CSV**: the card's values with their sources, as a table.
 - **Scale** (View menu): *Cinematic* (enlarged) or *Real* sizes in the Milky Way and beyond.
+
+### Lessons
+In the menus of the Solar System, the Milky Way and the universe. Ten lessons from basic to complex, played in the app's own scenes. Every step has an explanation, an equation with the numbers put in, and a question. The student changes a value until it fits real measurements, and compares the number found with the published one.
+1. **The distance ladder**: from parallax to Cepheids, Andromeda and the Hubble constant.
+2. **Reading light**: the temperature of the Sun, the lines of hydrogen, the kinds of stars and the redshift of 3C 273.
+3. **The life of a star**: from Orion to a white dwarf, a supernova and a black hole.
+4. **Finding exoplanets**: the wobble of 51 Pegasi and the dimming of HD 189733; mass, size and density of a planet.
+5. **Weighing a black hole**: the mass of Sgr A* from the orbit of S2, compared with its shadow.
+6. **The rotation of M33**: where the visible matter is not enough, and the mass of the dark halo.
+7. **Bullet Cluster collision**: from a gas-dynamics calculation, the shock wave, the mass parting from the gas, and the limit on dark matter colliding with itself.
+8. **The expanding universe**: the share of matter and the age of the universe from 1,580 supernovae.
+9. **The first sound waves**: the frozen ring of sound, its trace in the galaxies, and its use as a ruler.
+10. **Cosmic web**: how ripples grow, a universe with another lumpiness, and the measured growth of the web.
 
 ### Sky (planetarium)
 The sky that would be visible to the naked eye from anywhere on Earth at a chosen date and time. Open it with **Look at the sky** on Earth's card, or with **Sky** on the scale path.
@@ -73,6 +89,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Observing site**: cities, observatories, latitude/longitude or location permission (the location never leaves the device). The view direction and altitude can also be typed in the settings menu.
 
 ### Solar System
+- **Now, in real time**: it opens at the computer's local time and at real speed; planets, moons and small bodies stand in places checked against JPL Horizons. The Milky Way opens in real time too; its speed button turns the orbits faster.
 - **A living Sun**: a moving plasma surface, differential rotation, sunspots, the corona, prominences and flares, all from procedural shaders.
 - **Realistic planets**: 4K textures, atmospheric scattering; clouds, city lights at night and ocean glint on Earth. Saturn's rings cast a shadow on the planet and the planet on its rings.
 - **Real orbits**: planets, moons, dwarf planets and comets placed from JPL data and Kepler elements. Time runs forward, backward and at any speed.
@@ -82,7 +99,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **The heliosphere**: the termination shock and the heliopause, with the points where the Voyagers crossed them.
 - **Galactic motion** (`G`): the Solar System moves through the Galaxy at about 248 km/s; the helical trails the planets draw with that motion.
 - **Habitable zones** (`B`): from the Kopparapu (2014) model.
-- **Spacecraft** (`U`): Hubble, James Webb, Chandra, Gaia, Euclid, the ISS, Voyager 1–2, Pioneer 10–11, New Horizons, Parker, Juno, Europa Clipper, JUICE, BepiColombo, Curiosity, Perseverance and more at their real positions from JPL Horizons; NASA 3D models, flight paths and the signal delay from Earth.
+- **Spacecraft** (its own place in the left menu, `U`): 103 craft at their real positions from JPL Horizons, from Mariner 2 to Artemis II: round the Earth, the Moon, Venus and Mars, at the Sun and the asteroids, on the way out of the Solar System. Opening the list switches to the true scale and shows them with their trails among the planets' orbits; leaving it brings back the scale and view from before. Choosing a past mission takes the date to its own days. NASA 3D models where they exist, drawn models otherwise (the card says which).
 - **Live images**: the target Hubble and Webb are observing right now (Space Telescope Live), the past week's public frames and archive images of the target (MAST); the latest raw frames from Curiosity and Perseverance (NASA/JPL).
 - **Info cards**: physical data for every body, a logarithmic comparison with Earth, distance, light travel time and moons.
 
@@ -146,6 +163,7 @@ Then open `http://localhost:5173` in your browser. A Chromium-based browser with
 | `npm run typecheck` | TypeScript check only |
 | `npm test` | Unit tests (`tests/`) |
 | `npm run data` | Downloads the orbital and physical data again from JPL |
+| `npm run orbits` | Today's places of moons, small bodies and exoplanets (JPL Horizons, NASA Exoplanet Archive) |
 | `npm run textures` | Builds the 4K versions from the source textures |
 | `npm run hires` | Cuts the original images of the nebulae and galaxies (up to 16K) into tiles (`public/tiles/`) |
 | `npm run context` | Downloads the DSS2 sky survey round the nebulae and galaxies |

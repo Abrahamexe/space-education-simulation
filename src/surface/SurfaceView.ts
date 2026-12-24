@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Matrix3, type Object3D, PerspectiveCam
 import type { Engine } from '../core/Engine';
 import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
-import { DAYS_PER_JULIAN_YEAR, JD_J2000 } from '../config/astro';
+import { DAYS_PER_JULIAN_YEAR, JD_J2000, SECONDS_PER_DAY } from '../config/astro';
 import {
   computeSky,
   constellationAt,
@@ -439,12 +439,12 @@ export class SurfaceView implements Updatable {
     if (this.activeFlag) return;
     this.activeFlag = true;
     this.look.enabled = true;
-    // Here the clock starts at this moment and stands still until the user lets it run.
+    // The real sky of this moment, and it goes on as the real one does.
     const time = this.engine.time;
     this.clockBefore = { paused: time.paused, rate: time.rate };
     time.setNow();
-    time.paused = true;
-    time.setRate(1 / 1440);
+    time.paused = false;
+    time.setRate(1 / SECONDS_PER_DAY);
     this.applyLandscape();
     // Start facing the brightest thing worth seeing: the Moon if up at night, otherwise south-ish.
     this.update(this.frameCtx());
@@ -768,7 +768,7 @@ export class SurfaceView implements Updatable {
     this.updateFigures(time.delta, eq, atm, pr);
     toThree(eq, this.art.uniforms.uEq.value);
     if (this.layers.satellites && this.satellites.sats.length) {
-      this.satellites.update(sky.date, time.jd, this.site, eq, this.limit);
+      this.satellites.update(sky.date, time.jdTdb, this.site, eq, this.limit);
       const su = this.satellites.uniforms;
       su.uPixelRatio.value = pr;
       su.uGround.value = this.layers.ground ? 1 : 0;

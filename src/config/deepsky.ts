@@ -135,6 +135,8 @@ export interface NebulaDef extends Base {
   /** Image width on the sky at the object's distance (pc). */
   widthPc: number;
   depth: DepthSpec;
+  /** Stars from side to side, no outline of its own: it fades in the round (edgeMask). */
+  starField?: boolean;
   brightness: number;
   /** Optional central star (image fraction, y down). */
   core?: { at: readonly [number, number]; color: readonly [number, number, number]; label?: string };
@@ -152,6 +154,8 @@ export interface StarDef {
   radiusSun: number;
   tempK: number;
   massSun: number;
+  /** Temperature or radius not measured: worked out from other values, or assumed for the drawing. */
+  unmeasured?: 'derived' | 'assumed';
   /** Rendered as a black hole (lensing) instead of a star. */
   blackHole?: boolean;
   /** Neutron star (pulsar) with beams. */
@@ -637,6 +641,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     // VLT (eso0102b): B, I and K bands; the cloud ~ 0.15 pc across (Alves et al. 2001).
     widthPc: 0.24,
     depth: { model: 'sheet' },
+    starField: true,
     brightness: 1,
     facts: {
       type: tx('Bok küreciği · çökmek üzere olan bulut'),
@@ -681,8 +686,8 @@ export const DEEP_SKY: readonly DeepDef[] = [
     name: tx('Tabanca Yıldızı'),
     short: tx('Tabanca Yıldızı'),
     category: 'giant',
-    ra: 266.4604,
-    dec: -28.8497,
+    ra: 266.5635,
+    dec: -28.8343,
     distPc: 8000,
     framePc: 9 * AU,
     // Najarro et al. 2009 (ApJ 691, 1816).
@@ -1326,7 +1331,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     short: 'Stephenson 2-18',
     category: 'giant',
     ra: 279.76,
-    dec: -6.0278,
+    dec: -6.0863,
     distPc: 5800,
     framePc: 50 * AU,
     stars: [{ name: 'Stephenson 2-18', radiusSun: 2150, tempK: 3200, massSun: 20 }],
@@ -1832,6 +1837,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     onSky: [-10.5, 1.45, 0.004, -0.015],
     widthPc: 25,
     depth: { model: 'sheet' },
+    starField: true,
     brightness: 1,
     facts: {
       type: tx('Süpernova kalıntısı (Büyük Macellan Bulutu)'),
@@ -2516,7 +2522,8 @@ export const DEEP_SKY: readonly DeepDef[] = [
     category: 'cluster',
     ra: 250.4235,
     dec: 36.4613,
-    distPc: 7100,
+    // Globular distances: Baumgardt & Vasiliev 2021 (MNRAS 505, 5957).
+    distPc: 7420,
     framePc: 40,
     scalePc: 2.7,
     stars: 120_000,
@@ -2539,7 +2546,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     category: 'cluster',
     ra: 6.0236,
     dec: -72.0813,
-    distPc: 4450,
+    distPc: 4520,
     framePc: 45,
     scalePc: 3.1,
     stars: 140_000,
@@ -2561,7 +2568,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     category: 'cluster',
     ra: 245.8967,
     dec: -26.5258,
-    distPc: 2200,
+    distPc: 1850,
     framePc: 28,
     scalePc: 2.1,
     stars: 60_000,
@@ -2569,7 +2576,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     facts: {
       type: tx('Küresel yıldız kümesi'),
       stats: [
-        [tx('Uzaklık'), tx('7.200 ışık yılı (en yakın küresel küme)')],
+        [tx('Uzaklık'), tx('6.000 ışık yılı (en yakın küresel küme)')],
         [tx('Yaş'), tx('~12 milyar yıl')],
       ],
       text: tx("Antares'in hemen yanında görünen, bize en yakın küresel küme. Hubble burada evrenin en yaşlı beyaz cücelerini fotoğrafladı; soğumalarından kümenin, dolayısıyla galaksinin yaşı ölçüldü."),
@@ -3313,6 +3320,7 @@ export const DEEP_SKY: readonly DeepDef[] = [
     // ESO WFI (eso1539a), ~30′ of a cloud some 7° across.
     widthPc: 1.6,
     depth: { model: 'sheet' },
+    starField: true,
     brightness: 0.9,
     facts: {
       type: tx('Karanlık bulutsu'),

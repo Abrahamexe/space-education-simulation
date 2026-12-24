@@ -1,4 +1,5 @@
 import { OBLIQUITY_J2000_DEG } from '../config/astro';
+import { TDB_MINUS_UTC_S } from '../core/Time';
 
 /**
  * Earth orbiters past the end of their JPL Horizons data (Horizons predicts
@@ -15,7 +16,6 @@ const J2 = 1.08262668e-3;
 const DAY_S = 86400;
 const TWO_PI = Math.PI * 2;
 const DEG = Math.PI / 180;
-const TDB_MINUS_UTC_S = 69.184;
 /** Elements are used this many days either side of their epoch. */
 export const TLE_VALID_DAYS = 30;
 /** Fetched elements are kept (localStorage) and refreshed after this long (CelesTrak asks for no more than every few hours). */

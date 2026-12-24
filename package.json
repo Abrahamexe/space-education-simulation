@@ -13,6 +13,7 @@
     "planets:fetch": "node scripts/fetch-planet-maps.mjs",
     "planets:build": "node scripts/build-planet-maps.mjs",
     "data": "node scripts/fetch-data.mjs",
+    "orbits": "node scripts/fetch-ephemeris.mjs && node scripts/build-orbits.mjs --write && node scripts/build-exo-phases.mjs",
     "hires": "node scripts/build-hires.mjs",
     "spacecraft": "node scripts/fetch-spacecraft.mjs",
     "spacecraft:models": "node scripts/prepare-spacecraft-models.mjs",

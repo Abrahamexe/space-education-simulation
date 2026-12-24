@@ -257,7 +257,7 @@ export class InfoPanel {
       <header>
         ${back}
         <p class="panel-type">${esc(info.typeLabel)}</p>
-        <h2 class="panel-title" id="panel-title">${esc(info.name)}</h2>
+        <h2 class="panel-title" id="panel-title"${info.name.split(/[\s-]/).some((w) => w.length > 12) ? ' data-long' : ''}>${esc(info.name)}</h2>
         ${info.subtitle ? `<p class="panel-sub">${esc(info.subtitle)}</p>` : ''}
         ${lead ? `<p class="ct-lead">${esc(lead)}</p>` : ''}
         <div class="panel-actions"><button type="button" class="pill" data-fly="${info.id}">${icon('target')}${p.flyTo}</button>${

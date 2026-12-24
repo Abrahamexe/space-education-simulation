@@ -144,6 +144,8 @@ export class CameraRig {
   private readonly interruptFns = new Set<() => void>();
   /** Focus radius last frame: the scale transition grows/shrinks bodies. */
   private lastFocusRadius = 0;
+  /** The scale is changing but the distance flown to is already meant for the new one: leave it. */
+  holdFraming = false;
   /** Distance from a render-space point to the nearest body surface (set by the app). */
   private surfaceQuery: ((renderPos: Vector3) => number) | null = null;
   /** Free mode: wheel travel still to apply (log units) and its direction. */
@@ -709,6 +711,10 @@ export class CameraRig {
     const last = this.lastFocusRadius;
     this.lastFocusRadius = r;
     if (last <= 0 || Math.abs(r - last) < last * 1e-9) return;
+    if (this.holdFraming) {
+      this.controls.minDistance = r * CAMERA.minDistanceRadii;
+      return;
+    }
     const k = r / last;
     const offset = this.tmpC.subVectors(this.camera.position, this.controls.target).multiplyScalar(k);
     this.camera.position.copy(this.controls.target).add(offset);

@@ -1,3 +1,4 @@
+import exoPhases from '../../data/generated/exo-phases.json';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -36,6 +37,7 @@ import {
   skyFrame,
   temperatureColor,
   yearNow,
+  yearToJd,
   type BlackHoleInfo,
   type DeepContext,
   type DeepObject,
@@ -67,6 +69,29 @@ const PLANET_TYPE_INDEX: Record<PlanetType, number> = { lava: 0, barren: 1, temp
 
 /** Seconds per pulsation cycle on screen (Mira's 332 days and Delta Cephei's 5.4 days alike). */
 const PULSE_SHOWN_S = 6;
+/** A lesson sets the pulsating star's moment itself: phase from its brightest (0..1), light against the mean. */
+/**
+ * A lesson sets where a system's planets stand: `turn` in turns of the orbit, 0 between its star and us.
+ * `real`: drawn no larger than they are.
+ */
+export const ORBIT: { now: { id: string; turn: number; real?: boolean } | null } = { now: null };
+export const PULSE: { now: { phase: number; light: number } | null } = { now: null };
+
+interface OrbitPlace {
+  /** A moment (Julian date) at which the planet stood between its star and us. */
+  jd: number;
+  days: number;
+  /** Uncertainty of today's place, turns. */
+  turns: number;
+}
+const PLACES = exoPhases.planets as Record<string, OrbitPlace>;
+/** The planets of PSR B1257+12 have names of their own. */
+const LETTERS: Record<string, string> = { Draugr: 'b', Poltergeist: 'c', Phobetor: 'd' };
+/** When a planet stood in front of its star (NASA Exoplanet Archive); null if not known well enough. */
+function placeOf(system: string, planet: string): OrbitPlace | null {
+  const letter = LETTERS[planet] ?? planet.replace(/^Proxima /, '').charAt(0);
+  return PLACES[`${system}/${letter}`] ?? null;
+}
 
 /** Days per real second for a system: its fastest orbit takes ~14 s. */
 function rateFor(def: SystemDef): number {
@@ -670,6 +695,8 @@ export class StarSystem implements DeepObject {
         [tx('Yıldız ışığının varışı'), lightMin < 1 ? `${num(lightMin * 60, 0)} s` : tx`${num(lightMin, 1)} dk`],
       ];
       if (zone) stats.push([tx('Yaşanabilir bölge'), zone]);
+      const place = placeOf(def.id, p.name);
+      stats.push([tx('Yörüngedeki yeri'), place ? tx`bugün için ölçümden (±${num(Math.max(1, place.turns * 360), 0)}°)` : tx('ölçülmüş zamanı yok, temsilî')]);
       const look = this.planetLooks.get(p.name);
       if (p.massEarth) stats.push([tx('Kütle'), tx`${num(p.massEarth, p.massEarth < 10 ? 2 : 0)}× Dünya${p.measured?.startsWith('En az') ? ' (en az)' : ''}`]);
       if (look?.density !== undefined) stats.push([tx('Yoğunluk'), tx`${num(look.density, 2)}× Dünya`]);
@@ -716,7 +743,7 @@ export class StarSystem implements DeepObject {
   update(ctx: DeepContext): void {
     const cam = ctx.camera.position;
     const dist = cam.distanceTo(this.position);
-    this.year += (ctx.dt * this.rate) / 365.25;
+    this.year = ctx.live ? yearNow() : this.year + (ctx.dt * this.rate) / 365.25;
 
     // Positions are always kept current (cheap): labels, flights and the
     // black-hole effect need them even while the system is not drawn.
@@ -736,8 +763,18 @@ export class StarSystem implements DeepObject {
         if (hb) t.position.copy(hb.group.position).applyMatrix4(this.frame);
       }
     }
+    const set = ORBIT.now?.id === this.def.id ? ORBIT.now : null;
     this.planets.forEach((p) => {
-      const a = p.phase + ((this.year * 365.25) / p.def.periodDays) * Math.PI * 2;
+      const at = placeOf(this.def.id, p.def.name);
+      let a = p.phase + ((this.year * 365.25) / p.def.periodDays) * Math.PI * 2;
+      if (set || at) {
+        // Straight between the star and us: where the orbit comes nearest to the Sun, the frame's origin.
+        const us = PV1.copy(this.position).negate().normalize();
+        const x = PV2.set(1, 0, 0).applyMatrix3(this.planetFrame).transformDirection(this.frame).dot(us);
+        const y = PV2.set(0, 1, 0).applyMatrix3(this.planetFrame).transformDirection(this.frame).dot(us);
+        // Measured planets count their turns from the last time they stood there.
+        a = Math.atan2(y, x) + (set ? set.turn : ((yearToJd(this.year) - at!.jd) / at!.days) % 1) * Math.PI * 2;
+      }
       p.mesh.position.set(Math.cos(a) * p.def.aAu, Math.sin(a) * p.def.aAu, 0).applyMatrix3(this.planetFrame);
       const t = this.targets.find((x) => x.id === `${this.def.id}-planet-${p.def.name}`);
       if (t) {
@@ -763,11 +800,12 @@ export class StarSystem implements DeepObject {
     for (const l of this.orbitLines) l.visible = !nearHole && this.showOrbits;
     for (const l of this.planetLines) l.visible = this.showOrbits;
     this.bodies.forEach((b, i) => {
-      // Pulsating variables: one cycle every PULSE_SHOWN_S (light peaks a little before the size does).
+      // Pulsating variables: one cycle every PULSE_SHOWN_S (light peaks a little before the size does); at the real speed, days to months long, they hold still.
       const pl = this.def.stars[i]?.pulse;
       if (pl && b.star) {
-        const ph = ((ctx.elapsed / PULSE_SHOWN_S) % 1) * Math.PI * 2;
-        b.star.pulse(1 + pl.radius * Math.sin(ph), 1 + pl.light * Math.sin(ph + 0.6));
+        const beat = PULSE.now;
+        const ph = (beat ? beat.phase : ((ctx.fast ?? ctx.elapsed) / PULSE_SHOWN_S) % 1) * Math.PI * 2 - (beat ? 0.6 : 0);
+        b.star.pulse(1 + pl.radius * Math.sin(ph), beat ? beat.light : 1 + pl.light * Math.sin(ph + 0.6));
       }
     });
     for (const b of this.bodies) {
@@ -777,7 +815,8 @@ export class StarSystem implements DeepObject {
       if (b.glow && b.star) {
         const r = (b.glow.userData.radiusAu as number) / AU_PER_PC;
         const d = cam.distanceTo(this.tmp.setFromMatrixPosition(b.group.matrixWorld));
-        const k = MathUtils.smoothstep(r / Math.max(d, 1e-30), 0.004, 0.03);
+        // Seen through a lesson's telescope the disc is resolved from far off.
+        const k = set?.real ? 1 : MathUtils.smoothstep(r / Math.max(d, 1e-30), 0.004, 0.03);
         b.glow.material.uniforms.uIntensity.value = (b.glow.userData.base as number) * (1 - k);
         b.glow.visible = k < 0.999;
       }
@@ -805,7 +844,7 @@ export class StarSystem implements DeepObject {
         pos.setXYZ(i, at.x, at.y, at.z);
         const d = Math.max(cl.distanceTo(at), 1e-12);
         const realPx = ((2 * p.radiusAu) / d) * focal;
-        p.factor = planetFactor(realPx, p.def.radiusEarth, p.gap, near, window.innerHeight, sizeMode.real);
+        p.factor = planetFactor(realPx, p.def.radiusEarth, p.gap, near, window.innerHeight, sizeMode.real || !!set?.real);
         scale.min = Math.min(scale.min, p.factor);
         scale.max = Math.max(scale.max, p.factor);
         const R = p.radiusAu * p.factor;
@@ -819,7 +858,7 @@ export class StarSystem implements DeepObject {
           this.basis.makeBasis(PV1.set(1, 0, 0), N, PV3.crossVectors(PV1, N));
           p.mesh.quaternion.setFromRotationMatrix(this.basis);
           p.mesh.rotateX(p.tilt);
-          p.mesh.rotateY(((ctx.elapsed / 90) % 1) * Math.PI * 2);
+          p.mesh.rotateY((((ctx.fast ?? ctx.elapsed) / 90) % 1) * Math.PI * 2);
         }
         if (p.ring) {
           p.ring.position.copy(at);

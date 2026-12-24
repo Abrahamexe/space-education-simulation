@@ -65,7 +65,7 @@ export function nearStarDef(ns: NearStars, i: number): { def: SystemDef; name: s
       distPc: s.distPc,
       framePc: radiusPc * 40,
       facts,
-      stars: [{ name, radiusSun: ph.radiusSun, tempK: ph.tempK, massSun: ph.massSun }],
+      stars: [{ name, radiusSun: ph.radiusSun, tempK: ph.tempK, massSun: ph.massSun, unmeasured: 'derived' }],
       supergiant: lum === 'supergiant' && ph.tempK < 5000,
     },
   };

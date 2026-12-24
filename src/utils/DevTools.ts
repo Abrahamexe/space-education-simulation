@@ -619,22 +619,13 @@ export function setupDevTools(
   if (spacecraft) {
     const crf = gui.addFolder(tx('Uzay araçları'));
     const crUi = {
-      get on() {
-        return spacecraft.visible;
-      },
-      set on(v: boolean) {
-        spacecraft.visible = v;
-      },
       exag: 0,
       pathGain: 1,
       markerScale: 1,
-      showAllOrbits: false,
     };
-    crf.add(crUi, 'on').name(tx('görünür (U)')).listen();
     crf.add(crUi, 'exag', 0, 4, 0.1).name(tx('boyut abartma (10 üzeri x kat)')).onChange((v: number) => (spacecraft.exaggeration = 10 ** v));
     crf.add(crUi, 'pathGain', 0, 4, 0.01).name(tx('iz parlaklığı')).onChange((v: number) => spacecraft.tune({ pathGain: v }));
     crf.add(crUi, 'markerScale', 0.2, 4, 0.01).name(tx('işaret boyu')).onChange((v: number) => spacecraft.tune({ markerScale: v }));
-    crf.add(crUi, 'showAllOrbits').name(tx('bütün yörüngeler')).onChange((v: boolean) => spacecraft.tune({ showAllOrbits: v }));
     crf.close();
   }
 

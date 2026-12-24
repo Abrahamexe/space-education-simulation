@@ -1,7 +1,7 @@
 import { Color } from 'three';
 import { CelestialBody } from '../bodies/CelestialBody';
 import type { FocusEntry } from '../bodies/SolarSystem';
-import { SPACECRAFT, type CraftDef } from '../config/spacecraft';
+import { SPACECRAFT, type CraftDef, type CraftGroup } from '../config/spacecraft';
 import { MAIN_BODIES } from '../core/Navigator';
 import { julianToDate } from '../core/Time';
 import { strings } from '../i18n';
@@ -9,6 +9,7 @@ import { tx } from '../i18n/core.ts';
 import type { Spacecraft } from '../spacecraft/Spacecraft';
 import type { UiContext } from './context';
 import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow } from './DrillMenu';
+import { lessonsItem } from './lessons/lessons';
 
 const SUN_SWATCH = '#f2b35e';
 /** Days inside the data a time jump lands (ended missions: their last days). */
@@ -41,31 +42,21 @@ const GROUPS: readonly (readonly [string, string])[] = [
   ['interstellar', tx('Yıldızlararası ziyaretçi')],
 ];
 
-type CraftGroup = 'telescope' | 'near' | 'planetary' | 'surface' | 'small' | 'outer';
-const CRAFT_ORDER: CraftGroup[] = ['telescope', 'near', 'planetary', 'surface', 'small', 'outer'];
-const PLANETARY = new Set(['messenger', 'bepicolombo', 'galileo', 'juno', 'cassini', 'clipper', 'juice']);
-const SMALL = new Set(['dawn', 'osirisrex', 'rosetta', 'lucy', 'dart', 'hera']);
-const OUTER = new Set(['voyager1', 'voyager2', 'pioneer10', 'pioneer11', 'newhorizons']);
+/** Near to far. */
+const CRAFT_ORDER: CraftGroup[] = ['earth', 'moon', 'sun', 'telescope', 'planetary', 'mars', 'small', 'outer'];
 
-function craftGroup(def: CraftDef): CraftGroup {
-  if (def.kind === 'telescope') return 'telescope';
-  if (def.landed) return 'surface';
-  if (PLANETARY.has(def.id)) return 'planetary';
-  if (SMALL.has(def.id)) return 'small';
-  if (OUTER.has(def.id)) return 'outer';
-  return 'near';
-}
 
 /**
  * The Solar System's left menu: planets, moons under their planet, the smaller bodies, regions and
- * spacecraft. Choosing a spacecraft switches the spacecraft mode on (they are hidden otherwise).
+ * apart from them, spacecraft: their list is a mode of its own, on while the list is open.
  */
 export class SolarMenu {
   readonly el: HTMLElement;
+  private readonly menu: DrillMenu;
 
   constructor(
     private readonly ctx: UiContext,
-    private readonly ensureCraftMode: () => void,
+    private readonly craftMode: (on: boolean) => void,
   ) {
     const t = strings().nav;
     const kind = (k: FocusEntry['kind']) => ctx.system.focusables.filter((e) => e.kind === k);
@@ -91,18 +82,25 @@ export class SolarMenu {
       section('asteroid', tx('Asteroitler'), () => this.grouped(kind('asteroid'))),
       section('comet', tx('Kuyruklu yıldızlar'), () => this.grouped(kind('comet'))),
       section('region', tx('Bölgeler'), () => this.grouped(kind('region'))),
+      'gap',
       {
         id: 'craft',
         title: t.craft,
         count: SPACECRAFT.length,
         fill: () => this.craft(),
         live: true,
+        hint: tx('Gerçek ölçekte, gerçek yerlerinde ve yollarıyla (U)'),
+        onOpen: (open) => {
+          if (!open) this.restoreDate();
+          this.craftMode(open);
+        },
         has: (x) => SPACECRAFT.some((c) => c.id === x),
       },
     ];
     const pg = ctx.playground;
+    items.push('gap', lessonsItem());
     if (pg)
-      items.push('gap', {
+      items.push({
         kind: 'action',
         id: 'playground',
         title: tx('Oyun alanı'),
@@ -112,6 +110,7 @@ export class SolarMenu {
       });
     const menu = new DrillMenu(tx('Güneş Sistemi'), items);
     this.el = menu.el;
+    this.menu = menu;
     ctx.selection.onSelect((e) => menu.setCurrent(e?.id ?? null));
   }
 
@@ -145,6 +144,28 @@ export class SolarMenu {
     }));
   }
 
+  /** Into the spacecraft mode, or back out of it (U). */
+  toggleCraft(): void {
+    if (this.menu.section === 'craft') this.menu.back();
+    else this.menu.go('craft');
+  }
+
+  /** Leaves the spacecraft mode if it is on. */
+  closeCraft(): void {
+    if (this.menu.section === 'craft') this.menu.back();
+  }
+
+  /** To a craft, on a date it has, once the scale has settled. */
+  async openCraft(id: string): Promise<void> {
+    const entry = this.ctx.nav.entry(id);
+    if (!entry) return;
+    this.menu.go('craft');
+    await Promise.all([this.goInTime(entry.body as Spacecraft), this.ctx.scaleTransition.settled()]);
+    // A frame to stand in its place on that date.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await this.ctx.nav.flyTo(entry);
+  }
+
   /** Spacecraft with their mission span; ended ones say so (choosing them moves the date). */
   private craft(): DrillGroup[] {
     const t = strings().nav;
@@ -165,15 +186,12 @@ export class SolarMenu {
         // A mission that began and ended within one year (Artemis I) shows that year once.
         meta: ended && end !== launch ? `${launch}–${end}` : launch,
         title: ended ? t.craftEnded(year(tr.track.endJd)) : undefined,
-        run: () => {
-          this.ensureCraftMode();
-          void this.goInTime(craft).then(() => this.ctx.nav.flyTo(entry));
-        },
+        run: () => void this.openCraft(def.id),
       };
     };
     return CRAFT_ORDER.map((g) => ({
       title: t.craftGroups[g],
-      rows: SPACECRAFT.filter((d) => craftGroup(d) === g)
+      rows: SPACECRAFT.filter((d) => d.group === g)
         .map(row)
         .filter((r): r is DrillRow => !!r),
     }));
@@ -187,9 +205,27 @@ export class SolarMenu {
     const tr = craft.trajectory;
     await tr.ready();
     const time = this.ctx.engine.time;
+    // A date set for the last craft does not hold for this one: back to the user's own first.
+    this.restoreDate();
     // Landers stay on the surface after their data: only before launch is there nothing to show.
     if (tr.covers(time.jd) || craft.onSurface(time.jd)) return;
     const { startJd, endJd } = tr.track;
-    time.setJd(time.jd > endJd ? endJd - JUMP_MARGIN_D : startJd + JUMP_MARGIN_D);
+    const jd = time.jd > endJd ? endJd - JUMP_MARGIN_D : startJd + JUMP_MARGIN_D;
+    const now = Math.abs(time.jd - Date.now() / 86400000 - 2440587.5) < 1e-3;
+    this.jumped = { from: now ? null : time.jd, to: jd, at: performance.now() };
+    time.setJd(jd);
+  }
+
+  /** The date a past mission was shown on, and the one before it (null: now). */
+  private jumped: { from: number | null; to: number; at: number } | null = null;
+
+  /** Back to the date before the jump, unless the user has moved the clock since. */
+  private restoreDate(): void {
+    const j = this.jumped;
+    this.jumped = null;
+    const time = this.ctx.engine.time;
+    if (!j || Math.abs(time.jd - j.to) > (performance.now() - j.at) / 86400000 + 1e-3) return;
+    if (j.from === null) time.setNow();
+    else time.setJd(j.from);
   }
 }

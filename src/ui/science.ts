@@ -5,6 +5,8 @@ import type { ExtraDef } from '../config/extragalactic';
 import * as F from '../physics/formulas';
 import { trueSize } from '../galaxy/objects/trueSize';
 import { tx } from '../i18n/core.ts';
+import { chartHtml, type ChartRef } from './charts';
+import { cosmoHtml } from './scienceTools';
 import { au, fixed, num, period, sci, sig } from './format';
 
 /**
@@ -49,6 +51,10 @@ export interface Equation {
 export interface Sheet {
   rows: Row[];
   equations: Equation[];
+  /** Where it stands among the others of its kind. */
+  chart?: ChartRef;
+  /** Redshift: opens the "other H₀ and Ωₘ" block. */
+  z?: number;
 }
 
 const METHOD: Record<string, string> = {
@@ -91,6 +97,7 @@ const errs = (c: Cited): [number | undefined, number | undefined] => [c.length >
 export interface Subject {
   /** Keys it may have in the table, the most exact first. */
   ids: readonly string[];
+  name?: string;
   ra?: number;
   dec?: number;
   distPc?: number;
@@ -120,8 +127,7 @@ export function sheetOf(s: Subject): Sheet {
   const equations: Equation[] = [];
   const row = (label: string, value: string, status: Status, ref?: string, source?: string) => rows.push({ label, value, status, ref, source });
   if (s.planet) {
-    planetSheet(s.planet, rows, equations);
-    return { rows, equations };
+    return { rows, equations, chart: planetSheet(s.planet, rows, equations) };
   }
 
   // ---- Where it is ------------------------------------------------------------------------
@@ -186,9 +192,13 @@ export function sheetOf(s: Subject): Sheet {
     }
     if (d && at) width(d, at, far, rows, equations);
   }
+  let chart: ChartRef | undefined;
+  const lone = s.star ?? (d && 'kind' in d && d.kind === 'system' && d.stars.length === 1 ? d.stars[0] : undefined);
+  if (lone && !s.hole && !lone.blackHole && !lone.pulsar && lone.unmeasured !== 'assumed' && lone.radiusSun > 0 && lone.tempK > 0) chart = { kind: 'hr', name: lone.name, x: lone.tempK, y: F.luminositySun(lone.radiusSun, lone.tempK) };
+  else if (m.vcmb && dist && dist[0] > 2e6 && m.vcmb[0] > 0) chart = { kind: 'hubble', name: s.name ?? (d && 'short' in d ? d.short : ''), x: dist[0] / 1e6, y: m.vcmb[0] };
   const drawn = drawnOf(d, s.hole);
   if (drawn && !s.region) row(tx('Görüntü'), drawn, 'drawn');
-  return { rows, equations };
+  return { rows, equations, chart, z: s.hole ? undefined : z };
 }
 
 function holeOf(d: DeepDef | ExtraDef | undefined): number | undefined {
@@ -222,9 +232,16 @@ function blackHole(M: number, pc: number | undefined, far: number, equations: Eq
   equations.push({ title: tx('Gölgenin gökyüzündeki çapı'), law: far > 1 ? 'θ = √27 · 2 G M (1 + z) / (c² d)' : 'θ = √27 · 2 G M / (c² d)', worked: `${w >= 0.01 ? sig(w, 3) : sci(w, 2)} ${tx('mikroyay saniyesi')}`, note: w > 30 ? tx('Olay Ufku Teleskobu’nun ayırabildiği büyüklükte.') : tx('Olay Ufku Teleskobu’nun ayırabildiği ~20 mikroyay saniyesinden küçük.') });
 }
 
+const HOW: Record<'measured' | 'derived' | 'assumed', { status: Status; source: string }> = {
+  measured: { status: 'measured', source: tx('hata payı bu kaynaklarda yok') },
+  derived: { status: 'derived', source: tx('renginden, tayf türünden, parlaklığından ya da kütlesinden') },
+  assumed: { status: 'drawn', source: tx('ölçülmedi; görüntü için tahmin edildi') },
+};
+
 function star(s: StarDef, rows: Row[], equations: Equation[]): void {
   if (!(s.radiusSun > 0 && s.tempK > 0)) return;
-  rows.push({ label: tx('Sıcaklık · yarıçap'), value: `${num(s.tempK, 0)} K · ${sig(s.radiusSun, 3)} R☉`, status: 'measured', source: tx('hata payı bu kaynaklarda yok') });
+  rows.push({ label: tx('Sıcaklık · yarıçap'), value: `${num(s.tempK, 0)} K · ${sig(s.radiusSun, 3)} R☉`, ...HOW[s.unmeasured ?? 'measured'] });
+  if (s.unmeasured === 'assumed') return;
   const L = F.luminositySun(s.radiusSun, s.tempK);
   const peak = F.wienNm(s.tempK);
   equations.push(
@@ -253,7 +270,7 @@ function width(d: DeepDef | ExtraDef, pc: number, far: number, rows: Row[], equa
   equations.push({ title: tx('Açıdan gerçek genişlik'), law: far > 1 ? 's = θ d / (1 + z)' : 's = θ d', worked: `${sci(rad, 3)} rad × ${parsecs(pc)}${far > 1 ? ` / ${sig(far, 4)}` : ''} = ${parsecs((rad * pc) / far)}` });
 }
 
-function planetSheet({ def: p, host, id }: NonNullable<Subject['planet']>, rows: Row[], equations: Equation[]): void {
+function planetSheet({ def: p, host, id }: NonNullable<Subject['planet']>, rows: Row[], equations: Equation[]): ChartRef | undefined {
   const m = PLANETS[id] ?? {};
   const none = tx('hata payı bu kaynaklarda yok');
   const put = (label: string, c: readonly [number, number, number, string] | undefined, unit: string, own?: number) => {
@@ -262,7 +279,7 @@ function planetSheet({ def: p, host, id }: NonNullable<Subject['planet']>, rows:
   };
   put(tx('Yörünge süresi'), m.period, tx('gün'), p.periodDays);
   if (m.radius) put(tx('Yarıçap'), m.radius, 'R⊕');
-  else rows.push({ label: tx('Yarıçap'), value: `${sig(p.radiusEarth, 3)} R⊕`, status: 'measured', source: tx('hata payı bu kaynaklarda yok; geçişi görülmeyen gezegenlerde kütleden tahmin') });
+  else rows.push({ label: tx('Yarıçap'), value: `${sig(p.radiusEarth, 3)} R⊕`, status: 'derived', source: tx('hata payı bu kaynaklarda yok; geçişi görülmeyen gezegenlerde kütleden tahmin') });
   if (m.mass) put(tx('Kütle'), m.mass, 'M⊕');
   else if (m.msini) put(tx('En az kütle (M sin i)'), m.msini, 'M⊕');
   else if (p.massEarth) rows.push({ label: tx('Kütle'), value: `${sig(p.massEarth, 3)} M⊕`, status: 'measured', source: none });
@@ -273,6 +290,8 @@ function planetSheet({ def: p, host, id }: NonNullable<Subject['planet']>, rows:
   const R = m.radius?.[0];
   if (M && R) equations.push({ title: tx('Ortalama yoğunluk'), law: 'ρ = 3 M / (4π R³)', worked: `${num(5514 * (M / R ** 3), 0)} kg/m³`, note: tx('Dünya 5.514, su 1.000 kg/m³: yoğunluk gezegenin neden yapıldığını söyler.') });
   rows.push({ label: tx('Görüntü'), value: tx('yüzeyi ve rengi: hiçbir ötegezegenin yüzeyi görüntülenemedi'), status: 'drawn' });
+  // Both measured, not one worked out from the other.
+  return M && R ? { kind: 'mr', name: p.name, x: M, y: R } : undefined;
 }
 
 /** What in the picture was not observed. */
@@ -298,6 +317,9 @@ function drawnOf(d: DeepDef | ExtraDef | undefined, hole?: boolean): string | un
 
 export interface SolarFigures {
   /** km³/s². */
+  /** Name and place among the planets, for the mass–radius chart. */
+  planet?: string;
+  star?: boolean;
   gm?: number;
   /** Mean radius (km). */
   radiusKm?: number;
@@ -309,6 +331,10 @@ export interface SolarFigures {
   parentGm?: number;
   source: string;
 }
+
+/** km³/s² and km, IAU 2015 / JPL DE440. */
+const GM_EARTH = 398_600.4;
+const R_EARTH_KM = 6371;
 
 export function solarSheet(s: SolarFigures): Sheet {
   const rows: Row[] = [];
@@ -328,7 +354,12 @@ export function solarSheet(s: SolarFigures): Sheet {
     );
   }
   if (s.aKm && s.parentGm && (s.e ?? 0) < 1) equations.push({ title: tx('Kepler’in üçüncü yasası'), law: 'P = 2π √(a³ / G M)', worked: period(F.keplerDays(s.aKm, s.parentGm + (s.gm ?? 0))), note: s.periodDays ? tx`Ölçülen: ${period(s.periodDays)}.` : undefined });
-  return { rows, equations };
+  const chart: ChartRef | undefined = s.star
+    ? { kind: 'hr', name: tx('Güneş'), x: F.T_SUN_K, y: 1 }
+    : s.planet && s.gm && s.radiusKm
+      ? { kind: 'mr', name: s.planet, x: s.gm / GM_EARTH, y: s.radiusKm / R_EARTH_KM }
+      : undefined;
+  return { rows, equations, chart };
 }
 
 // ---- Markup -----------------------------------------------------------------------------------------
@@ -346,5 +377,7 @@ export function sheetHtml(s: Sheet, measure = true): string {
   };
   const rows = s.rows.map((r) => `<div><dt>${esc(r.label)}<i data-st="${r.status}">${STATUS[r.status]}</i></dt><dd>${esc(minus(r.value))}${from(r)}</dd></div>`).join('');
   const eqs = s.equations.map((e) => `<div class="sci-eq"><h4>${esc(e.title)}</h4><p class="sci-law">${esc(e.law)}</p><p class="sci-num">${esc(minus(e.worked))}</p>${e.note ? `<p class="sci-note">${esc(e.note)}</p>` : ''}</div>`).join('');
-  return `${measure ? '<div class="sci-measure" data-measure></div>' : ''}${rows ? `<dl class="sci">${rows}</dl>` : ''}${eqs}`;
+  const cosmo = s.z && s.z > 0.003 ? cosmoHtml(s.z) : '';
+  const save = rows ? `<div class="sci-save"><button type="button" class="sci-btn" data-csv>${tx('CSV indir')}</button></div>` : '';
+  return `${measure ? '<div class="sci-measure" data-measure></div>' : ''}${chartHtml(s.chart)}${rows ? `<dl class="sci">${rows}</dl>` : ''}${eqs}${cosmo}${save}`;
 }

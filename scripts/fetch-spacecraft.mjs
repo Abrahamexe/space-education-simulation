@@ -28,6 +28,12 @@ const CENTERS = {
   ceres: { code: '500@2000001', gm: 62.6284 },
   bennu: { code: '500@2101955', gm: 4.89e-9 },
   churyumov: { code: '500@1000012', gm: 6.66e-7 },
+  venus: { code: '500@299', gm: 324858.592 },
+  mars: { code: '500@499', gm: 42828.375 },
+  moon: { code: '500@301', gm: 4902.8001 },
+  eros: { code: '500@2000433', gm: 4.463e-4 },
+  // Not a centre Horizons offers: the craft and the asteroid are both asked for from the Sun, and subtracted.
+  ryugu: { body: '162173;', gm: 3.0e-8 },
 };
 
 /**
@@ -121,6 +127,290 @@ const CRAFT = {
   artemis1: { cmd: '-1023', start: '2022-11-16T09:00', end: '2022-12-11T17:00', home: 'earth', step: '20 m', interp: 'hermite' },
   curiosity: { cmd: '-76', start: '2011-11-26T16:00', end: '2012-08-06T05:00', cruise: '6 h' },
   perseverance: { cmd: '-168', start: '2020-07-30T13:00', end: '2021-02-18T20:30', cruise: '6 h' },
+  // Earth orbiters: half a day between samples (the conics of both neighbours fill in).
+  tiangong: { cmd: '-148274', start: '2021-04-29', end: '2027-01-22', home: 'earth', step: '12 h' },
+  terra: { cmd: '-125994', start: '1999-12-19', end: '2027-01-22', home: 'earth', step: '12 h' },
+  aqua: { cmd: '-127424', start: '2002-05-04', end: '2027-01-22', home: 'earth', step: '12 h' },
+  aura: { cmd: '-128376', start: '2004-07-15', end: '2027-01-22', home: 'earth', step: '12 h' },
+  oco2: { cmd: '-140059', start: '2014-07-02', end: '2027-01-22', home: 'earth', step: '12 h' },
+  smap: { cmd: '-140376', start: '2015-01-31T06:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  nisar: { cmd: '-165053', start: '2025-07-30T06:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  jason3: { cmd: '-141240', start: '2016-01-17T12:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  swift: { cmd: '-128485', start: '2004-11-20T12:00', end: '2026-11-03', home: 'earth', step: '12 h' },
+  nustar: { cmd: '-138358', start: '2012-06-13T12:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  spherex: { cmd: '-163182', start: '2025-03-12T06:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  neowise: { cmd: '-163', start: '2009-12-14T18:00', end: '2024-11-01', home: 'earth', step: '12 h' },
+  galex: { cmd: '-127783', start: '2003-04-28T06:00', end: '2013-06-28', home: 'earth', step: '12 h' },
+  sdo: { cmd: '-136395', start: '2010-02-11T18:00', end: '2027-01-31', home: 'earth', step: '12 h' },
+  goes19: { cmd: '-160133', start: '2024-06-26', end: '2027-01-22', home: 'earth', step: '12 h' },
+  xmm: { cmd: '-125989', start: '1999-12-10T12:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  integral: { cmd: '-198', start: '2002-10-17T18:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  mms: { cmd: '-140482', start: '2015-03-12T18:00', end: '2027-01-22', home: 'earth', step: '12 h' },
+  mir: { cmd: '-116609', start: '1986-02-19T12:00', end: '2001-03-23', home: 'earth', step: '12 h' },
+  // Round the Sun–Earth points L1 and L2 (after the loops that took them there).
+  soho: { cmd: '-21', start: '1995-12-03', end: '2027-02-01', home: 'earth', step: '1 d', interp: 'hermite' },
+  ace: { cmd: '-92', start: '2006-07-03', end: '2027-03-01', home: 'earth', step: '1 d', interp: 'hermite' },
+  dscovr: { cmd: '-78', start: '2015-02-12', end: '2027-01-03', home: 'earth', step: '1 d', interp: 'hermite' },
+  imap: { cmd: '-43', start: '2025-09-25', end: '2027-01-03', home: 'earth', step: '1 d', interp: 'hermite' },
+  aditya: { cmd: '-156', start: '2023-09-19', end: '2027-03-22', home: 'earth', step: '1 d', interp: 'hermite' },
+  roman: { cmd: '-211', start: '2026-08-31', end: '2028-12-13', home: 'earth', step: '1 d', interp: 'hermite' },
+  genesis: { cmd: '-47', start: '2001-08-12', end: '2004-09-07', home: 'earth', step: '1 d', interp: 'hermite' },
+  artemis2: { cmd: '-1024', start: '2026-04-02T02:30', end: '2026-04-10T23:30', home: 'earth', step: '20 m', interp: 'hermite' },
+  wind: {
+    cmd: '-8',
+    start: '1994-11-02',
+    end: '2027-02-28',
+    parts: [
+      { center: 'earth', start: '1994-11-02', end: '2004-07-01', step: '12 h' },
+      { center: 'earth', start: '2004-07-01', end: '2027-02-28', step: '1 d', interp: 'hermite' },
+    ],
+  },
+  wmap: {
+    cmd: '-165',
+    start: '2001-07-01',
+    end: '2009-04-07',
+    parts: [
+      { center: 'earth', start: '2001-07-01', end: '2001-08-10', step: '6 h' },
+      { center: 'earth', start: '2001-08-10', end: '2009-04-07', step: '1 d', interp: 'hermite' },
+    ],
+  },
+  lisapf: {
+    cmd: '-141043',
+    start: '2015-12-03T06:00',
+    end: '2017-06-30',
+    parts: [
+      { center: 'earth', start: '2015-12-03T06:00', end: '2015-12-13', step: '2 h' },
+      { center: 'earth', start: '2015-12-13', end: '2017-06-30', step: '1 d', interp: 'hermite' },
+    ],
+  },
+  herschel: {
+    cmd: '-486',
+    start: '2009-05-15',
+    end: '2049-12-30',
+    parts: [
+      { center: 'earth', start: '2009-05-15', end: '2013-06-17', step: '1 d', interp: 'hermite' },
+      { center: 'sun', start: '2013-06-17', end: '2049-12-30', step: '5 d' },
+    ],
+  },
+  planck: {
+    cmd: '-489',
+    start: '2009-05-15',
+    end: '2049-12-30',
+    parts: [
+      { center: 'earth', start: '2009-05-15', end: '2013-10-21', step: '1 d', interp: 'hermite' },
+      { center: 'sun', start: '2013-10-21', end: '2049-12-30', step: '5 d' },
+    ],
+  },
+  // Round the Sun.
+  stereoa: {
+    cmd: '-234',
+    start: '2006-10-27',
+    end: '2027-04-01',
+    parts: [
+      { center: 'earth', start: '2006-10-27', end: '2007-01-25', step: '12 h', interp: 'hermite' },
+      { center: 'sun', start: '2007-01-25', end: '2027-04-01', step: '2 d' },
+    ],
+  },
+  stereob: {
+    cmd: '-235',
+    start: '2006-10-27',
+    end: '2024-10-25',
+    parts: [
+      { center: 'earth', start: '2006-10-27', end: '2007-01-25', step: '12 h', interp: 'hermite' },
+      { center: 'sun', start: '2007-01-25', end: '2024-10-25', step: '2 d' },
+    ],
+  },
+  solo: { cmd: '-144', start: '2020-02-11', end: '2030-11-19', cruise: '1 d' },
+  psyche: { cmd: '-255', start: '2023-10-14', end: '2029-02-26', cruise: '1 d' },
+  escblue: { cmd: '-9', start: '2025-11-14', end: '2027-09-11', cruise: '12 h' },
+  escgold: { cmd: '-10', start: '2025-11-14', end: '2027-09-09', cruise: '12 h' },
+  hayabusa2: {
+    cmd: '-37',
+    start: '2014-12-04',
+    end: '2027-03-04',
+    parts: [
+      { center: 'sun', start: '2014-12-04', end: '2018-06-27', step: '1 d' },
+      { center: 'ryugu', start: '2018-06-27', end: '2019-11-13', step: '6 h', interp: 'hermite' },
+      { center: 'sun', start: '2019-11-13', end: '2027-03-04', step: '1 d' },
+    ],
+  },
+  hayabusa: { cmd: '-130', start: '2009-01-27', end: '2010-06-13T13:00', cruise: '1 d' },
+  near: {
+    cmd: '-93',
+    start: '1996-02-20',
+    end: '2001-02-12',
+    parts: [
+      { center: 'sun', start: '1996-02-20', end: '2000-02-14', step: '1 d' },
+      { center: 'eros', start: '2000-02-14', end: '2001-02-12', step: '2 h' },
+    ],
+  },
+  stardust: { cmd: '-29', start: '1999-02-08', end: '2011-03-12', cruise: '1 d' },
+  deepimpact: { cmd: '-140', start: '2005-01-13', end: '2013-08-08', cruise: '1 d' },
+  ds1: { cmd: '-30', start: '1998-10-25', end: '2001-12-18', cruise: '1 d' },
+  biosentinel: { cmd: '-70007', start: '2022-11-22', end: '2028-01-01', cruise: '1 d' },
+  mmx: { cmd: '-239', start: '2026-10-20', end: '2027-01-15', cruise: '1 d' },
+  roadster: { cmd: '-143205', start: '2018-02-08', end: '2060-01-01', cruise: '5 d' },
+  mariner2: { cmd: '-2', start: '1962-08-28', end: '1962-12-31', cruise: '1 d' },
+  tianwen1: { cmd: '-9901491', start: '2020-07-24', end: '2021-02-10', cruise: '1 d' },
+  akatsuki: {
+    cmd: '-5',
+    start: '2010-05-22',
+    end: '2024-04-27',
+    parts: [
+      { center: 'sun', start: '2010-05-22', end: '2015-12-07', step: '1 d' },
+      { center: 'venus', start: '2015-12-07', end: '2024-04-27', step: '12 h' },
+    ],
+  },
+  venusexpress: {
+    cmd: '-248',
+    start: '2005-11-10',
+    end: '2014-12-31',
+    parts: [
+      { center: 'sun', start: '2005-11-10', end: '2006-04-11T08:00', step: '1 d' },
+      { center: 'venus', start: '2006-04-11T08:00', end: '2014-12-31', step: '6 h' },
+    ],
+  },
+  // Mars: cruise, then in orbit (or on the surface: the app keeps landers at their sites).
+  mro: {
+    cmd: '-74',
+    start: '2005-08-13',
+    end: '2027-01-03',
+    parts: [
+      { center: 'sun', start: '2005-08-13', end: '2006-03-11', step: '1 d' },
+      { center: 'mars', start: '2006-03-11', end: '2027-01-03', step: '12 h' },
+    ],
+  },
+  odyssey: {
+    cmd: '-53',
+    start: '2001-04-08',
+    end: '2027-02-22',
+    parts: [
+      { center: 'sun', start: '2001-04-08', end: '2001-10-24T03:00', step: '1 d' },
+      { center: 'mars', start: '2001-10-24T03:00', end: '2027-02-22', step: '12 h' },
+    ],
+  },
+  maven: {
+    cmd: '-202',
+    start: '2013-11-19',
+    end: '2026-02-28',
+    parts: [
+      { center: 'sun', start: '2013-11-19', end: '2014-09-22T03:00', step: '1 d' },
+      { center: 'mars', start: '2014-09-22T03:00', end: '2026-02-28', step: '12 h' },
+    ],
+  },
+  marsexpress: {
+    cmd: '-41',
+    start: '2003-06-03',
+    end: '2030-01-01',
+    parts: [
+      { center: 'sun', start: '2003-06-03', end: '2003-12-25T04:00', step: '1 d' },
+      { center: 'mars', start: '2003-12-25T04:00', end: '2030-01-01', step: '12 h' },
+    ],
+  },
+  tgo: {
+    cmd: '-143',
+    start: '2016-03-15',
+    end: '2030-01-01',
+    parts: [
+      { center: 'sun', start: '2016-03-15', end: '2016-10-19T17:00', step: '1 d' },
+      { center: 'mars', start: '2016-10-19T17:00', end: '2030-01-01', step: '12 h' },
+    ],
+  },
+  hope: {
+    cmd: '-62',
+    start: '2020-07-20',
+    end: '2027-04-14',
+    parts: [
+      { center: 'sun', start: '2020-07-20', end: '2021-02-09T17:00', step: '1 d' },
+      { center: 'mars', start: '2021-02-09T17:00', end: '2027-04-14', step: '12 h' },
+    ],
+  },
+  mom: {
+    cmd: '-3',
+    start: '2013-12-01',
+    end: '2022-11-25',
+    parts: [
+      { center: 'sun', start: '2013-12-01', end: '2014-09-24T03:00', step: '1 d' },
+      { center: 'mars', start: '2014-09-24T03:00', end: '2022-11-25', step: '12 h' },
+    ],
+  },
+  insight: { cmd: '-189', start: '2018-05-06', end: '2018-11-26T19:30', cruise: '12 h' },
+  phoenix: { cmd: '-84', start: '2007-08-05', end: '2008-05-25T23:00', cruise: '12 h' },
+  spirit: { cmd: '-254', start: '2003-06-11', end: '2004-01-04T04:00', cruise: '12 h' },
+  opportunity: { cmd: '-253', start: '2003-07-08T12:00', end: '2004-01-25T04:30', cruise: '12 h' },
+  pathfinder: { cmd: '-530', start: '1997-02-05', end: '1997-07-04T16:30', cruise: '12 h' },
+  // The Moon.
+  lro: {
+    cmd: '-85',
+    start: '2009-06-19',
+    end: '2028-06-11',
+    parts: [
+      { center: 'earth', start: '2009-06-19', end: '2009-06-23T12:00', step: '1 h', interp: 'hermite' },
+      { center: 'moon', start: '2009-06-23T12:00', end: '2028-06-11', step: '12 h' },
+    ],
+  },
+  danuri: {
+    cmd: '-155',
+    start: '2022-08-05',
+    end: '2027-07-01',
+    parts: [
+      { center: 'earth', start: '2022-08-05', end: '2022-12-17', step: '6 h', interp: 'hermite' },
+      { center: 'moon', start: '2022-12-17', end: '2027-07-01', step: '12 h' },
+    ],
+  },
+  capstone: {
+    cmd: '-1176',
+    start: '2022-07-05',
+    end: '2026-08-14',
+    parts: [
+      { center: 'earth', start: '2022-07-05', end: '2022-11-14', step: '6 h', interp: 'hermite' },
+      { center: 'moon', start: '2022-11-14', end: '2026-08-14', step: '3 h' },
+    ],
+  },
+  chandrayaan2: {
+    cmd: '-152',
+    start: '2019-07-22T12:00',
+    end: '2027-01-15',
+    parts: [
+      { center: 'earth', start: '2019-07-22T12:00', end: '2019-08-20T06:00', step: '2 h' },
+      { center: 'moon', start: '2019-08-20T06:00', end: '2027-01-15', step: '12 h' },
+    ],
+  },
+  vikram: {
+    cmd: '-158',
+    start: '2023-07-14T12:00',
+    end: '2023-08-23T12:00',
+    parts: [
+      { center: 'earth', start: '2023-07-14T12:00', end: '2023-08-05T15:00', step: '2 h' },
+      { center: 'moon', start: '2023-08-05T15:00', end: '2023-08-23T12:00', step: '2 h' },
+    ],
+  },
+  ladee: {
+    cmd: '-12',
+    start: '2013-09-07T06:00',
+    end: '2014-04-18',
+    parts: [
+      { center: 'earth', start: '2013-09-07T06:00', end: '2013-10-06T12:00', step: '2 h' },
+      { center: 'moon', start: '2013-10-06T12:00', end: '2014-04-18', step: '3 h' },
+    ],
+  },
+  grail: {
+    cmd: '-177',
+    start: '2011-09-10T15:00',
+    end: '2012-12-17',
+    parts: [
+      { center: 'earth', start: '2011-09-10T15:00', end: '2012-01-01', step: '6 h', interp: 'hermite' },
+      { center: 'moon', start: '2012-01-01', end: '2012-12-17', step: '3 h' },
+    ],
+  },
+  clementine: {
+    cmd: '-40',
+    start: '1994-02-20',
+    end: '1994-05-03',
+    parts: [
+      { center: 'moon', start: '1994-02-20', end: '1994-05-03', step: '2 h' },
+    ],
+  },
   ulysses: { cmd: '-55', start: '1990-10-06T20:00', end: '2009-06-30', cruise: '2 d', visits: [['jupiter', '1992-02-08']] },
 };
 
@@ -135,6 +425,11 @@ const stepDays = (s) => {
 
 /** Rows [jd, x, y, z, vx, vy, vz] from Horizons, chunked under its line limit. */
 async function vectors(cmd, center, startJd, endJd, step) {
+  if (CENTERS[center].body) {
+    const [a, b] = [await vectors(cmd, 'sun', startJd, endJd, step), await vectors(CENTERS[center].body, 'sun', startJd, endJd, step)];
+    const at = new Map(b.map((r) => [r[0].toFixed(5), r]));
+    return a.filter((r) => at.has(r[0].toFixed(5))).map((r) => r.map((v, i) => (i ? v - at.get(r[0].toFixed(5))[i] : v)));
+  }
   const dStep = stepDays(step);
   const rows = [];
   const CHUNK = 20000 * dStep;

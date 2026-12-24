@@ -125,7 +125,7 @@ export class OrbitLine {
       left = REBUILDS;
     }
     // Hidden ones catch up when shown.
-    if (this.line.visible && !(Math.abs(daysSinceJ2000 - this.builtAtDays) < O.rebuildEveryDays) && (left > 0 || Number.isNaN(this.builtAtDays))) {
+    if (this.line.visible && !(Math.abs(daysSinceJ2000 - this.builtAtDays) < (this.model.rebuildEveryDays ?? O.rebuildEveryDays)) && (left > 0 || Number.isNaN(this.builtAtDays))) {
       left--;
       this.rebuild(daysSinceJ2000);
     }

@@ -45,6 +45,8 @@ export interface DrillSection {
   /** Whether a selected thing belongs under this heading, for lists written anew each time. */
   has?: (id: string) => boolean;
   empty?: string;
+  /** Called when the list opens and when it is left for the headings or another list. */
+  onOpen?: (open: boolean) => void;
   /** Called with the catalogue on screen, and null when it closes. */
   onPage?: (page: string | null) => void;
 }
@@ -155,9 +157,11 @@ export class DrillMenu {
 
   go(id: string): void {
     const s = this.items.find((i) => i !== 'gap' && i.kind !== 'action' && i.id === id) as DrillSection | undefined;
-    if (!s) return;
+    if (!s || this.open === s) return;
     if (!this.open) this.rootScroll = this.list.scrollTop;
+    else this.close();
     this.open = s;
+    s.onOpen?.(true);
     this.render(true);
     (this.list.querySelector('[aria-current="true"]') as HTMLElement | null)?.scrollIntoView({ block: 'center', inline: 'center' });
   }
@@ -183,7 +187,9 @@ export class DrillMenu {
   private close(): void {
     if (this.page) this.open?.onPage?.(null);
     this.turn(null);
+    const was = this.open;
     this.open = null;
+    was?.onOpen?.(false);
   }
 
   private turn(page: DrillPage | null): void {

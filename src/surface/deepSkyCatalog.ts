@@ -26,6 +26,9 @@ export interface DsoPhoto {
   shiftDeg: readonly [number, number];
   /** Whether that was measured against a survey. */
   measured: boolean;
+  /** How it fades out (galaxy/objects/edgeMask.ts): gas that goes on round the frame, or a field of stars. */
+  wide?: boolean;
+  field?: boolean;
 }
 
 export interface SkyObject {
@@ -153,7 +156,7 @@ function build(): SkyObject[] {
         n.ra,
         n.dec,
         n.distPc,
-        { folder: n.folder ?? 'deepsky', file: n.image, anchor: n.anchor ?? [0.5, 0.5], ...placed(n.widthPc, n.distPc, n.onSky), aspect: n.aspect },
+        { folder: n.folder ?? 'deepsky', file: n.image, anchor: n.anchor ?? [0.5, 0.5], ...placed(n.widthPc, n.distPc, n.onSky), aspect: n.aspect, wide: n.category === 'birth' && !n.folder, field: n.starField },
         n.facts,
         n.id === 'crab' || n.id === 'casa' || n.id === 'tycho' || n.id === 'keplersnr' ? 'remnant' : 'nebula',
       );

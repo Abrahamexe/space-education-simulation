@@ -50,6 +50,14 @@ export const lightCylinderKm = (periodS: number): number => (C_KMS * periodS) / 
 /** Least mean density that holds a body together at this spin (kg/m³). */
 export const spinDensity = (periodS: number): number => (3 * Math.PI) / (G_SI * periodS ** 2);
 
+/** Comoving distance (Mpc) in a flat universe with any H₀ and Ωₘ (Simpson's rule). */
+export function comovingIn(z: number, h0: number, om: number): number {
+  const n = 200;
+  let s = 0;
+  for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) / Math.sqrt(om * (1 + (z * i) / n) ** 3 + 1 - om);
+  return ((C_KMS / h0) * s * z) / (3 * n);
+}
+
 /** How long ago the light of redshift `z` left (Gyr): flat ΛCDM. */
 export function lookbackGyr(z: number, h0: number, omegaM: number): number {
   const n = Math.max(200, Math.ceil(z * 200));

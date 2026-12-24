@@ -153,8 +153,9 @@ export class PulsarObject implements DeepObject {
     this.beams.update(ctx.elapsed, ctx.camera);
     this.wind?.update(ctx.camera, 1 - MathUtils.smoothstep(dist, this.def.framePc * 30, this.def.framePc * 90));
     if (this.flare) {
-      // A giant flare every 14 s: a flash and an expanding shell.
-      const t = (ctx.elapsed % 14) / 14;
+      // Sped up, a giant flare every 14 s: a flash and an expanding shell. (Really one in decades.)
+      const clock = ctx.fast ?? ctx.elapsed;
+      const t = clock > 0 ? (clock % 14) / 14 : 1;
       const r = this.def.spin.beamLengthPc * (0.05 + 1.6 * t);
       this.flare.scale.setScalar(r);
       this.flare.material.uniforms.uAlpha.value = t < 0.6 ? 2.2 * (1 - t / 0.6) ** 2 : 0;

@@ -3,6 +3,7 @@
 // R from it, time the third side of the texture. Along each ray the X-ray light (density squared)
 // and its mean temperature are summed, then stretched like a telescope picture. The dark matter is
 // the two halos of the same calculation; they also bend the far sky behind them.
+// Two passes: GAS marches the gas for a half-size map (it is smooth), the other lays it over the sharp rest.
 precision highp sampler3D;
 
 uniform sampler3D uGas;      // r: log10 density, g: log10 temperature
@@ -13,7 +14,7 @@ uniform vec2 uRho;           // log10 range
 uniform vec2 uKT;
 uniform vec4 uHalo[2];       // x, scale radius, mass (1e14 Msun), r200
 uniform vec3 uLight;         // gas, dark matter, lensing
-uniform int uLook;
+uniform sampler2D uGasMap;   // the GAS pass
 uniform mat4 uUnproject;
 uniform vec3 uEye;
 uniform float uSeed;
@@ -67,21 +68,7 @@ void main() {
   vec4 far = uUnproject * vec4(vNdc, 1.0, 1.0);
   vec3 dir = normalize(far.xyz / far.w - uEye);
 
-  // Dark matter, and the bending of what lies behind it.
-  float dm = 0.0;
-  vec3 bend = vec3(0.0);
-  for (int i = 0; i < 2; i++) {
-    vec3 c = vec3(-uHalo[i].x, 0.0, 0.0) - uEye;
-    float along = dot(c, dir);
-    vec3 b = c - along * dir;
-    float r = length(b), rs = uHalo[i].y;
-    float unit = uHalo[i].z / (log(1.0 + uHalo[i].w / rs) - uHalo[i].w / (uHalo[i].w + rs));
-    float edge = smoothstep(1.1, 0.35, r / uHalo[i].w) * smoothstep(-0.5, 0.5, along);
-    dm += unit / (rs * rs) * surface(r / rs) * edge;
-    bend += normalize(b + 1e-6) * unit * cylinder(r / rs) / (r + 0.03) * step(0.0, along);
-  }
-  vec3 back = sky(normalize(dir - bend * uLight.z * 0.0011)) * 0.55;
-
+#ifdef GAS
   // The gas: where the ray crosses its cylinder.
   float x0 = uGasBox.x, reach = uGasBox.z;
   float A = dot(dir.yz, dir.yz), B = dot(uEye.yz, dir.yz), C = dot(uEye.yz, uEye.yz) - reach * reach;
@@ -116,24 +103,28 @@ void main() {
     }
   }
   float gas = asinh(light * 150.0) / 4.4;
-  float mass = asinh(dm * 0.05) * 0.36;
-
-  vec3 col;
-  float T = (heat - 0.42) / 0.5;
-  if (uLook == 0) {
-    // Telescope composite: X-rays pink, mass blue.
-    vec3 g = mix(vec3(0.80, 0.05, 0.22), vec3(1.0, 0.45, 0.55), smoothstep(0.4, 1.1, gas));
-    col = g * pow(gas, 1.9) * 0.95 * uLight.x + vec3(0.10, 0.27, 1.0) * mass * mass * 1.1 * uLight.y;
-  } else if (uLook == 1) {
-    // By temperature: cool gas blue-white, shocked gas red to white-hot.
-    vec3 g = ramp(T, vec3(0.10, 0.42, 1.0), vec3(0.55, 0.14, 0.55), vec3(1.0, 0.24, 0.04), vec3(1.0, 0.70, 0.28));
-    col = g * pow(gas, 1.9) * 1.0 * uLight.x + vec3(0.22, 0.20, 0.85) * mass * mass * 0.7 * uLight.y;
-  } else {
-    // Quiet: warm gas, the mass only as lines of equal weight.
-    vec3 g = ramp(T, vec3(0.40, 0.17, 0.07), vec3(0.75, 0.30, 0.09), vec3(1.0, 0.50, 0.17), vec3(1.0, 0.80, 0.50));
-    float k = mass * 9.0;
-    float line = 1.0 - smoothstep(0.0, 1.4, abs(fract(k - 0.5) - 0.5) / max(fwidth(k), 1e-5));
-    col = g * pow(gas, 2.1) * 0.95 * uLight.x + vec3(0.50, 0.70, 1.0) * line * 0.8 * smoothstep(0.2, 0.4, mass) * uLight.y;
+  // By temperature: cool gas blue-white, shocked gas red to white-hot.
+  vec3 g = ramp((heat - 0.42) / 0.5, vec3(0.10, 0.42, 1.0), vec3(0.55, 0.14, 0.55), vec3(1.0, 0.24, 0.04), vec3(1.0, 0.70, 0.28));
+  gl_FragColor = vec4(g * pow(gas, 1.9) * uLight.x, gas);
+#else
+  // Dark matter, and the bending of what lies behind it.
+  float dm = 0.0;
+  vec3 bend = vec3(0.0);
+  for (int i = 0; i < 2; i++) {
+    vec3 c = vec3(-uHalo[i].x, 0.0, 0.0) - uEye;
+    float along = dot(c, dir);
+    vec3 b = c - along * dir;
+    float r = length(b), rs = uHalo[i].y;
+    float unit = uHalo[i].z / (log(1.0 + uHalo[i].w / rs) - uHalo[i].w / (uHalo[i].w + rs));
+    float edge = smoothstep(1.1, 0.35, r / uHalo[i].w) * smoothstep(-0.5, 0.5, along);
+    dm += unit / (rs * rs) * surface(r / rs) * edge;
+    bend += normalize(b + 1e-6) * unit * cylinder(r / rs) / (r + 0.03) * step(0.0, along);
   }
-  gl_FragColor = vec4(back * (1.0 - 0.6 * clamp(gas, 0.0, 1.0)) + col, 1.0);
+  vec3 back = sky(normalize(dir - bend * uLight.z * 0.0011)) * 0.55;
+
+  // The picture at full size, the gas laid over it.
+  vec4 gas = texture2D(uGasMap, vNdc * 0.5 + 0.5);
+  float mass = asinh(dm * 0.05) * 0.36;
+  gl_FragColor = vec4(back * (1.0 - 0.6 * clamp(gas.a, 0.0, 1.0)) + gas.rgb + vec3(0.22, 0.20, 0.85) * mass * mass * 0.7 * uLight.y, 1.0);
+#endif
 }

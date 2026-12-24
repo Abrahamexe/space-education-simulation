@@ -12,6 +12,9 @@ import { GAL } from '../GalaxyModel';
 import { DEG, rotationOf, skyFrame, temperatureColor, yearNow, type BlackHoleInfo, type DeepContext, type DeepObject, type DeepTarget, type StarPoints } from './common';
 import { tx } from '../../i18n/core.ts';
 
+/** A lesson sets the date of the stars round the hole itself (decimal year). */
+export const S_YEAR: { now: number | null } = { now: null };
+
 /**
  * Sgr A*, the black hole at the centre of the Milky Way: ray-traced with an
  * accretion disc seen nearly edge-on (the "Interstellar" view), and the
@@ -185,7 +188,7 @@ export class SgrA implements DeepObject {
 
   update(ctx: DeepContext): void {
     // S-star positions always (labels and flights need them).
-    this.year += (ctx.dt * DEEP_DAYS_PER_SECOND) / 365.25;
+    this.year = S_YEAR.now ?? (ctx.live ? yearNow() : this.year + (ctx.dt * DEEP_DAYS_PER_SECOND) / 365.25);
     const pos = this.sStars.geometry.getAttribute('position') as BufferAttribute;
     S_STARS.forEach((s, i) => {
       this.orbitPoint(s, this.year, this.tmp);

@@ -1,5 +1,6 @@
-import { AdditiveBlending, Group, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, type Texture } from 'three';
+import { AdditiveBlending, DataTexture, Group, LinearFilter, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, type Texture } from 'three';
 import type { Loader } from '../core/Loader';
+import { edgeAlpha } from '../galaxy/objects/edgeMask';
 import { mulMat3Vec, radecToVec, type Mat3 } from './astro';
 import { objectRadiusDeg, SKY_OBJECTS, type SkyObject } from './deepSkyCatalog';
 import { projUniforms, SKY_PROJECT } from './projection';
@@ -47,6 +48,8 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform sampler2D uMap;
+uniform sampler2D uMask; // where the picture shows (r), rows top-down
+uniform vec3 uSky; // its own sky level, taken off
 uniform float uHasMap;
 uniform float uPhoto;
 uniform float uGlow;
@@ -79,8 +82,8 @@ void main() {
     float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
     if (e > 0.0) {
       vec3 c = texture2D(uMap, uv).rgb;
-      c = max(c - vec3(0.02), vec3(0.0)) * 1.25;
-      col += c * uPhoto * smoothstep(0.0, 0.07, e);
+      c = max(c - uSky, vec3(0.0)) * 1.25;
+      col += c * uPhoto * texture2D(uMask, vec2(uv.x, 1.0 - uv.y)).r;
     }
   }
   gl_FragColor = vec4(col * above, 1.0);
@@ -88,6 +91,25 @@ void main() {
 `;
 
 const DEG = Math.PI / 180;
+/** The fade is worked out on a small copy of the picture. */
+const MASK_N = 128;
+
+/** The picture's fade along its own shapes, never along its frame, and its sky level (linear). */
+function pictureMask(px: Uint8ClampedArray, wide: boolean, field: boolean): { mask: DataTexture; sky: [number, number, number] } {
+  const lin = new Float32Array(MASK_N * MASK_N * 3);
+  for (let k = 0; k < MASK_N * MASK_N; k++)
+    for (let c = 0; c < 3; c++) {
+      const v = px[k * 4 + c] / 255;
+      lin[k * 3 + c] = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    }
+  const { alpha, sky } = edgeAlpha(lin, MASK_N, wide, field);
+  const data = new Uint8Array(MASK_N * MASK_N * 4);
+  for (let k = 0; k < alpha.length; k++) data[k * 4] = Math.round(alpha[k] * 255);
+  const mask = new DataTexture(data, MASK_N, MASK_N);
+  mask.magFilter = mask.minFilter = LinearFilter;
+  mask.needsUpdate = true;
+  return { mask, sky };
+}
 
 interface Item {
   obj: SkyObject;
@@ -167,6 +189,8 @@ export class DeepSkyLayer {
           uN: { value: north },
           uHalf: { value: new Vector2(halfX, halfY) },
           uMap: { value: null as Texture | null },
+          uMask: { value: null as Texture | null },
+          uSky: { value: new Vector3() },
           uHasMap: { value: 0 },
           uPhoto: { value: 0 },
           uGlow: { value: 0 },
@@ -212,11 +236,16 @@ export class DeepSkyLayer {
     if (hires) it.hi = 'loading';
     else it.texState = 'loading';
     this.loader
-      .loadDeferred(path)
-      .then((t) => {
+      .loadSampled(path, hires ? 0 : MASK_N)
+      .then(({ tex: t, px }) => {
         t.generateMipmaps = true;
         t.needsUpdate = true;
         const u = it.mesh.material.uniforms;
+        if (px) {
+          const { mask, sky } = pictureMask(px, !!p.wide, !!p.field);
+          u.uMask.value = mask;
+          u.uSky.value.set(...sky);
+        }
         u.uMap.value = t;
         u.uHasMap.value = 1;
         it.tex?.dispose();

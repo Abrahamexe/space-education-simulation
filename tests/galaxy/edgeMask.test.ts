@@ -37,3 +37,15 @@ test('a flat picture gives finite alpha', () => {
   const { alpha, sky } = edgeAlpha(image(false), N);
   assert.ok(alpha.every(Number.isFinite) && sky.every(Number.isFinite));
 });
+
+test('gas that fills the picture, and a field of stars, end in the round and not at the frame', () => {
+  const full = image(false).map((v, i) => v + 0.5 + 0.2 * Math.sin(i * 0.7));
+  const ring = (alpha: Float32Array, m: number) => {
+    let top = 0;
+    for (let i = m; i < N - m; i++) for (const k of [m * N + i, (N - 1 - m) * N + i, i * N + m, i * N + N - 1 - m]) top = Math.max(top, alpha[k]);
+    return top;
+  };
+  assert.ok(ring(edgeAlpha(full, N, true).alpha, 3) < 0.45, 'gas');
+  assert.ok(ring(edgeAlpha(full, N, true, true).alpha, 3) < 0.25, 'field');
+  assert.ok(edgeAlpha(full, N, true, true).alpha[(N / 2) * N + N / 2] > 0.5, 'centre');
+});

@@ -71,14 +71,14 @@ const dateFmt = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-  timeZone: 'UTC',
 });
-const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hour12: false });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
+/** Dates and hours are the viewer's own: the computer's time zone. */
 export function date(d: Date): string {
   return dateFmt.format(d);
 }
 
 export function time(d: Date): string {
-  return `${timeFmt.format(d)} UTC`;
+  return timeFmt.format(d);
 }

@@ -10,9 +10,9 @@ export interface ToggleTarget {
   set: (v: boolean) => void;
 }
 
-/** Keyboard shortcuts for the layer toggles (Turkish mnemonics: Yörünge, Etiket, Kuşak, Galaksi, Uzay araçları). */
-const LAYER_KEYS = { orbits: 'KeyY', labels: 'KeyE', belts: 'KeyK', galaxy: 'KeyG', habitable: 'KeyB', craft: 'KeyU' } as const;
-const LAYER_KEY_LABEL = { orbits: 'Y', labels: 'E', belts: 'K', galaxy: 'G', habitable: 'B', craft: 'U' } as const;
+/** Keyboard shortcuts for the layer toggles (Turkish mnemonics: Yörünge, Etiket, Kuşak, Galaksi). */
+const LAYER_KEYS = { orbits: 'KeyY', labels: 'KeyE', belts: 'KeyK', galaxy: 'KeyG', habitable: 'KeyB' } as const;
+const LAYER_KEY_LABEL = { orbits: 'Y', labels: 'E', belts: 'K', galaxy: 'G', habitable: 'B' } as const;
 type LayerName = keyof typeof LAYER_KEYS;
 
 /** Typing in a field, or a modifier chord: not a shortcut. */
@@ -36,7 +36,7 @@ export function layersPop(cls: string, rows: string): PopButton {
   return pb;
 }
 
-/** The Solar System's layers: galactic motion, orbits, labels, belts, habitable zone, spacecraft. */
+/** The Solar System's layers: galactic motion, orbits, labels, belts, habitable zone. */
 export class Layers {
   readonly el: HTMLElement;
 
@@ -45,7 +45,7 @@ export class Layers {
   constructor(toggles: Record<LayerName, ToggleTarget>) {
     const t = strings().tools;
     const names: Record<LayerName, string> = { ...t, galaxy: tx('Galaktik hareket') };
-    const order = ['orbits', 'labels', 'belts', 'habitable', 'craft', 'galaxy'] as const;
+    const order = ['orbits', 'labels', 'belts', 'habitable', 'galaxy'] as const;
     this.el = layersPop('lay-solar', order.map((n) => layerRow(`data-layer="${n}"`, names[n], LAYER_KEY_LABEL[n])).join('')).el;
     for (const name of order) {
       const target = toggles[name];

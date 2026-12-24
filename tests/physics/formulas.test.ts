@@ -25,6 +25,8 @@ test('distances and look-back time', () => {
   near(F.parallaxPc(768.07), 1.302, 1e-3, 'Proxima');
   near(F.distanceModulus(783_000), 24.47, 1e-3, 'M31');
   near(F.lookbackGyr(1, 70, 0.3), 7.73, 0.01, 'z = 1');
+  near(F.comovingIn(1, 70, 0.3), 3303.8, 1e-3, 'z = 1, comoving');
+  near(F.comovingIn(1, 70, 1), (2 * 299_792.458 / 70) * (1 - Math.SQRT1_2), 1e-5, 'matter only: exact');
   near(F.lookbackGyr(1090, 70, 0.3), 13.46, 0.01, 'almost the age');
 });
 test('sky coordinates', () => {
