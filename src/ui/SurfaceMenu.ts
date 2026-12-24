@@ -8,6 +8,8 @@ import { meteorColor } from '../surface/Meteors';
 import type { DsoKind } from '../surface/deepSkyCatalog';
 import { blackbodyLinear } from '../utils/color';
 import { DrillMenu, type DrillItem } from './DrillMenu';
+import { WORLD_SITES } from '../surface/worlds';
+import { worldPassage } from '../surface/worldSky';
 import { CATALOGS } from '../galaxy/catalog/catalogs';
 import { PLACE_SWATCH } from './UniverseMenu';
 import type { SearchItem } from './Search';
@@ -21,7 +23,7 @@ import { lang, locale, tx } from '../i18n/core.ts';
 
 const DEG = Math.PI / 180;
 const BODIES = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'] as const;
-const LOOK: Record<(typeof BODIES)[number], [string, string]> = {
+const LOOK: Record<SkyBodyId, [string, string]> = {
   Moon: [tx('Ay'), '#d9dce2'],
   Mercury: [tx('Merkür'), '#b0a396'],
   Venus: [tx('Venüs'), '#f0dcb0'],
@@ -30,6 +32,8 @@ const LOOK: Record<(typeof BODIES)[number], [string, string]> = {
   Saturn: [tx('Satürn'), '#ead6a0'],
   Uranus: [tx('Uranüs'), '#9fe0e6'],
   Neptune: [tx('Neptün'), '#6f8dff'],
+  Sun: [tx('Güneş'), '#fff1c9'],
+  Earth: [tx('Dünya'), '#6fa8ff'],
 };
 
 const n1 = (x: number) => x.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -84,11 +88,11 @@ export class SurfaceMenu {
       {
         id: 'bodies',
         title: tx('Ay ve gezegenler'),
-        count: BODIES.length,
         hint: tx('Şu an gökte'),
+        live: true,
         fill: () => [
           {
-            rows: BODIES.map((id) => ({
+            rows: this.inSky().map((id) => ({
               id,
               name: LOOK[id][0],
               swatch: LOOK[id][1],
@@ -103,6 +107,34 @@ export class SurfaceMenu {
       live('showers', tx('Meteor yağmurları'), () => this.showers(), tx('Bu tarihte etkin bir meteor yağmuru yok.')),
       live('satellites', tx('Yapay uydular'), () => this.satellites(), tx('Şu an Güneş ışığı alan ve ufkun üstünde parlak bir uydu yok.')),
       'gap',
+      {
+        id: 'worlds',
+        title: tx('Başka dünyalar'),
+        count: WORLD_SITES.length,
+        hint: tx('Ay\'ın ve Mars\'ın yüzeyi, gerçek yükseklik verisiyle'),
+        live: true,
+        has: (id) => WORLD_SITES.some((w) => w.id === id),
+        fill: () => [
+          ...(['Moon', 'Mars'] as const).map((world) => ({
+            title: LOOK[world][0],
+            rows: WORLD_SITES.filter((w) => w.world === world).map((w) => ({ id: w.id, name: w.name, tag: w.region, meta: w.landed.slice(0, 4), swatch: LOOK[world][1], run: () => void this.toWorld(w.id) })),
+          })),
+          ...(this.view.world
+            ? [
+                {
+                  title: tx('Güneş'),
+                  rows: [
+                    { name: tx('Gündoğumu'), run: () => this.light(1.5, true) },
+                    { name: tx('Sabah'), run: () => this.light(14, true) },
+                    { name: tx('Günbatımı'), run: () => this.light(1.5, false) },
+                    { name: tx('Gece'), run: () => this.light(-20, false) },
+                  ],
+                },
+                { title: LOOK.Earth[0], rows: [{ name: tx('Dünya\'ya dön'), swatch: LOOK.Earth[1], run: () => this.view.leaveWorld() }] },
+              ]
+            : []),
+        ],
+      },
       { kind: 'action', id: 'settings', title: tx('Konum ve ayarlar'), meta: 'L', hint: tx('Konum, bakış yönü ve ışık kirliliği (L)'), run: on.settings },
       { kind: 'action', id: 'leave', title: tx('Uzaya çık'), meta: 'Esc', hint: tx('Güneş Sistemi\'ne dön (Esc)'), run: on.leave },
     ]);
@@ -115,6 +147,31 @@ export class SurfaceMenu {
       list = this.menu.section;
       this.sync();
     });
+  }
+
+  /** To a landing site, with word of the wait: its ground is some 15 MB. */
+  async toWorld(id: string): Promise<void> {
+    const w = WORLD_SITES.find((x) => x.id === id);
+    if (!w || this.view.world === w) return this.view.select({ kind: 'place' });
+    this.menu.setFoot(tx`${w.name} yükleniyor…`);
+    this.busy = true;
+    const ok = await this.view.goWorld(id);
+    this.busy = false;
+    this.menu.setFoot(ok || !this.view.active ? null : tx('Yüzey yüklenemedi; bağlantını denetleyip yeniden dene.'));
+    if (ok) this.menu.refresh('worlds');
+  }
+
+  private busy = false;
+
+  /** On to the next time the Sun stands so there. */
+  private light(deg: number, climbing: boolean): void {
+    this.view.sunTo(deg, climbing);
+  }
+
+  /** What moves in this sky: from another world the Sun and the Earth too, not the world itself. */
+  private inSky(): SkyBodyId[] {
+    const w = this.view.world?.world;
+    return w ? (['Sun', 'Earth', ...BODIES] as SkyBodyId[]).filter((id) => id !== w) : [...BODIES];
   }
 
   get hidden(): boolean {
@@ -130,12 +187,13 @@ export class SurfaceMenu {
   searchItems(): SearchItem[] {
     const of = (group: string, rows: Row[]) => rows.map((r) => ({ id: r.title, name: r.title, group, meta: r.where, words: r.note, go: r.go }));
     return [
-      ...BODIES.map((id) => ({
-        id,
+      ...this.inSky().map((id) => ({
+        id: id as string,
         name: LOOK[id][0],
         group: tx('Ay ve gezegenler'),
         go: () => this.view.select({ kind: 'body', id }, { look: true, fov: id === 'Moon' ? 6 : 30 }),
       })),
+      ...WORLD_SITES.map((w) => ({ id: w.id, name: w.name, group: tx('Başka dünyalar'), meta: LOOK[w.world][0], words: w.region, go: () => void this.toWorld(w.id) })),
       ...of(tx('Takımyıldızlar'), this.constellations(true)),
       ...of(tx('En parlak yıldızlar'), this.stars(true)),
       ...of(tx('Derin gökyüzü'), this.deepSky(true)),
@@ -151,27 +209,28 @@ export class SurfaceMenu {
     if (!s) return;
     const site = `${v.site.latDeg},${v.site.lonDeg}`;
     if (!(Math.abs(s.date.getTime() - this.slow.at) < 20 * 60_000) || site !== this.slow.site) {
-      const dark = s.bodies.Sun.alt > -6 ? A.SearchAltitude(A.Body.Sun, observer(v.site), -1, s.date, 1.2, -12) : null;
+      const dark = !v.world && s.bodies.Sun.alt > -6 ? A.SearchAltitude(A.Body.Sun, observer(v.site), -1, s.date, 1.2, -12) : null;
       this.slow = { at: s.date.getTime(), site, rise: new Map(), dark: dark?.date ?? null };
     }
-    this.menu.setCurrent(v.selected?.kind === 'body' ? v.selected.id : null);
-    for (const id of this.menu.section === 'bodies' ? BODIES : []) {
+    this.menu.setCurrent(v.selected?.kind === 'body' ? v.selected.id : v.selected?.kind === 'place' && v.world ? v.world.id : null);
+    for (const id of this.menu.section === 'bodies' ? this.inSky() : []) {
       const b = s.bodies[id];
       const up = b.alt > -0.5;
       let meta: string;
       if (up) meta = `${directionShort(b.az)} ${Math.max(0, Math.round(b.alt))}°`;
       else {
-        if (!this.slow.rise.has(id)) this.slow.rise.set(id, riseTransitSet(id, s.date, v.site).rise);
+        if (!this.slow.rise.has(id)) this.slow.rise.set(id, v.world ? worldPassage(v.world.world, id, s.date, v.site).rise : riseTransitSet(id, s.date, v.site).rise);
         const rise = this.slow.rise.get(id);
         meta = rise ? `↑ ${this.clock(rise)}` : '—';
       }
-      const kind = id === 'Moon' ? `${moonPhaseName(b.phase, A.MoonPhase(s.date) < 180)} (%${Math.round(b.phase * 100)})` : `${n1(b.mag)} ${tx('kadir')} · ${planetLook(id, b.mag)}`;
+      const kind = v.world ? `${n1(b.mag)} ${tx('kadir')}` : id === 'Moon' ? `${moonPhaseName(b.phase, A.MoonPhase(s.date) < 180)} (%${Math.round(b.phase * 100)})` : `${n1(b.mag)} ${tx('kadir')} · ${planetLook(id, b.mag)}`;
       const title = `${up ? whereInSky(b.az, b.alt) : `${tx('ufkun altında')}${meta === '—' ? '' : ` · ${tx`${meta.slice(2)} sularında doğar`}`}`}\n${kind}`;
       this.menu.patch(id, { meta, title, dim: !up });
     }
     // The sky is shown as at night whatever the hour; say so when it is really light out.
+    if (this.busy) return;
     const day =
-      s.bodies.Sun.alt > -6
+      !v.world && s.bodies.Sun.alt > -6
         ? `${tx('Şu an gerçekte hava aydınlık; gökyüzü, Güneş yokmuş gibi gece hâliyle gösteriliyor.')}${this.slow.dark ? ` ${tx`Hava ${this.clock(this.slow.dark)} sularında kararıyor.`}` : ''}`
         : '';
     this.menu.setFoot(day || null);
@@ -179,7 +238,11 @@ export class SurfaceMenu {
 
   /** View-frame direction of a J2000 position. */
   private dir(raDeg: number, decDeg: number): Vec3 {
-    return refract(mulMat3Vec(this.view.sky!.eqjToView, radecToVec(raDeg * DEG, decDeg * DEG)));
+    return this.bend(mulMat3Vec(this.view.sky!.eqjToView, radecToVec(raDeg * DEG, decDeg * DEG)));
+  }
+
+  private bend(d: Vec3): Vec3 {
+    return this.view.air ? refract(d) : d;
   }
 
   /** A star's own colour, from its B−V. */
@@ -239,7 +302,7 @@ export class SurfaceMenu {
       if (!m.name) continue;
       const mag = st.data[m.i * STAR_STRIDE + 2];
       if (mag > (all ? 6 : 1.7) || mag > v.limit) continue;
-      const aa = altAz(refract(mulMat3Vec(v.sky.eqjToView, st.dirEqj(m.i))));
+      const aa = altAz(this.bend(mulMat3Vec(v.sky.eqjToView, st.dirEqj(m.i))));
       if (aa.alt < 5) continue;
       const ly = m.distPc ? m.distPc * 3.2616 : 0;
       out.push({
@@ -278,6 +341,7 @@ export class SurfaceMenu {
   /** Showers on now: their radiant, its height and the expected rate. */
   private showers(): Row[] {
     const v = this.view;
+    if (v.world) return [];
     if (!v.layers.meteors) return [this.layerRow('meteors', tx('Meteorlar kapalı'))];
     return v.meteors.active.map((a) => {
       const aa = altAz(this.dir(a.s.raDeg, a.s.decDeg));
@@ -295,6 +359,7 @@ export class SurfaceMenu {
   /** Satellites lit by the Sun and above the horizon right now. */
   private satellites(): Row[] {
     const v = this.view;
+    if (v.world) return [];
     if (!v.layers.satellites) return [this.layerRow('satellites', tx('Uydular kapalı'))];
     if (v.satellites.outOfRange) {
       return [{ title: tx('Bu tarihte uydu yok'), where: '', note: tx('Bu tarih uyduların güncel yörünge öğelerinden çok uzak; yalnızca bugüne yakın tarihlerde gösterilirler.'), go: () => undefined }];

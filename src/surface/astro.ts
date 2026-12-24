@@ -21,7 +21,7 @@ export interface Site {
   heightM: number;
 }
 
-export const SKY_BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'] as const;
+export const SKY_BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Earth'] as const;
 export type SkyBodyId = (typeof SKY_BODIES)[number];
 
 /** Mean radii (km) for the apparent angular size. */
@@ -35,6 +35,7 @@ export const BODY_RADIUS_KM: Record<SkyBodyId, number> = {
   Saturn: 58_232,
   Uranus: 25_362,
   Neptune: 24_622,
+  Earth: 6_371,
 };
 
 const KM_PER_AU = 149_597_870.7;
@@ -145,23 +146,30 @@ export interface SkyState {
   site: Site;
   eqjToView: Mat3;
   bodies: Record<SkyBodyId, BodyState>;
+  /** The world stood on: under the feet, not in the sky. */
+  home: 'Earth' | 'Moon' | 'Mars';
   /** Local sidereal time (hours). */
   lst: number;
 }
 
-function sub(a: Vec3, b: Vec3): Vec3 {
+/** The world stood on, kept out of its own sky. */
+export function underfoot(id: SkyBodyId): BodyState {
+  return { id, dir: [0, -1, 0], geomDir: [0, -1, 0], alt: -90, az: 0, ra: 0, dec: 0, distKm: BODY_RADIUS_KM[id], radius: 1e-6, mag: 99, phase: 0, sunward: [0, 1, 0], pole: [0, 1, 0], meridian: [0, 0, -1] };
+}
+
+export function sub(a: Vec3, b: Vec3): Vec3 {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
-function norm(a: Vec3): Vec3 {
+export function norm(a: Vec3): Vec3 {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 }
-function cross(a: Vec3, b: Vec3): Vec3 {
+export function cross(a: Vec3, b: Vec3): Vec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
 /** Body orientation (IAU WGCCRE via astronomy-engine): pole and prime meridian in EQJ. */
-function axisEqj(body: A.Body, date: Date): { pole: Vec3; meridian: Vec3 } {
+export function axisEqj(body: A.Body, date: Date): { pole: Vec3; meridian: Vec3 } {
   const ax = A.RotationAxis(body, date);
   const pole = norm([ax.north.x, ax.north.y, ax.north.z]);
   // Ascending node of the body's equator on the J2000 equator, then the prime meridian W east of it.
@@ -183,6 +191,7 @@ export function computeSky(date: Date, site: Site): SkyState {
   const topo = new Map<SkyBodyId, Vec3>();
   const eq = new Map<SkyBodyId, A.EquatorialCoordinates>();
   for (const id of SKY_BODIES) {
+    if (id === 'Earth') continue;
     const e = A.Equator(A.Body[id], date, obs, false, true);
     eq.set(id, e);
     topo.set(id, [e.vec.x, e.vec.y, e.vec.z]); // AU, EQJ, topocentric
@@ -190,6 +199,10 @@ export function computeSky(date: Date, site: Site): SkyState {
   const sunEqj = topo.get('Sun')!;
   const bodies = {} as Record<SkyBodyId, BodyState>;
   for (const id of SKY_BODIES) {
+    if (id === 'Earth') {
+      bodies.Earth = underfoot('Earth');
+      continue;
+    }
     const e = eq.get(id)!;
     const v = topo.get(id)!;
     const geomDir = norm(mulMat3Vec(m, v));
@@ -231,7 +244,7 @@ export function computeSky(date: Date, site: Site): SkyState {
   }
   const gst = A.SiderealTime(date);
   const lst = (((gst + site.lonDeg / 15) % 24) + 24) % 24;
-  return { date, site, eqjToView: m, bodies, lst };
+  return { date, site, eqjToView: m, bodies, lst, home: 'Earth' };
 }
 
 /** Constellation (IAU abbreviation) containing an EQJ RA (hours) / Dec (deg). */

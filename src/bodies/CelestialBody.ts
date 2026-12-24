@@ -7,6 +7,7 @@ import {
   Group,
   LOD,
   MathUtils,
+  Quaternion,
   Matrix4,
   Mesh,
   NoColorSpace,
@@ -192,6 +193,14 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
   private readonly untide = new Group();
   readonly spin = new Group();
   readonly body = new Group();
+
+  /** Which way a place on the ground faces (scene axes); east longitudes. */
+  surfaceDirection(latDeg: number, lonDeg: number, out: Vector3): Vector3 {
+    const [la, lo] = [MathUtils.degToRad(latDeg), MathUtils.degToRad(lonDeg)];
+    out.set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
+    return out.applyQuaternion(this.body.getWorldQuaternion(new Quaternion()));
+  }
+
   readonly atmoBody = new Group();
   readonly lod = new LOD();
   readonly surfaceMaterial: ShaderMaterial;

@@ -9,6 +9,17 @@ const STRIP_MS = 2;
 let stripPx = 1.5e5;
 const STRIP_LEAST = 5e4;
 const STRIP_MOST = 4e5;
+/** While someone waits for a place to load, no strip is smaller than this: a few late frames are the lesser evil. */
+const STRIP_HURRY = 3e5;
+let hurried = 0;
+export async function hurry<T>(job: Promise<T>): Promise<T> {
+  hurried++;
+  try {
+    return await job;
+  } finally {
+    hurried--;
+  }
+}
 
 /**
  * This thread only hands a strip over; copying it is the graphics process's work, seen here as a late
@@ -17,7 +28,7 @@ const STRIP_MOST = 4e5;
 function fitStrip(ms: number, gap: number): void {
   const late = gap > gpuBudget.refresh * 1.5 && gap < 60;
   const k = ms > STRIP_MS ? STRIP_MS / ms : late ? 0.7 : 1.03;
-  stripPx = Math.min(STRIP_MOST, Math.max(STRIP_LEAST, stripPx * Math.max(0.4, k)));
+  stripPx = Math.min(STRIP_MOST, Math.max(hurried ? STRIP_HURRY : STRIP_LEAST, stripPx * Math.max(0.4, k)));
 }
 
 let queue: Promise<unknown> = Promise.resolve();

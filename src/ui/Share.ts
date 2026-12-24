@@ -7,6 +7,7 @@ import type { GalaxyView } from '../galaxy/GalaxyView';
 import { locale, tx } from '../i18n/core.ts';
 import type { SkyBodyId } from '../surface/astro';
 import type { SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
+import { worldSite } from '../surface/worlds';
 import type { UniverseView } from '../universe/UniverseView';
 import type { UiContext } from './context';
 import type { GalaxyHud } from './GalaxyHud';
@@ -96,7 +97,7 @@ export class Share {
     const link = this.link();
     try {
       await navigator.clipboard.writeText(link);
-      ctx.notice?.(this.p.surface.active ? tx('Bağlantı kopyalandı. İçinde gözlem yerinin adı ve yaklaşık konumu (0,1°) var.') : tx('Bağlantı kopyalandı: açan, bu görünümü görür.'));
+      ctx.notice?.(this.p.surface.active && !this.p.surface.world ? tx('Bağlantı kopyalandı. İçinde gözlem yerinin adı ve yaklaşık konumu (0,1°) var.') : tx('Bağlantı kopyalandı: açan, bu görünümü görür.'));
     } catch {
       // No leave to write there: the address bar holds it.
       history.replaceState(null, '', link);
@@ -108,7 +109,7 @@ export class Share {
   private caption(): { title: string; date: string } {
     const { ctx, galaxy, galaxyHud, universe, universeHud, surface } = this.p;
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(ctx.engine.time.date);
-    if (surface.active) return { title: `${tx('Gökyüzü')} · ${surface.siteName}`, date };
+    if (surface.active) return { title: surface.world ? `${surface.world.name} · ${surface.world.region}` : `${tx('Gökyüzü')} · ${surface.siteName}`, date };
     // Far off, the clock of here says nothing.
     if (universe.active) return { title: universe.targets.find((t) => t.def.id === universeHud.selectedId)?.def.name ?? universe.currentScale().name, date: '' };
     if (galaxy.active) return { title: galaxy.targets.find((t) => t.id === galaxyHud.selectedId)?.name ?? tx('Samanyolu'), date: '' };
@@ -130,11 +131,12 @@ export class Share {
     };
     if (s.view === 'surface') {
       if (views.level !== 'solar' && !(await this.reach('solar'))) return;
-      if (s.site) surface.visit({ latDeg: s.site.lat, lonDeg: s.site.lon, heightM: s.site.heightM }, s.site.name);
+      const world = worldSite(s.site?.name);
+      if (s.site && !world) surface.visit({ latDeg: s.site.lat, lonDeg: s.site.lon, heightM: s.site.heightM }, s.site.name);
       const [az, alt, fov] = s.look ?? [180, 30, 75];
       const m = /^(body|shower|dso):(.+)$/.exec(s.id ?? '');
       const target = m ? ({ kind: m[1], id: m[2] as SkyBodyId } as SurfaceTarget) : undefined;
-      views.goToSurface({ jd: s.time === undefined ? dateToJulian(new Date()) : 2440587.5 + s.time / 86_400_000, target, fov, look: { az, alt } });
+      views.goToSurface({ jd: s.time === undefined ? dateToJulian(new Date()) : 2440587.5 + s.time / 86_400_000, target, fov, look: { az, alt }, world: world?.id });
       return;
     }
     if (s.view === 'solar') {

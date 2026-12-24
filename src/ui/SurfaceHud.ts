@@ -2,6 +2,8 @@ import { MoonPhase } from 'astronomy-engine';
 import type { Engine } from '../core/Engine';
 import { dateToJulian, TIME_RATE_PRESETS } from '../core/Time';
 import { SECONDS_PER_DAY } from '../config/astro';
+import { WORLD_NOTE, WORLD_SITES } from '../surface/worlds';
+import { solarHour, worldPassage, type Passage } from '../surface/worldSky';
 import { altAz, constellationAt, fromAltAz, radecToVec, mulMat3Vec, refract, riseTransitSet, starRiseSet, bvToKelvin, type SkyBodyId, type Vec3 } from '../surface/astro';
 import { CITIES, type City } from '../surface/cities';
 import type { SurfaceLayers, SurfaceTarget, SurfaceView } from '../surface/SurfaceView';
@@ -41,6 +43,7 @@ const BODY_NAMES: Record<SkyBodyId, string> = {
   Saturn: tx('Satürn'),
   Uranus: tx('Uranüs'),
   Neptune: tx('Neptün'),
+  Earth: tx('Dünya'),
 };
 
 const CARDINALS: [string, number][] = [
@@ -251,15 +254,17 @@ export class SurfaceHud {
     this.panel.dataset.open = 'false';
     this.panel.setAttribute('aria-label', tx('Konum ve ayarlar'));
     const cityOpts = CITIES.map((c, i) => `<option value="${i}">${esc(c.name)}${c.country === 'TR' || c.country === '—' ? '' : ` · ${c.country}`}</option>`).join('');
+    const worldOpts = WORLD_SITES.map((w) => `<option value="${w.id}">${w.name} · ${esc(w.region)}</option>`).join('');
     this.panel.innerHTML = tx`
       <div class="galaxy-card-head"><p class="galaxy-card-type">Gözlem yeri</p><button type="button" class="btn-icon" data-close aria-label="Kapat">${icon('close')}</button></div>
       <label class="sf-field"><span>Şehir veya gözlemevi</span><select data-city><option value="">—</option>${cityOpts}</select></label>
-      <div class="sf-row">
+      <label class="sf-field"><span>Ay'da ve Mars'ta</span><select data-world><option value="">—</option>${worldOpts}</select></label>
+      <div class="sf-row" data-earth>
         <label class="sf-field"><span>Enlem (°K)</span><input type="number" step="0.01" min="-90" max="90" data-lat /></label>
         <label class="sf-field"><span>Boylam (°D)</span><input type="number" step="0.01" min="-180" max="180" data-lon /></label>
         <button type="button" class="pill" data-apply>Uygula</button>
       </div>
-      <button type="button" class="pill" data-geo>${icon('mapPin')}Konumumu kullan</button>
+      <button type="button" class="pill" data-geo data-earth>${icon('mapPin')}Konumumu kullan</button>
       <p class="sf-note" data-geo-note hidden></p>
       <p class="galaxy-card-type sf-sub">Bakış yönü</p>
       <div class="sf-row sf-row-2">
@@ -267,9 +272,9 @@ export class SurfaceHud {
         <label class="sf-field" title="Yükseklik: ufuktan derece (−10 ile 90 arası)"><span>Yükseklik (derece)</span><input type="number" data-alt min="-10" max="90" step="1" /></label>
       </div>
       <p class="sf-note" data-view-note></p>
-      <p class="galaxy-card-type sf-sub">Işık kirliliği</p>
+      <div data-earth><p class="galaxy-card-type sf-sub">Işık kirliliği</p>
       <label class="sf-field"><span>Bortle ölçeği: <b data-bortle-val></b></span><input type="range" min="1" max="9" step="1" data-bortle /></label>
-      <p class="sf-note" data-bortle-note></p>
+      <p class="sf-note" data-bortle-note></p></div>
 `;
     // "Görünüm": how the sky is drawn, in the bottom band as in the other views.
     const drawn = document.createElement('div');
@@ -279,7 +284,7 @@ export class SurfaceHud {
         <option value="perspective">Perspektif (kamera, 120°)</option>
         <option value="fisheye">Balıkgözü (tüm gök, 220°)</option>
       </select></label>
-      <label class="sf-field"><span>Manzara</span><select data-landscape>${LANDSCAPES.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>`;
+      <label class="sf-field" data-earth><span>Manzara</span><select data-landscape>${LANDSCAPES.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>`;
     right.append(viewPop(popGroup(tx('Çizim'), drawn)), homeButton(tx('Uzaya çık'), () => view.leave(), 'Esc'));
 
     this.card = document.createElement('div');
@@ -375,6 +380,8 @@ export class SurfaceHud {
       this.city = c;
       view.setCity(c);
     });
+    const worldSel = q<HTMLSelectElement>(this.panel, '[data-world]');
+    worldSel.addEventListener('change', () => (worldSel.value ? void this.menu.toWorld(worldSel.value) : view.leaveWorld()));
     q<HTMLButtonElement>(this.panel, '[data-apply]').addEventListener('click', () => {
       const lat = Number(latIn.value);
       const lon = Number(lonIn.value);
@@ -528,7 +535,7 @@ export class SurfaceHud {
       const plx = tier.plx[t.i];
       title = tx('Sönük yıldız (Gaia DR3)');
       line = `${tx('Yıldız')} · ${num(tier.vmag[t.i], 1)} ${tx('kadir')}${plx > 0 ? ` · ${Math.round((1000 / plx) * LY_PER_PC).toLocaleString(locale)} ${tx('ışık yılı')}` : ''}`;
-    } else {
+    } else if (t.kind === 'star') {
       const m = v.starMeta.get(t.i);
       const mag = v.stars!.data[t.i * STAR_STRIDE + 2];
       title = m?.name || m?.designation || (m?.hip ? `HIP ${m.hip}` : tx('Yıldız'));
@@ -553,6 +560,7 @@ export class SurfaceHud {
 
   /** The place's clock ahead of UTC (min). */
   offsetMin(d: Date): number {
+    if (this.view.world) return 0;
     const tz = tzFor(this.city);
     if (tz) return tzOffsetMin(tz, d);
     // A free site: the nearest whole-hour zone by longitude (marked "≈").
@@ -569,6 +577,10 @@ export class SurfaceHud {
     const citySel = this.panel.querySelector('[data-city]') as HTMLSelectElement;
     const idx = this.city ? CITIES.indexOf(this.city) : -1;
     citySel.value = idx >= 0 ? String(idx) : '';
+    (this.panel.querySelector('[data-world]') as HTMLSelectElement).value = v.world?.id ?? '';
+    // What only the Earth has: cities, light pollution, photographed surroundings, satellites.
+    this.root.querySelectorAll<HTMLElement>('[data-earth]').forEach((e) => (e.hidden = !!v.world));
+    for (const k of ['satellites', 'meteors', 'atmosphere']) this.layers.pop.querySelector<HTMLElement>(`[data-layer="${k}"]`)!.hidden = !!v.world && !(k === 'atmosphere' && v.world.world === 'Mars');
     (this.panel.querySelector('[data-lat]') as HTMLInputElement).value = v.site.latDeg.toFixed(3);
     (this.panel.querySelector('[data-lon]') as HTMLInputElement).value = v.site.lonDeg.toFixed(3);
     (this.panel.querySelector('[data-bortle]') as HTMLInputElement).value = String(v.bortle);
@@ -650,8 +662,8 @@ export class SurfaceHud {
     const clock = local.toLocaleTimeString(locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
     const sign = off >= 0 ? '+' : '−';
     const offH = Math.abs(off) / 60;
-    const approx = tzFor(this.city) ? '' : '≈';
-    this.timeEl.textContent = `${date} · ${clock}`;
+    const approx = tzFor(this.city) || v.world ? '' : '≈';
+    this.timeEl.textContent = v.world ? `${date} · ${clock} UTC` : `${date} · ${clock}`;
     this.timeEl.title = `${approx}UTC${sign}${Number.isInteger(offH) ? offH : num(offH, 1)}`;
     const fov = v.look.fov;
     this.readout.title = `${num(Math.abs(v.site.latDeg), 2)}°${v.site.latDeg >= 0 ? tx('K') : tx('G')} ${num(Math.abs(v.site.lonDeg), 2)}°${v.site.lonDeg >= 0 ? tx('D') : tx('B')}`;
@@ -690,8 +702,7 @@ export class SurfaceHud {
       tmp.y = p.y;
       return tmp;
     };
-    const ground = v.layers.ground;
-    const atm = v.layers.atmosphere;
+    const atm = v.air;
     // Cardinal points on the horizon.
     for (const [name, az] of CARDINALS) {
       const d: Vec3 = [Math.sin(az * DEG), 0.004, -Math.cos(az * DEG)];
@@ -700,13 +711,13 @@ export class SurfaceHud {
     }
     if (v.layers.labels) {
       for (const id of Object.keys(s.bodies) as SkyBodyId[]) {
-        if (id === 'Sun') continue;
+        if (id === s.home || (id === 'Sun' && !v.world)) continue;
         const b = s.bodies[id];
-        if (ground && b.alt < -1) continue;
-        if (atm && id !== 'Moon' && b.mag > v.limit) continue;
+        if (v.world ? v.behindGround(b.geomDir) : v.layers.ground && b.alt < -1) continue;
+        if ((atm || v.world) && id !== 'Moon' && b.mag > v.limit) continue;
         const rpx = b.radius / v.look.radPerPx;
         const p = place(atm ? b.dir : b.geomDir, Math.max(10, rpx + 8));
-        const sub = id === 'Moon' ? `${moonPhaseName(b.phase, this.waxing(s.date))} · %${Math.round(b.phase * 100)}` : `${tx('gezegen')} · ${num(b.mag, 1)} ${tx('kadir')}`;
+        const sub = id === 'Sun' ? tx('yıldız') : v.world && (id === 'Moon' || id === 'Earth') ? tx`%${Math.round(b.phase * 100)} aydınlık` : id === 'Moon' ? `${moonPhaseName(b.phase, this.waxing(s.date))} · %${Math.round(b.phase * 100)}` : `${tx('gezegen')} · ${num(b.mag, 1)} ${tx('kadir')}`;
         if (p) want.push({ key: `b:${id}`, text: BODY_NAMES[id], sub, kind: 'body', x: p.x, y: p.y, prio: 1, target: `body:${id}` });
       }
       const st = v.stars;
@@ -722,7 +733,7 @@ export class SurfaceHud {
           const inFocus = m.con === v.focusCon;
           if (mag > (inFocus ? focusLimit : nameLimit)) continue;
           const d = mulMat3Vec(s.eqjToView, st.dirEqj(m.i));
-          if (ground && d[1] < 0) continue;
+          if (v.behindGround(d)) continue;
           if (atm) refract(d);
           const p = place(d, 8);
           const sub = inFocus || zoom > 1 ? starKind(m.spect, m.name) : undefined;
@@ -730,7 +741,7 @@ export class SurfaceHud {
         }
       }
     }
-    if (v.layers.labels && v.layers.satellites) {
+    if (v.layers.labels && v.layers.satellites && !v.world) {
       // Stations always; other satellites when bright enough to catch the eye.
       for (const sat of v.satellites.sats) {
         if (!sat.up || !sat.lit || sat.mag > Math.min(v.limit, sat.stdMag < 0 ? 9 : 3.5)) continue;
@@ -738,10 +749,10 @@ export class SurfaceHud {
         if (p) want.push({ key: `u:${sat.norad}`, text: sat.name, sub: `${tx('uydu')} · ${num(sat.mag, 1)} ${tx('kadir')}`, kind: 'sat', x: p.x, y: p.y, prio: 1.5 + sat.mag * 0.1, target: `sat:${sat.norad}` });
       }
     }
-    if (v.layers.labels && v.layers.meteors) {
+    if (v.layers.labels && v.layers.meteors && !v.world) {
       for (const a of v.meteors.active) {
         const d = mulMat3Vec(s.eqjToView, Meteors.radiant(a.s));
-        if (ground && d[1] < 0) continue;
+        if (v.behindGround(d)) continue;
         if (atm) refract(d);
         const p = place(d, 8);
         if (p) want.push({ key: `m:${a.s.id}`, text: a.s.name, sub: tx`radyant · saatte ≈${Math.round(a.zhr)}`, kind: 'shower', x: p.x, y: p.y, prio: 1.8, target: `shower:${a.s.id}` });
@@ -754,7 +765,7 @@ export class SurfaceHud {
         const picked = v.selected?.kind === 'dso' && v.selected.id === o.id;
         if (it.vis < 0.12 && !picked) continue;
         const d = mulMat3Vec(s.eqjToView, [it.c.x, it.c.y, it.c.z]);
-        if (ground && d[1] < 0) continue;
+        if (v.behindGround(d)) continue;
         if (atm) refract(d);
         const rpx = (v.dso.radiusDeg(it) * DEG) / v.look.radPerPx;
         const p = place(d, Math.min(80, Math.max(8, rpx * 0.5 + 6)));
@@ -764,7 +775,7 @@ export class SurfaceHud {
     if (v.layers.names) {
       for (const c of v.constellations) {
         const d = mulMat3Vec(s.eqjToView, radecToVec(c.label[0] * DEG, c.label[1] * DEG));
-        if (ground && d[1] < 0.02) continue;
+        if (v.behindGround([d[0], d[1] - 0.02, d[2]])) continue;
         const p = place(d);
         const name = lang === 'tr' ? c.tr : c.la;
         // The Latin name under the Turkish one (the one star atlases use).
@@ -822,6 +833,8 @@ export class SurfaceHud {
 
   private fmtTime(d: Date | null): string {
     if (!d) return '—';
+    // A day of the Moon lasts a month: the date says more there than the hour.
+    if (this.view.world) return d.toLocaleString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const off = this.offsetMin(d);
     return new Date(d.getTime() + off * 60000).toLocaleTimeString(locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
   }
@@ -831,6 +844,57 @@ export class SurfaceHud {
     return this.conNames.get(id) ?? id;
   }
 
+  private passages = new Map<string, { at: number; p: Passage }>();
+
+  /** Rising, highest point and setting on the world stood on; worked out again every twenty minutes of its clock. */
+  private passageRows(what: SkyBodyId | Vec3, alt: number): [string, string][] {
+    const v = this.view;
+    const key = `${v.world!.id} ${String(what)}`;
+    const now = v.sky!.date.getTime();
+    let c = this.passages.get(key);
+    if (!c || Math.abs(now - c.at) > 20 * 60_000) {
+      c = { at: now, p: worldPassage(v.world!.world, what, v.sky!.date, v.site) };
+      if (this.passages.size > 50) this.passages.clear();
+      this.passages.set(key, c);
+    }
+    const { rise, transit, set } = c.p;
+    if (!rise && !set) return [[tx('Doğuş · batış'), alt > 0 ? tx('Buradan hiç batmaz') : tx('Buradan hiç doğmaz')]];
+    return [
+      [tx('Doğuş'), `${this.fmtTime(rise)} UTC`],
+      [tx('En yüksek'), `${this.fmtTime(transit)} UTC`],
+      [tx('Batış'), `${this.fmtTime(set)} UTC`],
+    ];
+  }
+
+  /** The ground stood on, on the Moon and Mars. */
+  private renderPlace(): void {
+    const v = this.view;
+    const w = v.world;
+    if (!w) {
+      this.card.dataset.open = 'false';
+      return;
+    }
+    const s = v.sky!;
+    const h = solarHour(s);
+    const m = Math.floor(h * 60);
+    const rows: [string, string][] = [
+      [tx('Enlem · boylam'), `${num(Math.abs(w.site.latDeg), 3)}° ${w.site.latDeg >= 0 ? tx('K') : tx('G')} · ${num(w.site.lonDeg, 3)}° ${tx('D')}`],
+      [tx('İniş'), new Date(w.landed).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })],
+      [tx('Güneş saati'), `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`],
+      [tx('Güneş\'in yüksekliği'), fmtDeg(s.bodies.Sun.alt)],
+      [tx('Dünya\'nın yüksekliği'), fmtDeg(s.bodies.Earth.alt)],
+    ];
+    this.card.innerHTML = `
+      <div class="galaxy-card-head"><p class="galaxy-card-type">${esc(`${BODY_NAMES[w.world]} · ${w.region}`)}</p><button type="button" class="btn-icon" data-close aria-label="${tx('Kapat')}">${icon('close')}</button></div>
+      <h3>${esc(w.name)}</h3>
+      <dl class="galaxy-card-stats">${rows.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
+      <p class="sf-note">${esc(w.text)}</p>
+      <p class="sf-note">${esc(w.source)}</p>
+      <p class="sf-note">${esc(WORLD_NOTE[w.world])}</p>
+      <div class="sf-actions"><button type="button" class="pill" data-space="${w.world.toLowerCase()}">${icon('planet')}${tx('Uzayda göster')}</button></div>`;
+    this.card.dataset.open = 'true';
+  }
+
   private renderCard(): void {
     const v = this.view;
     const t = v.selected;
@@ -838,6 +902,7 @@ export class SurfaceHud {
       this.card.dataset.open = 'false';
       return;
     }
+    if (t.kind === 'place') return this.renderPlace();
     const s = v.sky;
     const rows: [string, string][] = [];
     let title = '';
@@ -856,12 +921,15 @@ export class SurfaceHud {
       rows.push([tx('Görünen çap'), diam >= 1 / 60 ? `${num(diam * 60, 1)}′` : `${num(diam * 3600, 1)}″`]);
       rows.push([tx('Uzaklık'), b.distKm > 5e6 ? `${num(b.distKm / 149_597_870.7, 3)} AU` : `${Math.round(b.distKm).toLocaleString(locale)} km`]);
       if (t.id !== 'Sun') rows.push([tx('Aydınlanan kısım'), `%${Math.round(b.phase * 100)}`]);
-      const rts = riseTransitSet(t.id, s.date, v.site);
-      rows.push([tx('Doğuş · geçiş · batış'), `${this.fmtTime(rts.rise)} · ${this.fmtTime(rts.transit)} · ${this.fmtTime(rts.set)}`]);
+      if (v.world) rows.push(...this.passageRows(t.id, b.alt));
+      else {
+        const rts = riseTransitSet(t.id, s.date, v.site);
+        rows.push([tx('Doğuş · geçiş · batış'), `${this.fmtTime(rts.rise)} · ${this.fmtTime(rts.transit)} · ${this.fmtTime(rts.set)}`]);
+      }
       rows.push([tx('Takımyıldız'), this.conName(constellationAt(b.ra, b.dec))]);
       rows.push([tx('Sağ açıklık (J2000)'), fmtRa(b.ra)]);
       rows.push([tx('Dik açıklık (J2000)'), fmtDeg(b.dec)]);
-      if (t.id !== 'Sun' && t.id !== 'Moon') blurb = `${planetLook(t.id, b.mag)}.`;
+      if (!v.world && t.id !== 'Sun' && t.id !== 'Moon') blurb = `${planetLook(t.id, b.mag)}.`;
       if (t.id === 'Sun') note = tx('Güneş\'e asla doğrudan veya filtresiz bir aletle bakmayın.');
       actions = `<button type="button" class="pill" data-space="${t.id.toLowerCase()}">${icon('planet')}${tx('Uzayda göster')}</button>`;
     } else if (t.kind === 'dso') {
@@ -879,7 +947,8 @@ export class SurfaceHud {
       rows.push([tx('Uzaklık'), ly >= 1e6 ? `${num(ly / 1e6, ly >= 1e7 ? 0 : 1)} ${tx('milyon ışık yılı')}` : `${Math.round(ly).toLocaleString(locale)} ${tx('ışık yılı')}`]);
       rows.push([tx('Takımyıldız'), this.conName(constellationAt(ra, o.dec))]);
       const rs = starRiseSet(ra, o.dec, v.site);
-      if (rs.circumpolar) rows.push([tx('Doğuş · batış'), tx('Hiç batmaz (kutup çevresi)')]);
+      if (v.world) rows.push(...this.passageRows(radecToVec(o.ra * DEG, o.dec * DEG), aa.alt));
+      else if (rs.circumpolar) rows.push([tx('Doğuş · batış'), tx('Hiç batmaz (kutup çevresi)')]);
       else if (rs.neverRises) rows.push([tx('Doğuş · batış'), tx('Bu enlemden hiç doğmaz')]);
       else {
         let dh = (ra - s.lst) % 24;
@@ -939,7 +1008,7 @@ export class SurfaceHud {
       rows.push([tx('Sağ açıklık (J2000)'), fmtRa(ra)]);
       rows.push([tx('Dik açıklık (J2000)'), fmtDeg(dec)]);
       note = tx('Çıplak gözle görülemeyecek kadar sönük; dürbün veya küçük bir teleskopla görünür. Konum ve uzaklık ESA Gaia uydusunun ölçümlerinden.');
-    } else {
+    } else if (t.kind === 'star') {
       const m = v.starMeta.get(t.i);
       const st = v.stars!;
       const o = t.i * STAR_STRIDE;
@@ -955,7 +1024,8 @@ export class SurfaceHud {
       rows.push([tx('Renk (B−V) · sıcaklık'), `${num(bv, 2)} · ≈${Math.round(bvToKelvin(bv) / 100) * 100} K`]);
       rows.push([tx('Takımyıldız'), this.conName(m?.con || constellationAt(ra, dec))]);
       const rs = starRiseSet(ra, dec, v.site);
-      if (rs.circumpolar) rows.push([tx('Doğuş · batış'), tx('Hiç batmaz (kutup çevresi)')]);
+      if (v.world) rows.push(...this.passageRows(radecToVec(ra * 15 * DEG, dec * DEG), aa.alt));
+      else if (rs.circumpolar) rows.push([tx('Doğuş · batış'), tx('Hiç batmaz (kutup çevresi)')]);
       else if (rs.neverRises) rows.push([tx('Doğuş · batış'), tx('Bu enlemden hiç doğmaz')]);
       else {
         // Transit when the local sidereal time equals the RA; sidereal → solar hours × 0.99727.
@@ -996,6 +1066,8 @@ function labelKey(t: SurfaceTarget): string {
       return `m:${t.id}`;
     case 'gaia':
       return `g:${t.tier}:${t.i}`;
+    case 'place':
+      return 'place';
     default:
       return `s:${t.i}`;
   }

@@ -1,3 +1,4 @@
+import { WORLD_SITES } from '../surface/worlds';
 import { strings } from '../i18n';
 import { CelestialBody } from '../bodies/CelestialBody';
 import type { FocusEntry } from '../bodies/SolarSystem';
@@ -128,7 +129,8 @@ export class InfoPanel {
         this.obs.fov = Number(fov.dataset.liveFov);
         return this.renderObservation();
       }
-      if (t.closest('[data-surface]')) return ctx.views.goToSurface();
+      const ground = t.closest<HTMLElement>('[data-surface]');
+      if (ground) return ctx.views.goToSurface(ground.dataset.surface ? { world: ground.dataset.surface } : undefined);
       const passage = t.closest('[data-passage]') as HTMLElement | null;
       if (passage && this.current) {
         const time = ctx.engine.time;
@@ -306,7 +308,9 @@ export class InfoPanel {
           info.id === 'earth'
             ? tx`<button type="button" class="pill" data-surface title="Dünya'nın yüzeyinden gökyüzü: yıldızlar, takımyıldızlar, Ay ve gezegenler">${icon('horizon')}Gökyüzüne bak</button>`
             : ''
-        }</div>
+        }${WORLD_SITES.filter((w) => w.world.toLowerCase() === info.id)
+          .map((w) => `<button type="button" class="pill" data-surface="${w.id}" title="${esc(tx`Yüzeye in: ${w.region}, gerçek yükseklik verisiyle`)}">${icon('horizon')}${w.name}</button>`)
+          .join('')}</div>
         ${info.perihelionJd !== null ? `<p class="panel-note">${esc(info.passageNote ?? p.watchPassageNote)}</p>` : ''}
       </header>`);
     if (info.live || info.rover) parts.push('<section class="live-obs" aria-live="polite" hidden></section>');

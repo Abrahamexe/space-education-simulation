@@ -1,8 +1,10 @@
 import { Vector3 } from 'three';
+import type { CelestialBody } from '../bodies/CelestialBody';
 import type { Sun } from '../bodies/Sun';
 import type { GalaxyView } from '../galaxy/GalaxyView';
 import type { UniverseView } from '../universe/UniverseView';
 import type { SurfaceArrival, SurfaceView } from '../surface/SurfaceView';
+import { worldSite } from '../surface/worlds';
 import { UNIVERSE_VIEW } from '../config/universe';
 import { KM_PER_AU } from '../config/astro';
 import { directionToPose } from './CameraRig';
@@ -129,6 +131,7 @@ export class ViewSwitch {
       this.transition(() => {
         document.body.classList.remove('mode-surface');
         this.engine.setView();
+        s.endVisit();
         this.engine.postfx.setFlareSource(this.sun);
         this.engine.rig.active = true;
         const back = this.nav.entry(this.surfaceReturnId) ?? this.nav.entry('earth');
@@ -187,8 +190,10 @@ export class ViewSwitch {
   goToSurface(at?: SurfaceArrival): void {
     const s = this.surface;
     if (!s || s.active || this.galaxy.active || this.inUniverse || this.swapping || this.leaving) return;
-    const ready = s.prepareEntry().catch(() => undefined);
-    const earth = this.nav.entry('earth');
+    const ready = s.prepareEntry(at?.world).catch(() => undefined);
+    const site = worldSite(at?.world);
+    const world = site?.world;
+    const earth = this.nav.entry(world ? world.toLowerCase() : 'earth');
     this.leaving = true;
     this.selection.select(null);
     const rig = this.engine.rig;
@@ -197,8 +202,11 @@ export class ViewSwitch {
       const e = earth.body.getAbsolutePosition(new Vector3());
       const away = e.clone().sub(this.sun.getAbsolutePosition(new Vector3())).normalize();
       const side = new Vector3(0, 1, 0).cross(away).normalize();
-      const direction = away.multiplyScalar(0.8).addScaledVector(side, 0.55).add(new Vector3(0, 0.22, 0));
-      void rig.flyTo(earth.body, { distance: earth.body.getRadius() * DIVE_RADII, direction, duration: DIVE_S, ease: 'power1.inOut' });
+      // The Moon and Mars have no lights at night, and their ground takes longer to come: towards the landing site, by day, and not so far down.
+      const direction = site
+        ? away.multiplyScalar(-1).addScaledVector((earth.body as CelestialBody).surfaceDirection(site.site.latDeg, site.site.lonDeg, new Vector3()), 1.1)
+        : away.multiplyScalar(0.8).addScaledVector(side, 0.55).add(new Vector3(0, 0.22, 0));
+      void rig.flyTo(earth.body, { distance: earth.body.getRadius() * (site ? 1.9 : DIVE_RADII), direction, duration: DIVE_S, ease: 'power1.inOut' });
     }
     const t0 = performance.now();
     const diving = this.waitUntil(() => performance.now() - t0 > DIVE_S * 1000 * DIVE_SWAP);

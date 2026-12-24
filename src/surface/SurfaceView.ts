@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Matrix3, type Object3D, PerspectiveCam
 import type { Engine } from '../core/Engine';
 import type { Loader } from '../core/Loader';
 import type { FrameContext, Updatable } from '../core/types';
+import { hurry } from '../core/uploads';
 import { DAYS_PER_JULIAN_YEAR, JD_J2000, SECONDS_PER_DAY } from '../config/astro';
 import {
   altAz,
@@ -32,6 +33,10 @@ import { SkyDome } from './SkyDome';
 import { circlePoints, gridPoints, pushRaDecSegment, SkyLines } from './SkyLines';
 import { earthShadow, SolarBodies } from './SolarBodies';
 import { StarLayer, STAR_STRIDE } from './StarLayer';
+import { DustSky } from './dustSky';
+import { Terrain } from './Terrain';
+import { computeWorldSky, sunAt } from './worldSky';
+import { worldSite, type WorldSite } from './worlds';
 import { PROJECTIONS, projectNdc, type Projection } from './projection';
 
 /**
@@ -39,7 +44,9 @@ import { PROJECTIONS, projectNdc, type Projection } from './projection';
  * scene and camera, entered from the Solar System view like the galaxy view; the simulation clock
  * (engine.time) is shared, so time runs on in both. Positions come from astronomy-engine (astro.ts),
  * never from the solar scene (whose cinematic scale would make the Moon and planets the wrong size).
- * It is always shown as the night sky: the Sun is left out (its light, its disc), so at any hour the
+ * On the Moon and Mars (worlds.ts) the ground is the measured terrain round a landing site, by the light
+ * it has at that moment, day or night (worldSky.ts, Terrain.ts, dustSky.ts). On Earth
+ * it is always shown as the night sky: the Sun is left out (its light, its disc), so at any hour the
  * stars and planets above the place are seen as on a dark night; only the Moon still brightens it.
  */
 
@@ -67,9 +74,12 @@ export interface ConstellationDef {
 
 /** Arriving for something: when, what to look at and how wide (deg). */
 export interface SurfaceArrival {
-  jd: number;
+  /** Without one: now. */
+  jd?: number;
   target?: SurfaceTarget;
-  fov: number;
+  /** A landing site (worlds.ts) instead of the Earth. */
+  world?: string;
+  fov?: number;
   /** Looking this way instead of at the target (deg). */
   look?: { az: number; alt: number };
 }
@@ -80,7 +90,9 @@ export type SurfaceTarget =
   | { kind: 'dso'; id: string }
   | { kind: 'sat'; id: number }
   | { kind: 'shower'; id: string }
-  | { kind: 'gaia'; tier: string; i: number };
+  | { kind: 'gaia'; tier: string; i: number }
+  /** The ground stood on (on the Moon and Mars). */
+  | { kind: 'place' };
 
 export interface SurfaceLayers {
   lines: boolean;
@@ -209,6 +221,10 @@ export class SurfaceView implements Updatable {
   private readonly milkyWay = new MilkyWayBand();
   private readonly art: ConstellationArt;
   readonly landscape: Landscape;
+  readonly terrain: Terrain;
+  private readonly dust = new DustSky();
+  /** Standing on the Moon or Mars: where. */
+  world: WorldSite | null = null;
   /** What the user chose ('auto': by place). */
   landscapeChoice: LandscapeId = 'auto';
   readonly satellites = new Satellites();
@@ -239,7 +255,8 @@ export class SurfaceView implements Updatable {
     this.dso = new DeepSkyLayer(loader);
     this.art = new ConstellationArt(loader);
     this.landscape = new Landscape(loader);
-    this.scene.add(this.landscape.mesh);
+    this.terrain = new Terrain(loader);
+    this.scene.add(this.landscape.mesh, this.terrain.mesh, this.dust.mesh);
     this.scene.add(this.art.group, this.satellites.points, this.meteors.streaks);
     this.scene.add(this.milkyWay.mesh, this.dso.group, this.dome.mesh, this.bodies.group, this.camera);
     this.panorama = loader
@@ -324,8 +341,10 @@ export class SurfaceView implements Updatable {
   }
 
   /** The surroundings too, decoded and on the GPU, so the first frames of the view run smoothly. */
-  async prepareEntry(): Promise<void> {
-    await Promise.all([this.prepare(), this.landscape.set(this.landscapeId())]);
+  async prepareEntry(world?: string): Promise<void> {
+    const w = worldSite(world);
+    this.terrain.fine = this.landscape.sharp;
+    await hurry(Promise.all(w ? [this.prepare(), this.terrain.load(w), this.bodies.loadEarth()] : [this.prepare(), this.landscape.set(this.landscapeId())]));
     await this.dress();
   }
 
@@ -346,8 +365,82 @@ export class SurfaceView implements Updatable {
   /** The user's own place while someone else's is visited (a shared link): it is that one that is kept. */
   private own: { site: Site; name: string; bortle: number } | null = null;
 
+  /**
+   * To a landing site on the Moon or Mars, for this visit. Without a moment of one's own the clock goes on to
+   * the next morning there if it is night or the Sun stands too high for the ground to show its shapes.
+   */
+  async goWorld(id: string, keepTime = false): Promise<boolean> {
+    const w = worldSite(id);
+    if (!w) return false;
+    if (this.activeFlag) {
+      await this.prepareEntry(id);
+      if (!this.activeFlag) return false;
+    }
+    this.own ??= { site: this.site, name: this.siteName, bortle: this.bortle };
+    this.world = w;
+    this.site = w.site;
+    this.siteName = w.name;
+    this.selected = null;
+    this.tracking = false;
+    this.lastJd = Number.NaN;
+    if (!keepTime) {
+      const time = this.engine.time;
+      const alt = computeWorldSky(w.world, time.date, w.site).bodies.Sun.alt;
+      if (alt < 5 || alt > 50) this.sunTo(14, true);
+    }
+    this.syncLayers();
+    if (this.activeFlag) {
+      this.look.lookAt(fromAltAz(w.look.alt, w.look.az), w.look.fov);
+      this.selected = { kind: 'place' };
+      this.firstShadows();
+    }
+    this.changeFns.forEach((f) => f());
+    return true;
+  }
+
+  /** On the Moon or Mars: the clock on to the next time the Sun stands so high. */
+  sunTo(deg: number, climbing: boolean): void {
+    if (!this.world) return;
+    const t = sunAt(this.world.world, deg, climbing, this.engine.time.date, this.site);
+    if (t) this.engine.time.setJd(t.getTime() / 86_400_000 + 2440587.5);
+    this.lastJd = Number.NaN;
+  }
+
+  /** Back under the Earth's sky, at one's own place. */
+  leaveWorld(): void {
+    if (!this.world) return;
+    this.endVisit();
+    this.applyLandscape();
+    this.look.lookAt(fromAltAz(30, this.look.az), 75);
+  }
+
+  private endWorld(): void {
+    if (!this.world) return;
+    this.world = null;
+    this.selected = null;
+    this.terrain.release();
+    this.syncLayers();
+  }
+
+  private firstShadows(): void {
+    if (!this.world) return;
+    const s = computeWorldSky(this.world.world, this.engine.time.date, this.site).bodies.Sun.geomDir;
+    this.terrain.shadeNow(new Vector3(...s));
+  }
+
+  /** Below the horizon, or behind the hills of the Moon's or Mars's ground. */
+  behindGround(d: Vec3): boolean {
+    return this.layers.ground && (this.world ? this.terrain.hides(d) : d[1] < 0);
+  }
+
+  /** The Earth's air is there to bend, dim and redden the light. */
+  get air(): boolean {
+    return this.layers.atmosphere && !this.world;
+  }
+
   /** Until the view is left or a place is chosen. */
   visit(site: Site, name: string): void {
+    this.endWorld();
     this.own ??= { site: this.site, name: this.siteName, bortle: this.bortle };
     const c = CITIES.find((x) => x.name === name);
     this.site = c ? { latDeg: c.lat, lonDeg: c.lon, heightM: c.h } : site;
@@ -358,7 +451,9 @@ export class SurfaceView implements Updatable {
     this.changeFns.forEach((f) => f());
   }
 
-  private endVisit(): void {
+  /** Home again; on leaving, only once the last picture of the place visited has been kept for the dissolve. */
+  endVisit(): void {
+    this.endWorld();
     if (!this.own) return;
     this.site = this.own.site;
     this.siteName = this.own.name;
@@ -369,6 +464,7 @@ export class SurfaceView implements Updatable {
   }
 
   setCity(c: City): void {
+    this.endWorld();
     this.own = null;
     this.site = { latDeg: c.lat, lonDeg: c.lon, heightM: c.h };
     this.siteName = c.name;
@@ -379,6 +475,7 @@ export class SurfaceView implements Updatable {
   }
 
   setSite(lat: number, lon: number, name: string, heightM = 0): void {
+    this.endWorld();
     this.own = null;
     this.site = { latDeg: Math.max(-90, Math.min(90, lat)), lonDeg: ((((lon + 180) % 360) + 360) % 360) - 180, heightM };
     this.siteName = name;
@@ -411,7 +508,7 @@ export class SurfaceView implements Updatable {
 
   /** Load and show the chosen surroundings (only while the view is open: the pictures are large). */
   private applyLandscape(): void {
-    if (!this.activeFlag) return;
+    if (!this.activeFlag || this.world) return;
     const id = this.landscapeId();
     if (id !== this.landscape.current || !this.landscape.ready) void this.landscape.set(id);
   }
@@ -429,9 +526,10 @@ export class SurfaceView implements Updatable {
   private syncLayers(): void {
     const L = this.layers;
     if (this.figures) this.figures.mesh.visible = L.lines;
-    this.satellites.points.visible = L.satellites;
-    if (L.satellites) void this.satellites.load().then(() => this.changeFns.forEach((f) => f()));
-    this.meteors.streaks.visible = L.meteors;
+    const earth = !this.world;
+    this.satellites.points.visible = L.satellites && earth;
+    if (L.satellites && earth) void this.satellites.load().then(() => this.changeFns.forEach((f) => f()));
+    this.meteors.streaks.visible = L.meteors && earth;
     this.grid.bounds.visible = L.bounds;
     this.grid.altaz.visible = L.altaz;
     this.grid.equatorial.visible = L.equatorial;
@@ -440,8 +538,10 @@ export class SurfaceView implements Updatable {
     this.grid.meridian.visible = L.meridian;
     this.grid.galactic.visible = L.galactic;
     this.dso.group.visible = L.deepsky;
-    this.dome.mesh.visible = L.atmosphere;
-    this.landscape.mesh.visible = L.ground;
+    this.dome.mesh.visible = L.atmosphere && earth;
+    this.landscape.mesh.visible = L.ground && earth;
+    this.terrain.mesh.visible = L.ground && !earth;
+    this.dust.mesh.visible = L.atmosphere && this.world?.world === 'Mars';
   }
 
   private save(): void {
@@ -480,12 +580,19 @@ export class SurfaceView implements Updatable {
     // The real sky of this moment, and it goes on as the real one does.
     const time = this.engine.time;
     this.clockBefore = { paused: time.paused, rate: time.rate };
-    if (at) time.setJd(at.jd);
+    if (at?.jd !== undefined) time.setJd(at.jd);
     else time.setNow();
+    const w = worldSite(at?.world);
+    if (w) {
+      this.activeFlag = false; // its ground is in already
+      void this.goWorld(w.id, at?.jd !== undefined);
+      this.activeFlag = true;
+    }
     if (at?.target?.kind === 'sat') this.setLayer('satellites', true);
     time.paused = false;
     time.setRate(1 / SECONDS_PER_DAY);
     this.applyLandscape();
+    this.firstShadows();
     // Start facing the brightest thing worth seeing: the Moon if up at night, otherwise south-ish.
     this.update(this.frameCtx());
     const s = this.sky;
@@ -504,11 +611,15 @@ export class SurfaceView implements Updatable {
       this.look.fov = 100;
       const seen = at?.target ? this.dirOf(at.target) : null;
       const dir = at?.look ? fromAltAz(at.look.alt, at.look.az) : seen;
+      if (w && !seen) this.selected = { kind: 'place' };
       if (at && dir) {
         this.look.az = altAz(dir).az;
         if (seen && at.target) this.selected = at.target;
         this.tracking = !at.look && at.target?.kind === 'body';
         this.look.lookAt(dir, at.fov, 1.5);
+      } else if (w) {
+        this.look.az = w.look.az;
+        this.look.lookAt(fromAltAz(w.look.alt, w.look.az), w.look.fov, 1.5);
       } else this.look.lookAt(fromAltAz(alt, this.look.az), 75, 1.5);
     }
     this.engine.setView(this.scene, this.camera);
@@ -529,7 +640,6 @@ export class SurfaceView implements Updatable {
     this.selected = null;
     this.tracking = false;
     this.setMount('altaz');
-    this.endVisit();
     this.fns.forEach((f) => f(false));
     this.exitHandler?.();
   }
@@ -566,28 +676,28 @@ export class SurfaceView implements Updatable {
   /** Current view-frame direction of a target (refracted when the atmosphere is on). */
   dirOf(t: SurfaceTarget): Vec3 | null {
     const s = this.sky;
-    if (!s) return null;
-    if (t.kind === 'body') return this.layers.atmosphere ? s.bodies[t.id].dir : s.bodies[t.id].geomDir;
+    if (!s || t.kind === 'place') return null;
+    if (t.kind === 'body') return this.air ? s.bodies[t.id].dir : s.bodies[t.id].geomDir;
     if (t.kind === 'dso') {
       const v = this.dso.dirOf(t.id, s.eqjToView);
-      return v && this.layers.atmosphere ? refract(v) : v;
+      return v && this.air ? refract(v) : v;
     }
     if (t.kind === 'sat') return this.satellites.get(t.id)?.dir ?? null;
     if (t.kind === 'gaia') {
       const tier = this.faint.get(t.tier);
       if (!tier) return null;
       const v = mulMat3Vec(s.eqjToView, [tier.dir[t.i * 3], tier.dir[t.i * 3 + 1], tier.dir[t.i * 3 + 2]]);
-      return this.layers.atmosphere ? refract(v) : v;
+      return this.air ? refract(v) : v;
     }
     if (t.kind === 'shower') {
       const sh = SHOWERS.find((x) => x.id === t.id);
       if (!sh) return null;
       const v = mulMat3Vec(s.eqjToView, Meteors.radiant(sh));
-      return this.layers.atmosphere ? refract(v) : v;
+      return this.air ? refract(v) : v;
     }
     if (!this.stars) return null;
     const v = mulMat3Vec(s.eqjToView, this.stars.dirEqj(t.i));
-    return this.layers.atmosphere ? refract(v) : v;
+    return this.air ? refract(v) : v;
   }
 
   /** Nearest visible body or star to a CSS pixel, within `maxPx`. */
@@ -607,31 +717,31 @@ export class SurfaceView implements Updatable {
       }
     };
     for (const id of Object.keys(s.bodies) as SkyBodyId[]) {
-      if (id === 'Sun') continue;
+      if (id === s.home || (id === 'Sun' && !this.world)) continue;
       const b = s.bodies[id];
-      if (this.layers.ground && b.alt < -1) continue;
-      consider({ kind: 'body', id }, this.layers.atmosphere ? b.dir : b.geomDir, b.radius / radPerPx + 4);
+      if (this.world ? this.behindGround(b.geomDir) : this.layers.ground && b.alt < -1) continue;
+      consider({ kind: 'body', id }, this.air ? b.dir : b.geomDir, b.radius / radPerPx + 4);
     }
-    if (this.layers.satellites) {
+    if (this.layers.satellites && !this.world) {
       for (const sat of this.satellites.sats) {
         if (!sat.up || !sat.lit || sat.mag > this.limit + 1) continue;
         consider({ kind: 'sat', id: sat.norad }, sat.dir, 2);
       }
     }
-    if (this.layers.meteors) {
+    if (this.layers.meteors && !this.world) {
       for (const a of this.meteors.active) {
         const v = mulMat3Vec(s.eqjToView, Meteors.radiant(a.s));
         if (this.layers.ground && v[1] < 0) continue;
-        consider({ kind: 'shower', id: a.s.id }, this.layers.atmosphere ? refract(v) : v, 0);
+        consider({ kind: 'shower', id: a.s.id }, this.air ? refract(v) : v, 0);
       }
     }
     if (this.layers.deepsky) {
       for (const it of this.dso.items) {
         if (it.vis < 0.08) continue;
         const v = mulMat3Vec(s.eqjToView, [it.c.x, it.c.y, it.c.z]);
-        if (this.layers.ground && v[1] < -0.01) continue;
+        if (this.world ? this.behindGround(v) : this.layers.ground && v[1] < -0.01) continue;
         // A bit of leeway beyond the object's size; stars and planets win close calls.
-        consider({ kind: 'dso', id: it.obj.id }, this.layers.atmosphere ? refract(v) : v, Math.max(2, Math.min((this.dso.radiusDeg(it) * DEG) / radPerPx * 0.7, 160) - 4));
+        consider({ kind: 'dso', id: it.obj.id }, this.air ? refract(v) : v, Math.max(2, Math.min((this.dso.radiusDeg(it) * DEG) / radPerPx * 0.7, 160) - 4));
       }
     }
     // Gaia's faint stars, when zoomed in far enough to see them (ordered by G, so stop a little past the limit).
@@ -643,7 +753,7 @@ export class SurfaceView implements Updatable {
           if (m > lim + 0.6) break;
           if (m > lim) continue;
           const v = mulMat3Vec(s.eqjToView, [tier.dir[i * 3], tier.dir[i * 3 + 1], tier.dir[i * 3 + 2]]);
-          if (this.layers.ground && v[1] < -0.01) continue;
+          if (this.world ? this.behindGround(v) : this.layers.ground && v[1] < -0.01) continue;
           consider({ kind: 'gaia', tier: tier.id, i }, v, 0);
         }
       }
@@ -654,7 +764,7 @@ export class SurfaceView implements Updatable {
       for (let i = 0; i < st.count; i++) {
         if (st.data[i * STAR_STRIDE + 2] > lim) break; // sorted by magnitude
         const v = mulMat3Vec(s.eqjToView, st.dirEqj(i));
-        if (this.layers.ground && v[1] < -0.01) continue;
+        if (this.world ? this.behindGround(v) : this.layers.ground && v[1] < -0.01) continue;
         // Brighter stars win close calls.
         consider({ kind: 'star', i }, v, Math.max(0, 3 - st.data[i * STAR_STRIDE + 2]));
       }
@@ -686,13 +796,13 @@ export class SurfaceView implements Updatable {
     if (time.jd !== this.lastJd || now - this.lastSkyMs > 2000) {
       this.lastJd = time.jd;
       this.lastSkyMs = now;
-      this.sky = computeSky(time.date, this.site);
+      this.sky = this.world ? computeWorldSky(this.world.world, time.date, this.site) : computeSky(time.date, this.site);
       this.stars?.setEpoch((time.jd - JD_J2000) / DAYS_PER_JULIAN_YEAR);
     }
     const sky = this.sky!;
     // Mount: the pole as screen-up; a sky lock follows the stars (a drag or zoom moves the lock).
     const phi = this.site.latDeg * DEG;
-    if (this.mount === 'equatorial') this.look.up.set(0, Math.sin(phi), -Math.cos(phi));
+    if (this.mount === 'equatorial') this.look.up.set(0, Math.sin(phi), -Math.cos(phi)); // the pole of the world stood on
     else this.look.up.set(0, 1, 0);
     if (this.skyLock && !this.tracking) {
       const m = sky.eqjToView;
@@ -710,14 +820,14 @@ export class SurfaceView implements Updatable {
     // Wider projections show what a perspective frustum would cull.
     if (this.look.projection !== 'perspective') this.scene.traverse(noCull);
 
-    const atm = this.layers.atmosphere;
+    const atm = this.air;
     const sun = sky.bodies.Sun;
     const moon = sky.bodies.Moon;
     const pxPerRad = 1 / this.look.radPerPx;
     const pr = this.engine.renderer.getPixelRatio();
 
     // Always night: no sunlight in the sky. A lunar eclipse dims the Moon and its light.
-    const moonVis = earthShadow(sky).sunVis;
+    const moonVis = this.world ? 1 : earthShadow(sky).sunVis;
     this.moonShadow = 1 - moonVis;
     // Eye adaptation from the zenith brightness of the moonlit sky.
     const moonE = SUN_E * moonLightFactor(moon.phase) * Math.max(moonVis, 1e-3) * (moon.alt > -2 ? 1 : 0);
@@ -742,7 +852,8 @@ export class SurfaceView implements Updatable {
     // What the eye can see (a dark night: the Sun well below the horizon). Zooming in acts like
     // binoculars, then a small telescope: a magnitude deeper for each 2.5× narrower field (1°: ≈ +4.4).
     const zoomGain = Math.max(0, 2.5 * Math.log10(60 / this.look.fov));
-    const naked = atm ? limitingMagnitude(-30, this.bortle, moon.alt, moon.phase * moonVis) : 7.6;
+    const mars = this.world?.world === 'Mars' && this.layers.atmosphere;
+    const naked = atm ? limitingMagnitude(-30, this.bortle, moon.alt, moon.phase * moonVis) : mars ? limitingMagnitude(sun.alt, 2, -90, 0) : 7.6;
     // Zoomed in, the view reaches past the catalogue's V = 8 into Gaia's stars (to about 11.5).
     this.limit = Math.min(11.6, naked + zoomGain);
     if (this.stars) this.faint.want(this.limit);
@@ -755,7 +866,9 @@ export class SurfaceView implements Updatable {
     const mwZoom = Math.min(1, Math.max(0, (this.look.fov - 8) / 17));
     // Under a bright city sky it stays a faint silhouette behind the stars (never quite gone), so the
     // band's place in the sky still reads; a dark site brings it up in full.
-    mwu.uK.value = (atm ? Math.max(mwDark * mwDark, 0.3) : 1) * this.tune.mw * mwZoom;
+    // The Moon's sunlit ground: a brighter picture, a fainter Milky Way.
+    const day = this.world ? Math.min(1, Math.max(0, (sun.alt + 1) / 4)) : 0;
+    mwu.uK.value = (atm ? Math.max(mwDark * mwDark, 0.3) : mars ? mwDark * mwDark : 1 - 0.55 * day) * this.tune.mw * mwZoom;
     toThree(mul3(eq, GAL_TO_EQJ), mwu.uViewToGal.value);
     mwu.uViewToGal.value.transpose();
     this.milkyWay.mesh.visible = !!mwu.uMap.value && mwu.uK.value > 0.002;
@@ -792,14 +905,16 @@ export class SurfaceView implements Updatable {
     // The Moon's map averages ≈ 0.15 in linear units for a true mean albedo of 0.12.
     const kSun = (atm ? k : KEY * 40) * SUN_E / Math.PI;
     this.bodies.update(sky, pxPerRad, {
-      sunI: 0,
-      sunGlow: 0,
+      // The Earth's sky is always the night's; elsewhere the Sun shines.
+      sunI: this.world ? (mars ? 14 : 40) : 0,
+      sunGlow: this.world ? (mars ? 0.5 : 1) : 0,
       corona: 0,
-      moonBright: Math.min(3, kSun * (0.12 / 0.15)),
-      planetBright: (id) => Math.min(3, (kSun * 0.4) / Math.max(0.3, sky.bodies[id].distKm > 0 ? helioAu(sky, id) ** 2 : 1)),
+      moonGlare: atm ? moon.phase ** 1.2 * moonVis : 0,
+      moonBright: Math.min(3.4, kSun * (0.12 / 0.15)),
+      planetBright: (id) => (id === 'Earth' && this.world?.world === 'Moon') || id === 'Moon' ? 1.5 : Math.min(3, (kSun * 0.4) / Math.max(0.3, sky.bodies[id].distKm > 0 ? helioAu(sky, id) ** 2 : 1)),
       ground: this.layers.ground,
     });
-    this.bodies.sunMesh.visible = false;
+    if (this.world) this.updateWorld(sky);
 
     // Ground (albedo ≈ 0.1): moonlight and the night glow of the place.
     const diffuse = (2.2 * Lmoon) / SUN_E;
@@ -815,13 +930,13 @@ export class SurfaceView implements Updatable {
     // Lines follow the sky.
     this.updateFigures(time.delta, eq, atm, pr);
     toThree(eq, this.art.uniforms.uEq.value);
-    if (this.layers.satellites && this.satellites.sats.length) {
+    if (this.layers.satellites && !this.world && this.satellites.sats.length) {
       this.satellites.update(sky.date, time.jdTdb, this.site, eq, this.limit);
       const su = this.satellites.uniforms;
       su.uPixelRatio.value = pr;
       su.uGround.value = this.layers.ground ? 1 : 0;
     }
-    if (this.layers.meteors) {
+    if (this.layers.meteors && !this.world) {
       toThree(eq, this.meteors.streaks.material.uniforms.uEq.value);
       this.meteors.update(sky.date, time.simDelta * 24, time.delta, eq, this.limit, this.look.radPerPx);
     }
@@ -835,6 +950,44 @@ export class SurfaceView implements Updatable {
       l.uniforms.uRefract.value = atm ? 1 : 0;
     }
     this.grid.bounds.uniforms.uOpacity.value = 0.4;
+  }
+
+  private readonly sunDir = new Vector3();
+
+  /** The ground's light: sunshine, what the sky and the lit ground send into the shadows, the Earth over the Moon. */
+  private updateWorld(sky: SkyState): void {
+    const u = this.terrain.uniforms;
+    const sun = sky.bodies.Sun;
+    const e = sky.bodies.Earth;
+    this.sunDir.set(...sun.geomDir);
+    this.dust.mesh.material.uniforms.uSun.value.copy(this.sunDir);
+    const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+    const ease = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    if (sky.home === 'Moon') {
+      // The eye opens as the light goes: a low Sun is shown less dark than it is, Earthlight as the eye finds it.
+      const day = ease(-1.5, 1.5, sun.alt);
+      const high = Math.sin(Math.max(sun.alt, 0) * DEG);
+      u.uGain.value = 2.9 * mix(1.75, 0.68, Math.sqrt(high));
+      u.uSunI.value = 1;
+      const f = 0.012 * day + 0.004;
+      u.uFill.value.set(f, f, f * 1.05);
+      const k = 0.05 * e.phase * (1 - day * 0.9) * (e.alt > -1 ? 1 : 0);
+      u.uEarth.value.set(...e.geomDir);
+      u.uEarthI.value.set(k * 0.8, k * 0.95, k * 1.25);
+    } else {
+      const day = ease(-11, 5, sun.alt);
+      const high = Math.sin(Math.max(sun.alt, 0) * DEG);
+      u.uGain.value = 2.1 * mix(1.35, 0.95, high) * (this.world?.exposure ?? 1);
+      // Through the dust: reddened and dimmed the lower it stands.
+      u.uSunI.value = 1.15 * Math.exp(-0.16 / Math.max(high, 0.06));
+      const f = 0.012 + 0.27 * day * day * mix(0.45, 1, Math.sqrt(high));
+      u.uFill.value.set(f, f * 0.8, f * 0.64);
+      u.uEarthI.value.setScalar(0);
+    }
+    if (this.layers.ground) this.terrain.update(this.camera, this.look.az, this.look.alt, this.look.fov, this.sunDir);
   }
 
   /** Constellation figures and pictures: the one looked at eases forward, the others rest behind. */
@@ -878,7 +1031,7 @@ export class SurfaceView implements Updatable {
     const m = this.sky?.eqjToView;
     if (!m) return null;
     const d = this.look.dirAt(x, y);
-    if (this.layers.ground && d.y < 0) return null;
+    if (this.behindGround([d.x, d.y, d.z])) return null;
     const e = [m[0] * d.x + m[3] * d.y + m[6] * d.z, m[1] * d.x + m[4] * d.y + m[7] * d.z, m[2] * d.x + m[5] * d.y + m[8] * d.z];
     const ra = (Math.atan2(e[1], e[0]) / DEG / 15 + 24) % 24;
     return constellationAt(ra, Math.asin(Math.max(-1, Math.min(1, e[2]))) / DEG);
