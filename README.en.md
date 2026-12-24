@@ -87,6 +87,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **In the sky now** (`T`): the left list gives the Moon and planets with their direction and height, or when they rise; lists beside it hold constellations, bright stars, deep sky, meteor showers and passing satellites.
 - **Constellations** (`C`): the one you look at or point to comes forward with its picture and name; the others rest behind.
 - **Observing site**: cities, observatories, latitude/longitude or location permission (the location never leaves the device). The view direction and altitude can also be typed in the settings menu.
+- **Other worlds**: the landing sites of Apollo 11, 15 and 17 on the Moon, and of Perseverance (Jezero) and Curiosity (Gale) on Mars. The terrain is elevation measured from orbit; the Sun, the Earth and the stars stand where they are in that place's sky at the chosen moment.
 
 ### Solar System
 - **Now, in real time**: it opens at the computer's local time and at real speed; planets, moons and small bodies stand in places checked against JPL Horizons. The Milky Way opens in real time too; its speed button turns the orbits faster.
@@ -102,6 +103,11 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Spacecraft** (its own place in the left menu, `U`): 103 craft at their real positions from JPL Horizons, from Mariner 2 to Artemis II: round the Earth, the Moon, Venus and Mars, at the Sun and the asteroids, on the way out of the Solar System. Opening the list switches to the true scale and shows them with their trails among the planets' orbits; leaving it brings back the scale and view from before. Choosing a past mission takes the date to its own days. NASA 3D models where they exist, drawn models otherwise (the card says which).
 - **Live images**: the target Hubble and Webb are observing right now (Space Telescope Live), the past week's public frames and archive images of the target (MAST); the latest raw frames from Curiosity and Perseverance (NASA/JPL).
 - **Info cards**: physical data for every body, a logarithmic comparison with Earth, distance, light travel time and moons.
+- **Sky events** (`O`): eclipses, transits, oppositions, conjunctions, Moon phases, seasons and meteor showers; the chosen event plays on its own date at true scale, and the card says whether it can be seen from your place.
+- **Around the Earth** (`I`): more than 20 thousand satellites and pieces of debris at their places in orbit; the space station's passes over your place.
+- **Asteroid flybys** (`N`): asteroids passing close to the Earth on the path JPL computed, next to the geostationary orbit and the Moon's distance.
+- **Space weather** (`V`): NOAA's live Kp index and auroral oval, drawn over the Earth.
+- **Interiors** (`L`): the eight planets, the Moon, Europa, Ganymede and Enceladus cut open; the card gives each layer's thickness, its uncertainty and its source.
 
 ### The Milky Way
 - **A volumetric galaxy**: the disc, bar, bulge and dust are a real volume, marched ray by ray on the graphics card; it follows the NASA/JPL-Caltech/ESO/R. Hurt map, and up close threads of dust and star clouds appear. The disc turns by the measured rotation curve: gas and stars near the centre run ahead through the arms, those outside fall behind. The disc's measured S-shaped warp, labelled spiral arms, globular clusters, the Magellanic Clouds built in 3D from their own photographs, and the Sagittarius Dwarf Galaxy.
@@ -111,6 +117,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Left menu and search** (`K` or `/`): 122 destinations in the Milky Way, searchable by name or kind; the search also finds what lies beyond the galaxy and opens it on the universe map.
   - Star-forming regions, star clusters, star systems and their planets, neighbouring stars, variable, runaway and giant stars, the nebulae of dying stars, white and brown dwarfs, neutron stars, black holes and the Galaxy's large structures.
 - **Volumetric nebulae and galaxies**: Hubble and Webb images are draped over a relief derived from each object's structure model; from Earth it is exactly the photograph, and as the camera turns to the side it becomes a ray-marched volume built from the same colours and structure model (the far side is modelled, not observed). Round the Milky Way's nebulae, volumetric gas, dust and stars modelled in the photograph's own colours carry on (the card says so); round galaxies, the DSS2 sky survey. Coming closer, the picture sharpens from 1K to 4K to tiles of up to 16K.
+- **Wavelengths**: the Crab, Cassiopeia A, the Tarantula and the Pillars of Creation side by side in visible light, infrared and X-rays; the three zoom and move together.
 - **Black holes**: Sgr A* and the S stars round it, Cygnus X-1, Gaia BH3; lensing ray-traced through Schwarzschild geodesics, and the photon ring. The gas disc is a volume, different for each hole by how it is fed: Sgr A* dim and thick, TON 618 bright and thin; Cygnus X-1 pulls gas from its companion, and the Gaia black holes have no disc.
 - **Stars and exoplanets**: the surface depends on the kind of star (giant, Sun-like, red, white and brown dwarf, hot star). Every exoplanet has its own representative surface derived from its measured radius and temperature; in the system view planets are drawn enlarged, the factor is written on screen, and they shrink to true size as you approach.
 
@@ -144,6 +151,8 @@ Add new bodies to the Solar System and watch the outcome with real physics.
 - **Orbit and free camera** (`M`): orbit the body under the cursor, look round in empty space, pan with the right button; free flight with `W` `A` `S` `D`.
 - **Cinematic and true scale**: switch between planet sizes and distances with one click.
 - **Other**: search (`/`), layer toggles, adaptive graphics quality (Low, Medium, High, Ultra), a developer panel, touch support.
+- **Opening tour**: on the first visit, some 40 seconds past the Sun, the Earth, Saturn and the Milky Way; a click or a key ends it, and the menu plays it again.
+- **Sharing and photos** (`J`): any view can be copied as a link, or photographed in 2K or 4K without the interface.
 
 ## Setup
 
@@ -198,6 +207,8 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 | `H` | Overview |
 | `Y` `E` `K` | Orbits, labels, belts |
 | `G` `B` `U` | Galactic motion, habitable zones, spacecraft |
+| `O` `I` `N` `V` `L` | Sky events, around the Earth, asteroid flybys, space weather, interiors |
+| `J` | Take a photo |
 | `P` | Physics playground |
 
 | Key | Milky Way |

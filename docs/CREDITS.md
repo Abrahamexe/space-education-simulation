@@ -61,6 +61,10 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Plüton yarıçapı (1188,3 km) | Nimmo ve ark. 2017, *Icarus* 287 (New Horizons) |
 | Asteroit, cüce gezegen adayı, kuyruklu yıldız ve yıldızlararası cisim yörüngeleri ('Oumuamua, 2I/Borisov, 3I/ATLAS hiperbolik) | JPL *Small-Body Database* API; boyut ve dönmeler SBDB ile `src/data/asteroids.json`, `dwarf-planets.json`, `comets.json` içindeki `_sources` alanlarında adı geçen yayınlar |
 | Apophis'in 13 Nisan 2029 Dünya geçişi | JPL Horizons (`scripts/fetch-apophis.mjs`): geçişten önce ve sonra oskülasyon elemanları, ±6 gün Dünya merkezli konumlar; en yakın geçiş Dünya merkezinden 38.042 km |
+| Gök olaylarının zamanları | [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT) ile hesaplanır; yayımlanmış tarihlerle sınandı |
+| Asteroit yaklaşmaları (`public/data/asteroids.json`) | JPL yakın yaklaşma tablosu (ssd-api.jpl.nasa.gov/cad.api) ve JPL Horizons (`scripts/fetch-asteroids.mjs`). Çapı ölçülmemiş olanların boyu parlaklıktan kestirilir |
+| Uydular ve enkaz | ABD Uzay Kuvvetleri kataloğu: [CelesTrak](https://celestrak.org) ve onun açık kopyası [tle.ivanstanojevic.me](https://tle.ivanstanojevic.me) (`scripts/fetch-earthsats.mjs`) |
+| Kp dizini ve kutup ışığı kuşağı (OVATION modeli) | [NOAA Uzay Hava Durumu Tahmin Merkezi](https://www.swpc.noaa.gov), tarayıcıda canlı |
 | Hyperion, Phoebe, Proteus yörüngeleri ve yarıçapları | JPL SSD uydu tabloları; şekiller Thomas ve ark. 2007, Castillo-Rogez ve ark. 2012, Karkoschka 2003 |
 | Haumea üç eksenli boyutları ve halkası | Ortiz ve ark. 2017, *Nature* 550, 219 |
 | Makemake çapı | Ortiz ve ark. 2012, *Nature* 491, 566 |
@@ -71,6 +75,43 @@ Güneş yüzeyi, korona, fışkırmalar, nebula tonu ve parçacık yıldızları
 | Asteroit kuşağındaki Kirkwood boşlukları (3:1, 5:2, 7:3, 2:1) | Jüpiter ile ortalama hareket rezonansları; kuşaktaki tek tek kayaların yörüngeleri istatistiksel olarak üretilmiştir (gerçek asteroit kataloğu değildir) |
 | Diğer gezegenlerin atmosfer renkleri, akış profilleri | Görsel yaklaşım (bilimsel veri olarak gösterilmez) |
 | Yıldız parlaklık dağılımı ve sıcaklık karışımı | Görsel yaklaşım (bilimsel veri olarak gösterilmez) |
+
+## İç yapılar (src/config/interiors.ts)
+
+Katmanların renkleri temsilîdir; kalınlıklar aşağıdaki çalışmalardandır, aralık verilenlerde çizilen değer kartta yazar.
+
+| Cisim | Kaynak |
+|---|---|
+| Merkür | Hauck ve ark. 2013 (JGR); Sori 2018 (EPSL); Genova ve ark. 2019 (GRL) |
+| Venüs | James ve ark. 2013 (JGR); Margot ve ark. 2021 (Nature Astronomy) |
+| Dünya | PREM, Dziewonski & Anderson 1981; Anzellini ve ark. 2013 (Science) |
+| Mars | Kim ve ark. 2023 (GRL); Khan ve ark. 2023, Samuel ve ark. 2023, Bi ve ark. 2025 (Nature) |
+| Jüpiter | Wahl ve ark. 2017 (GRL); Militzer ve ark. 2022 (PSJ); French ve ark. 2012 (ApJS) |
+| Satürn | Mankovich & Fuller 2021 (Nature Astronomy) |
+| Uranüs, Neptün | Podolak ve ark. 1995 (PSS); Nettelmann ve ark. 2013 (PSS); Helled ve ark. 2020 (SSR) |
+| Ay | Wieczorek ve ark. 2013 (Science); Weber ve ark. 2011 (Science) |
+| Europa | Anderson ve ark. 1998 (Science); Juno MWR 2025 (Nature Astronomy) |
+| Ganymede | Vance ve ark. 2014 (PSS); Kimura ve ark. 2019 (GALA/JUICE) |
+| Enceladus | Thomas ve ark. 2016 (Icarus); Beuthe ve ark. 2016 (GRL) |
+
+## Ay ve Mars yüzeyi (scripts/fetch-worlds.mjs, build-worlds.mjs)
+
+| Ne | Kaynak |
+|---|---|
+| Ay: iniş yerlerinin yüksekliği ve yer dokusu | LROC NAC stereo modelleri ve ortofotoları (NASA/GSFC/Arizona State Üniversitesi) |
+| Ay: uzak arazi | LOLA lazer altimetresi (NASA/GSFC, USGS) |
+| Mars: Jezero ve Gale | HiRISE stereo modelleri ve ortofotoları (NASA/JPL/Arizona Üniversitesi, USGS) |
+| Mars: uzak arazi | HRSC–MOLA birleşimi (ESA/DLR/FU Berlin, NASA/GSFC, USGS) |
+| Apollo iniş yerleri | Wagner ve ark. 2017 (LROC) |
+
+## Üç dalga boyunda bulutsular (scripts/build-bands.mjs)
+
+| Bulutsu | Görünür ışık | Kızılötesi | X-ışını |
+|---|---|---|---|
+| Yengeç | NASA/STScI (Hubble) | NASA/JPL-Caltech (Spitzer) | NASA/CXC/SAO (Chandra) |
+| Cassiopeia A | NASA/ESA/STScI (Hubble) | NASA/ESA/CSA/STScI/Milisavljevic ve ark. (Webb), NASA/JPL-Caltech (Spitzer) | NASA/CXC/SAO |
+| Tarantula | NASA/STScI (Hubble) | NASA/JPL/PSU/L. Townsley ve ark. (Spitzer) | NASA/CXC/PSU/L. Townsley ve ark. |
+| Yaratılış Sütunları | NASA, ESA/Hubble ve Hubble Heritage Ekibi ([heic1501a](https://esahubble.org/images/heic1501a/)), Webb karesine yıldızlarından oturtuldu | NASA/ESA/CSA/STScI (Webb) | NASA/CXC/SAO |
 
 ## Kod
 

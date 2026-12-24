@@ -87,6 +87,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Şu an gökte** (`T`): sol listede Ay ve gezegenler, her birinin yönü ve yüksekliği ya da doğuş saati; açılan listelerde takımyıldızlar, parlak yıldızlar, derin gökyüzü, meteor yağmurları ve geçen uydular.
 - **Takımyıldızlar** (`C`): bakılan ya da üzerine gelinen takımyıldız çizimi ve adıyla öne çıkar, ötekiler geride kalır.
 - **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz). Bakış yönü ve yüksekliği sol menüdeki "Konum ve ayarlar"dan sayıyla da girilebilir.
+- **Başka dünyalar**: Ay'da Apollo 11, 15 ve 17, Mars'ta Perseverance (Jezero) ve Curiosity (Gale) iniş yerleri. Arazi yörüngeden ölçülmüş yüksekliklerdir; Güneş, Dünya ve yıldızlar o yerin göğünde, seçilen andaki yerindedir.
 
 ### Güneş Sistemi
 - **Şu an, gerçek zaman**: bilgisayarın yerel saatiyle ve gerçek hızda açılır; gezegenler, uydular ve küçük cisimler JPL Horizons'la karşılaştırılmış yerlerinde durur. Samanyolu da gerçek zamanda açılır; hız düğmesi yörüngeleri hızlandırır.
@@ -102,6 +103,11 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Uzay araçları** (sol menüde ayrı bir yer, `U`): Mariner 2'den Artemis II'ye 103 araç, JPL Horizons verisiyle gerçek konumlarında: Dünya, Ay, Venüs ve Mars çevresinde, Güneş'te, asteroitlerde ve Güneş Sistemi'nin dışına giden yolda. Liste açılınca gerçek ölçeğe geçilir, araçlar izleriyle gezegen yörüngeleri arasında görünür; çıkınca önceki ölçek ve görünüm geri gelir. Bitmiş bir görev seçilince tarih o günlere alınır. Modeli olanlarda NASA 3B modeli, olmayanlarda çizilmiş model var (kartta yazar).
 - **Canlı görüntüler**: Hubble ve Webb'in şu an gözlediği hedef (Space Telescope Live), son haftanın kamuya açık kareleri ve hedefin arşiv görüntüleri (MAST); Curiosity ve Perseverance'ın en yeni ham kareleri (NASA/JPL).
 - **Bilgi kartları**: her cisim için fiziksel veriler, Dünya ile logaritmik kıyas, uzaklık, ışığın yol süresi ve uydular.
+- **Gök olayları** (`O`): tutulmalar, geçişler, karşı konumlar, kavuşumlar, Ay evreleri, mevsimler ve meteor yağmurları; seçilen olay kendi tarihinde ve gerçek ölçekte oynatılır, bulunduğun yerden görülüp görülmediği yazar.
+- **Dünya çevresi** (`I`): 20 bini aşkın uydu ve enkaz parçası yörüngesindeki yerinde; uzay istasyonunun bulunduğun yerden geçiş saatleri.
+- **Asteroit yaklaşmaları** (`N`): Dünya'nın yakınından geçen asteroitler, JPL'nin hesapladığı yolda, yer eşzamanlı yörünge ve Ay'ın uzaklığıyla yan yana.
+- **Uzay havası** (`V`): NOAA'nın canlı Kp dizini ve kutup ışığı kuşağı, Dünya'nın üzerinde.
+- **İç yapılar** (`L`): sekiz gezegen, Ay, Europa, Ganymede ve Enceladus kesilip açılır; her katmanın kalınlığı, belirsizliği ve kaynağı kartta yazar.
 
 ### Samanyolu
 - **Hacimli galaksi**: disk, çubuk, şişkinlik ve toz, ekran kartında ışını adım adım izlenen gerçek bir hacimdir; NASA/JPL-Caltech/ESO/R. Hurt haritasını izler, yaklaşınca toz ipleri ve yıldız bulutları belirir. Disk gerçek hız eğrisiyle döner: içteki gaz ve yıldızlar kolların arasından öne geçer, dıştakiler geride kalır. Diskin ölçülmüş S biçimli bükülmesi, etiketli sarmal kollar, küresel kümeler, kendi fotoğraflarından 3B kurulan Macellan Bulutları ve Yay Cüce Gökadası.
@@ -111,6 +117,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Sol menü ve arama** (`K` ya da `/`): Samanyolu'nda 122 hedef. Ad ya da türle aranabilir; galaksinin ötesindekiler de aramada çıkar ve evren haritasında açılır.
   - Yıldız doğum bölgeleri, yıldız kümeleri, yıldız sistemleri ve gezegenleri, komşu yıldızlar, değişen, kaçak ve dev yıldızlar, ölen yıldızların bulutsuları, beyaz ve kahverengi cüceler, nötron yıldızları, kara delikler ve galaksinin büyük yapıları.
 - **Hacimli bulutsular ve galaksiler**: Hubble ve Webb görüntüleri, nesnenin yapı modelinden çıkarılan bir kabartmaya serilir; Dünya'dan bakınca birebir fotoğraftır, kamera yana döndükçe aynı renklerden ve yapı modelinden kurulan, içinden ışın geçirilen bir hacme dönüşür (arka yüz gözlem değil, modeldir). Samanyolu'ndaki bulutsuların çevresinde, fotoğrafın kendi renkleriyle modellenen hacimli gaz, toz ve yıldızlar sürer (kartta yazar); galaksilerin çevresinde DSS2 gök taraması. Yaklaştıkça 1K'dan 4K'ya ve 16K'ya kadar karolara geçilir.
+- **Dalga boyları**: Yengeç, Cassiopeia A, Tarantula ve Yaratılış Sütunları görünür ışıkta, kızılötesinde ve X-ışınında yan yana; üçü birlikte yakınlaşır ve kayar.
 - **Kara delikler**: Sgr A* ve çevresindeki S yıldızları, Cygnus X-1, Gaia BH3; Schwarzschild jeodeziklerini ışın izlemeyle çözen merceklenme ve foton halkası. Gaz diski hacimlidir ve her delikte beslenmesine göre farklıdır: Sgr A* sönük ve kalın, TON 618 parlak ve ince; Cygnus X-1 eşinden gaz çeker, Gaia BH'lerin diski yoktur.
 - **Yıldızlar ve ötegezegenler**: yüzey yıldızın türüne göre değişir (dev, Güneş benzeri, kırmızı, beyaz ve kahverengi cüce, sıcak yıldız). Her ötegezegenin ölçülmüş yarıçap ve sıcaklığından türetilmiş, kendine özgü temsili bir yüzeyi vardır; sistem görünümünde büyütülerek çizilir, büyütme oranı ekranda yazar, yaklaşınca gerçek boyutuna iner.
 
@@ -144,6 +151,8 @@ Güneş Sistemi'ne yeni cisimler ekleyip sonucu gerçek fizikle izleyin.
 - **Yörünge ve serbest kamera** (`M`): imlecin altındaki cismin çevresinde dönme, boşlukta etrafa bakma, sağ tuşla kaydırma; `W` `A` `S` `D` ile serbest uçuş.
 - **Sinematik ve gerçek ölçek**: gezegen boyutları ile uzaklıklar arasında tek tıkla geçiş.
 - **Diğer**: arama (`/`), katman düğmeleri, uyarlanabilir grafik kalitesi (Düşük, Orta, Yüksek, Ultra), geliştirici paneli, dokunmatik destek.
+- **Açılış turu**: ilk açılışta yaklaşık 40 saniyede Güneş, Dünya, Satürn ve Samanyolu; bir tık ya da tuşla biter, menüden yeniden oynatılır.
+- **Paylaşma ve fotoğraf** (`J`): her görünüm bağlantı olarak kopyalanır; 2K ya da 4K fotoğrafı arayüzsüz çekilir.
 
 ## Kurulum
 
@@ -198,6 +207,8 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 | `H` | Genel görünüm |
 | `Y` `E` `K` | Yörüngeler, etiketler, kuşaklar |
 | `G` `B` `U` | Galaktik hareket, yaşanabilir bölgeler, uzay araçları |
+| `O` `I` `N` `V` `L` | Gök olayları, Dünya çevresi, asteroit yaklaşmaları, uzay havası, iç yapılar |
+| `J` | Fotoğraf çek |
 | `P` | Fizik oyun alanı |
 
 | Tuş | Samanyolu |
