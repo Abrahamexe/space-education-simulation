@@ -92,6 +92,7 @@ void craterOctave(vec3 p, vec3 n, float scale, float density, float seed, float 
 
 void main() {
   #include <logdepthbuf_fragment>
+  if (cutAway(vObjPos)) discard;
 
   vec3 p = normalize(vObjPos);
   float lat = asin(clamp(p.y, -1.0, 1.0));

@@ -66,6 +66,7 @@ void main() {
   float t1 = tA.y;
   vec2 tP = raySphere(ro, rd, 1.0);
   bool ground = tP.x < tP.y && tP.x > 0.0;
+  if (ground && cutAway(ro + rd * tP.x)) discard;
   if (ground) t1 = min(t1, tP.x);
 
   float ds = (t1 - t0) / float(PRIMARY_STEPS);

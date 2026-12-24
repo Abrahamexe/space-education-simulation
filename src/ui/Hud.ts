@@ -158,7 +158,7 @@ export class Hud {
     ctx.openCraft = (id) => void menu.openCraft(id);
     ctx.openRegion = (id) => void menu.openRegion(id);
     ctx.events = menu.events;
-    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.events];
+    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.events];
     ctx.pin = (id, pin) => this.labels.pin(id, pin);
     ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.
@@ -172,6 +172,7 @@ export class Hud {
       else if (e.code === 'KeyO' && !ctx.playground?.active) menu.toggleEvents();
       else if (e.code === 'KeyI' && !ctx.playground?.active) menu.toggle('orbiters');
       else if (e.code === 'KeyN' && !ctx.playground?.active) menu.toggle('flybys');
+      else if (e.code === 'KeyL' && !ctx.playground?.active) menu.toggle('interiors');
       else if (e.code === 'KeyV' && !ctx.playground?.active) menu.toggle('weather');
     });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));

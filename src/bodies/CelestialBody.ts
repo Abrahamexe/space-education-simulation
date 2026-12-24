@@ -38,6 +38,8 @@ import { fbm3 } from '../utils/noise';
 import { runtime } from '../config/runtime';
 import { Random } from '../utils/random';
 import { HighResSwap } from './HighResSwap';
+import { cutUniforms, InteriorCut } from './Interior';
+import type { Interior } from '../config/interiors';
 import { Atmosphere } from './Atmosphere';
 import type { OrbitLine } from './OrbitLine';
 import { Rings } from './Rings';
@@ -212,6 +214,12 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
   shadowCasters: CelestialBody[] = [];
   readonly satellites: CelestialBody[] = [];
 
+  /** The piece left out of its shells while it is open, in the turning body's space. */
+  protected readonly cut = cutUniforms();
+  /** The same in the space that does not turn with it (its air). */
+  private readonly stillCut = cutUniforms();
+  private interior: InteriorCut | null = null;
+
   protected radius = 1;
   protected readonly flattening: number;
   protected readonly absolutePosition = new Vector3();
@@ -265,6 +273,8 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     // ---- Atmosphere & rings -------------------------------------------------------
     if (r.atmosphere) {
       this.atmosphere = new Atmosphere(r.atmosphere, desc.radiusKm.equatorial);
+      // Before its first drawing: uniforms added later would not reach the program.
+      Object.assign(this.atmosphere.mesh.material.uniforms, this.stillCut);
       this.atmosphere.attachTo(this.atmoBody);
     }
     if (r.rings) {
@@ -309,6 +319,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
       uSunAngRadius: { value: 0.00465 },
       uHeat: { value: 0 },
       uShadowLight: { value: new Vector3() },
+      ...this.cut,
     };
   }
 
@@ -568,6 +579,7 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
     this.rings?.updateView(ctx.cameraPosition, sunRender, ctx.time.elapsed);
     this.updateEclipses(sunRender);
     this.atmosphere?.setOccluders(u, this.radius);
+    this.updateInterior(ctx);
 
     // Marker: visible while the disk is only a pixel or two across.
     const pos = this.getRenderPosition(this.tmp);
@@ -584,6 +596,31 @@ export abstract class CelestialBody implements Updatable, Focusable, FlareOcclud
 
     this.orbit?.update(ctx.time.daysSinceJ2000, this.orbitPhase, fadeNear);
     this.maybeLoadHighResMap(dist);
+  }
+
+  /** Cuts it open towards a direction (scene axes) and shows its layers; null closes it. */
+  openInterior(def: Interior | null, towards?: Vector3): InteriorCut | null {
+    if (!def) {
+      this.interior?.close();
+      return null;
+    }
+    if (!this.interior) {
+      this.interior = new InteriorCut(def, this.stillCut);
+      this.atmoBody.add(this.interior.mesh);
+    }
+    if (towards) this.interior.open(this.tmp.copy(towards).applyQuaternion(this.atmoBody.getWorldQuaternion(new Quaternion()).invert()));
+    return this.interior;
+  }
+
+  private updateInterior(ctx: FrameContext): void {
+    const it = this.interior;
+    if (!it) return;
+    it.update(ctx.time.delta, this.tmp3.copy(ctx.cameraPosition));
+    this.cut.uCut.value = it.cut.uCut.value;
+    // The body turns under the wedge, which stands still.
+    const back = this.spin.quaternion.clone().invert();
+    this.cut.uCutA.value.copy(it.cut.uCutA.value).applyQuaternion(back);
+    this.cut.uCutB.value.copy(it.cut.uCutB.value).applyQuaternion(back);
   }
 
   private highRes: HighResSwap | null | undefined;

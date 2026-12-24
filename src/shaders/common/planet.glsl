@@ -45,6 +45,14 @@ vec3 starLight(vec3 P, vec3 N) {
   return uStarColor * uStarGain * flux * max(dot(N, normalize(d)), 0.0);
 }
 
+// A planet cut open to show its inside (bodies/Interior.ts): what lies on the inner side of both planes is left out.
+uniform float uCut;
+uniform vec3 uCutA;
+uniform vec3 uCutB;
+bool cutAway(vec3 p) {
+  return uCut > 0.5 && dot(p, uCutA) > 0.0 && dot(p, uCutB) > 0.0;
+}
+
 // Tangent frame on the unit sphere. Returns east (T) and north (B) for the
 // object-space unit normal n; degenerate exactly at the poles, so nudge.
 void sphereTangents(vec3 n, out vec3 T, out vec3 B) {

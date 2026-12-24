@@ -13,6 +13,7 @@ import { au, km, lightTime } from './format';
 import { icon } from './icons';
 import { Measure, type End } from './measure';
 import { sheetHtml, solarSheet } from './science';
+import { Interiors } from './Interiors';
 import { firstSentence, statsHtml, tabsHtml, wireTabs } from './cardTabs';
 import { uiScale } from './UiScale';
 import type { UiContext } from './context';
@@ -131,6 +132,7 @@ export class InfoPanel {
       }
       const ground = t.closest<HTMLElement>('[data-surface]');
       if (ground) return ctx.views.goToSurface(ground.dataset.surface ? { world: ground.dataset.surface } : undefined);
+      if (t.closest('[data-interior]') && this.current) return void ctx.staged?.some((l) => l.open(`in-${this.current!.id}`));
       const passage = t.closest('[data-passage]') as HTMLElement | null;
       if (passage && this.current) {
         const time = ctx.engine.time;
@@ -307,6 +309,10 @@ export class InfoPanel {
         }${
           info.id === 'earth'
             ? tx`<button type="button" class="pill" data-surface title="Dünya'nın yüzeyinden gökyüzü: yıldızlar, takımyıldızlar, Ay ve gezegenler">${icon('horizon')}Gökyüzüne bak</button>`
+            : ''
+        }${
+          Interiors.has(info.id)
+            ? `<button type="button" class="pill" data-interior title="${esc(tx('Katmanlarını gösteren kesit'))}">${icon('layers')}${esc(tx('İçini göster'))}</button>`
             : ''
         }${WORLD_SITES.filter((w) => w.world.toLowerCase() === info.id)
           .map((w) => `<button type="button" class="pill" data-surface="${w.id}" title="${esc(tx`Yüzeye in: ${w.region}, gerçek yükseklik verisiyle`)}">${icon('horizon')}${w.name}</button>`)

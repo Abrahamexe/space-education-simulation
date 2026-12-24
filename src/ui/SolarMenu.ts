@@ -11,6 +11,7 @@ import type { UiContext } from './context';
 import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow, type DrillSection } from './DrillMenu';
 import { Events } from './Events';
 import { Flybys } from './Flybys';
+import { Interiors } from './Interiors';
 import { Orbiters } from './Orbiters';
 import { SpaceWeather } from './SpaceWeather';
 import { lessonsItem } from './lessons/lessons';
@@ -61,6 +62,7 @@ export class SolarMenu {
   readonly orbiters: Orbiters;
   readonly flybys: Flybys;
   readonly weather: SpaceWeather;
+  readonly interiors: Interiors;
 
   constructor(
     private readonly ctx: UiContext,
@@ -71,6 +73,7 @@ export class SolarMenu {
     this.orbiters.refresh = () => this.menu.refresh('orbiters');
     this.flybys = new Flybys(ctx, () => this.menu.go('flybys'), (id) => this.menu.setCurrent(id));
     this.flybys.refresh = () => this.menu.refresh('flybys');
+    this.interiors = new Interiors(ctx, () => this.menu.go('interiors'), (id) => this.menu.setCurrent(id));
     this.weather = new SpaceWeather(ctx, () => this.menu.go('weather'), (id) => this.menu.setCurrent(id));
     this.weather.refresh = () => this.menu.refresh('weather');
     const t = strings().nav;
@@ -121,6 +124,7 @@ export class SolarMenu {
       this.orbiters.section,
       this.flybys.section,
       this.weather.section,
+      this.interiors.section,
     ];
     const pg = ctx.playground;
     items.push('gap', this.events.section, lessonsItem());
@@ -195,8 +199,8 @@ export class SolarMenu {
     else this.menu.go('events');
   }
 
-  /** What circles the Earth (I), asteroids passing (N), space weather (V): open or shut. */
-  toggle(id: 'orbiters' | 'flybys' | 'weather'): void {
+  /** What circles the Earth (I), asteroids passing (N), space weather (V), the inside of planets (L): open or shut. */
+  toggle(id: 'orbiters' | 'flybys' | 'weather' | 'interiors'): void {
     if (this.menu.section === id) this.menu.back();
     else this.menu.go(id);
   }

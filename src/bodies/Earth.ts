@@ -66,6 +66,7 @@ export class Earth extends Planet {
       fragmentShader: cloudsFrag,
       uniforms: {
         ...sunUniforms,
+        ...this.cut,
         uShellScale: { value: 1 + (r.cloudAltitude ?? 0.008) },
         uClouds: su.uClouds, // same uniform object: texture swaps reach both
         uCloudOffset: su.uCloudOffset,
@@ -86,6 +87,7 @@ export class Earth extends Planet {
     this.body.add(this.clouds);
     // Geomagnetic north pole (IGRF-14, 2025): 80.8° N, 72.8° W.
     this.aurora = new Aurora(80.8, -72.8);
+    Object.assign(this.aurora.mesh.material.uniforms, this.cut);
     this.body.add(this.aurora.mesh, this.ovalMap);
   }
 

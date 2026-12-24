@@ -30,6 +30,7 @@ float cloudAt(vec2 uv, float lod) {
 
 void main() {
   #include <logdepthbuf_fragment>
+  if (cutAway(vObjPos)) discard;
 
   vec2 uv = vUv + vec2(uCloudOffset, 0.0);
   vec2 texels = fwidth(vUv * vec2(textureSize(uClouds, 0)));

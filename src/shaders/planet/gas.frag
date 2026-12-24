@@ -76,6 +76,7 @@ float storms(vec3 p, float shiftRad) {
 
 void main() {
   #include <logdepthbuf_fragment>
+  if (cutAway(vObjPos)) discard;
 
   vec3 p = normalize(vObjPos);
   float lat = asin(clamp(p.y, -1.0, 1.0));

@@ -27,7 +27,10 @@ void main() {
   float t0 = max(a.x, 0.0);
   float t1 = a.y;
   vec2 g = raySphere(ro, rd, 1.0);
-  if (g.x < g.y && g.x > 0.0) t1 = min(t1, g.x);
+  if (g.x < g.y && g.x > 0.0) {
+    if (cutAway(ro + rd * g.x)) discard;
+    t1 = min(t1, g.x);
+  }
 
   const int STEPS = 26;
   float dt = (t1 - t0) / float(STEPS);

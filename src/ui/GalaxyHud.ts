@@ -15,6 +15,8 @@ import { CATALOGS, CATALOG_KINDS, catalog, catalogNow, type CatalogEntry, type C
 import { isKnown, partTitles, records } from '../galaxy/catalog/listing';
 import { entryDef, entryNote } from '../galaxy/catalog/entryDef';
 import { factsCard } from './cardTabs';
+import { BANDS } from '../config/bands';
+import { hasBands, openBands } from './Bands';
 import { lessonsItem } from './lessons/lessons';
 import { Measure, type End } from './measure';
 import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
@@ -119,6 +121,15 @@ function noteFor(t: GalaxyTarget): string | undefined {
   const size = sizeNoteOf(PICTURES.get(t.id));
   const drawn = drawnNote(t);
   return drawn && size ? `${drawn} ${size}` : (drawn ?? size);
+}
+
+/** Into the three-wavelength view of a nebula (Bands.ts). */
+function bandsButton(id: string): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'panel-actions';
+  el.innerHTML = `<button type="button" class="pill">${icon('layers')}${tx('Üç dalga boyunda')}</button>`;
+  el.firstElementChild!.addEventListener('click', () => openBands(id));
+  return el;
 }
 
 const DEFS = new Map<string, DeepDef>(DEEP_SKY.map((d) => [d.id, d]));
@@ -432,6 +443,13 @@ export class GalaxyHud {
       section('systems', tx('Gezegen sistemleri'), tx('Yakın yıldızlar ve gezegenleri'), [group(undefined, deep('system'), 'systems')], undefined, ['systems']),
       section('holes', tx('Kara delikler ve nötron yıldızları'), tx('Çökmüş yıldız kalıntıları'), [group(tx('Kara delikler'), holes, 'holes'), group(tx('Nötron yıldızları'), deep('pulsar'), 'pulsars')], undefined, ['holes', 'pulsars']),
       section('structures', tx('Büyük yapılar'), tx('Kabarcıklar, dalgalar ve galaksiyi saran akıntılar'), [group(undefined, view.structures.defs.map((d) => ({ id: d.id, name: d.short })))]),
+      {
+        id: 'bands',
+        title: tx('Dalga boyları'),
+        hint: tx('Aynı bulutsu görünür ışıkta, kızılötesinde ve X-ışınında yan yana'),
+        count: BANDS.length,
+        fill: () => [{ rows: BANDS.map((b) => ({ id: `band-${b.id}`, name: b.name, swatch: swatchOf(b.id), tag: b.shown.map((s) => s.telescope).join(' · '), words: 'x-ray infrared visible x-ışını kızılötesi görünür dalga boyu', run: () => openBands(b.id) })) }],
+      },
       'gap',
       lessonsItem(),
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
@@ -1052,6 +1070,7 @@ export class GalaxyHud {
       stats,
       dyk: facts?.didYouKnow ? [g.didYouKnow, facts.didYouKnow] : undefined,
       note,
+      views: of && hasBands(of.id) ? bandsButton(of.id) : undefined,
       science: of && this.scienceOf(of),
       close: [g.closeCard, () => this.closeCard()],
     });

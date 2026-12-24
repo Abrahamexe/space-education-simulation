@@ -26,6 +26,7 @@ varying vec3 vTangentW;
 
 void main() {
   #include <logdepthbuf_fragment>
+  if (cutAway(vObjPos)) discard;
 
   vec3 albedo = texture2D(uMap, vUv).rgb * uTint;
 

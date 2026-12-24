@@ -39,6 +39,7 @@ varying vec3 vTangentW;
 
 void main() {
   #include <logdepthbuf_fragment>
+  if (cutAway(vObjPos)) discard;
 
   vec3 L = normalize(uSunPosW - vPosW);
   vec3 V = normalize(cameraPosition - vPosW);
