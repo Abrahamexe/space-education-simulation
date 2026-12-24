@@ -18,6 +18,8 @@ import { factsCard } from './cardTabs';
 import { BANDS } from '../config/bands';
 import { hasBands, openBands } from './Bands';
 import { lessonsItem } from './lessons/lessons';
+import { ConstellationShow } from './shows/ConstellationShow';
+import { ShowStage, type Show, type ShowHost } from './shows/ShowStage';
 import { Measure, type End } from './measure';
 import { distanceError, sheetHtml, sheetOf, type Subject } from './science';
 import { sizeChoice, sizeNoteOf } from './sizeChoice';
@@ -168,6 +170,7 @@ export class GalaxyHud {
   };
   private nearItem!: (typeof this.items)[number];
   private lastReadout = 0;
+  private lastFrame = 0;
   private systems: StarSystem[];
   private readonly sysNav: HTMLElement;
   /** Says that a system's planets are drawn enlarged. */
@@ -420,6 +423,7 @@ export class GalaxyHud {
         },
       };
     };
+    this.shows.push(...this.makeShows());
     const items: DrillItem[] = [
       section('nebulae', tx('Bulutsular'), tx('Yıldızların doğduğu bulutlar ve ölen yıldızların bıraktıkları'), [
         group(tx('Yıldız doğum bölgeleri'), deep('birth'), 'hii'),
@@ -450,6 +454,8 @@ export class GalaxyHud {
         count: BANDS.length,
         fill: () => [{ rows: BANDS.map((b) => ({ id: `band-${b.id}`, name: b.name, swatch: swatchOf(b.id), tag: b.shown.map((s) => s.telescope).join(' · '), words: 'x-ray infrared visible x-ışını kızılötesi görünür dalga boyu', run: () => openBands(b.id) })) }],
       },
+      'gap',
+      ...this.shows.map((s) => s.section),
       'gap',
       lessonsItem(),
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
@@ -486,6 +492,7 @@ export class GalaxyHud {
         }
         out.push(...part);
       }
+      for (const s of this.shows) out.push(...s.searchItems());
       const ns = view.nearStars;
       if (ns.loaded) {
         this.foundStars ??= this.starRows(ns.named()).map((r) => ({ id: `star-${r.name}`, name: r.name, group: tx('Yıldızlar'), meta: r.meta, words: `${r.title ?? ''} ${r.words ?? ''}`, quiet: true, go: r.run }));
@@ -592,6 +599,7 @@ export class GalaxyHud {
     window.addEventListener('keydown', (e) => {
       if (!view.active || isTypingOrChord(e)) return;
       if (e.key === 'Escape') {
+        if (this.endShow()) return;
         if (this.card.dataset.open === 'true') this.closeCard();
         else void view.returnToSun();
       } else if (e.code === 'KeyH') void view.overview();
@@ -620,6 +628,8 @@ export class GalaxyHud {
     });
     view.onActiveChange((on) => {
       if (!on) {
+        this.endShow(false);
+        if (this.shows.some((s) => s.section.id === this.menu.section)) this.menu.back();
         this.closeCard();
         this.tip.hidden = true;
         for (const it of this.items) this.setVisible(it, false);
@@ -630,6 +640,54 @@ export class GalaxyHud {
   }
 
   private readonly tip = document.createElement('div');
+
+  // ---- Its own scenes (shows) ------------------------------------------------------------
+
+  private readonly shows: Show[] = [];
+  private stage!: ShowStage;
+
+  private makeShows(): Show[] {
+    this.stage = new ShowStage(this.view);
+    const host: ShowHost = {
+      view: this.view,
+      stage: this.stage,
+      card: (html, act) => this.showOwn(html, act),
+      mark: (id) => this.menu.setCurrent(id),
+      openList: (id) => this.menu.go(id),
+      refresh: (id) => this.menu.refresh(id),
+    };
+    return [new ConstellationShow(host)];
+  }
+
+  /** A show's card: its own content in the card of this view. */
+  private showOwn(html: string, act: (what: string, el: HTMLElement) => void): HTMLElement {
+    this.closeCard();
+    this.recard = null;
+    const el = document.createElement('div');
+    el.className = 'show-card';
+    el.innerHTML = `${html}<button type="button" class="btn-icon show-close" data-card-close aria-label="${strings().galaxy.closeCard}">${icon('close')}</button>`;
+    el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (b?.hasAttribute('data-card-close')) this.endShow();
+      else if (b?.dataset.act) act(b.dataset.act, b);
+    });
+    el.addEventListener('input', (e) => {
+      const i = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+      if (i) act(i.dataset.act!, i);
+    });
+    this.card.replaceChildren(el);
+    this.card.scrollTop = 0;
+    this.card.dataset.open = 'true';
+    return el;
+  }
+
+  /** Out of the scene that is on; its list stays open. */
+  private endShow(back = true): boolean {
+    if (!this.stage.current) return false;
+    this.stage.end(back);
+    this.closeCard();
+    return true;
+  }
   private toggleCatalog: () => void = () => {};
   /** Search entries of the catalogues that are here. */
   private readonly found = new Map<CatalogKind, SearchItem[]>();
@@ -881,11 +939,17 @@ export class GalaxyHud {
 
   /** The object whose card is open. */
   get selectedId(): string | null {
-    return this.selected;
+    return this.stage.current?.currentId ?? this.selected;
+  }
+
+  /** One of this view's own scenes, by the id a link has of it. */
+  openShow(id: string): boolean {
+    return this.shows.some((s) => s.open(id));
   }
 
   /** Goes to a thing by its id, also one of a catalogue that is not here yet. */
   async goId(id: string): Promise<boolean> {
+    if (this.openShow(id)) return true;
     const listed = /^cat-([a-z]+)-(\d+)$/.exec(id);
     if (listed && listed[1] in CATALOGS) {
       const e = (await catalog(listed[1] as CatalogKind).catch(() => [])).find((x) => x.id === id);
@@ -907,6 +971,7 @@ export class GalaxyHud {
 
   private go(t: GalaxyTarget): void {
     if (this.measure.take(this.endOf(t))) return;
+    this.endShow(false);
     // A neighbour galaxy of the backdrop: its own place is on the universe map.
     const map = mapIdOf(t.id);
     if (map) return this.showOnMap(map);
@@ -1115,6 +1180,9 @@ export class GalaxyHud {
     const view = this.view;
     this.measure.update();
     if (!view.active) return;
+    const t = performance.now();
+    this.stage.update(Math.min(0.1, (t - this.lastFrame) / 1000));
+    this.lastFrame = t;
     const w = window.innerWidth;
     const h = window.innerHeight;
     const floor = labelFloor(h);

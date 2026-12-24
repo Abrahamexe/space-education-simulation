@@ -4941,5 +4941,21 @@
  "Halkaları çoğu yerde on metre kadar kalın, ama Dünya ile Ay arasının dörtte üçü genişliğinde.": "Its rings are only some ten metres thick in most places, yet three quarters of the Earth–Moon distance across.",
  "Güneş, buradaki yüz milyarlarca yıldızdan biri. Daha uzakta başka galaksiler ve gözlenebilir evren var.": "The Sun is one of the hundreds of billions of stars here. Farther out are other galaxies and the observable universe.",
  "Sıra sende": "Your turn",
- "Sürükle, yaklaş, bir cisme tıkla. Soldaki listeden gezegenlere, alttaki çizgiden bütün evrene gidersin.": "Drag, zoom, click a body. The list on the left takes you to the planets, the line at the bottom to the whole universe."
+ "Sürükle, yaklaş, bir cisme tıkla. Soldaki listeden gezegenlere, alttaki çizgiden bütün evrene gidersin.": "Drag, zoom, click a body. The list on the left takes you to the planets, the line at the bottom to the whole universe.",
+ "Gökteki şekiller uzayda gerçekte nasıl durur?": "How do the shapes of the sky really stand in space?",
+ "Bütün gökyüzü birden": "The whole sky at once",
+ "En tanınmışlar": "Best known",
+ "Ötekiler": "The others",
+ "88 takımyıldızın çizgileri, yıldızların gerçek yerlerinde. Yalnızca ortadan, Güneş’in yanından bakınca tanıdık şekillere dönüşürler.": "The lines of all 88 constellations, between the stars' real places. Only from the middle, beside the Sun, do they turn into the shapes we know.",
+ "Çizgilerin geçtiği {0} yıldızın uzaklığı ölçülmüş. Bir ada tıklayınca o takımyıldıza gidilir.": "The distances of the {0} stars on these lines have been measured. Click a name to go to that constellation.",
+ "Yan yana görünen bu yıldızlar komşu değil: {0}, {1} yıldızından {2} kat uzakta.": "These stars look side by side but are no neighbours: {0} is {2} times as far away as {1}.",
+ "Bu takımyıldızın yıldızları birbirine yakın uzaklıkta: şekil uzayda da pek dağılmaz.": "The stars of this constellation are at similar distances: its shape hardly falls apart in space.",
+ "Dünya’dan bak": "From the Earth",
+ "Yandan bak": "From the side",
+ "Yakından uzağa": "From near to far",
+ "Uzaklığı bilinmediği için çizilmeyenler: {0}.": "Not drawn, their distance being unknown: {0}.",
+ "Zamanı oynat": "Play time",
+ "Yer ve hızlar: Hipparcos (HYG v4.1); hızı eksik ölçülmüş yıldızda ölçülen kadarı kullanıldı. Çok uzak yıldızların uzaklığı yüzde onlarca belirsizdir. Yıldızlar düz yolda ilerletildi; arkadaki yıldızlar yerinde durur.": "Places and velocities: Hipparcos (HYG v4.1); where a star's velocity is only partly measured, that part is used. The distances of very remote stars are uncertain by tens of percent. The stars are moved along straight lines; those in the background stay where they are.",
+ "{0} yıl sonra": "in {0} years",
+ "{0} yıl önce": "{0} years ago"
 }

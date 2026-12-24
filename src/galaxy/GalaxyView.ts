@@ -723,6 +723,13 @@ export class GalaxyView implements Updatable {
   }
 
   private returning = false;
+  /** On the way back to the Solar System. */
+  get leaving(): boolean {
+    return this.returning;
+  }
+
+  /** A scene of its own is on beside the Sun: zooming in there does not mean "home". */
+  holdDive = false;
 
   /**
    * Head for the Sun and hand back to the Solar System: a short, quickening
@@ -972,7 +979,7 @@ export class GalaxyView implements Updatable {
       // A right drag in the free camera lets go of the target: no object to stand out any more.
       if (!this.follow) this.focusR = 0;
       // Zooming in on the Sun: dive back into the Solar System.
-      if (this.sunDistance < DIVE_START_PC && performance.now() - this.lastWheelIn < 400) void this.returnToSun();
+      if (!this.holdDive && this.sunDistance < DIVE_START_PC && performance.now() - this.lastWheelIn < 400) void this.returnToSun();
     }
 
     // Near plane follows the zoom (log depth keeps precision).

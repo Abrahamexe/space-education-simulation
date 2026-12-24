@@ -66,6 +66,7 @@ function flightLine(from: Vector3, to: Vector3): Line<BufferGeometry, LineBasicM
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('color', new BufferAttribute(col, 3));
   const line = new Line(g, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false }));
+  line.name = 'flight';
   line.frustumCulled = false;
   line.renderOrder = 6;
   return line;

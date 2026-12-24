@@ -166,6 +166,8 @@ export class Share {
     views.cancelRoute();
     clock();
     if (s.view === 'galaxy') {
+      // A scene of its own takes its own places.
+      if (s.id && galaxyHud.openShow(s.id)) return;
       const known = !!s.id && (await galaxyHud.goId(s.id));
       if (s.offset) await galaxy.flyToPose(vector(s.offset), vector(s.up ?? triple(galaxy.pose.up)), known ? undefined : vector(s.at ?? [0, 0, 0]));
     } else {

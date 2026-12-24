@@ -143,6 +143,8 @@ export class DrillMenu {
     if (id === this.current) return;
     this.current = id;
     this.mark();
+    // On a phone the list is one line: the chosen thing comes into it.
+    if (id && document.documentElement.classList.contains('vw-760')) this.list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   /** Changes a row on screen in place (figures that move by the second). */
