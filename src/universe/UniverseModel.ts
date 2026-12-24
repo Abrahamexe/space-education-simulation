@@ -28,7 +28,10 @@ import type { Loader } from '../core/Loader';
 import { sendTexture } from '../core/uploads';
 import { inflate } from '../utils/inflate.ts';
 import data from '../data/generated/universe.json';
-import { CMB_RADIUS_MPC, comovingMpc, CLUSTER_PICTURES } from '../config/universe';
+import { CMB_RADIUS_MPC, comovingMpc, CLUSTER_HEARTS, CLUSTER_PICTURES } from '../config/universe';
+import { FAR_GAIN } from '../config/localgroupDeep';
+import { PLACES } from '../config/closeups';
+import { EXTRAGALACTIC } from '../config/extragalactic';
 import lgPhotos from '../data/generated/localgroup.json';
 import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
 import { GAL } from '../galaxy/GalaxyModel';
@@ -79,6 +82,8 @@ export interface GroupPhoto extends GalaxyPhoto {
   /** The galaxy it orbits closely, if that one is drawn too. */
   host: GroupPhoto | null;
   enlarge: number;
+  /** Brighter by this from afar (FAR_GAIN). */
+  farGain: number;
   /** 0..1: hidden while it sits inside its enlarged host. */
   show: number;
   /** The galaxy as a solid body: drawn instead of the picture once it is more than a few pixels wide. */
@@ -122,13 +127,13 @@ const EQ_TO_GAL = (() => {
   return new Matrix3().set(X.x, X.y, X.z, Y.x, Y.y, Y.z, Z.x, Z.y, Z.z);
 })();
 
-type PointsMat = ShaderMaterial & { uniforms: Record<'uScale' | 'uMinPx' | 'uMaxPx' | 'uBrightness' | 'uCrisp', { value: number }> };
+type PointsMat = ShaderMaterial & { uniforms: Record<'uScale' | 'uMinPx' | 'uOwnMin' | 'uMaxPx' | 'uBrightness' | 'uCrisp', { value: number }> };
 
 function pointsMaterial(): PointsMat {
   return new ShaderMaterial({
     vertexShader: galVert,
     fragmentShader: galFrag,
-    uniforms: { uScale: { value: 1 }, uMinPx: { value: 1 }, uMaxPx: { value: 24 }, uBrightness: { value: 1 }, uCrisp: { value: 0 } },
+    uniforms: { uScale: { value: 1 }, uMinPx: { value: 1 }, uOwnMin: { value: 0 }, uMaxPx: { value: 24 }, uBrightness: { value: 1 }, uCrisp: { value: 0 } },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
@@ -176,6 +181,8 @@ export class UniverseModel {
   }
   twoMrs: Points<BufferGeometry, PointsMat> | null = null;
   sdss: Points<BufferGeometry, PointsMat> | null = null;
+  /** The galaxies that have a name on the map. */
+  named: Points<BufferGeometry, PointsMat> | null = null;
   density: Mesh<BoxGeometry, ShaderMaterial> | null = null;
   flow: FlowField | null = null;
   /** Laniakea's boundary (basin of attraction of the Milky Way's flow). */
@@ -214,6 +221,7 @@ export class UniverseModel {
     const pos = new Float32Array(lg.length * 3);
     const col = new Float32Array(lg.length * 3);
     const size = new Float32Array(lg.length);
+    const least = new Float32Array(lg.length);
     const u = new Vector3();
     lg.forEach((g, i) => {
       radecUnit(g.ra, g.dec, u).multiplyScalar(g.dMpc);
@@ -223,9 +231,12 @@ export class UniverseModel {
       // Faint dwarfs: small and dim (most are barely visible even in deep images).
       size[i] = Math.min(0.02, 0.0012 * 10 ** (-0.12 * (M + 10)));
       const k = Math.min(1, Math.max(0.2, 0.2 + (-M - 8) / 10));
+      // From afar as readable as the pictures of their brighter neighbours: smaller for fainter ones.
+      least[i] = 0.75 * 100 * 0.77 ** (M + 21);
       col.set([0.9 * k, 0.85 * k, 0.8 * k], i * 3);
     });
     this.localGroup = pointCloud(pos, col, size);
+    this.localGroup.geometry.setAttribute('aMinPx', new BufferAttribute(least, 1));
     this.pointNames = lg.map((g) => g.name);
     this.pointCol = col.slice();
     this.localGroup.material.uniforms.uMinPx.value = 1.5;
@@ -287,7 +298,7 @@ export class UniverseModel {
       mesh.visible = false;
       const body = MemberBody.of(p, W);
       this.sceneGroup.add(mesh, body.group);
-      this.photos.push({ mesh, name: p.name, widthMpc: W, centre, facing, lightMpc: 2 * p.r90 * W, vmag: g.vmag ?? -12, host: null, enlarge: 1, show: 1, body });
+      this.photos.push({ mesh, name: p.name, widthMpc: W, centre, facing, lightMpc: 2 * p.r90 * W, vmag: g.vmag ?? -12, host: null, enlarge: 1, farGain: FAR_GAIN[p.id] ?? 1, show: 1, body });
       this.pendingPhotos.push([mesh, `textures/localgroup/${p.file}`, body]);
     }
 
@@ -322,7 +333,7 @@ export class UniverseModel {
     const homeBody = new MemberBody('lg-mw', MILKY_WAY_DEPTH, Wd);
     this.pendingPhotos.push([this.milkyWayDisc, DISC_IMAGE.high, homeBody]);
     this.sceneGroup.add(this.milkyWayDisc, homeBody.group);
-    this.home = { mesh: this.milkyWayDisc, name: 'The Galaxy', widthMpc: Wd, centre: GAL.centre.clone().multiplyScalar(1e-6), facing: discFacing, lightMpc: MW_LIGHT_MPC, vmag: MW_VMAG, host: null, enlarge: 1, show: 1, body: homeBody };
+    this.home = { mesh: this.milkyWayDisc, name: 'The Galaxy', widthMpc: Wd, centre: GAL.centre.clone().multiplyScalar(1e-6), facing: discFacing, lightMpc: MW_LIGHT_MPC, vmag: MW_VMAG, host: null, enlarge: 1, farGain: 1, show: 1, body: homeBody };
     const m31 = this.photos.find((p) => p.name.startsWith('Andromeda (M31'));
     for (const p of this.photos) {
       const g = data.localGroup.find((x) => x.name === p.name);
@@ -379,6 +390,7 @@ export class UniverseModel {
    * is only a few pixels wide. `scale`: device px per unit at distance 1.
    */
   drawMember(p: GroupPhoto, cam: PerspectiveCamera, k: number, scale: number): void {
+    k *= 1 + (p.farGain - 1) * (1 - 1 / p.enlarge);
     const px = (p.lightMpc * p.enlarge * scale) / Math.max(cam.position.distanceTo(p.centre), 1e-9);
     let solid = p.body.ready ? MathUtils.smoothstep(px, 9, 16) : 0;
     // The Milky Way has no close-up here: large and seen from above its disc, the picture is the sharper.
@@ -386,7 +398,7 @@ export class UniverseModel {
       const above = Math.abs(this.vNormal.set(0, 0, 1).applyQuaternion(p.facing).dot(this.vToCam.subVectors(cam.position, p.centre).normalize()));
       solid *= 1 - MathUtils.smoothstep(px, 110, 260) * MathUtils.smoothstep(above, 0.3, 0.6);
     }
-    p.body.update(cam, solid * Math.min(1, k), BODY_GAIN, scale);
+    p.body.update(cam, solid * Math.min(1, k), BODY_GAIN * Math.max(1, k / 1.25), scale);
     const u = p.mesh.material.uniforms;
     u.uOpacity.value = k * (1 - solid);
     p.mesh.visible = u.uOpacity.value > 0.002 && u.uMap.value !== null;
@@ -421,6 +433,7 @@ export class UniverseModel {
       const steps = [
         () => this.buildGas(new Float32Array(gas)),
         () => this.build2mrs(new Float32Array(mrs)),
+        () => this.buildNamed(),
         () => this.buildSdss(new Int16Array(sdss)),
         () => this.buildDensity(dens),
         () => this.buildFlow(new Float32Array(flow)),
@@ -470,8 +483,44 @@ export class UniverseModel {
     this.twoMrs.geometry.setAttribute('aShape', new BufferAttribute(shape, 4));
     const m = this.twoMrs.material;
     m.defines = { SHAPES: 1 };
-    (m.uniforms as Record<string, { value: unknown }>).uShapes = { value: this.shapes };
+    Object.assign(m.uniforms, { uShapes: { value: this.shapes }, uEarly: { value: 1 } });
     this.group.add(this.twoMrs);
+  }
+
+  /**
+   * The galaxies with a name on the map, at their own places: 2MRS has them where their speed puts them, or
+   * not at all (M81 comes towards us), and a name must not point at nothing. Drawn as the catalogue's are.
+   */
+  private buildNamed(): void {
+    const list = [
+      ...PLACES.filter((p) => p.kind === 'galaxy' && (p.distMpc ?? 0) > 2 && (p.distMpc ?? 0) < 400).map((p) => {
+        const d = EXTRAGALACTIC.find((x) => x.id === p.id);
+        const wide = (d?.framePc ?? 50_000) / 1e6;
+        return { ra: p.ra, dec: p.dec, d: p.distMpc ?? 0, size: Math.min(0.06, Math.max(0.012, wide * 0.45)), early: !!d?.stellar || d?.image?.depth.model === 'ellipsoid' };
+      }),
+      ...CLUSTER_HEARTS.map((h) => ({ ra: h.ra, dec: h.dec, d: h.distMpc, size: 0.06, early: true })),
+    ];
+    const n = list.length;
+    const [pos, col, size, shape] = [new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n), new Float32Array(n * 4)];
+    const rnd = new Random(0x81);
+    const u = new Vector3();
+    list.forEach((g, i) => {
+      radecUnit(g.ra, g.dec, u).multiplyScalar(g.d).toArray(pos, i * 3);
+      col.set(g.early ? EARLY : LATE, i * 3);
+      size[i] = g.size;
+      const z = rnd.next() * 2 - 1;
+      const a = rnd.next() * Math.PI * 2;
+      const s = Math.sqrt(1 - z * z);
+      shape.set([s * Math.cos(a), z, s * Math.sin(a), g.early ? -(0.65 + 0.3 * rnd.next()) : Math.floor(rnd.next() * 5)], i * 4);
+    });
+    this.named = pointCloud(pos, col, size);
+    this.named.geometry.setAttribute('aShape', new BufferAttribute(shape, 4));
+    this.named.geometry.setAttribute('aMinPx', new BufferAttribute(new Float32Array(n).fill(9), 1));
+    const m = this.named.material;
+    m.defines = { SHAPES: 1 };
+    // The giants in the middle of the clusters stand out from the catalogue's crowd.
+    Object.assign(m.uniforms, { uShapes: { value: this.shapes }, uEarly: { value: 4 } });
+    this.group.add(this.named);
   }
 
   private buildSdss(q: Int16Array): void {
@@ -616,7 +665,7 @@ export class UniverseModel {
 
   /** Point layers, for per-frame uniforms. */
   get pointLayers(): Points<BufferGeometry, PointsMat>[] {
-    return [this.milkyWay, this.localGroup, this.twoMrs, this.sdss, this.gas].filter((p): p is Points<BufferGeometry, PointsMat> => !!p);
+    return [this.milkyWay, this.localGroup, this.twoMrs, this.named, this.sdss, this.gas].filter((p): p is Points<BufferGeometry, PointsMat> => !!p);
   }
 
   /** Camera position in the data frame (for the volume's ray march). */

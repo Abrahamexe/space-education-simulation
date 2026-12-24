@@ -62,6 +62,10 @@ vec3 calm(vec2 p, float lod) {
 void main() {
   #include <logdepthbuf_fragment>
   lodBase = log2(float(textureSize(uMap, 0).x) / 1024.0) + uLod;
+#if MODEL == 3
+  // Its light is read from coarse levels anyway: coarser still, a galaxy a few pixels wide would be as dark as its sky.
+  lodBase -= max(uLod - 1.2, 0.0);
+#endif
   vec3 ro = uCamObj;
   vec3 rd = normalize(vObj - uCamObj);
   vec3 o = (ro - vec3(uAnchor * MID, 0.0)) / uHalf;

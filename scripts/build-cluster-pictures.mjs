@@ -37,7 +37,7 @@ for (const [id, title] of Object.entries(IMAGES)) {
     await sleep(800);
   }
   // In-map picture: sky level subtracted, alpha from brightness, soft edges.
-  const { data, info } = await sharp(src).resize(1024, 1024, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(src).resize(1600, 1600, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
   const H = info.height;
   const lum = new Float32Array(W * H);
@@ -48,9 +48,11 @@ for (const [id, title] of Object.entries(IMAGES)) {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      const ex = Math.min(x, W - 1 - x) / (W * 0.08);
-      const ey = Math.min(y, H - 1 - y) / (H * 0.08);
-      const vig = Math.min(1, ex, ey);
+      // No frame to be seen: it goes out in the round, from far inside, along a wandering line.
+      const u = (x + 0.5) / W, v = (y + 0.5) / H;
+      const wander = 0.09 * Math.sin(8.3 * u + 2.6 * Math.sin(6.1 * v + 1)) * Math.sin(7.4 * v + 2.2 * Math.sin(5.3 * u + 2));
+      const t = Math.min(1, Math.max(0, (0.95 - Math.hypot(u * 2 - 1, v * 2 - 1) - wander) / 0.5));
+      const vig = t * t * (3 - 2 * t);
       for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.round(Math.max(0, data[i * 3 + c] - sky) * vig);
       rgba[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, lum[i] - sky) / 30) * vig * 255);
     }

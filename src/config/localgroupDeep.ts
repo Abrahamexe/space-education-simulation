@@ -40,6 +40,14 @@ const SHAPES: Record<string, { shape: Shape; incDeg?: number }> = {
   ic5152: { shape: 'disc' },
 };
 
+/**
+ * Members whose photograph is mostly dark between single stars: shrunk to a few pixels its mean light is
+ * next to nothing, so from afar they are drawn this much brighter (0.045 / mean linear light within r90).
+ */
+export const FAR_GAIN: Readonly<Record<string, number>> = {
+  sexa: 10, sexb: 10, fornax: 8, ngc147: 7, ic3104: 6, sculptor: 4.3, wlm: 2.5, ngc185: 2.1, ngc4163: 2.1, ddo190: 2, ic10: 2, ic1613: 1.4, ddo125: 1.4,
+};
+
 /** Inclination from an axis ratio, for an intrinsic thickness q0 = 0.2 (Hubble 1926). */
 function inclination(q: number): number {
   const c2 = Math.max(0, (q * q - 0.04) / 0.96);

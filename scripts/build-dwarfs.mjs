@@ -17,6 +17,8 @@ if (!existsSync(SRC)) {
 }
 const json = (f) => JSON.parse(readFileSync(`${GEN}/${f}.json`, 'utf8'));
 const photos = new Set(json('localgroup').galaxies.map((g) => g.name));
+// Too small in their pictures to be seen on the map: drawn as stars as well.
+for (const n of ['Sextans A', 'Sextans B']) photos.delete(n);
 const onMap = new Set(json('universe').localGroup.map((g) => g.name));
 
 const num = (s) => (s?.trim() ? Number(s) : null);

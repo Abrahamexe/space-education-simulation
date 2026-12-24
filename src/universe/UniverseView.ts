@@ -705,6 +705,9 @@ export class UniverseView implements Updatable {
     // member (else it hangs in a black void), faint when the group itself is the subject.
     const nearMember = 1 - MathUtils.smoothstep(this.zoom, 0.25, 1.4);
     set(m.twoMrs, gal * (sci ? 0.6 : 1.4) * Math.max(fadeIn(UV.twoMrsFade), 0.2 + 0.7 * nearMember * rest) * out(1500, 5000) * (1 - 0.75 * close), 1.2);
+    set(m.named, gal * (sci ? 0.8 : 1.4) * out(300, 900) * (1 - 0.75 * close), 1.2);
+    if (m.named) m.named.material.uniforms.uOwnMin.value = (1 - MathUtils.smoothstep(d, 25, 90)) * rest;
+    m.localGroup.material.uniforms.uOwnMin.value = sizeMode.real ? 0 : out(7, 18) * rest * (scale / 1086);
     // Up close to a Local Group member the view is a few degrees wide: the SDSS galaxies behind
     // fill it as a faint deep field (they show from the map's far end otherwise).
     const deepField = 0.5 * (1 - MathUtils.smoothstep(this.zoom, 0.3, 2));

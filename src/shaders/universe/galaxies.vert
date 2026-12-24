@@ -11,10 +11,12 @@ uniform float uScale;      // device px per unit at distance 1
 uniform float uMinPx;
 uniform float uMaxPx;
 uniform float uBrightness;
+uniform float uOwnMin;     // 0..1: how much of each point's own least size counts
 uniform float uCrisp;      // 1: science dots (no halo)
 
 attribute vec3 aColor;
 attribute float aSize;
+attribute float aMinPx;    // least size on screen (device px); 0 where the layer has none
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -41,6 +43,7 @@ void main() {
   float px = max(t * halo, 1.0);
   float alpha = uBrightness * flux / (px * px);
   px = clamp(px, uMinPx, uMaxPx);
+  px = max(px, aMinPx * uOwnMin);
   // Right next to the camera a point would fill the view: fade it.
   float near = smoothstep(aSize * 2.0, aSize * 8.0, d);
   alpha *= near;

@@ -7,6 +7,7 @@ varying vec3 vColor;
 varying float vAlpha;
 
 #ifdef SHAPES
+uniform float uEarly;       // gain on the ellipticals
 uniform sampler2D uShapes;  // five spirals side by side
 varying vec3 vE1;
 varying vec3 vE2;
@@ -31,7 +32,7 @@ void main() {
       vec2 a = vAxis.xy / max(length(vAxis.xy), 1e-4);
       float flat_ = sqrt(k * k + (1.0 - k * k) * vAxis.z * vAxis.z);
       float r = length(vec2(dot(s, vec2(-a.y, a.x)), dot(s, a) / flat_));
-      g = vec3(1.0, 0.8, 0.56) * exp(-5.2 * (pow(r * 1.6 / 0.22 + 0.02, 0.33) - 0.32)) * 0.6 * max(0.0, 1.0 - r);
+      g = vec3(1.0, 0.8, 0.56) * exp(-5.2 * (pow(r * 1.6 / 0.22 + 0.02, 0.33) - 0.32)) * 0.6 * uEarly * max(0.0, 1.0 - r);
     } else {
       // A disc with some thickness: the line of sight crosses it at five heights.
       float nz = (vAxis.z < 0.0 ? -1.0 : 1.0) * max(abs(vAxis.z), 0.09);

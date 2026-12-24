@@ -142,5 +142,7 @@
   {"name":"Sculptor A","type":"dSph","mv":-6.9,"rhPc":109.3,"ell":0.34,"pa":-11.5,"feh":null},
   {"name":"Sculptor B","type":"dSph","mv":-8.1,"rhPc":244.6,"ell":0.41,"pa":133.1,"feh":null},
   {"name":"Sculptor C","type":"dSph","mv":-9.1,"rhPc":361.4,"ell":0.24,"pa":66.9,"feh":null},
-  {"name":"Tucana B","type":"dSph","mv":-6.9,"rhPc":81.7,"ell":null,"pa":null,"feh":null}
+  {"name":"Tucana B","type":"dSph","mv":-6.9,"rhPc":81.7,"ell":null,"pa":null,"feh":null},
+  {"name":"Sextans B","type":"dIrr","mv":-14.5,"rhPc":440,"ell":0.31,"pa":110,"feh":null},
+  {"name":"Sextans A","type":"dIrr","mv":-14.3,"rhPc":1029,"ell":0.17,"pa":0,"feh":-1.85}
 ]

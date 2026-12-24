@@ -89,6 +89,21 @@ export function edgeAlpha(lin: Float32Array, N: number, wide = false, field = fa
   const margin = ring.length ? ring[Math.floor(ring.length * 0.5)] : 0;
   const hasField = margin > skyL * 1.2 && margin > topL * 0.04;
 
+  // Light that reaches the frame would show the frame's own outline: the more of it, the rounder and the
+  // farther inside the picture ends. An object with sky all round it keeps every bit of itself.
+  let lit = 0;
+  let rim = 0;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const m = Math.min(x, N - 1 - x, y, N - 1 - y);
+      if (m < N * 0.02 || m >= N * 0.09) continue;
+      lit += smooth(0.05, 0.3, (S[y * N + x] - skyL) / span);
+      rim++;
+    }
+  }
+  const full = wide ? 0 : smooth(0.1, 0.45, lit / Math.max(1, rim));
+  const power = 4 - 1.9 * full;
+
   const alpha = new Float32Array(N * N);
   const cover = new Float32Array(N * N);
   for (let y = 0; y < N; y++) {
@@ -100,12 +115,12 @@ export function edgeAlpha(lin: Float32Array, N: number, wide = false, field = fa
       const ey = v * 2 - 1;
       // Squircle distance: follows the frame more closely than a circle, so less is cut away.
       // Gas that goes on round the picture may reach its frame: there the corners go first, as in a cloud.
-      const r = field ? Math.hypot(ex, ey) : wide ? Math.pow(Math.abs(ex) ** 2.6 + Math.abs(ey) ** 2.6, 1 / 2.6) : Math.pow(ex ** 4 + ey ** 4, 0.25);
+      const r = field ? Math.hypot(ex, ey) : wide ? Math.pow(Math.abs(ex) ** 2.6 + Math.abs(ey) ** 2.6, 1 / 2.6) : Math.pow(Math.abs(ex) ** power + Math.abs(ey) ** power, 1 / power);
       const s = Math.min(1, Math.max(0, (S[k] - s10) / sSpan));
       const fine = wide ? 0.05 * Math.sin(21 * u + 3 * Math.sin(13 * v)) * Math.sin(19 * v + 3 * Math.sin(15 * u + 1)) : 0;
       const wander = wide ? fine + 0.13 * Math.sin(8.3 * u + 2.6 * Math.sin(6.1 * v + 1)) * Math.sin(7.4 * v + 2.2 * Math.sin(5.3 * u + 2)) : 0;
       // Never later than the frame itself, however bright the gas there.
-      const f = wide ? r + wander + (field ? 0.07 : Math.max(-0.06, 0.2 * (0.45 - s)) + 0.1) : r + 0.38 * (0.55 - s);
+      const f = wide ? r + wander + (field ? 0.07 : Math.max(-0.06, 0.2 * (0.45 - s)) + 0.1) : r + 0.38 * (0.55 - s) * (1 - full) + full * (0.06 + 0.07 * Math.sin(8.3 * u + 2.6 * Math.sin(6.1 * v + 1)) * Math.sin(7.4 * v + 2.2 * Math.sin(5.3 * u + 2)));
       const border = smooth(0, 0.04, Math.min(u, 1 - u, v, 1 - v));
       alpha[k] = smooth(1.0, field ? 0.5 : 0.55, f) * border * (wide ? 0.72 + 0.28 * obj[k] : 0.35 + 0.65 * obj[k]);
       // How much of what lies behind the picture it hides: the picture already
