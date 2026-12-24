@@ -1801,3 +1801,49 @@ body.photo-on > :not(#app, .photo, .photo-still, .notice) * {
   font: var(--t-body-sm);
   color: var(--c-ink-2);
 }
+
+/* Space weather: the K index in bars of three hours. */
+.kp {
+  margin-top: 18px;
+}
+
+.kp h3 {
+  margin: 0 0 8px;
+  font: var(--t-cap-sm);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-ink-2);
+}
+
+.kp-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 72px;
+  border-bottom: 1px solid var(--c-hairline);
+}
+
+/* Kp 5: a storm. */
+.kp-bars::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 55.6%;
+  border-top: 1px dashed var(--c-hairline);
+}
+
+.kp-bars i {
+  position: relative;
+  flex: 1;
+  height: var(--h);
+  background: var(--c);
+}
+
+.kp-bars i[data-ahead] {
+  opacity: 0.45;
+}
+
+.kp-bars i[data-now] {
+  opacity: 1;
+  box-shadow: 0 0 0 1px var(--c-ink);
+}

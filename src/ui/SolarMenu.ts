@@ -10,7 +10,9 @@ import type { Spacecraft } from '../spacecraft/Spacecraft';
 import type { UiContext } from './context';
 import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow, type DrillSection } from './DrillMenu';
 import { Events } from './Events';
+import { Flybys } from './Flybys';
 import { Orbiters } from './Orbiters';
+import { SpaceWeather } from './SpaceWeather';
 import { lessonsItem } from './lessons/lessons';
 
 const SUN_SWATCH = '#f2b35e';
@@ -57,6 +59,8 @@ export class SolarMenu {
   private readonly menu: DrillMenu;
   readonly events: Events;
   readonly orbiters: Orbiters;
+  readonly flybys: Flybys;
+  readonly weather: SpaceWeather;
 
   constructor(
     private readonly ctx: UiContext,
@@ -65,6 +69,10 @@ export class SolarMenu {
     this.events = new Events(ctx, () => this.menu.go('events'), (id) => this.menu.setCurrent(id));
     this.orbiters = new Orbiters(ctx, () => this.menu.go('orbiters'), (id) => this.menu.setCurrent(id));
     this.orbiters.refresh = () => this.menu.refresh('orbiters');
+    this.flybys = new Flybys(ctx, () => this.menu.go('flybys'), (id) => this.menu.setCurrent(id));
+    this.flybys.refresh = () => this.menu.refresh('flybys');
+    this.weather = new SpaceWeather(ctx, () => this.menu.go('weather'), (id) => this.menu.setCurrent(id));
+    this.weather.refresh = () => this.menu.refresh('weather');
     const t = strings().nav;
     const kind = (k: FocusEntry['kind']) => ctx.system.focusables.filter((e) => e.kind === k);
     const section = (id: FocusEntry['kind'], title: string, fill: () => readonly DrillGroup[]): DrillSection => ({
@@ -111,6 +119,8 @@ export class SolarMenu {
         has: (x) => SPACECRAFT.some((c) => c.id === x),
       },
       this.orbiters.section,
+      this.flybys.section,
+      this.weather.section,
     ];
     const pg = ctx.playground;
     items.push('gap', this.events.section, lessonsItem());
@@ -185,10 +195,10 @@ export class SolarMenu {
     else this.menu.go('events');
   }
 
-  /** What circles the Earth, open or shut (I). */
-  toggleOrbiters(): void {
-    if (this.menu.section === 'orbiters') this.menu.back();
-    else this.menu.go('orbiters');
+  /** What circles the Earth (I), asteroids passing (N), space weather (V): open or shut. */
+  toggle(id: 'orbiters' | 'flybys' | 'weather'): void {
+    if (this.menu.section === id) this.menu.back();
+    else this.menu.go(id);
   }
 
   /** To a craft, on a date it has, once the scale has settled. */

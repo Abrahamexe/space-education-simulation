@@ -3,7 +3,7 @@ import { Color, Vector3 } from 'three';
 import { CelestialBody } from '../bodies/CelestialBody';
 import { Moon } from '../bodies/Moon';
 import type { FocusEntry } from '../bodies/SolarSystem';
-import type { UiContext } from './context';
+import type { Pin, UiContext } from './context';
 import { uiScale } from './UiScale';
 
 /** Labels hide once a body's disk is this many px in radius (the body speaks for itself). */
@@ -102,7 +102,50 @@ export class Labels {
 
   set show(v: boolean) {
     this.enabled = v;
-    if (!v) for (const it of this.items) this.setVisible(it, false);
+    if (!v) {
+      for (const it of this.items) this.setVisible(it, false);
+      for (const p of this.pins.values()) p.el.dataset.visible = 'false';
+    }
+  }
+
+  private readonly pins = new Map<string, Pin & { el: HTMLElement }>();
+
+  /** A name for something that is no body of the system (an asteroid passing by); null takes it away. */
+  pin(id: string, pin: Pin | null): void {
+    this.pins.get(id)?.el.remove();
+    this.pins.delete(id);
+    if (!pin) return;
+    const el = document.createElement('span');
+    el.className = 'label';
+    el.dataset.kind = 'pin';
+    el.style.setProperty('--swatch', pin.color);
+    el.textContent = pin.name;
+    this.el.append(el);
+    this.pins.set(id, { ...pin, el });
+  }
+
+  /** Pinned names are what the scene is about: they give way to the menus only. */
+  private updatePins(w: number, h: number, floor: number): void {
+    for (const pin of this.pins.values()) {
+      let on = false;
+      const at = pin.at(this.p);
+      if (at) {
+        const { engine } = this.ctx;
+        engine.origin.toRender(at, this.p);
+        this.q.copy(this.p).applyMatrix4(engine.camera.matrixWorldInverse);
+        this.p.project(engine.camera);
+        const lh = LABEL_H * uiScale.zoom;
+        const x = (this.p.x * 0.5 + 0.5) * w + 10;
+        const y = (-this.p.y * 0.5 + 0.5) * h - lh / 2;
+        const box = { x, y, w: labelWidth(pin.el, pin.name.length * CHAR_PX + 22) * uiScale.zoom };
+        on = this.q.z < 0 && x > 0 && x < w && y > 0 && y < floor && !onMenu(x, y, box.w, lh);
+        if (on) {
+          this.placed.push(box);
+          pin.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        }
+      }
+      pin.el.dataset.visible = String(on);
+    }
   }
 
   private onClick(entry: FocusEntry): void {
@@ -162,6 +205,8 @@ export class Labels {
       projected.set(it.key, { x: sx, y: sy, r, depth });
       if (r > 6) blockers.push({ x: sx, y: sy, r, depth });
     }
+
+    this.updatePins(w, h, floor);
 
     // Selected first, then by kind priority (items are pre-sorted).
     const order = [...this.items].sort((a, b) => Number(b.entry.id === sel) - Number(a.entry.id === sel));

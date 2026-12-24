@@ -1,4 +1,4 @@
-import { AdditiveBlending, BackSide, FrontSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, FrontSide, Mesh, ShaderMaterial, SphereGeometry, type Texture, Vector3 } from 'three';
 import vert from '../shaders/planet/aurora.vert?raw';
 import frag from '../shaders/planet/aurora.frag?raw';
 
@@ -28,6 +28,8 @@ export class Aurora {
           uTop: { value: TOP },
           uTime: { value: 0 },
           uIntensity: { value: 0 },
+          uOval: { value: null as Texture | null },
+          uOvalOn: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -36,6 +38,13 @@ export class Aurora {
     );
     this.mesh.name = 'aurora';
     this.mesh.renderOrder = 25;
+  }
+
+  /** The lights as forecast for now (OvalMap.ts); null: the usual quiet oval. */
+  setOval(t: Texture | null): void {
+    const u = this.mesh.material.uniforms;
+    u.uOval.value = t;
+    u.uOvalOn.value = t ? 1 : 0;
   }
 
   updateView(cameraPos: Vector3, sunPos: Vector3, elapsed: number): void {

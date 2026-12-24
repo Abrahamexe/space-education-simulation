@@ -135,7 +135,7 @@ export class Search {
     this.button.setAttribute('aria-expanded', 'true');
     this.input.value = '';
     const source = this.sources.find((x) => x.on());
-    this.pool = source?.items() ?? [...this.bodies(), ...(this.ctx.events?.searchItems() ?? []), ...(this.ctx.orbiters?.searchItems() ?? [])];
+    this.pool = source?.items() ?? [...this.bodies(), ...(this.ctx.staged ?? []).flatMap((l) => l.searchItems())];
     void source?.more?.()?.then(() => {
       if (!this.isOpen || !source.on()) return;
       this.pool = source.items();

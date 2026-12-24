@@ -9,9 +9,26 @@ import type { ViewSwitch } from '../core/ViewSwitch';
 import type { Playground } from '../playground/Playground';
 import type { SpacecraftLayer } from '../spacecraft/SpacecraftLayer';
 import type { Site } from '../surface/astro';
+import type { Vector3 } from 'three';
 import type { EventCard, Events } from './Events';
-import type { Orbiters } from './Orbiters';
+import type { SearchItem } from './Search';
 import type { TrueScale } from './stage';
+
+export interface Pin {
+  name: string;
+  color: string;
+  /** Its absolute position, or null while there is none. */
+  at: (out: Vector3) => Vector3 | null;
+}
+
+/** A list of the left menu whose rows set up a scene: search finds them, and a link can bring one back. */
+export interface StagedList {
+  searchItems(): SearchItem[];
+  readonly currentId: string | null;
+  readonly currentTitle: string | null;
+  /** Shows what the id stands for; false if it is not one of its own. */
+  open(id: string): boolean;
+}
 
 /** What UI components may talk to. */
 export interface UiContext {
@@ -29,8 +46,10 @@ export interface UiContext {
   openCraft?: (id: string) => void;
   /** Sky events: the left menu's list, the date panel and search start them. */
   events?: Events;
-  /** What circles the Earth: the left menu's list and search start it. */
-  orbiters?: Orbiters;
+  /** The left menu's lists that set a scene of their own (events, orbiters, asteroids, space weather). */
+  staged?: readonly StagedList[];
+  /** A name of its own in the scene, for what is no body here; null takes it away. */
+  pin?: (id: string, pin: Pin | null) => void;
   /** Keeps the true scale while something scientific is shown. */
   trueScale?: TrueScale;
   /** To a region (Lagrange points, belts, heliosphere) from search. */

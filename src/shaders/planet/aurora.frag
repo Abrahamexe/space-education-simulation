@@ -13,6 +13,8 @@ uniform vec3 uPole;        // geomagnetic north pole, rotating frame
 uniform float uTop;
 uniform float uTime;
 uniform float uIntensity;
+uniform sampler2D uOval;   // chance of lights by place (NOAA's OVATION), while it is of now
+uniform float uOvalOn;
 
 varying vec3 vLocal;
 
@@ -43,12 +45,21 @@ void main() {
     if (night <= 0.0) continue;
     float m = dot(n, uPole);
     float colat = acos(clamp(abs(m), 0.0, 1.0));
-    if (colat < 0.16 || colat > 0.58) continue;
+    float chance = 0.0;
+    if (uOvalOn > 0.5) {
+      chance = textureLod(uOval, vec2(atan(-n.z, n.x) / 6.283185307, asin(clamp(n.y, -1.0, 1.0)) / 3.141592654 + 0.5), 0.0).r;
+      if (chance < 0.02) continue;
+    } else if (colat < 0.16 || colat > 0.58) continue;
     vec3 q = n - uPole * m;
     // Folds of the curtain, large and small.
     float bend = (vNoise(q * 9.0 + uTime * 0.012) - 0.5) * 0.085 + (vNoise(q * 34.0 - uTime * 0.03) - 0.5) * 0.035;
     float x = colat - 0.325 - 0.05 * night - bend;
     float sheet = exp(-pow(x / 0.012, 2.0)) + 0.55 * exp(-pow((x - 0.045) / 0.009, 2.0)) + 0.1 * exp(-pow(x / 0.06, 2.0));
+    if (uOvalOn > 0.5) {
+      // Curtains wherever the map has lights: folded lines along the oval, denser where they are likelier.
+      float fold = abs(fract((colat + bend) * 26.0) - 0.5);
+      sheet = smoothstep(0.02, 0.5, chance) * (1.5 * exp(-pow(fold / 0.16, 2.0)) + 0.16);
+    }
     if (sheet < 0.01) continue;
     // Vertical rays: noise that does not change with height.
     float rays = 0.35 + 0.9 * vNoise(n * 210.0 + uTime * 0.05) * vNoise(n * 60.0 - uTime * 0.02);

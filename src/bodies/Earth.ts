@@ -21,6 +21,7 @@ import type { FrameContext } from '../core/types';
 import { runtime } from '../config/runtime';
 import { CLOSE_RADII, sphereGeometries } from './CelestialBody';
 import { Aurora } from './Aurora';
+import { ovalMesh, ovalTexture } from './OvalMap';
 import { Planet, type HeliocentricBodyData } from './Planet';
 import type { OrbitModel } from '../physics/orbits';
 
@@ -85,7 +86,21 @@ export class Earth extends Planet {
     this.body.add(this.clouds);
     // Geomagnetic north pole (IGRF-14, 2025): 80.8° N, 72.8° W.
     this.aurora = new Aurora(80.8, -72.8);
-    this.body.add(this.aurora.mesh);
+    this.body.add(this.aurora.mesh, this.ovalMap);
+  }
+
+  private readonly ovalMap = ovalMesh();
+  /** The clock stands near enough to now for the forecast of the lights to hold. */
+  ovalOfNow = true;
+
+  /** Where the polar lights are now (core/spaceWeather.ts), as a map over the globe; null puts the map away. */
+  showOval(chance: Uint8Array | null): void {
+    const u = this.ovalMap.material.uniforms.uMap;
+    if (chance) {
+      (u.value as Texture | null)?.dispose();
+      u.value = ovalTexture(chance);
+    }
+    this.ovalMap.userData.on = !!chance;
   }
 
   protected override createSurfaceMaterial(): ShaderMaterial {
@@ -117,6 +132,9 @@ export class Earth extends Planet {
 
   override updateView(ctx: FrameContext, sunRender: Vector3, fadeNear: number): void {
     super.updateView(ctx, sunRender, fadeNear);
+    const map = this.ovalMap.material.uniforms.uMap.value as Texture | null;
+    this.ovalMap.visible = !!map && !!this.ovalMap.userData.on && this.ovalOfNow;
+    this.aurora.setOval(this.ovalOfNow ? map : null);
     this.aurora.updateView(ctx.cameraPosition, sunRender, ctx.time.elapsed);
     this.earthHighRes ??= this.createHighResSwap();
     const radii = this.getRenderPosition(this.tmp).distanceTo(ctx.cameraPosition) / this.radius;
@@ -149,6 +167,8 @@ export class Earth extends Planet {
     super.dispose();
     this.cloudMaterial.dispose();
     this.aurora.dispose();
+    this.ovalMap.geometry.dispose();
+    this.ovalMap.material.dispose();
     this.earthClose?.dispose();
     this.earthHighRes?.dispose();
   }

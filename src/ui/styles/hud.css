@@ -1925,3 +1925,14 @@
 .live-pictures + .panel-note {
   margin-top: var(--s-4);
 }
+
+/* What the scene is about, though no body of the system: its dash in its own colour. */
+.label[data-kind='pin'] {
+  color: var(--c-ink);
+  cursor: default;
+}
+
+.label[data-kind='pin']::before {
+  background: var(--swatch, currentColor);
+  opacity: 1;
+}
