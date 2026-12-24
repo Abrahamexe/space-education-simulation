@@ -1,14 +1,13 @@
-// Pictures for the universe map's "evidence for dark matter" stops (Wikimedia
-// Commons: NASA public domain, NOIRLab CC BY 4.0). Two versions each: a card
-// picture (WebP) and a sky-subtracted one with alpha, placed in the map.
-// Output: public/textures/evidence/<id>.webp and <id>_space.webp
-// Run: node scripts/build-evidence.mjs
+// Pictures of three clusters for the universe map (Wikimedia Commons: NASA public domain,
+// NOIRLab CC BY 4.0): sky-subtracted, with alpha, laid in the map at their places.
+// Output: public/textures/universe/<id>.webp
+// Run: node scripts/build-cluster-pictures.mjs
 import sharp from 'sharp';
 import { existsSync, mkdirSync } from 'node:fs';
 
 const UA = { 'User-Agent': 'space-education-simulation/1.0 (https://github.com/Abrahamexe/space-education-simulation)' };
 const SRC = 'assets-src/evidence';
-const OUT = 'public/textures/evidence';
+const OUT = 'public/textures/universe';
 for (const d of [SRC, OUT]) mkdirSync(d, { recursive: true });
 
 const IMAGES = {
@@ -37,8 +36,6 @@ for (const [id, title] of Object.entries(IMAGES)) {
     await sharp(await get(info.width > 2400 ? info.thumburl : info.url, false)).flatten({ background: '#000' }).jpeg({ quality: 92 }).toFile(src);
     await sleep(800);
   }
-  // Card picture.
-  await sharp(src).resize(1400, 1400, { fit: 'inside' }).webp({ quality: 84 }).toFile(`${OUT}/${id}.webp`);
   // In-map picture: sky level subtracted, alpha from brightness, soft edges.
   const { data, info } = await sharp(src).resize(1024, 1024, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
@@ -57,6 +54,6 @@ for (const [id, title] of Object.entries(IMAGES)) {
       for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.round(Math.max(0, data[i * 3 + c] - sky) * vig);
       rgba[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, lum[i] - sky) / 30) * vig * 255);
     }
-  await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 82 }).toFile(`${OUT}/${id}_space.webp`);
+  await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 82 }).toFile(`${OUT}/${id}.webp`);
   console.log(id, W, 'x', H);
 }

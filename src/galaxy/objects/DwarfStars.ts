@@ -16,8 +16,6 @@ export interface DwarfShape {
   ell: number | null;
   pa: number | null;
   feh: number | null;
-  /** The galaxy's id in the Local Group scene. */
-  id?: string;
 }
 
 export const DWARFS: readonly DwarfShape[] = shapes;

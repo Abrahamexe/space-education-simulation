@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RADII, Z_D, fieldsAt, soundHorizon } from '../../src/ui/lab/scenes/baoModel.ts';
+import { RADII, Z_D, fieldsAt, soundHorizon } from '../../src/ui/lessons/baoModel.ts';
 
 const peakR = (p: Float64Array, lo: number, hi: number): number => {
   let best = -Infinity;

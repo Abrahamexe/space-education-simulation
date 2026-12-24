@@ -82,7 +82,7 @@ const flows3 = readFlows(cf3, 'N');
 /** Spirals the PHANGS survey settled on a distance for (mostly Anand+ 2021): name → Mpc, error. */
 const phangs = new Map(readFileSync(`${SRC}/phangs.tsv`, 'utf8').split('\n').slice(1).map((l) => l.split('\t')).map(([n, d, e]) => [n, [Number(d), Number(e)]]));
 // The map's own points.
-const meta = JSON.parse(readFileSync('public/data/universe/2mrs_meta.json', 'utf8'));
+const meta = JSON.parse(readFileSync(`${SRC}/2mrs_meta.json`, 'utf8'));
 const pts = readFileSync('public/data/universe/2mrs.bin');
 const P = new Float32Array(pts.buffer, pts.byteOffset, pts.length / 4);
 const grid = new Map();

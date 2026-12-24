@@ -111,7 +111,7 @@ export class Search {
       if (this.isOpen && !el.contains(e.target as Node)) this.close(false);
     });
     window.addEventListener('keydown', (e) => {
-      if (this.isOpen || document.querySelector('.dm-film, .dm-stage-full, .lg-scene')) return;
+      if (this.isOpen) return;
       const slash = e.key === '/' && !isTypingOrChord(e);
       const ctrlK = (e.ctrlKey || e.metaKey) && e.code === 'KeyK';
       if (slash || ctrlK) {

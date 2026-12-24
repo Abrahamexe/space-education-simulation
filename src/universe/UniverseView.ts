@@ -1,5 +1,5 @@
 import type { FlowHit } from './FlowField';
-import { BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, PerspectiveCamera, type Quaternion, Scene, Vector2, Vector3 } from 'three';
+import { MathUtils, PerspectiveCamera, type Quaternion, Scene, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { RENDER } from '../config/visual';
@@ -105,41 +105,6 @@ export class UniverseView implements Updatable {
   readonly simLayers = { darkMatter: true, gas: true, galaxies: true, slab: true };
   private gasFlag = false;
 
-  /** Supergalactic grid: rings every 50 Mpc in the supergalactic plane and the SGX / SGY axes. */
-  readonly sgGrid = new Group();
-
-  private buildSgGrid(): void {
-    const x = sceneDir(42.31, 59.53); // SGL = 0, SGB = 0
-    const z = this.up.clone();
-    const y = new Vector3().crossVectors(z, x).normalize();
-    const pts: number[] = [];
-    for (const r of [50, 100, 150, 200]) {
-      for (let i = 0; i < 128; i++) {
-        const a0 = (i / 128) * Math.PI * 2;
-        const a1 = ((i + 1) / 128) * Math.PI * 2;
-        for (const a of [a0, a1]) {
-          const p = x.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r);
-          pts.push(p.x, p.y, p.z);
-        }
-      }
-    }
-    for (const ax of [x, y]) {
-      const p0 = ax.clone().multiplyScalar(-220);
-      const p1 = ax.clone().multiplyScalar(220);
-      pts.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
-    }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(pts, 3));
-    const lines = new LineSegments(g, new LineBasicMaterial({ color: 0x6f8fb8, transparent: true, opacity: 0.35, depthWrite: false }));
-    lines.frustumCulled = false;
-    this.sgGrid.add(lines);
-    this.sgGrid.visible = false;
-    this.sgAxes = { x, y };
-  }
-
-  /** Supergalactic X and Y directions (scene frame), for axis labels. */
-  sgAxes = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0) };
-
   /** The Local Group's members in 3-D up close (drawn after the map, in parsecs). */
   private readonly lgDeep: LocalGroupDeep;
   /** The places as bodies (galaxies, clusters, quasars, the first galaxies). */
@@ -158,9 +123,8 @@ export class UniverseView implements Updatable {
     this.model = new UniverseModel(loader);
     this.camera = new PerspectiveCamera(RENDER.fovDeg, 1, 1e-4, 1e6);
     this.camera.up.copy(this.up);
-    this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.sgGrid, this.catalog.group);
+    this.scene.add(this.camera, this.model.group, this.model.sceneGroup, this.catalog.group);
     this.lgDeep = new LocalGroupDeep(loader);
-    this.buildSgGrid();
     const c = new OrbitControls(this.camera, engine.canvas);
     c.enableDamping = true;
     c.dampingFactor = 0.07;
@@ -275,7 +239,7 @@ export class UniverseView implements Updatable {
     this.settingFns.forEach((f) => f());
   }
 
-  /** Rebuild the time-lapse with other parameters (lab experiment) and show today. */
+  /** Rebuild the time-lapse with other parameters (the lesson on the cosmic web) and show today. */
   rebuildSim(opts: { amp: number; om: number }): void {
     if (this.sim?.ready) {
       this.dropSimBefore();
@@ -715,8 +679,8 @@ export class UniverseView implements Updatable {
       // Up close the full-resolution version takes over (LocalGroupDeep).
       m.drawMember(p, this.camera, (sci ? 0.9 : 1.25) * lgK * p.show * (1 - this.lgDeep.amount(p.name)) * rest, scale);
     }
-    // Evidence pictures: from a few dozen of their own widths in (the data frame equals scene up to rotation).
-    for (const p of m.evidencePhotos) {
+    // Pictures of clusters: from a few dozen of their own widths in (the data frame equals scene up to rotation).
+    for (const p of m.clusterPhotos) {
       const dist = this.tmp.copy(p.centre).applyMatrix4(EQ_TO_SCENE).distanceTo(this.camera.position);
       const k = 1 - MathUtils.smoothstep(dist, p.widthMpc * 25, p.widthMpc * 90);
       const u = p.mesh.material.uniforms;

@@ -19,7 +19,7 @@ let app: LessonApp;
 export const setLessonApp = (a: LessonApp): void => void (app = a);
 export const lessonApp = (): LessonApp => app;
 
-/** The lessons of the left menu ("Dersler"), from basic to complex, made anew one by one (config/lessons.ts holds the old ones). */
+/** The lessons of the left menu ("Dersler"), from basic to complex. */
 export interface LessonEntry {
   id: string;
   title: string;

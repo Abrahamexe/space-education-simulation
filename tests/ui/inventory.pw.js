@@ -172,7 +172,6 @@ async (page) => {
   const un = '.universe-hud .dm:not([hidden])';
   // The lessons are out until they are made anew (src/config/lessons.ts).
   checked++;
-  if (await page.locator('.universe-hud :is([data-sec="watch"], [data-sec="evidence-list"], [data-sec="lab"]), .lab').count()) missing.push(`${U}: dersler gizli olmalı`);
   await layers(U, '.lay-universe', ['galaxies', 'darkMatter', 'gas', 'flow', 'basin'].map((l) => `data-layer="${l}"`).concat('data-labels'));
   await open('.universe-bar .pb-btn');
   await has(U, 'sinematik/bilimsel', ['.universe-bar .segmented >> nth=0']);

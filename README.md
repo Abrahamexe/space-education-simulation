@@ -177,8 +177,6 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç i�
 | `node scripts/build-galaxy-list.mjs` | Laniakea'nın galaksi listesi (OpenNGC, Cosmicflows, PHANGS) |
 | `node scripts/build-lvdb.mjs` | Yerel Grup'un sonradan bulunan cüceleri (Local Volume Database) |
 | `node scripts/build-localgroup.mjs` | Yerel Grup görüntüleri: uzak görünüm için düz fotoğraflar, 3B için 1K/4K tam kareler ve ölçülen biçimler |
-| `npm run lg:data`, `npm run bake:lg` | Yerel Grup verileri ve M31 N-cisim simülasyonu |
-| `npm run bake:dm` | Karanlık madde laboratuvarının simülasyonu |
 
 Ham kaynak dosyaları (`assets-src/`) depoda yoktur; uygulamanın çalışması için gereken her şey `public/` altındadır. Kaynakları yeniden üretmek için `scripts/` altındaki betikler kullanılır.
 

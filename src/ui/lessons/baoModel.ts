@@ -1,5 +1,5 @@
 /**
- * Semi-analytic model behind the BAO lab scene and the film's first chapter: a point-like
+ * Semi-analytic model behind the lesson on the sound of the early universe: a point-like
  * adiabatic overdensity whose dark-matter, baryon, photon and neutrino mass profiles r²·δ(r)
  * are followed in time (after Eisenstein, Seo & White 2007, ApJ 664, 675, Fig. 1).
  * Shapes and the ~150 Mpc scale come from the cosmology below; amplitudes are representative.

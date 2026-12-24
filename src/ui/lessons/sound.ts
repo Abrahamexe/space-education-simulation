@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { pct, tx } from '../../i18n/core.ts';
 import { ShellView } from '../darkmatter/render/ShellView';
-import { cosmicAge, fieldsAt, RADII, soundHorizon, soundSpeed, Z_D } from '../lab/scenes/baoModel';
+import { cosmicAge, fieldsAt, RADII, soundHorizon, soundSpeed, Z_D } from './baoModel';
 import { sceneDir } from '../../universe/UniverseView';
 import { num, sig } from '../format';
 import { bars, clip, DIM, dots, FAINT, frame, INK, NOW, path, range, say, type Pair } from './chart';

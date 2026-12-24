@@ -1,8 +1,8 @@
 import type { QualityLevel } from '../../config/quality';
 
 /**
- * Only one heavy WebGL scene at a time: while a dark-matter lab scene is visible or the film is
- * open, the main engine (solar system / galaxy / universe map) stops rendering. Holds nest; the
+ * Only one heavy WebGL scene at a time: while a scene of its own is
+ * visible (the colliding galaxies), the main engine (solar system / galaxy / universe map) stops rendering. Holds nest; the
  * engine is restarted only by the last release, and only if a hold stopped it in the first place.
  */
 export interface MainRender {
@@ -46,7 +46,7 @@ export function holdMainRender(): () => void {
 }
 
 /**
- * The viewer is using the main view (clicked or pressed a key outside the dark-matter scenes):
+ * The viewer is using the main view (clicked or pressed a key):
  * restart the engine now; current holds stop nothing more until all are released.
  */
 export function yieldMainRender(): void {

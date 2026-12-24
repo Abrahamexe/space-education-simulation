@@ -18,16 +18,13 @@ if (!existsSync(SRC)) {
 const json = (f) => JSON.parse(readFileSync(`${GEN}/${f}.json`, 'utf8'));
 const photos = new Set(json('localgroup').galaxies.map((g) => g.name));
 const onMap = new Set(json('universe').localGroup.map((g) => g.name));
-const measured = json('lgevidence').dwarfs;
 
 const num = (s) => (s?.trim() ? Number(s) : null);
 const out = [];
 for (const line of readFileSync(SRC, 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).slice(3)) {
-  const [name, type, d, mv, rh, ell, pa, feh] = line.split('\t').map((s) => s.trim());
+  const [name, type, , mv, rh, ell, pa, feh] = line.split('\t').map((s) => s.trim());
   if (photos.has(name) || !onMap.has(name) || !num(rh) || num(mv) === null) continue;
-  // The same galaxy in the Local Group scene's list (its names are spelled differently).
-  const same = measured.filter((m) => m.rhPc === num(rh) && m.mv === num(mv) && m.distKpc === num(d));
-  out.push({ name, type, mv: num(mv), rhPc: num(rh), ell: num(ell), pa: num(pa), feh: num(feh), ...(same.length === 1 ? { id: same[0].id } : {}) });
+  out.push({ name, type, mv: num(mv), rhPc: num(rh), ell: num(ell), pa: num(pa), feh: num(feh) });
 }
 writeFileSync(`${GEN}/dwarfs.json`, `[\n${out.map((o) => `  ${JSON.stringify(o)}`).join(',\n')}\n]\n`);
-console.log('dwarfs', out.length, 'also in the Local Group scene', out.filter((o) => o.id).length);
+console.log('dwarfs', out.length);

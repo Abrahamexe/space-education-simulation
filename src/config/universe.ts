@@ -684,79 +684,12 @@ export const LANDMARKS: readonly Landmark[] = [
   },
 ];
 
-/** A stop on the "how do we know dark matter exists?" tour. */
-export interface Evidence {
-  id: string;
-  name: string;
-  /** Landmark (or Local Group label) the camera flies to. */
-  target: string;
-  type: string;
-  year: string;
-  see: string;
-  means: string;
-  /** Card picture (public/textures/evidence) or a chart drawn in the card. */
-  image?: { file: string; credit: string };
-  chart?: 'rotation';
-  /** Picture placed in the map: centre (RA/Dec, distance or redshift) and width (comoving Mpc). */
-  space?: { ra: number; dec: number; z?: number; distMpc?: number; widthMpc: number; aspect: number };
-}
-
-/** Dark-matter evidence in the order it was found. */
-export const EVIDENCE: readonly Evidence[] = [
-  {
-    id: 'coma',
-    name: tx('Fazla hızlı galaksiler'),
-    target: 'coma',
-    type: tx('Saç Kümesi'),
-    year: 'Fritz Zwicky, 1933',
-    see: tx('Saç Kümesi’ndeki galaksiler birbirlerine göre saniyede yaklaşık 1000 km hızla hareket ediyor.'),
-    means:
-      tx('Bu hızda galaksiler kümeden çoktan dağılmış olmalıydı. Onları bir arada tutacak çekim için, görünen yıldızlar ve gazın toplamının 5–10 katı kütle gerekiyor. Zwicky bu görünmez kütleye “dunkle Materie”, yani karanlık madde dedi.'),
-    image: { file: 'coma.webp', credit: 'CTIO/NOIRLab/DOE/NSF/AURA (CC BY 4.0)' },
-    space: { ra: 194.95, dec: 27.98, distMpc: 99, widthMpc: 2.6, aspect: 1024 / 650 },
-  },
-  {
-    id: 'rotation',
-    name: tx('Galaksilerin dönüşü'),
-    target: 'lg-Üçgen (M33)',
-    type: tx('Dönme eğrisi · Üçgen Galaksisi (M33)'),
-    year: tx('Vera Rubin ve Kent Ford, 1970’ler'),
-    see: tx('Galaksinin kenarındaki yıldızlar ve gaz, merkeze yakın olanlar kadar hızlı dönüyor (beyaz çizgi, ölçülen).'),
-    means:
-      tx('Görünen madde merkezde toplandığı için kenardaki hızların, Güneş’ten uzak gezegenler gibi azalması gerekirdi (turuncu çizgi, yalnızca yıldız ve gazın çekimi). Hız düşmüyor: galaksiyi, görünenin birkaç katı kütlede görünmez bir hale sarıyor.'),
-    chart: 'rotation',
-  },
-  {
-    id: 'lensing',
-    name: tx('Işığı büken kütle'),
-    target: 'a1689',
-    type: tx('Kütleçekimsel mercek · Abell 1689'),
-    year: tx('Hubble, 2000’ler'),
-    see: tx('Kümenin arkasındaki uzak galaksilerin ışığı bükülmüş: yüzden fazla yay ve çift görüntü var.'),
-    means:
-      tx('Işığın ne kadar büküldüğü, aradaki toplam kütleyi ışığına bakmadan verir. Abell 1689’da ölçülen kütle, yıldızların ve gazın birkaç katı; fazlası karanlık madde, mercek haritası da onun nasıl dağıldığını gösterir.'),
-    image: { file: 'a1689.webp', credit: 'NASA, ESA, E. Jullo, P. Natarajan, J.-P. Kneib' },
-    space: { ra: 197.873, dec: -1.341, z: 0.183, widthMpc: 0.72, aspect: 986 / 1024 },
-  },
-  {
-    id: 'bullet',
-    name: tx('Ayrılan gaz ve kütle'),
-    target: 'bullet',
-    type: tx('Mermi Kümesi (1E 0657-56)'),
-    year: tx('Clowe ve arkadaşları, 2006 · Webb ve Chandra, 2025'),
-    see: tx('İki galaksi kümesi saniyede ~4500 km hızla birbirinin içinden geçti. Pembe: Chandra’nın gördüğü sıcak gaz (normal maddenin çoğu). Mavi: mercek etkisiyle ölçülen kütle.'),
-    means:
-      tx('Çarpışmada gazlar birbirine sürtünüp yavaşladı ve ortada kaldı; ama kütlenin çoğu (mavi) galaksilerle birlikte yoluna devam etti. Kütle, normal maddenin olduğu yerde değil: çarpışmada birbirine değmeden geçen görünmez bir madde var. Karanlık maddenin en doğrudan kanıtı sayılır.'),
-    image: { file: 'bullet.webp', credit: 'NASA, ESA, CSA, STScI, CXC; J. Jee, S. Cha, K. Finner' },
-    space: { ra: 104.63, dec: -55.95, z: 0.296, widthMpc: 3.1, aspect: 1024 / 429 },
-  },
+/** Telescope pictures laid in the map at three clusters: centre (RA/Dec, distance or redshift), width (comoving Mpc). */
+export const CLUSTER_PICTURES: readonly { id: string; ra: number; dec: number; z?: number; distMpc?: number; widthMpc: number; aspect: number }[] = [
+  { id: 'coma', ra: 194.95, dec: 27.98, distMpc: 99, widthMpc: 2.6, aspect: 1024 / 650 },
+  { id: 'a1689', ra: 197.873, dec: -1.341, z: 0.183, widthMpc: 0.72, aspect: 986 / 1024 },
+  { id: 'bullet', ra: 104.63, dec: -55.95, z: 0.296, widthMpc: 3.1, aspect: 1024 / 429 },
 ];
-
-/** Approximate M33 rotation curve (Corbelli & Salucci 2000; Corbelli+ 2014): radius (kpc), speed (km/s). */
-export const M33_ROTATION = {
-  observed: [[0.5, 38], [1, 55], [2, 75], [3, 88], [4, 96], [5, 102], [6, 107], [8, 112], [10, 117], [12, 121], [14, 124], [16, 126]] as const,
-  visible: [[0.5, 35], [1, 50], [2, 62], [3, 66], [4, 66], [5, 64], [6, 61], [8, 56], [10, 52], [12, 49], [14, 46], [16, 44]] as const,
-};
 
 /** Dark matter card (the density layer). */
 export const DARK_MATTER_TEXT =
@@ -767,29 +700,6 @@ export const GAS_TEXT =
   tx('Pembe ışıltı, galaksi kümelerini dolduran 10–100 milyon derecelik gazdır (ROSAT X-ışını gözlemleri, MCXC kataloğu: 1743 küme). Bir kümedeki normal maddenin çoğu yıldızlarda değil bu gazdadır; ama gazın ve yıldızların toplamı bile kümeyi bir arada tutmaya yetmez. Gerisi karanlık maddedir.');
 export const GALAXIES_TEXT =
   tx('Her nokta gerçek yerinde duran bir galaksi. Yaklaştıkça biçimleri görünür: sarmal mı eliptik mi olduğu katalogdan gelir, tek tek görünüşleri ve eğimleri temsilidir ve yaklaşık altı kat büyük çizilirler. Evrendeki normal maddenin yalnızca küçük bir kısmı yıldızlarda; çoğu galaksiler arasındaki seyrek, sıcak gazda.');
-
-/** Cosmic inventory (Planck 2018) and where ordinary matter is today (Shull+ 2012, rounded). */
-export const COMPOSITION = {
-  today: [
-    { label: tx('Karanlık enerji'), pct: 68.5, color: '#5b5f7a' },
-    { label: tx('Karanlık madde'), pct: 26.6, color: '#3d7bff' },
-    { label: tx('Normal madde'), pct: 4.9, color: '#f2b35e' },
-  ],
-  early: [
-    { label: tx('Karanlık madde'), pct: 63, color: '#3d7bff' },
-    { label: tx('Fotonlar'), pct: 15, color: '#ffe27a' },
-    { label: tx('Nötrinolar'), pct: 10, color: '#9ad9c4' },
-    { label: tx('Atomlar'), pct: 12, color: '#f2b35e' },
-  ],
-  baryons: [
-    { label: tx('Galaksiler arası sıcak gaz (WHIM)'), pct: 40, color: '#ff6fc8' },
-    { label: tx('Soğuk galaksiler arası gaz'), pct: 28, color: '#c77dff' },
-    { label: tx('Galaksi halelerindeki gaz'), pct: 18, color: '#ff9ad8' },
-    { label: tx('Yıldızlar ve galaksiler'), pct: 7, color: '#ffffff' },
-    { label: tx('Küme gazı (X-ışını)'), pct: 4, color: '#ff4fa8' },
-    { label: tx('Diğer'), pct: 3, color: '#777' },
-  ],
-} as const;
 
 export const VOIDS_TEXT =
   tx('Kozmik ağın büyük boşlukları: evrenin hacminin çoğu, içinde çok az galaksi olan bu kabarcıklardan oluşur. Yoğun bölgeler kütleçekimle madde topladıkça boşluklar daha da boşalır ve genişler. Çizilenler: Yerel Boşluk, Çoban (Boötes) Boşluğu, Av Köpekleri’ndeki Dev Boşluk, Eridanus Süper Boşluğu ve tartışmalı KBC Boşluğu. Etikete tıklayınca kartı açılır. Yerel Boşluk ile Çoban Boşluğu’nun merkezleri bu haritanın kendi galaksi verisinde (2MRS, SDSS) en boş noktaya göre ayarlandı.');

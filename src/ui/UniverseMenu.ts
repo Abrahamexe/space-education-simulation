@@ -65,7 +65,7 @@ export const PLACE_SWATCH: Record<string, string> = {
 
 /**
  * Left menu of the universe map: the places of the scale on screen, by kind; then, apart from them and
- * the same at every scale, what the map is (and the lessons, while they are on: config/lessons.ts).
+ * the same at every scale, what the map is and the lessons.
  */
 export class UniverseMenu {
   readonly el: HTMLElement;
@@ -129,7 +129,7 @@ export class UniverseMenu {
     }
   }
 
-  /** Every place, film and piece of evidence, for the search box. */
+  /** Every place and lesson, for the search box. */
   searchItems(): SearchItem[] {
     const out = [...this.places];
     for (const it of this.learn) {
@@ -146,7 +146,7 @@ export class UniverseMenu {
     const from = this.scale ? this.menus.get(this.scale)?.section : null;
     this.scale = s;
     for (const [id, m] of this.menus) m.el.hidden = id !== s;
-    // An open "İzle" or "Kanıtlar" stays open across scales: they are the same everywhere.
+    // The open lessons stay open across scales: they are the same everywhere.
     const shared = from && this.learn.some((i) => i !== 'gap' && i.id === from);
     const m = this.menus.get(s)!;
     if (shared && m.section !== from) m.go(from);

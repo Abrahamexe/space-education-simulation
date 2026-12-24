@@ -12,7 +12,7 @@ import { MatterField } from './MatterField';
 type Update = (dt: number, time: number) => void;
 
 /**
- * A self-contained 3D view for the dark-matter scenes (lab cards and the film): its own renderer,
+ * A self-contained 3D view for a scene apart from the map: its own renderer,
  * camera, orbit controls and a cinematic post chain (sanitize → bloom → ACES → vignette → grain).
  * While started it holds the main engine stopped (gate.ts), so only one heavy scene renders.
  */
@@ -26,9 +26,8 @@ export class Stage {
   private readonly ro: ResizeObserver;
   private readonly level: QualityLevel;
   private readonly field: MatterField;
-  private readonly holds: boolean;
-  /** An even frame rate, as in the main view; beside it, that one's meter decides. */
-  private readonly meter: GpuMeter | null;
+  /** An even frame rate, as in the main view. */
+  private readonly meter: GpuMeter;
   private raf = 0;
   private last = 0;
   private time = 0;
@@ -37,13 +36,12 @@ export class Stage {
 
   constructor(
     private readonly host: HTMLElement,
-    opts: { level?: QualityLevel; fov?: number; /** false: a small scene beside the main view, which keeps running. */ hold?: boolean } = {},
+    opts: { level?: QualityLevel; fov?: number; } = {},
   ) {
     this.level = opts.level ?? mainQuality();
-    this.holds = opts.hold ?? true;
     const q = QUALITY_PRESETS[this.level];
     this.renderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
-    this.meter = this.holds ? new GpuMeter(this.renderer) : null;
+    this.meter = new GpuMeter(this.renderer);
     this.renderer.toneMapping = NoToneMapping;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
     this.renderer.setClearColor(new Color(BG), 1);
@@ -97,18 +95,18 @@ export class Stage {
 
   start(): void {
     if (this.disposed || this.raf) return;
-    if (this.holds) this.release ??= holdMainRender();
+    this.release ??= holdMainRender();
     this.last = performance.now();
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
-      if (this.meter && !this.meter.due(now)) return;
-      this.meter?.begin();
+      if (!this.meter.due(now)) return;
+      this.meter.begin();
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
       this.time += dt;
       for (const fn of this.updates) fn(dt, this.time);
       this.render(dt);
-      this.meter?.end();
+      this.meter.end();
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -126,40 +124,6 @@ export class Stage {
     this.composer.render(dt);
   }
 
-  /**
-   * Fills the window; Esc leaves. The host moves to <body> meanwhile (a placeholder keeps its
-   * place): inside the lab panel a fixed box would be clipped by the panel's zoom/transform.
-   */
-  setFullscreen(on: boolean): void {
-    if (on === this.fullscreen) return;
-    if (on) {
-      this.host.replaceWith(this.placeholder);
-      document.body.appendChild(this.host);
-      document.addEventListener('keydown', this.onKey);
-    } else {
-      this.placeholder.replaceWith(this.host);
-      document.removeEventListener('keydown', this.onKey);
-    }
-    this.host.classList.toggle('dm-stage-full', on);
-    this.onFullscreen?.(on);
-    this.resize();
-  }
-
-  /** Told when fullscreen changes (also by Esc). */
-  onFullscreen: ((on: boolean) => void) | null = null;
-  private readonly placeholder = document.createComment('dm-stage');
-
-  get fullscreen(): boolean {
-    return this.host.classList.contains('dm-stage-full');
-  }
-
-  private readonly onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      this.setFullscreen(false);
-    }
-  };
-
   private resize(): void {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
@@ -172,10 +136,8 @@ export class Stage {
 
   dispose(): void {
     if (this.disposed) return;
-    this.setFullscreen(false);
     this.stop();
     this.disposed = true;
-    document.removeEventListener('keydown', this.onKey);
     this.ro.disconnect();
     this.controls.dispose();
     this.field.dispose();
@@ -183,6 +145,6 @@ export class Stage {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
-    this.host.classList.remove('dm-stage', 'dm-stage-full');
+    this.host.classList.remove('dm-stage');
   }
 }

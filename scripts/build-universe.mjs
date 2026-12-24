@@ -31,8 +31,6 @@ const OUT_JSON = 'src/data/generated/universe.json';
 for (const d of [SRC, OUT, OUT_TEX, 'src/data/generated']) mkdirSync(d, { recursive: true });
 
 const H0 = 70;
-/** Numbers for the student lab (src/ui/lab): P(k), δ histogram, the Cosmicflows fit. */
-const LAB = {};
 const C_KMS = 299792.458;
 const OMEGA_M = 0.3;
 const DEG = Math.PI / 180;
@@ -284,33 +282,6 @@ const vz = [new Float64Array(N ** 3), new Float64Array(N ** 3)];
 {
   const { re: dRe, im: dIm } = densityFourier(N);
   const kf = kfOf(N);
-  {
-    const L = 2 * HALF;
-    const fV = ((4 / 3) * Math.PI * R_MAX ** 3) / L ** 3;
-    const nb = 18;
-    const kmin = (2 * Math.PI) / L;
-    const kmax = Math.PI / CELL;
-    const sum = new Float64Array(nb);
-    const cnt = new Float64Array(nb);
-    for (let k = 0; k < N; k++)
-      for (let j = 0; j < N; j++)
-        for (let i = 0; i < N; i++) {
-          const kk = Math.hypot(kf(i), kf(j), kf(k));
-          if (kk < kmin || kk > kmax) continue;
-          const b = Math.floor((Math.log(kk / kmin) / Math.log(kmax / kmin)) * nb);
-          if (b < 0 || b >= nb) continue;
-          const p = (k * N + j) * N + i;
-          sum[b] += dRe[p] ** 2 + dIm[p] ** 2;
-          cnt[b]++;
-        }
-    LAB.pk = [];
-    for (let b = 0; b < nb; b++) {
-      if (!cnt[b]) continue;
-      const k = kmin * (kmax / kmin) ** ((b + 0.5) / nb);
-      // P(k) = V |δ_k|² / N⁶, divided by the surveyed fraction of the box.
-      LAB.pk.push([+k.toFixed(4), +((sum[b] / cnt[b]) * (L ** 3 / N ** 6) / fV).toFixed(1)]);
-    }
-  }
   for (let k = 0; k < N; k++)
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) {
@@ -351,21 +322,6 @@ const SIGMA = 3;
         im[p] *= g;
       }
   fft3(re, im, ND, true);
-  // Histogram of log10(1 + δ) inside 150 Mpc (3 Mpc smoothing).
-  {
-    const bins = new Array(50).fill(0);
-    const C = (2 * HALF) / ND;
-    for (let k = 0; k < ND; k += 2)
-      for (let j = 0; j < ND; j += 2)
-        for (let i = 0; i < ND; i += 2) {
-          const r = Math.hypot((i + 0.5) * C - HALF, (j + 0.5) * C - HALF, (k + 0.5) * C - HALF);
-          if (r > 150) continue;
-          const l = Math.log10(Math.max(1 + re[(k * ND + j) * ND + i], 1e-3));
-          const b = Math.floor(((l + 1.5) / 3) * 50);
-          if (b >= 0 && b < 50) bins[b]++;
-        }
-    LAB.hist = { from: -1.5, to: 1.5, smoothingMpc: SIGMA, counts: bins };
-  }
   const dens = new Uint8Array(ND ** 3);
   for (let p = 0; p < dens.length; p++) {
     const l = Math.log10(Math.max(1 + re[p], 0.05));
@@ -415,21 +371,14 @@ function vel(x, y, z, out, ext = false) {
   BETA = 1;
   const v1 = [0, 0, 0];
   let used = 0;
-  const fitRows = [];
-  const hubble = [];
   for (const r of cf4) {
-    // Hubble diagram: every group with a distance.
-    const D = Number(r.Dist);
-    const V = Number(r.Vcmb);
-    const E = Number(r.e_DMav);
-    if ([D, V, E].every(Number.isFinite) && D > 0 && V > 0 && V < 32000) hubble.push(D, V, E);
     const cz = Number(r.Vcmb);
     const vp = Number(r.Vpec);
     const e = Number(r.e_DMav);
     if (![cz, vp, e].every(Number.isFinite) || cz < 500 || cz > 10500) continue;
     // Only nearby groups (cz < FIT_CZ) enter the fit: farther, CF4 distance errors and the
-    // noise of the un-filtered 2MRS field dominate (all groups are still stored for the lab).
-    const inFit = cz < FIT_CZ;
+    // noise of the un-filtered 2MRS field dominate.
+    if (cz >= FIT_CZ) continue;
     const u = radec(Number(r.RAJ2000), Number(r.DEJ2000));
     // Redshift-space position, as the 2MRS grid.
     const d = cz / H0;
@@ -437,8 +386,6 @@ function vel(x, y, z, out, ext = false) {
     const a = [u[0] * v1[0] + u[1] * v1[1] + u[2] * v1[2], u[0], u[1], u[2]];
     // Distance errors (0.46·e_DM of the distance, as velocity) plus 250 km/s of small-scale motion.
     const sig2 = (0.46 * e * cz) ** 2 + 250 ** 2;
-    fitRows.push([cz, vp, Math.sqrt(sig2), a[0], u[0], u[1], u[2]]);
-    if (!inFit) continue;
     for (let m = 0; m < 4; m++) {
       for (let n = 0; n < 4; n++) A[m][n] += (a[m] * a[n]) / sig2;
       b[m] += (a[m] * vp) / sig2;
@@ -465,12 +412,6 @@ function vel(x, y, z, out, ext = false) {
   const vra = ((Math.atan2(V_EXT[1], V_EXT[0]) / DEG + 360) % 360).toFixed(0);
   const vdec = (Math.asin(V_EXT[2] / Math.max(vmag, 1e-9)) / DEG).toFixed(0);
   console.log('CF4 groups used', used, 'β =', BETA.toFixed(3), 'V_ext =', vmag.toFixed(0), 'km/s toward RA', vra, 'Dec', vdec);
-  // Lab data: cz, measured v_pec, σ, unit-β model u·v1, u·V_ext per fitted group; the Hubble diagram.
-  const fit = new Float32Array(fitRows.length * 5);
-  fitRows.forEach((r, i) => fit.set([r[0], r[1], r[2], r[3], r[4] * V_EXT[0] + r[5] * V_EXT[1] + r[6] * V_EXT[2]], i * 5));
-  writeFileSync(`${OUT}/cf4fit.bin`, Buffer.from(fit.buffer));
-  writeFileSync(`${OUT}/hubble.bin`, Buffer.from(Float32Array.from(hubble).buffer));
-  LAB.cf4 = { fitCz: FIT_CZ, fitGroups: used, groups: fitRows.length, hubble: hubble.length / 3, beta: +BETA.toFixed(3), vExt: V_EXT.map((x) => Math.round(x)), vExtMag: Math.round(vmag), vExtRa: Number(vra), vExtDec: Number(vdec) };
 }
 
 // Streamlines of the local field (no bulk flow): where each region falls.
@@ -579,21 +520,13 @@ writeFileSync(`${OUT}/basin.bin`, basin);
   );
 }
 
-// Each 2MRS galaxy's predicted line-of-sight peculiar velocity → shift to real space (Mpc),
-// and catalogue values for the inspector.
+// Catalogue values of the 2MRS points, for build-galaxy-list.mjs.
 {
-  const v = [0, 0, 0];
-  const shift = new Float32Array(gal2.length);
-  gal2.forEach((g, i) => {
-    if (g.d < R_MAX && vel(g.x, g.y, g.z, v, true)) shift[i] = -(g.u[0] * v[0] + g.u[1] * v[1] + g.u[2] * v[2]) / H0;
-  });
-  writeFileSync(`${OUT}/2mrs_shift.bin`, Buffer.from(shift.buffer));
   writeFileSync(
-    `${OUT}/2mrs_meta.json`,
+    `${SRC}/2mrs_meta.json`,
     JSON.stringify({ id: gal2.map((g) => g.id), ra: gal2.map((g) => +g.ra.toFixed(4)), dec: gal2.map((g) => +g.dec.toFixed(4)), cz: gal2.map((g) => Math.round(g.cz)), k: gal2.map((g) => +g.K.toFixed(2)), type: gal2.map((g) => g.type) }),
   );
 }
-writeFileSync('src/data/generated/lab.json', JSON.stringify(LAB));
 
 // 2MRS points: x y z (Mpc) + absolute K magnitude, early-type flag in the sign of the 4th value's fraction.
 const pts2 = new Float32Array(gal2.length * 4);

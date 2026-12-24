@@ -177,8 +177,6 @@ Then open `http://localhost:5173` in your browser. A Chromium-based browser with
 | `node scripts/build-galaxy-list.mjs` | The list of Laniakea's galaxies (OpenNGC, Cosmicflows, PHANGS) |
 | `node scripts/build-lvdb.mjs` | Local Group dwarfs found since (Local Volume Database) |
 | `node scripts/build-localgroup.mjs` | Local Group images: flat photos for afar, 1K/4K full frames for 3D, and the measured shapes |
-| `npm run lg:data`, `npm run bake:lg` | Local Group data and the M31 N-body simulation |
-| `npm run bake:dm` | The dark matter lab's simulation |
 
 Raw source files (`assets-src/`) are not in the repository; everything the app needs to run is under `public/`. The scripts under `scripts/` rebuild the sources.
 

@@ -28,7 +28,7 @@ import type { Loader } from '../core/Loader';
 import { sendTexture } from '../core/uploads';
 import { inflate } from '../utils/inflate.ts';
 import data from '../data/generated/universe.json';
-import { CMB_RADIUS_MPC, comovingMpc, EVIDENCE } from '../config/universe';
+import { CMB_RADIUS_MPC, comovingMpc, CLUSTER_PICTURES } from '../config/universe';
 import lgPhotos from '../data/generated/localgroup.json';
 import { DISC_IMAGE, DISC_IMAGE_WIDTH_PC } from '../config/galaxy';
 import { GAL } from '../galaxy/GalaxyModel';
@@ -192,8 +192,8 @@ export class UniverseModel {
   readonly photos: GroupPhoto[] = [];
   /** The Milky Way among them. */
   readonly home: GroupPhoto;
-  /** Evidence-stop pictures (Bullet Cluster, Abell 1689, Coma), shown near them. */
-  readonly evidencePhotos: (GalaxyPhoto & { centre: Vector3 })[] = [];
+  /** Pictures of clusters (Bullet Cluster, Abell 1689, Coma), shown near them. */
+  readonly clusterPhotos: (GalaxyPhoto & { centre: Vector3 })[] = [];
   /** The Milky Way's own disc (scene frame, outside `group`). */
   readonly milkyWayDisc: Mesh<PlaneGeometry, ShaderMaterial>;
   /** Scene-frame extras (the Milky Way disc); added next to `group`. */
@@ -291,10 +291,8 @@ export class UniverseModel {
       this.pendingPhotos.push([mesh, `textures/localgroup/${p.file}`, body]);
     }
 
-    // Evidence stops: their pictures facing the Milky Way, like the Local Group's.
-    for (const ev of EVIDENCE) {
-      const sp = ev.space;
-      if (!sp) continue;
+    // Clusters: their pictures facing the Milky Way, like the Local Group's.
+    for (const sp of CLUSTER_PICTURES) {
       const d = sp.distMpc ?? comovingMpc(sp.z ?? 0);
       const W = sp.widthMpc;
       const mesh = new Mesh(new PlaneGeometry(W, W / sp.aspect), photoMaterial());
@@ -309,8 +307,8 @@ export class UniverseModel {
       mesh.frustumCulled = false;
       mesh.visible = false;
       this.group.add(mesh);
-      this.evidencePhotos.push({ mesh, name: ev.id, widthMpc: W, centre });
-      this.pendingPhotos.push([mesh, `textures/evidence/${ev.id === 'coma' ? 'coma' : ev.id === 'lensing' ? 'a1689' : 'bullet'}_space.webp`]);
+      this.clusterPhotos.push({ mesh, name: sp.id, widthMpc: W, centre });
+      this.pendingPhotos.push([mesh, `textures/universe/${sp.id}.webp`]);
     }
 
     // The Milky Way: the face-on disc picture in the Galactic plane (scene frame).
@@ -473,75 +471,7 @@ export class UniverseModel {
     const m = this.twoMrs.material;
     m.defines = { SHAPES: 1 };
     (m.uniforms as Record<string, { value: unknown }>).uShapes = { value: this.shapes };
-    this.twoMrsBase = pos.slice();
     this.group.add(this.twoMrs);
-  }
-
-  /** Redshift-space positions of the 2MRS galaxies, and their shifts to real space (Mpc, along the line of sight). */
-  private twoMrsBase: Float32Array | null = null;
-  private twoMrsShift: Float32Array | null = null;
-  private shiftLoading: Promise<void> | null = null;
-  private shiftK = 0;
-
-  /** Move the 2MRS galaxies between redshift space (k = 0) and the reconstructed real space (k = 1). */
-  setRealSpace(k: number): Promise<void> {
-    this.shiftLoading ??= this.fetch('2mrs_shift.bin').then((b) => void (this.twoMrsShift = new Float32Array(b)));
-    return this.shiftLoading.then(() => {
-      const p = this.twoMrs;
-      const base = this.twoMrsBase;
-      const sh = this.twoMrsShift;
-      if (!p || !base || !sh || k === this.shiftK) return;
-      this.shiftK = k;
-      const pos = p.geometry.getAttribute('position') as BufferAttribute;
-      const a = pos.array as Float32Array;
-      for (let i = 0; i < sh.length; i++) {
-        const x = base[i * 3];
-        const y = base[i * 3 + 1];
-        const z = base[i * 3 + 2];
-        const d = Math.hypot(x, y, z) || 1;
-        const s = (sh[i] * k) / d;
-        a[i * 3] = x + x * s;
-        a[i * 3 + 1] = y + y * s;
-        a[i * 3 + 2] = z + z * s;
-      }
-      pos.needsUpdate = true;
-    });
-  }
-
-  /**
-   * The 2MRS galaxy under a screen point (CSS px), or -1. `toScreen` projects
-   * a scene-frame point to CSS px (null when behind the camera).
-   */
-  pickGalaxy(px: number, py: number, toScreen: (v: Vector3) => { x: number; y: number } | null, maxPx = 9): number {
-    const p = this.twoMrs;
-    if (!p || !p.visible) return -1;
-    const a = (p.geometry.getAttribute('position') as BufferAttribute).array as Float32Array;
-    const v = new Vector3();
-    let best = -1;
-    let bd = maxPx * maxPx;
-    for (let i = 0; i < a.length / 3; i++) {
-      v.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]).applyMatrix4(EQ_TO_SCENE);
-      const s = toScreen(v);
-      if (!s) continue;
-      const d = (s.x - px) ** 2 + (s.y - py) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    }
-    return best;
-  }
-
-  /** Catalogue values for the inspector (loaded on first use). */
-  private meta: Promise<{ id: string[]; ra: number[]; dec: number[]; cz: number[]; k: number[]; type: string[] }> | null = null;
-  galaxyMeta(): Promise<{ id: string[]; ra: number[]; dec: number[]; cz: number[]; k: number[]; type: string[] }> {
-    return (this.meta ??= fetch(`${BASE}data/universe/2mrs_meta.json`).then((r) => r.json()));
-  }
-
-  /** Predicted line-of-sight peculiar velocity (km/s) of a 2MRS galaxy (from its real-space shift). */
-  galaxyPecVel(i: number): Promise<number> {
-    this.shiftLoading ??= this.fetch('2mrs_shift.bin').then((b) => void (this.twoMrsShift = new Float32Array(b)));
-    return this.shiftLoading.then(() => -(this.twoMrsShift?.[i] ?? 0) * data.h0);
   }
 
   private buildSdss(q: Int16Array): void {

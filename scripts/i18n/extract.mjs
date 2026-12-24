@@ -102,7 +102,6 @@ export const JSON_SOURCES = [
   ['src/data/comets.json', 'names'],
   ['src/data/sun.json', 'names'],
   ['src/data/moons.json', 'names'],
-  ['src/data/generated/lgevidence.json', 'turkish'],
   ['src/data/generated/localgroup.json', 'names'],
   ['src/data/generated/universe.json', 'turkish'],
 ];
