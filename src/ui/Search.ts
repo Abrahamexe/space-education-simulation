@@ -135,10 +135,10 @@ export class Search {
     this.button.setAttribute('aria-expanded', 'true');
     this.input.value = '';
     const source = this.sources.find((x) => x.on());
-    this.pool = source?.items() ?? [...this.bodies(), ...(this.ctx.staged ?? []).flatMap((l) => l.searchItems())];
+    this.pool = source ? once(source.items()) : [...this.bodies(), ...(this.ctx.staged ?? []).flatMap((l) => l.searchItems())];
     void source?.more?.()?.then(() => {
       if (!this.isOpen || !source.on()) return;
-      this.pool = source.items();
+      this.pool = once(source.items());
       if (this.input.value.trim()) this.update(false);
     });
     this.update(true);
@@ -252,4 +252,15 @@ export class Search {
     this.input.setAttribute('aria-activedescendant', opt.id);
     if (scroll) opt.scrollIntoView({ block: 'nearest' });
   }
+}
+
+/** A thing listed by the menu and by its own show is one thing: it answers to the words of both. */
+function once(items: SearchItem[]): SearchItem[] {
+  const seen = new Map<string, SearchItem>();
+  for (const e of items) {
+    const key = `${e.id}|${e.name}`;
+    const was = seen.get(key);
+    seen.set(key, was ? { ...was, words: `${was.words ?? ''} ${e.words ?? ''}` } : e);
+  }
+  return [...seen.values()];
 }

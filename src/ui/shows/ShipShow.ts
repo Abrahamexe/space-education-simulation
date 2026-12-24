@@ -1,9 +1,10 @@
-import { MathUtils, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { MathUtils, SRGBColorSpace, TextureLoader, Vector3, type Texture } from 'three';
 import { PC_PER_LY } from '../../config/galaxy';
 import { moment, speedDigits, trip, type Moment, type Trip } from '../../core/relativity';
 import { GAL } from '../../galaxy/GalaxyModel';
 import { StarshipScene, type ShipEffects } from '../../galaxy/shows/StarshipScene';
 import { locale, pct, tx } from '../../i18n/core.ts';
+import { equatorialToScene } from '../../physics/frames';
 import type { DrillSection } from '../DrillMenu';
 import { icon } from '../icons';
 import type { SearchItem } from '../Search';
@@ -35,8 +36,10 @@ const GOALS: readonly Goal[] = [
 const MARKS: Readonly<Record<string, string>> = { sirius: 'Sirius', vega: 'Vega', betelgeuse: 'Betelgeuse', rigel: 'Rigel', antares: 'Antares', deneb: 'Deneb', aldebaran: 'Aldebaran', arcturus: tx('Arktürüs'), polaris: tx('Kutup Yıldızı'), pleiades: tx('Ülker') };
 
 const PLAY_S = 55;
-/** How far short of a star the ship stops (light years). */
+/** How far short of a star, or of a nebula seen whole, the ship stops (light years). */
 const SHORT = 0.012;
+const SHORT_CLOUD = 24;
+const short = (g: Goal) => (g.star ? SHORT : g.id === 'orion' ? SHORT_CLOUD : 0);
 const num = (x: number, d = 0) => x.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
 
 /** "2,3 gün", "7,4 ay", "13,9 yıl": aboard, days matter near the end. */
@@ -100,8 +103,8 @@ export class ShipShow implements Show {
 
   private async start(g: Goal): Promise<void> {
     const { host } = this;
-    host.openList('ship');
     host.stage.begin(this);
+    host.openList('ship');
     const token = ++this.token;
     this.on = g;
     host.mark(this.currentId);
@@ -110,12 +113,13 @@ export class ShipShow implements Show {
     try {
       this.space ??= new StarshipScene();
       const { space } = this;
-      await Promise.all([host.view.nearStars.ready(), this.panorama(space)]);
+      await Promise.all([host.view.nearStars.ready(), this.panorama(space), g.id === 'orion' ? this.photo() : null]);
       if (token !== this.token) return;
       this.goal = this.placeOf(g).clone();
-      const ly = this.goal.length() / PC_PER_LY - (g.star ? SHORT : 0);
+      const ly = this.goal.length() / PC_PER_LY - short(g);
       this.way = trip(ly);
       space.way.copy(this.goal).normalize();
+      space.setCloud(g.id === 'orion' && this.nebula ? { at: this.goal, photo: this.nebula, width: 7.3, north: equatorialToScene(0, 90) } : null);
       space.setStars(host.view.nearStars.table, g.star ? { at: this.goal, ...g.star } : null);
     } catch {
       el.querySelector('[data-say]')!.textContent = tx('Yıldızlar yüklenemedi.');
@@ -131,6 +135,15 @@ export class ShipShow implements Show {
     this.step(0);
     host.engine.setView(this.space.scene, this.space.camera);
     el.dataset.ready = 'true';
+  }
+
+  private nebula: Texture | null = null;
+  private async photo(): Promise<void> {
+    this.nebula ??= await new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/deepsky/orion_4k.jpg`).then((t) => {
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    }).catch(() => null);
   }
 
   private map: Promise<void> | null = null;
@@ -363,7 +376,7 @@ export class ShipShow implements Show {
     const share = Math.floor((100 - now.slack * 100) * 10 ** d) / 10 ** d;
     set('speed', pct(num(Math.max(0, share), now.beta < 0.001 ? 0 : d)));
     set('gamma', tx`${num(now.gamma, now.gamma < 100 ? 2 : 0)} kat`);
-    set('left', tx`${num(now.left + (this.on?.star && now.left > 1 ? SHORT : 0), now.left < 100 ? 2 : 0)} ışık yılı`);
+    set('left', tx`${num(now.left + (this.on && (now.left > 1 || this.on.id === 'orion') ? short(this.on) : 0), now.left < 100 ? 2 : 0)} ışık yılı`);
     const end = this.aboard >= way.ship;
     const input = el.querySelector('input')!;
     if (this.playing || document.activeElement !== input) input.value = String(this.aboard / way.ship);
@@ -382,12 +395,15 @@ export class ShipShow implements Show {
       const m = 4.83 + 5 * Math.log10(this.goal.length() / 10);
       return m < 6 ? tx`Güneş buradan ${num(m, 1)} kadirden bir yıldız: çıplak gözle görünür.` : tx`Güneş buradan ${num(m, 1)} kadirden bir yıldız: çıplak gözle görünmez.`;
     }
+    if (end && this.on?.id === 'orion') return tx`Vardın: bulutsu 24 ışık yılı önünde. Sen ${span(way.ship)} yaşlandın, Dünya’da ${span(way.home)} geçti. Hubble’ın fotoğrafı gerçek boyutunda duruyor; göz onu çok daha sönük görürdü.`;
     if (end) return tx`Vardın. Sen ${span(way.ship)} yaşlandın, Dünya’da ${span(way.home)} geçti.`;
+    const fx = this.space?.effects;
+    if (fx && !fx.aberration && !fx.colour && !fx.brightness) return tx('Üç etki de kapalı: gökyüzü, duran birinin gördüğü gibi. Birini açıp farkı gör.');
     if (now.braking && now.gamma > way.topGamma * 0.55 && way.topGamma > 1.5) return tx('Yarı yol. Gemi arkasını döndü, motor artık yavaşlatıyor; içeride ağırlığın aynı.');
     if (now.braking) return now.beta > 0.6 ? tx('Yavaşladıkça gökyüzü yeniden açılıyor.') : tx('Yıldızlar yerlerine döndü. Hedef tam önünde.');
     if (now.gamma > 300) return tx('Tam önde, Büyük Patlama’dan kalan ışık bile görünür oluyor: mikrodalgalar görünür ışığa kaydı. Tekerlekle yaklaşıp bak.');
     if (now.gamma > 12) return tx('Bütün gökyüzü öndeki küçük bir dairede. Oradaki yıldızların görünen ışığı aslında kızılötesiydi.');
-    if (now.gamma > 3) return tx('Arkan karardı: oradaki ışık kızılötesine kaydı. Geri bakıp gör.');
+    if (now.gamma > 3 && fx?.brightness !== false) return tx('Arkan karardı: oradaki ışık kızılötesine kaydı. Geri bakıp gör.');
     if (now.beta > 0.5) return tx('Yıldızlar öne toplanıyor, öndekiler maviye kayıyor. Yanındaki yıldızlar bile artık önünde görünüyor.');
     if (now.beta > 0.12) return tx('Her saniye, saniyede 9,8 metre hızlanıyorsun: ağırlığın Dünya’daki gibi. Yıldızlar yavaş yavaş öne kayıyor.');
     return tx('Kalkış. Gökyüzü bildiğin gibi. Sürükleyerek çevrene bak.');

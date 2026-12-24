@@ -97,7 +97,10 @@ export class PlaqueShow implements Show {
   };
 
   searchItems(): SearchItem[] {
-    return [{ id: 'plaque-map', name: tx('Voyager’ın haritası'), group: tx('Voyager’ın haritası'), words: 'pioneer plaque golden record altın plak pulsar map harita ses sound', go: () => void this.start('map') }];
+    if (!this.list.length) void this.ready().catch(() => undefined);
+    const group = tx('Voyager’ın haritası');
+    return [{ id: 'plaque-map', name: tx('Voyager’ın haritası'), group, words: 'pioneer plaque golden record altın plak pulsar map harita ses sound', go: () => void this.start('map') },
+      ...this.list.map((p) => ({ id: `plaque-${p.name}`, name: p.alias ? `${p.alias} · ${p.name}` : `PSR ${p.name}`, group, words: `${p.name} pulsar voyager pioneer`, quiet: true, go: () => void this.start(p) }))];
   }
 
   get currentId(): string | null {
@@ -116,8 +119,8 @@ export class PlaqueShow implements Show {
   private async start(p: Pulsar | 'map'): Promise<void> {
     const { host } = this;
     await this.ready();
-    host.openList('plaque');
     host.stage.begin(this);
+    host.openList('plaque');
     const token = ++this.token;
     this.quiet();
     this.on = p;
@@ -252,7 +255,7 @@ export class PlaqueShow implements Show {
     const later = periodAfter(p, years);
     const grown = (later / p.p72 - 1) * 100;
     const share = num(grown, grown < 0.001 ? 6 : grown < 1 ? 3 : 0);
-    el.querySelector('[data-then]')!.textContent = tx`Bulan, atımları ölçüp plaktakiyle karşılaştırınca aracın ne zaman yola çıktığını da bulur: ${p.alias ?? p.name} o gün ${num(later, 6)} saniyede bir atar, 1972’dekinden yüzde ${share} yavaş.`;
+    el.querySelector('[data-then]')!.textContent = years < 0.5 ? tx`Plak yola çıktığında ${p.alias ?? p.name} ${num(later, 6)} saniyede bir atıyordu. Bulan, bunu kendi ölçtüğüyle karşılaştırıp aracın ne zaman yola çıktığını bulur.` : tx`Bulan, atımları ölçüp plaktakiyle karşılaştırınca aracın ne zaman yola çıktığını da bulur: ${p.alias ?? p.name} o gün ${num(later, 6)} saniyede bir atar, 1972’dekinden yüzde ${share} yavaş.`;
   }
 
   private play(): void {

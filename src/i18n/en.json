@@ -2581,7 +2581,7 @@
  "{0} yüzeyi eriyor.": "{0} surface is melting.",
  "{0} yıl": "{0} years",
  "{0} yıl {1} gün": "{0} years {1} days",
- "{0} yıldız": "{0} star",
+ "{0} yıldız": "{0} stars",
  "{0} ~{1} sonra Güneş'ten koparılır": "{0} will be torn from the Sun in ~{1}",
  "{0} °C (bugün ~15 °C)": "{0} °C (today ~15 °C)",
  "{0} · ZHR ≈{1}": "{0} · ZHR ≈{1}",
@@ -5154,5 +5154,11 @@
  "Fotoğraf ile canlı görüntü arasındaki sınır": "Edge between the photograph and the live view",
  "Fotoğraf": "Photograph",
  "Canlı": "Live",
- "İkisi": "Both"
+ "İkisi": "Both",
+ "1880 ile bugün arasında bir gün seç.": "Choose a day between 1880 and today.",
+ "Ulaşacağı yıldız": "Stars it will reach",
+ "Plak yola çıktığında {0} {1} saniyede bir atıyordu. Bulan, bunu kendi ölçtüğüyle karşılaştırıp aracın ne zaman yola çıktığını bulur.": "When the plaque set out, {0} was beating once every {1} seconds. Whoever finds it can compare that with their own measurement and tell when the craft left.",
+ "Vardın: bulutsu 24 ışık yılı önünde. Sen {0} yaşlandın, Dünya’da {1} geçti. Hubble’ın fotoğrafı gerçek boyutunda duruyor; göz onu çok daha sönük görürdü.": "You have arrived: the nebula is 24 light years ahead. You have aged {0}, and {1} have passed on Earth. Hubble's photograph stands at its true size; the eye would see it far fainter.",
+ "Üç etki de kapalı: gökyüzü, duran birinin gördüğü gibi. Birini açıp farkı gör.": "All three effects are off: the sky is as someone at rest would see it. Turn one on to see the difference.",
+ "Ölçülen uzaklık {0} megaparsek (+{1} −{2}); yol süresi bundan hesaplandı.": "Measured distance: {0} megaparsecs (+{1} −{2}); the travel time is worked out from it."
 }

@@ -2729,6 +2729,97 @@ body.ship-on > :not(#app, .ship, .loading) * {
   height: 60px;
 }
 
+:root.vw-760 .ship aside div {
+  flex-wrap: wrap;
+}
+
+.ship .wave-dial {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.wave-dial .wave-plot {
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+/* A phone on its side: the readouts keep to one low band, the words to one line. */
+@media (max-height: 540px) {
+  .ship {
+    padding: 10px 14px;
+  }
+
+  .ship h2 {
+    margin: 2px 0 4px;
+    font-size: 22px;
+  }
+
+  .ship [data-say] {
+    min-height: 0;
+    font-size: 12.5px;
+  }
+
+  .ship .ship-end:not([hidden]) {
+    margin-top: 6px;
+  }
+
+  .ship aside,
+  .ship aside div {
+    gap: 5px;
+  }
+
+  .ship aside .pill {
+    min-height: 28px;
+    height: 28px;
+  }
+
+  :root .ship.ship dl {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  :root .ship.waves dl div:first-child {
+    grid-column: auto;
+  }
+
+  .ship footer {
+    padding-top: 6px;
+  }
+
+  .ship dt {
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .ship dd {
+    margin-top: 1px;
+    font-size: 14px;
+  }
+
+  .ship dd small {
+    display: none;
+  }
+
+  .ship .show-dial {
+    margin-top: 2px;
+    padding: 2px 0;
+  }
+
+  :root .wave-dial .wave-plot {
+    height: 42px;
+  }
+
+  .ship footer p {
+    margin-top: 2px;
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+
+  .wave-bar {
+    margin-bottom: 6px;
+  }
+}
+
 /* ---- "Ünlü kareler": a photograph over the scene it was taken of ------------------------------ */
 .frame {
   position: fixed;

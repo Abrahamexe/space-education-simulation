@@ -102,8 +102,8 @@ export class LightShow implements Show {
   private async start(d: Day | 'mine'): Promise<void> {
     const { host } = this;
     await this.model.ready();
-    host.openList('light');
     host.stage.begin(this);
+    host.openList('light');
     this.token++;
     this.on = d;
     this.model.show(true);
@@ -118,6 +118,7 @@ export class LightShow implements Show {
     this.from = at ?? 0;
     this.age = 0;
     this.playing = at !== null;
+    this.wrote = '';
     this.model.setRadius(0);
     this.el!.querySelector<HTMLElement>('[data-when]')!.hidden = at === null;
     this.name();
@@ -135,7 +136,7 @@ export class LightShow implements Show {
 
   /** Years from that day to today. */
   private get now(): number {
-    return (Date.now() - this.from) / YEAR;
+    return Math.max(0, (Date.now() - this.from) / YEAR);
   }
 
   private name(): void {
@@ -155,11 +156,11 @@ export class LightShow implements Show {
 
   private card(d: Day | 'mine', at: number | null): string {
     const mine = d === 'mine';
-    const max = new Date().toISOString().slice(0, 10);
+    const max = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
     return `
       <p class="galaxy-card-type">${esc(mine ? tx('Işık küren') : tx('Işık küresi'))}</p><h3>${esc(mine ? tx('Doğduğun gün') : d.name)}</h3>
       <p class="ct-lead">${esc(mine ? tx('O gün Dünya’dan çıkan ışık, her yıl bir ışık yılı büyüyen bir küre oldu. İçindeki yıldızlar senin doğduğun günü artık görebilir.') : d.text)}</p>
-      ${mine ? `<label class="show-date"><span>${esc(tx('Doğum tarihin'))}</span><input type="date" min="1880-01-01" max="${max}" value="${at === null ? '' : new Date(at).toISOString().slice(0, 10)}" data-act="date"></label><p class="show-priv">${esc(tx('Tarih yalnızca bu cihazda kalır.'))}</p>` : ''}
+      ${mine ? `<label class="show-date"><span>${esc(tx('Doğum tarihin'))}</span><input type="date" min="1880-01-01" max="${max}" value="${at === null ? '' : new Date(at).toISOString().slice(0, 10)}" data-act="date"></label><p class="show-priv" data-wrong role="status" hidden>${esc(tx('1880 ile bugün arasında bir gün seç.'))}</p><p class="show-priv">${esc(tx('Tarih yalnızca bu cihazda kalır.'))}</p>` : ''}
       <div data-when>
         <div class="show-dial">
           <button type="button" class="btn-icon" data-act="play" aria-label="${esc(tx('Zamanı oynat'))}"></button>
@@ -175,7 +176,14 @@ export class LightShow implements Show {
     if (what === 'date') {
       const t = parse((el as HTMLInputElement).value);
       // While a year is being typed it is some year of the first centuries.
-      if (t === null || t === this.from) return;
+      const wrong = this.el!.querySelector<HTMLElement>('[data-wrong]')!;
+      wrong.hidden = t !== null;
+      if (t === null) {
+        // The old sphere would stand under a day it does not belong to.
+        if (this.from) this.run(null);
+        return;
+      }
+      if (t === this.from) return;
       try {
         localStorage.setItem(KEY, (el as HTMLInputElement).value);
       } catch {
@@ -231,7 +239,7 @@ export class LightShow implements Show {
     const lists = `${this.from} ${n}`;
     el.querySelector('[data-figures]')!.innerHTML = [
       [tx('Kürenin yarıçapı'), tx`${num(this.age, 1)} ışık yılı`],
-      [tx('Ulaştığı yıldız'), num(n)],
+      [this.age > this.now + 0.06 ? tx('Ulaşacağı yıldız') : tx('Ulaştığı yıldız'), num(n)],
       [tx('Bilinen gezegen'), num(planets)],
       [tx('Yanıt gelebilecekler'), num(this.model.within(this.age / 2))],
     ].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
@@ -267,5 +275,5 @@ export class LightShow implements Show {
 function parse(v: string): number | null {
   if (!/^\d{4}-\d\d-\d\d$/.test(v) || Number(v.slice(0, 4)) < 1880) return null;
   const t = Date.parse(`${v}T12:00:00Z`);
-  return Number.isFinite(t) && t < Date.now() ? t : null;
+  return Number.isFinite(t) && t < Date.now() + 14 * 3600_000 ? t : null;
 }

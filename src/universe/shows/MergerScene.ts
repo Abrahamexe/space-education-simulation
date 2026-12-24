@@ -50,7 +50,8 @@ vec3 sky(vec3 d) {
   vec3 b = pow(textureLod(uGlow, vec2(uv.x, 1.0 - uv.y), max(lod - 1.0, 0.0)).rgb, vec3(1.0 / 2.2));
   b = max(b - vec3(0.04), vec3(0.0)) * 1.15;
   b *= 0.4 + 1.2 * smoothstep(0.03, 0.42, dot(b, vec3(0.333)));
-  return s * uHas + b * b * 0.3 * uHasGlow;
+  // Lifted as by a long exposure: what bends is the sky, so it has to be seen.
+  return s * uHas + b * b * 1.15 * uHasGlow;
 }
 
 float hash(vec3 p) {
@@ -70,11 +71,11 @@ vec3 star(vec3 n, vec3 dir, float seed) {
   float c = cos(uTurn);
   float s = sin(uTurn);
   vec3 q = vec3(c * n.x + s * n.z, n.y, c * n.z - s * n.x);
-  float mott = noise(q * 7.0 + seed) * 0.55 + noise(q * 17.0 + seed) * 0.3 + noise(q * 41.0 + seed) * 0.15;
-  float cap = smoothstep(0.86, 0.99, abs(dot(q, normalize(vec3(0.45, 0.85, 0.1)))));
-  float heat = 0.05 + 0.6 * mott * mott * 1.6 + 0.85 * cap;
+  float mott = noise(q * 19.0 + seed) * 0.6 + noise(q * 47.0 + seed) * 0.4;
+  float cap = smoothstep(0.8, 1.0, abs(dot(q, normalize(vec3(0.45, 0.85, 0.1)))));
+  float heat = 0.34 + 0.12 * (mott - 0.5) + 0.66 * cap * cap;
   vec3 col = mix(vec3(0.1, 0.24, 0.72), vec3(0.62, 0.84, 1.0), clamp(heat, 0.0, 1.0));
-  return col * (0.05 + 1.05 * pow(mu, 1.15)) * (0.35 + 1.1 * heat) + vec3(0.25, 0.5, 1.0) * pow(1.0 - mu, 5.0) * 0.5;
+  return col * (0.05 + 1.1 * pow(mu, 1.25)) * (0.45 + 1.5 * heat);
 }
 
 /** The wave in the orbit's plane: two arms, wound by its own travel at the speed of light. */
@@ -97,7 +98,9 @@ vec3 ripple(vec3 p, float far, vec3 v) {
 void main() {
   vec3 v = normalize(uFront + uRight * vUv.x * uLens.x + uTop * vUv.y * uLens.y);
   vec3 p = uEye;
+  vec3 v0 = v;
   vec3 glow = vec3(0.0);
+  vec3 waves = vec3(0.0);
   float way = 0.0;
   bool hit = false;
   for (int i = 0; i < 220; i++) {
@@ -118,13 +121,15 @@ void main() {
     v = normalize(v + acc * ds);
     if (uWaves > 0.0 && p.y * next.y < 0.0) {
       vec3 q = mix(p, next, p.y / (p.y - next.y));
-      glow += ripple(q, way, v) * uWaves;
+      // Drawn once: light that has gone round a hole carries too fine a copy of the lines. Close by they give way to the hole.
+      float clear = smoothstep(2.2, 5.5, length(q - uA.xyz) / uA.w) * smoothstep(2.2, 5.5, length(q - uB.xyz) / uB.w);
+      waves += ripple(q, way, v) * uWaves * clear * smoothstep(0.1, 0.72, dot(v, v0));
     }
     way += ds;
     p = next;
   }
   vec3 c = hit ? vec3(0.0) : sky(v);
-  gl_FragColor = vec4(c + glow, 1.0);
+  gl_FragColor = vec4(c + glow + waves * (hit ? 0.12 : 0.7), 1.0);
 }`;
 
 export interface MergerState {

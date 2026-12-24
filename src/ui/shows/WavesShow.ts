@@ -62,6 +62,8 @@ export class WavesShow {
   private lead = 1;
   private phase = 0;
   private hold = 0;
+  /** Seconds of the pair's time to one of ours. */
+  private rate = 0;
   private playing = true;
   private yaw = 0.7;
   private pitch = 0.34;
@@ -118,7 +120,7 @@ export class WavesShow {
       title: tx`${kind(e)}, kütleler Güneş’in katı`,
       run: () => void this.open(e),
     });
-    const known = Object.keys(NOTES).map((n) => this.list.find((e) => e.name.startsWith(n))).filter((e) => !!e);
+    const known = Object.keys(NOTES).map((n) => this.list.find((e) => e.name === n)).filter((e) => !!e);
     return [
       { title: tx('Öne çıkanlar · Güneş kütlesi'), rows: known.map(row) },
       { title: tx('Nötron yıldızlı'), rows: this.list.filter((e) => isStar(e.m2[0]) && !known.includes(e)).map(row) },
@@ -129,7 +131,7 @@ export class WavesShow {
   searchItems(): SearchItem[] {
     if (!this.list.length) void this.ready().catch(() => undefined);
     const group = tx('Kütleçekim dalgaları');
-    return this.list.map((e) => ({ id: `gw-${e.name}`, name: e.name, group, meta: `${mass(e.m1[0])} + ${mass(e.m2[0])}`, words: 'gravitational wave merger black hole ligo virgo kütleçekim dalgası kara delik birleşme çarpışma ses', quiet: !(e.name.slice(0, 8) in NOTES), go: () => void this.open(e) }));
+    return this.list.map((e) => ({ id: `gw-${e.name}`, name: e.name, group, meta: `${mass(e.m1[0])} + ${mass(e.m2[0])}`, words: 'gravitational wave merger black hole ligo virgo kütleçekim dalgası kara delik birleşme çarpışma ses', quiet: !(e.name in NOTES), go: () => void this.open(e) }));
   }
 
   get currentId(): string | null {
@@ -161,7 +163,7 @@ export class WavesShow {
     this.lead = Math.max(timeLeft(this.w, Math.min(f0, this.w.fEnd * 0.6)) - timeLeft(this.w, this.w.fEnd), 60 * M * SUN_S);
     this.restart();
     // Neutron stars are far larger for their mass than holes.
-    this.dist = (window.innerWidth < window.innerHeight ? 46 : 30) * (isStar(this.pair.m1) ? 1.35 : 1);
+    this.dist = (window.innerWidth < window.innerHeight ? 60 : 30) * (isStar(this.pair.m1) ? 1.35 : 1);
     if (!this.off) {
       this.last = performance.now();
       this.off = engine.onFrame(() => this.frame());
@@ -193,19 +195,26 @@ export class WavesShow {
     if (!this.on || !this.space) return;
     // The map takes the picture back when a flight of its own ends.
     if (this.engine.shown !== this.space.scene) this.engine.setView(this.space.scene, this.space.camera);
+    // The last turns are the quickest: time runs slower towards them.
+    const left = Math.max(0, -this.t) / this.lead;
+    this.rate = ((this.lead + this.tail) / PLAY_S) * (0.35 + 1.5 * Math.sqrt(left));
     if (this.playing) {
       const end = this.tail;
       if (this.t >= end) {
         this.hold += dt;
         if (this.hold > REST_S) this.restart();
       } else {
-        // The last turns are the quickest: time runs slower towards them.
-        const left = Math.max(0, -this.t) / this.lead;
-        const rate = ((this.lead + end) / PLAY_S) * (0.35 + 1.5 * Math.sqrt(left));
-        this.advance(Math.min(rate * dt, end - this.t));
+        this.advance(Math.min(this.rate * dt, end - this.t));
       }
     }
     this.draw(dt);
+  }
+
+  /** To a share of the time shown. */
+  private seek(k: number): void {
+    this.restart();
+    this.playing = false;
+    this.advance(MathUtils.clamp(k, 0, 1) * (this.lead + this.tail));
   }
 
   private advance(step: number): void {
@@ -250,7 +259,7 @@ export class WavesShow {
     );
     const narrow = window.innerWidth < 760;
     if (this.playing && !this.dragging) this.yaw += dt * 0.02;
-    space.look(this.yaw, this.pitch, this.dist, narrow ? 0.1 : 0.06);
+    space.look(this.yaw, this.pitch, this.dist, narrow ? 0.07 : 0.06);
     this.write(f, a, sep * km);
   }
 
@@ -268,7 +277,7 @@ export class WavesShow {
     const ago = lookbackGyr(e.z, H0, OMEGA_M);
     const gone = this.pair.m1 + this.pair.m2 - (e.mf?.[0] ?? NaN);
     const span = (r: Range) => `${mass(r[0])} <small>+${mass(r[2])} −${mass(r[1])}</small>`;
-    const note = NOTES[e.name.slice(0, 8)];
+    const note = NOTES[e.name];
     el.innerHTML = `
       <header>
         <div><p class="panel-type">${esc(kind(e))}</p><h2>${esc(e.name)}</h2>
@@ -286,8 +295,8 @@ export class WavesShow {
           <div><dt>${esc(tx('Buradaki perdesi'))}</dt><dd data-f="tone"></dd></div>
           <div><dt>${esc(tx('Görüntü'))}</dt><dd data-f="slow"></dd></div>
         </dl>
-        <div class="wave-plot"><canvas aria-label="${esc(tx('Dalganın biçimi'))}" role="img"></canvas><i></i></div>
-        <p>${esc(tx('Kütleler ve uzaklık ölçüldü (LIGO, Virgo, KAGRA; GWOSC). Yörünge, dalga ve ses bu kütlelerden hesaplandı, sadeleştirilmiş bir modeldir; boyutlar ve ışığın bükülmesi gerçek oranda. Arkadaki gök bizim göğümüz, renkli dalgalar temsilî. Dönüş ekseni bilinmiyor.'))}${e.name.startsWith('GW170817') ? '' : ` ${esc(tx('Gökteki yönü ancak kabaca biliniyor, bu yüzden haritada yeri yok.'))}`}</p>
+        <div class="show-dial wave-dial"><button type="button" class="btn-icon" data-play data-icon="pause" aria-label="${esc(tx('Oynat ya da duraklat'))}"></button><div class="wave-plot"><canvas aria-label="${esc(tx('Dalganın biçimi'))}" role="img"></canvas><i></i></div></div>
+        <p>${esc(tx`Ölçülen uzaklık ${num(e.d[0])} megaparsek (+${num(e.d[2])} −${num(e.d[1])}); yol süresi bundan hesaplandı.`)} ${esc(tx('Kütleler ve uzaklık ölçüldü (LIGO, Virgo, KAGRA; GWOSC). Yörünge, dalga ve ses bu kütlelerden hesaplandı, sadeleştirilmiş bir modeldir; boyutlar ve ışığın bükülmesi gerçek oranda. Arkadaki gök bizim göğümüz, renkli dalgalar temsilî. Dönüş ekseni bilinmiyor.'))}${e.name.startsWith('GW170817') ? '' : ` ${esc(tx('Gökteki yönü ancak kabaca biliniyor, bu yüzden haritada yeri yok.'))}`}</p>
       </footer>`;
     document.body.append(el);
     document.body.classList.add('ship-on');
@@ -303,15 +312,29 @@ export class WavesShow {
       if (!b) return;
       if (b.hasAttribute('data-close')) this.close();
       else if (b.dataset.sound) this.play(Number(b.dataset.sound), b);
+      else if (b.hasAttribute('data-play')) this.toggle();
       else if (b.dataset.step) this.go(Number(b.dataset.step));
       else if (b.hasAttribute('data-waves') && this.space) {
         this.space.waves = !this.space.waves;
         b.setAttribute('aria-pressed', String(this.space.waves));
       }
     });
+    // The wave is also the way through time.
+    const plot = el.querySelector<HTMLElement>('.wave-plot')!;
+    const seek = (ev: PointerEvent) => {
+      const r = plot.getBoundingClientRect();
+      this.seek((ev.clientX - r.left) / r.width);
+    };
+    plot.addEventListener('pointerdown', (ev) => {
+      plot.setPointerCapture(ev.pointerId);
+      seek(ev);
+    });
+    plot.addEventListener('pointermove', (ev) => {
+      if (plot.hasPointerCapture(ev.pointerId)) seek(ev);
+    });
     const fingers = new Map<number, { x: number; y: number }>();
     el.addEventListener('pointerdown', (ev) => {
-      if ((ev.target as HTMLElement).closest('button')) return;
+      if ((ev.target as HTMLElement).closest('button, .wave-plot')) return;
       fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       this.dragging = true;
       el.setPointerCapture(ev.pointerId);
@@ -344,7 +367,12 @@ export class WavesShow {
   }
 
   private zoom(k: number): void {
-    this.dist = MathUtils.clamp(this.dist * k, 12, 66);
+    this.dist = MathUtils.clamp(this.dist * k, 12, 90);
+  }
+
+  private toggle(): void {
+    if (!this.playing && this.t >= this.tail) this.restart();
+    else this.playing = !this.playing;
   }
 
   private go(by: number): void {
@@ -362,7 +390,7 @@ export class WavesShow {
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') this.go(e.key === 'ArrowRight' ? 1 : -1);
     else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
       e.preventDefault();
-      this.playing = !this.playing;
+      this.toggle();
     } else if (e.key === 'Tab') {
       const all = [...el.querySelectorAll<HTMLElement>('button')];
       const i = all.indexOf(document.activeElement as HTMLElement);
@@ -381,8 +409,10 @@ export class WavesShow {
     const one = t > 12 * this.unit;
     set('gap', one ? tx('birleştiler') : tx`${num(Number(gapKm.toPrecision(2)))} km`);
     set('tone', a < 0.02 && t > 0 ? tx('sustu') : tx`${num(f / (1 + this.pair.z))} hertz`);
-    const speed = (lead + tail) / PLAY_S;
-    set('slow', tx`${num(Number((1 / speed).toPrecision(1)))} kat yavaş`);
+    set('slow', tx`${num(Number((1 / this.rate).toPrecision(1)))} kat yavaş`);
+    const pp = el.querySelector<HTMLElement>('[data-play]')!;
+    const icon2 = this.playing ? 'pause' : 'play';
+    if (pp.dataset.icon !== icon2) pp.dataset.icon = icon2;
     el.querySelector<HTMLElement>('.wave-plot i')!.style.left = `${(((t + lead) / (lead + tail)) * 100).toFixed(2)}%`;
     // The bar: a round number of kilometres at the pair's distance.
     const km = (this.pair.m1 + this.pair.m2) * SUN_KM;
@@ -487,7 +517,8 @@ export class WavesShow {
 
 function kind(e: Merger): string {
   const [a, b] = [isStar(e.m1[0]), isStar(e.m2[0])];
-  return a && b ? tx('İki nötron yıldızı') : b ? tx('Kara delik ve nötron yıldızı ya da hafif bir kara delik') : tx('İki kara delik');
+  // Up to about three suns nobody can tell the two apart by mass alone.
+  return a && b ? tx('İki nötron yıldızı') : b || e.m2[0] < 3 ? tx('Kara delik ve nötron yıldızı ya da hafif bir kara delik') : tx('İki kara delik');
 }
 
 /** Times to raise the pitch so that a small loudspeaker carries the end of the wave. */

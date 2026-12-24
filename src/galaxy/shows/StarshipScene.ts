@@ -95,6 +95,11 @@ uniform float uHas;
 uniform float uPxAngle;
 uniform vec3 uOn;
 uniform float uGrid;
+uniform sampler2D uPhoto;
+uniform vec3 uCloud; // the nebula flown to, from the ship (pc)
+uniform vec3 uEast;
+uniform vec3 uNorth;
+uniform float uHalf; // half its photograph's width there; 0: none
 varying vec3 vDir;
 const float PI = 3.141592653589793;
 ${PLANCK}
@@ -115,6 +120,17 @@ void main() {
   c /= 1.0 + 1.1 * c;
   c *= 0.45 + 1.1 * smoothstep(0.03, 0.42, dot(c, vec3(0.333)));
   c *= c * 1.2 * uHas;
+  if (uHalf > 0.0) {
+    // Its photograph stands where the nebula is, at its true width, facing the way back to the Sun.
+    float along = dot(from, uWay);
+    vec3 at = from * (dot(uCloud, uWay) / max(along, 1e-4)) - uCloud;
+    vec2 e = vec2(-dot(at, uEast), dot(at, uNorth)) / uHalf;
+    if (along > 0.02 && dot(uCloud, uWay) > 0.0 && max(abs(e.x), abs(e.y)) < 1.0) {
+      float edge = 1.0 - smoothstep(0.62, 0.99, length(e));
+      vec3 cloud = textureLod(uPhoto, e * 0.5 + 0.5, log2(max(uPxAngle * s * length(uCloud) / uHalf * 2048.0, 1.0))).rgb;
+      c = mix(c, vec3(0.0), edge * 0.85) + cloud * edge * 1.15;
+    }
+  }
   // The band's light is starlight: a body of about 5200 K, shifted as a whole.
   float own = uOn.x > 0.5 ? shift : 1.0 / (uGamma * (uSlack + (1.0 - uSlack) * less));
   vec3 a = X / 5200.0;
@@ -174,6 +190,11 @@ export class StarshipScene {
           uHas: { value: 0 },
           uPxAngle: { value: 0.001 },
           uGrid: { value: 0 },
+          uPhoto: { value: null as Texture | null },
+          uCloud: { value: new Vector3() },
+          uEast: { value: new Vector3() },
+          uNorth: { value: new Vector3() },
+          uHalf: { value: 0 },
         },
         side: BackSide,
         depthTest: false,
@@ -201,6 +222,22 @@ export class StarshipScene {
     t.needsUpdate = true;
     this.sky.material.uniforms.uMap.value = t;
     this.sky.material.uniforms.uHas.value = 1;
+  }
+
+  private cloud: Vector3 | null = null;
+
+  /** The nebula flown to: its photograph, north up, `width` pc across. */
+  setCloud(c: { at: Vector3; photo: Texture; width: number; north: Vector3 } | null): void {
+    const u = this.sky.material.uniforms;
+    this.cloud = c?.at.clone() ?? null;
+    u.uHalf.value = c ? c.width / 2 : 0;
+    u.uPhoto.value = c?.photo ?? null;
+    if (!c) return;
+    const d = c.at.clone().normalize();
+    const n = c.north.clone().addScaledVector(d, -c.north.dot(d)).normalize();
+    (u.uNorth.value as Vector3).copy(n);
+    // Seen from the Sun with north up, east lies to the left.
+    (u.uEast.value as Vector3).crossVectors(n, d);
   }
 
   /** `aim`: the star flown to, put where the card says it is (its measured distances differ from list to list). */
@@ -252,6 +289,7 @@ export class StarshipScene {
   set(m: Moment, at: Vector3): void {
     this.moment = m;
     this.at.copy(at);
+    if (this.cloud) (this.sky.material.uniforms.uCloud.value as Vector3).copy(this.cloud).sub(at);
   }
 
   /** The eye turned so far from the way ahead (rad). */

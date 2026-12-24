@@ -38,6 +38,7 @@ export interface ShowHost {
  */
 export class ShowStage {
   private before: { size: SizeMode; fov: number; pose: { offset: Vector3; up: Vector3; at: Vector3 } } | null = null;
+  private back: typeof this.before = null;
   private show: Show | null = null;
   private wanted = 0;
 
@@ -51,7 +52,10 @@ export class ShowStage {
     if (this.show && this.show !== show) this.show.stop();
     this.show = show;
     this.paths(false);
-    this.before ??= { size: sizeMode.mode, fov: this.view.camera.fov, pose: this.view.pose };
+    // Opened while the camera was still on its way back from another: that way's end is where to return to.
+    this.before ??= this.back ?? { size: sizeMode.mode, fov: this.view.camera.fov, pose: this.view.pose };
+    this.back = null;
+    this.closing = 0;
     if (!this.wanted) this.wanted = this.view.camera.fov;
     sizeMode.set('real');
     if (this.view.sunPath) this.view.setSunPath(false);
@@ -82,8 +86,11 @@ export class ShowStage {
     this.wanted = 0;
     if (back && this.view.active && !this.view.leaving) {
       this.wanted = b.fov;
+      this.back = b;
       void this.view.flyToPose(b.pose.offset, b.pose.up, b.pose.at).then(() => {
-        if (!this.before) this.wanted = 0;
+        if (this.back !== b) return;
+        this.back = null;
+        this.wanted = 0;
       });
       this.closing = b.fov;
     } else this.setFov(b.fov);

@@ -92,8 +92,8 @@ export class ConstellationShow implements Show {
   private async start(f: Figure | 'all'): Promise<void> {
     const { host } = this;
     await this.model.ready();
-    host.openList('figures');
     host.stage.begin(this);
+    host.openList('figures');
     const token = ++this.token;
     this.on = f;
     this.kyr = 0;
