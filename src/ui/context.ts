@@ -46,6 +46,8 @@ export interface UiContext {
   openCraft?: (id: string) => void;
   /** Sky events: the left menu's list, the date panel and search start them. */
   events?: Events;
+  /** Plays the opening tour again. */
+  tour?: () => void;
   /** The left menu's lists that set a scene of their own (events, orbiters, asteroids, space weather). */
   staged?: readonly StagedList[];
   /** A name of its own in the scene, for what is no body here; null takes it away. */

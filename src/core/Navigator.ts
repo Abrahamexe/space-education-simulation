@@ -94,6 +94,11 @@ export class Navigator {
     });
   }
 
+  /** The same flight without opening its card (the opening tour). */
+  glide(e: FocusEntry, seconds: number): Promise<void> {
+    return this.engine.rig.flyTo(e.body, { distance: this.framingDistance(e), direction: this.sunlitDirection(e.body), duration: seconds });
+  }
+
   /** H: overview of the inner system. */
   home(): Promise<void> {
     const sun = this.entry('sun')!;

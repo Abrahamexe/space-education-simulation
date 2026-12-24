@@ -39,6 +39,7 @@ import { QualityManager } from './core/QualityManager';
 import { bindMainRender, yieldMainRender } from './ui/darkmatter/gate';
 import { Hud } from './ui/Hud';
 import { Share } from './ui/Share';
+import { Tour } from './ui/Tour';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { strings } from './i18n';
 import { CAMERA, STARFIELD } from './config/visual';
@@ -181,6 +182,12 @@ async function boot(): Promise<void> {
   new PlaygroundPanel(engine, playground);
   const share = new Share({ ctx: hud.ctx, galaxy, galaxyHud, universe, universeHud, surface });
   const shared = share.read();
+  const tour = new Tour(hud.ctx);
+  hud.ctx.tour = () => {
+    hud.beforeTour();
+    void tour.run();
+  };
+  const firstVisit = !shared && Tour.wanted();
   views.onChange((on) => on && hud.showNotice(strings().galaxy.enterNotice));
   engine.rig.onMapModeChange((on) => on && hud.showNotice(strings().tools.cameraFreeNotice));
   engine.onContextLost(() => hud.showNotice(strings().errors.contextLost));
@@ -230,6 +237,12 @@ async function boot(): Promise<void> {
   if (shared) {
     introOver();
     void share.open(shared);
+  } else if (firstVisit) {
+    // The first time, the approach is the tour's first stop; the interface waits for its end.
+    void tour.run(() => engine.rig.flyPose(intro.from, intro.to, CAMERA.intro.durationS)).then(() => {
+      offInterrupt();
+      hud.reveal();
+    });
   } else void engine.rig.flyPose(intro.from, intro.to, CAMERA.intro.durationS).then(() => {
     window.setTimeout(() => {
       offInterrupt();
@@ -253,7 +266,7 @@ async function boot(): Promise<void> {
   };
   window.setTimeout(() => void prepareViews(), (CAMERA.intro.durationS + CAMERA.intro.holdS) * 1000 + 200);
   // HUD arrives while the camera settles.
-  window.setTimeout(() => hud.reveal(), CAMERA.intro.durationS * 1000 * CAMERA.intro.hudRevealAt);
+  if (!firstVisit) window.setTimeout(() => hud.reveal(), CAMERA.intro.durationS * 1000 * CAMERA.intro.hudRevealAt);
 
   loader
     .loadDeferred(mw.textureHigh, skyOpts)

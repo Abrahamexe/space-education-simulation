@@ -74,7 +74,14 @@ export class MainMenu {
       if (what === 'photo') ctx.share?.photo();
       else ctx.share?.copyLink();
     });
-    this.pb.pop.append(popGroup(tx('Bu görünüm'), share), popGroup(tx('Dil'), new LangSwitch().el), popGroup(t.quality, quality.el, autoRow), popGroup(t.uiSize, size.el), help, popGroup(t.credits, credits));
+    const tour = document.createElement('div');
+    tour.className = 'pb-acts';
+    tour.innerHTML = `<button type="button">${icon('play')}<span>${tx('Açılış turunu oynat')}</span></button>`;
+    tour.firstElementChild!.addEventListener('click', () => {
+      this.pb.setOpen(false);
+      ctx.tour?.();
+    });
+    this.pb.pop.append(popGroup(tx('Bu görünüm'), share, tour), popGroup(tx('Dil'), new LangSwitch().el), popGroup(t.quality, quality.el, autoRow), popGroup(t.uiSize, size.el), help, popGroup(t.credits, credits));
 
     window.addEventListener('keydown', (e) => {
       if (e.key !== '?' || isTypingOrChord(e)) return;

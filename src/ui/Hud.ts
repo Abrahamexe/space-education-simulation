@@ -40,6 +40,7 @@ export class Hud {
   private readonly readout: HTMLElement;
   private readonly path: ScalePathBar;
   private readonly hint = new Hint();
+  beforeTour: () => void = () => undefined;
   private readonly notice: HTMLElement;
   private lastReadout = 0;
   private noticeTimer = 0;
@@ -158,7 +159,9 @@ export class Hud {
     ctx.openCraft = (id) => void menu.openCraft(id);
     ctx.openRegion = (id) => void menu.openRegion(id);
     ctx.events = menu.events;
-    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.events];
+    // The tour starts from the headings: a list's own scene is put away first.
+    this.beforeTour = () => menu.close();
+    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
     ctx.pin = (id, pin) => this.labels.pin(id, pin);
     ctx.notice = (text) => this.showNotice(text);
     // The sandbox's bodies leave their real orbits: the craft have no place there.

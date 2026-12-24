@@ -2101,3 +2101,101 @@ body.bands-on .layer-names {
     margin: 0;
   }
 }
+
+/* The opening tour: a line or two at the foot of the picture, nothing else on it. */
+body.tour-on > :not(#app, .tour, .loading) {
+  visibility: hidden !important;
+}
+
+body.tour-on > :not(#app, .tour, .loading) * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.tour {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: 22px;
+  padding: 80px max(var(--gutter), 42px) max(34px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(2 4 8 / 0.82));
+  color: var(--c-ink);
+  pointer-events: none;
+}
+
+.tour-text {
+  max-width: 62ch;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 420ms var(--ease-out),
+    transform 420ms var(--ease-out);
+}
+
+.tour-text[data-on='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+.tour h2 {
+  margin: 0 0 8px;
+  font: 300 42px/1.1 var(--f-display);
+}
+
+.tour p {
+  margin: 0;
+  font: var(--t-body);
+  font-size: 17px;
+}
+
+.tour-foot {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.tour ol {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour li {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(var(--c-ink), var(--c-ink)) 0 0 / 0 100% no-repeat rgb(255 255 255 / 0.25);
+}
+
+.tour li[data-on='true'] {
+  background-size: 100% 100%;
+  transition: background-size var(--s) linear;
+}
+
+.tour .pill {
+  pointer-events: auto;
+}
+
+@media (max-width: 760px) {
+  .tour {
+    padding: 60px 20px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .tour h2 {
+    font-size: 32px;
+  }
+
+  .tour p {
+    font-size: 15px;
+  }
+}
+
+/* On a phone the menu's strip lies there: the first hint goes above it. */
+@media (max-width: 760px) {
+  .hint {
+    bottom: calc(var(--hud-bottom) + 66px);
+  }
+}

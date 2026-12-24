@@ -6,6 +6,8 @@
 async (page) => {
   const mobile = !!page.__mobile;
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1600, height: 900 });
+  // The opening tour is for first visits: this is not one.
+  await page.addInitScript(() => localStorage.setItem('uzay.tourSeen', '1'));
   await page.goto('http://localhost:5173/?lang=tr&inventory=' + Date.now());
   await page.waitForFunction(() => window.__space && window.__space.views, null, { timeout: 60000 });
   // The interface comes in at the end of the opening flight; its panels cannot be opened before.

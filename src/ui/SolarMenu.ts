@@ -182,6 +182,11 @@ export class SolarMenu {
     }));
   }
 
+  /** Out of whichever list is open. */
+  close(): void {
+    if (this.menu.section) this.menu.back();
+  }
+
   /** Into the spacecraft mode, or back out of it (U). */
   toggleCraft(): void {
     if (this.menu.section === 'craft') this.menu.back();
