@@ -112,6 +112,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Dünya'nın geçmişi** (`Z`): 540 milyon yıl boyunca yürüyen kıtalar, küre üzerinde kesintisiz oynar. Her çağın sıcaklığı, karbondioksiti, gün uzunluğu ve Ay'ın uzaklığı yazar; seçilen şehrin o zamanki yeri işaretlenir.
 - **Güneş'in ömrü** (`X`): doğumundan beyaz cüceye 11,5 milyar yıl, bir yıldız modelinin boyları ve parlaklıklarıyla. Kızıl dev Merkür'ü, Venüs'ü ve Dünya'yı yutar; yaşanabilir kuşak dışa kayar; istenirse Dünya'nın üstünden bakılır.
 - **Başka göklerde günbatımı** (`C`): Dünya, Ay, Mars, Titan, Satürn, Uranüs, Plüton, Kepler-16b, TRAPPIST-1e ve 55 Cancri e. Göğün rengi elle seçilmez; havanın gazından, tozundan ve yıldızın ışığından sekiz dalga boyunda hesaplanır.
+- **Dalış** (`Q`): Galileo sondasıyla Jüpiter'e, Venera 13'le Venüs'e, Huygens'le Titan'a iniş; karşılaştırmak için Dünya. Basınç ve sıcaklık ölçümlerden gelir; ışık bulutların ve gazın içinden hesaplanır, düşüş süresi gerçek sondalarınkine yakındır.
 
 ### Samanyolu
 - **Hacimli galaksi**: disk, çubuk, şişkinlik ve toz, ekran kartında ışını adım adım izlenen gerçek bir hacimdir; NASA/JPL-Caltech/ESO/R. Hurt haritasını izler, yaklaşınca toz ipleri ve yıldız bulutları belirir. Disk gerçek hız eğrisiyle döner: içteki gaz ve yıldızlar kolların arasından öne geçer, dıştakiler geride kalır. Diskin ölçülmüş S biçimli bükülmesi, etiketli sarmal kollar, küresel kümeler, kendi fotoğraflarından 3B kurulan Macellan Bulutları ve Yay Cüce Gökadası.
@@ -218,7 +219,7 @@ Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `
 | `Y` `E` `K` | Yörüngeler, etiketler, kuşaklar |
 | `G` `B` `U` | Galaktik hareket, yaşanabilir bölgeler, uzay araçları |
 | `O` `I` `N` `V` `L` | Gök olayları, Dünya çevresi, asteroit yaklaşmaları, uzay havası, iç yapılar |
-| `T` `Z` `X` `C` | Ünlü kareler, Dünya'nın geçmişi, Güneş'in ömrü, başka göklerde günbatımı |
+| `T` `Z` `X` `C` `Q` | Ünlü kareler, Dünya'nın geçmişi, Güneş'in ömrü, başka göklerde günbatımı, dalış |
 | `J` | Fotoğraf çek |
 | `P` | Fizik oyun alanı |
 

@@ -3703,3 +3703,15 @@ body.deep-on .label[data-kind='pin'] {
     height: 24px;
   }
 }
+
+/* Bright skies: the words stand on a shade that ends without an edge. */
+.sunsets header::before {
+  content: '';
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  width: min(640px, 100vw);
+  height: 220px;
+  background: radial-gradient(ellipse at 0 0, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.24) 45%, transparent 72%);
+  pointer-events: none;
+}

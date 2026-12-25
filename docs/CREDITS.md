@@ -497,3 +497,17 @@ Kestirim: Plüton ile TRAPPIST-1e'nin arazisi, bulutların biçimi, Kepler-16b i
 | Üçgen Galaksisi, Büyük Macellan Bulutu | Corbelli ve ark. 2014; van der Marel & Kallivayalil 2014 |
 | Samanyolu'nun üstten görünüşü | NASA/JPL-Caltech/ESO/R. Hurt (çizim) |
 | Güneş'ten görünen Samanyolu | ESO/S. Brunier panoraması |
+
+## Dalış (src/physics/dives.ts, src/config/dives.ts, src/shaders/dives)
+
+| Veri | Kaynak |
+|---|---|
+| Jüpiter'de basınç ve sıcaklık | Galileo sondası: Seiff ve ark. 1998 |
+| Jüpiter'in bulut katları | Denge modeli: Atreya ve ark. 1999 |
+| Venüs'te basınç ve sıcaklık | VIRA: Seiff ve ark. 1985 |
+| Venüs'ün bulutları | Pioneer Venus: Knollenberg & Hunten 1980 |
+| Titan'da basınç ve sıcaklık | Huygens HASI: Fulchignoni ve ark. 2005 |
+| Titan'ın sisi | Huygens DISR: Tomasko ve ark. 2008 |
+| Metanın soğurması | Karkoschka 1994 |
+| Dünya'nın havası | ABD standart atmosferi 1976 |
+| Bulutların biçimi, şimşekler, yerin ayrıntıları | Temsilî |

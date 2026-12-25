@@ -163,7 +163,7 @@ export class Hud {
     this.beforeTour = () => menu.close();
     // Esc puts a list's scene away first, whatever has the focus.
     ctx.nav.beforeBack = () => menu.leaveScene();
-    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.frames, menu.deep, menu.sunLife, menu.sunsets, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
+    ctx.staged = [menu.orbiters, menu.flybys, menu.weather, menu.interiors, menu.frames, menu.deep, menu.sunLife, menu.sunsets, menu.dives, menu.events, { searchItems: () => [{ id: 'tour', name: tx('Açılış turu'), group: tx('Menü'), words: 'tour intro tanıtım tur', quiet: true, go: () => ctx.tour?.() }], currentId: null, currentTitle: null, open: () => false }];
     ctx.pin = (id, pin) => this.labels.pin(id, pin);
     ctx.nameOnly = (ids) => (this.labels.only = ids && new Set(ids));
     ctx.viewLift = (px) => {
@@ -188,6 +188,7 @@ export class Hud {
       else if (e.code === 'KeyZ' && !ctx.playground?.active) menu.toggle('deep');
       else if (e.code === 'KeyX' && !ctx.playground?.active) menu.sunLife.toggle();
       else if (e.code === 'KeyC' && !ctx.playground?.active) menu.sunsets.toggle();
+      else if (e.code === 'KeyQ' && !ctx.playground?.active) menu.dives.toggle();
     });
     this.path = new ScalePathBar((level) => ctx.views.navigateTo(level));
     this.path.el.dataset.reveal = '';

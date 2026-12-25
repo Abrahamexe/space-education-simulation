@@ -290,6 +290,7 @@ export const tr = {
       ['Z', tx('Dünya’nın geçmişi')],
       ['X', tx('Güneş’in ömrü')],
       ['C', tx('Başka göklerde günbatımı')],
+      ['Q', tx('Dalış: Jüpiter, Venüs, Titan')],
       ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],

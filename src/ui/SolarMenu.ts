@@ -14,6 +14,7 @@ import { DrillMenu, type DrillGroup, type DrillItem, type DrillRow, type DrillSe
 import { Events } from './Events';
 import { Flybys } from './Flybys';
 import { DeepTime } from './DeepTime';
+import { DiveShow } from './shows/DiveShow';
 import { SunLifeShow } from './shows/SunLifeShow';
 import { SunsetShow } from './shows/SunsetShow';
 import { Frames } from './Frames';
@@ -73,6 +74,7 @@ export class SolarMenu {
   readonly deep: DeepTime;
   readonly sunLife: SunLifeShow;
   readonly sunsets: SunsetShow;
+  readonly dives: DiveShow;
 
   constructor(
     private readonly ctx: UiContext,
@@ -88,11 +90,13 @@ export class SolarMenu {
     this.deep = new DeepTime(ctx, () => this.menu.go('deep'), (id) => this.menu.setCurrent(id));
     this.sunLife = new SunLifeShow(ctx.engine, ctx.nav.entry('sun')!.body as Sun, (id) => this.menu.setCurrent(id), (text) => ctx.notice?.(text));
     this.sunsets = new SunsetShow(ctx.engine, ctx.loader, ctx.nav.entry('sun')!.body as Sun, (id) => this.menu.setCurrent(id), (text) => ctx.notice?.(text));
+    this.dives = new DiveShow(ctx.engine, ctx.nav.entry('sun')!.body as Sun, (id) => this.menu.setCurrent(id), (text) => ctx.notice?.(text));
     // Another view takes over: their pages go with this one.
     ctx.engine.onFrame(() => {
       if (!ctx.views.moving && !ctx.views.inGalaxy && !ctx.views.inSurface) return;
       if (this.sunLife.currentId) this.sunLife.close();
       if (this.sunsets.currentId) this.sunsets.close();
+      if (this.dives.currentId) this.dives.close();
     });
     this.weather = new SpaceWeather(ctx, () => this.menu.go('weather'), (id) => this.menu.setCurrent(id));
     this.weather.refresh = () => this.menu.refresh('weather');
@@ -149,6 +153,7 @@ export class SolarMenu {
       this.deep.section,
       this.sunLife.section,
       this.sunsets.section,
+      this.dives.section,
     ];
     const pg = ctx.playground;
     items.push('gap', this.events.section, lessonsItem());
