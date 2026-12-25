@@ -29,4 +29,6 @@ test('air, sunlight and sunsets', () => {
   assert.ok(sum(2566)[0] > 2.5 * Math.max(0.01, sum(2566)[2]));
   assert.ok(Math.abs(widthOf(1, 1) - 0.533) < 0.002);
   assert.ok(Math.abs(settingTime(0.533, 24) - 128) < 1);
+  // In London at the equinox: about three minutes and a half.
+  assert.ok(Math.abs(settingTime(0.533, 24, 51.5, 0) - 205) < 3);
 });

@@ -24,6 +24,8 @@ uniform vec2 uRingFrom;      // their edges (km)
 uniform float uHorizon;      // sine of the lowest direction drawn
 uniform float uTime;
 float speckle(vec2 p) { return grain(p).x * 0.5 + grain(p * 2.3 + 4.0).x * 0.3 + grain(p * 5.1 + 9.0).x * 0.2; }
+/** Sunlit faces in a dark sky are looked at by themselves: held where they can still be made out. */
+float faced(float full) { return min(1.0, 0.95 / max(full * uPre * opened(), 1e-9)); }
 vec3 toEye(Eight e, int i) { return max(tintA(i) * e.a + tintB(i) * e.b, vec3(0.0)); }
 void main() {
   vec3 d = normalize(uLook * vec3((vUv * 2.0 - 1.0 + uShift) * uLens, -1.0));
@@ -44,7 +46,7 @@ void main() {
         float a = dot(q, uStarAt[0]);
         float dark = a < 0.0 ? smoothstep(-0.004, 0.004, length(q - uStarAt[0] * a) / uR - 1.0) : 1.0;
         // Seen from the lit side; ice throws back about half.
-        behind += c.rgb * c.a * dark * 0.75 / PI * clear * uPre;
+        behind += c.rgb * c.a * dark * 0.75 / PI * clear * uPre * faced(0.24);
         cover = max(cover, c.a);
       }
     }
@@ -66,7 +68,7 @@ void main() {
       vec2 uv = vec2(0.5 + atan(p.x, sqrt(max(0.0, 1.0 - r2))) / (2.0 * PI), 0.5 + asin(clamp(p.y, -1.0, 1.0)) / PI);
       alb = textureLod(uBodyMap, uv, clamp(log2(spread / b.w * 650.0), 0.0, 8.0)).rgb * 1.6;
     }
-    vec3 lightOf = alb * lit * uBodyLight[i].w / PI * clear * uPre * (b.w * b.w) / (w * w);
+    vec3 lightOf = alb * lit * uBodyLight[i].w / PI * clear * uPre * (b.w * b.w) / (w * w) * (i == 0 && uBodyMapOn > 0.5 ? faced(uBodyLight[i].w / PI) : 1.0);
     behind = mix(behind, lightOf, in_);
     cover = max(cover, in_);
   }

@@ -183,5 +183,9 @@ export function haze(slope: number, albedo: Eight, g: number): Dust {
 
 /** Width of a star in the sky (degrees): radius in Suns, distance in AU. */
 export const widthOf = (radius: number, au: number): number => (2 * Math.asin((radius * 695_700) / (au * 149_597_870.7)) * 180) / Math.PI;
-/** From the first touch to the last ray (s), straight down as seen from the equator. */
-export const settingTime = (deg: number, dayH: number): number => (deg / 360) * dayH * 3600;
+/** From the first touch to the last ray (s): the way down is slanting away from the equator, and so longer. */
+export function settingTime(deg: number, dayH: number, lat = 0, dec = 0): number {
+  const [p, d] = [(lat * Math.PI) / 180, (dec * Math.PI) / 180];
+  const hour = (alt: number) => Math.acos(Math.max(-1, Math.min(1, (Math.sin((alt * Math.PI) / 180) - Math.sin(p) * Math.sin(d)) / (Math.cos(p) * Math.cos(d)))));
+  return ((hour(-deg / 2) - hour(deg / 2)) / (2 * Math.PI)) * dayH * 3600;
+}

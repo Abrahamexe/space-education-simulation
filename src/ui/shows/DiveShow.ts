@@ -318,14 +318,21 @@ export class DiveShow {
     el.addEventListener('wheel', (ev) => {
       if ((ev.target as HTMLElement).closest('footer')) return;
       ev.preventDefault();
-      this.scale(Math.exp(ev.deltaY * 0.001));
+      this.scale(Math.exp(ev.deltaY * 0.001), ev);
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
     el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
   }
 
-  private scale(k: number): void {
-    this.fov = MathUtils.clamp(this.fov * k, 14, 88);
+  /** Nearer or farther; what is under the pointer stays under it. */
+  private scale(k: number, at?: { clientX: number; clientY: number }): void {
+    const was = this.fov;
+    this.fov = MathUtils.clamp(was * k, 14, 88);
+    if (!at) return;
+    const [W, H] = [window.innerWidth, window.innerHeight];
+    const gone = (was - this.fov) / H;
+    this.hand.yaw += ((at.clientX - W / 2) * gone) / Math.max(0.3, Math.cos(((this.pitch + this.hand.pitch) * Math.PI) / 180));
+    this.hand.pitch = MathUtils.clamp(this.hand.pitch - (at.clientY - H * (0.5 - (phone() ? 0.3 : 0.16) / 2)) * gone, -80 - this.pitch, 85 - this.pitch);
   }
 
   private go(i: number): void {

@@ -217,7 +217,7 @@ export class SunsetShow {
       const px = ((s.wide / this.fov) * window.innerHeight) / 2;
       const x = q ? q.x + px * 0.72 + 12 : 0;
       const y = q ? q.y - px * 0.72 - 14 : 0;
-      const show = !!q && !hidden && s.at.y > -Math.sin(((s.wide / 2 + dip) * Math.PI) / 180) && y > 20 && y < floor && x > 8 && x + el.offsetWidth + 12 < window.innerWidth && !(y < head.bottom && (x < 480 || phone())) && !placed.some((o) => Math.abs(o.y - y) < 16 && Math.abs(o.x - x) < 110);
+      const show = !!q && !hidden && !(i === 0 && this.alt < (this.on!.ridge ?? -90)) && s.at.y > -Math.sin(((s.wide / 2 + dip) * Math.PI) / 180) && y > 20 && y < floor && x > 8 && x + el.offsetWidth + 12 < window.innerWidth && !(y < head.bottom && (x < 480 || phone())) && !placed.some((o) => Math.abs(o.y - y) < 16 && Math.abs(o.x - x) < 110);
       if (show) {
         placed.push({ x, y });
         el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
@@ -264,10 +264,10 @@ export class SunsetShow {
     const s = w.stars[0];
     const wide = widthOf(s.radius, s.au);
     const k = wide / OURS;
-    text('[data-f="w"]', Math.abs(k - 1) < 0.02 ? `${num(wide, 2)}°` : k > 1 ? tx`${sig(wide)}°, bizdekinin ${num(k, 1)} katı` : tx`${sig(wide)}°, bizdekinin ${sig(1 / k)}’de biri`);
-    const t = w.day && settingTime(wide, w.day);
+    text('[data-f="w"]', Math.abs(k - 1) < 0.02 ? `${num(wide, 2)}°` : k > 1 ? tx`${sig(wide)}°, bizdekinin ${num(k, 1)} katı` : tx`${sig(wide)}°, bizdekinden ${sig(1 / k)} kat dar`);
+    const t = w.day && settingTime(wide, w.day, w.lat, w.dec);
     text('[data-f="s"]', !t ? tx('batmaz') : (w.dayGuessed ? '≈ ' : '') + (t < 90 ? tx`${num(t)} saniye` : tx`${num(t / 60, t < 600 ? 1 : 0)} dakika`));
-    text('[data-f="l"]', w.light === 1 ? tx('Dünya’daki kadar') : w.light > 1 ? tx`Dünya’dakinin ${num(w.light)} katı` : tx`Dünya’dakinin ${w.light < 0.01 ? tx`${sig(1 / w.light)}’de biri` : `%${num(w.light * 100, w.light < 0.02 ? 1 : 0)}`}`);
+    text('[data-f="l"]', w.light === 1 ? tx('Dünya’daki kadar') : w.light > 1 ? tx`Dünya’dakinin ${num(w.light)} katı` : tx`Dünya’dakinden ${sig(1 / w.light)} kat az`);
     text('[data-f="a"]', w.gas?.of ?? tx('yok'));
     text('[data-f="p"]', !w.gas ? '0' : w.gas.bar >= 0.05 ? tx`${num(w.gas.bar, 1)} bar` : w.gas.bar >= 1e-3 ? tx`${num(w.gas.bar * 1000, 1)} milibar` : tx`${num(w.gas.bar * 1e6)} mikrobar`);
     text('[data-src]', `${tx('Göğün ve ışığın rengi, havanın gazı, tozu ve yıldızın ışığından sekiz dalga boyunda hesaplanır; parlaklık göz alışmış gibi ayarlanır.')} ${w.source}${w.guess ? ` ${tx('Kestirim')}: ${w.guess}.` : ''}`);
@@ -319,14 +319,21 @@ export class SunsetShow {
     el.addEventListener('wheel', (ev) => {
       if ((ev.target as HTMLElement).closest('footer')) return;
       ev.preventDefault();
-      this.scale(Math.exp(ev.deltaY * 0.001));
+      this.scale(Math.exp(ev.deltaY * 0.001), ev);
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
     el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
   }
 
-  private scale(k: number): void {
-    this.fov = MathUtils.clamp(this.fov * k, 8, 82);
+  /** Nearer or farther; what is under the pointer stays under it. */
+  private scale(k: number, at?: { clientX: number; clientY: number }): void {
+    const was = this.fov;
+    this.fov = MathUtils.clamp(was * k, 8, 82);
+    if (!at) return;
+    const [W, H] = [window.innerWidth, window.innerHeight];
+    const gone = (was - this.fov) / H;
+    this.yaw += ((at.clientX - W / 2) * gone) / Math.cos((this.pitch * Math.PI) / 180);
+    this.pitch = MathUtils.clamp(this.pitch - (at.clientY - H * (0.5 - (phone() ? 0.36 : 0.13) / 2)) * gone, -20, 72);
   }
 
   private play(): void {
@@ -343,6 +350,7 @@ export class SunsetShow {
   private readonly keys = (e: KeyboardEvent): void => {
     const { el } = this;
     if (!el) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const slider = (e.target as HTMLElement).matches?.('input');
     e.stopImmediatePropagation();
     if (e.key === 'Escape' || e.code === 'KeyC') this.close();
@@ -363,6 +371,7 @@ export class SunsetShow {
   private phase(w: SunsetWorld): string {
     const half = widthOf(w.stars[0].radius, w.stars[0].au) / 2;
     const { alt } = this;
+    if (w.ridge && alt < w.ridge && alt > -half) return tx('tepelerin ardında');
     if (alt > half) return w.id === 'titan' ? tx('sis içinde gündüz') : tx('gündüz');
     if (alt > -half) return w.day === null ? tx('ufukta') : tx('batıyor');
     if (w.stars[1] && alt > w.stars[1].after!) return tx('ikinci Güneş gökte');

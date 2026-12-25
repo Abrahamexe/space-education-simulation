@@ -236,6 +236,8 @@ export class SunsetScene {
       (m.uDrift.value as Vector2).set(...ground.deck.drift);
     }
     s.uBodyMapOn.value = 0;
+    (s.uBodyMap.value as Texture | null)?.dispose();
+    s.uBodyMap.value = null;
     if (w.body) this.picture(w.body.map, (t) => {
       if (this.world !== w) return t.dispose();
       s.uBodyMap.value = t;
@@ -245,7 +247,7 @@ export class SunsetScene {
     (s.uPole.value as Vector4).set(0, Math.sin(w.lat * DEG), -Math.cos(w.lat * DEG), w.rings ? 1 : 0);
     (s.uRingFrom.value as Vector2).set(...(w.rings ?? [1, 2]));
     // Against this star's light the others look the brighter the farther out one stands.
-    s.uStarGain.value = 2.2e-7 / w.light;
+    s.uStarGain.value = (w.gas ? 2.2e-7 : 3.5e-6) / w.light;
     this.u.uRidge.value = w.ridge ? Math.sin(w.ridge * DEG) : -0.02;
     this.fresh = true;
   }
@@ -495,7 +497,8 @@ export class SunsetScene {
     // The eye takes a moment to get used to the dark.
     u.uEase.value = this.fresh ? 1 : 1 - Math.exp(-dt * 2.2);
     this.fresh = false;
-    (u.uDark.value as Vector2).set(w.gas ? 2.6e4 / Math.max(w.light, 0.02) ** 0.5 : 9e3, w.key ?? 0.17);
+    (u.uDark.value as Vector2).set(w.gas ? 2.6e4 / Math.max(w.light, 0.02) ** 0.5 : 4e4, (w.key ?? 0.17) * (1 - 0.6 * smooth(-lowest, -1.5, Math.min(10, -w.to))));
+    // (The eye makes up for most of the dusk, never for all of it: evening still looks like evening.)
     u.uLast.value = this.meters[this.turn].texture;
     this.turn = 1 - this.turn;
     this.run(this.meter, this.meters[this.turn]);

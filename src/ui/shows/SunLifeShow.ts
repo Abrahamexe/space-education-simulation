@@ -502,6 +502,7 @@ export class SunLifeShow {
   private readonly keys = (e: KeyboardEvent): void => {
     const { el } = this;
     if (!el) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const slider = (e.target as HTMLElement).matches?.('input');
     e.stopImmediatePropagation();
     if (e.key === 'Escape' || e.code === 'KeyX') this.close();
