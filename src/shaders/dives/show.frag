@@ -42,10 +42,19 @@ float gully(vec2 p) {
 }
 #if KIND == 1 || KIND == 2
 /** The ground's height (m) at a place (m from the point under the eye), as fine as a pixel there shows. */
-float relief(vec2 p, float fine) {
+float swell(vec2 p) {
   float far = smoothstep(120.0, 2600.0, length(p));
 #if KIND == 1
-    float h = far * 210.0 * (fbm(p / 2300.0 + 3.0) - 0.36) + 0.5 * (grain(p / 14.0).x - 0.5);
+  return (far > 0.0 ? far * 210.0 * (fbm(p / 2300.0 + 3.0) - 0.36) : 0.0) + 0.5 * (grain(p / 14.0).x - 0.5);
+#else
+  return (far > 0.0 ? far * 95.0 * smoothstep(0.10, 0.85, gully(p / 3300.0)) : 0.0) + 0.11 * (grain(p / 4.2).x - 0.5);
+#endif
+}
+/** Stones and cracks on it (m), and the most they stand out. */
+const float STONES = KIND == 1 ? 0.11 : 0.085;
+float stones(vec2 p, float fine) {
+  float h = 0.0;
+#if KIND == 1
     if (fine < 0.25) {
       vec4 c = cells(p / 1.15 + 0.35 * (vec2(grain(p / 0.9).x, grain(p / 0.9 + 9.0).x) - 0.5));
       float plate = smoothstep(0.01, 0.075, c.x);
@@ -55,7 +64,6 @@ float relief(vec2 p, float fine) {
     }
     return h;
 #else
-  float h = far * 95.0 * smoothstep(0.10, 0.85, gully(p / 3300.0)) + 0.11 * (grain(p / 4.2).x - 0.5);
   if (fine < 0.05) {
     // Rounded cobbles of water ice, on sand.
     vec4 c = cells(p / 0.19);
@@ -69,6 +77,7 @@ float relief(vec2 p, float fine) {
   return h;
 #endif
 }
+float relief(vec2 p, float fine) { return swell(p) + stones(p, fine); }
 #endif
 #if KIND > 0
 vec3 floor_(vec3 d, float way) {
@@ -107,7 +116,9 @@ vec3 floor_(vec3 d, float way) {
     bool hit = false;
     for (int i = 0; i < 90; i++) {
       vec2 p = d.xz * a;
-      gap = eye + d.y * a - relief(p, a * uLens.y * uPx.y * 2.0);
+      gap = eye + d.y * a - swell(p);
+      // The stones count only once the ray is down among them.
+      gap -= gap > 2.0 * STONES ? STONES : stones(p, a * uLens.y * uPx.y * 2.0);
       if (gap < 0.0004 * a + 0.0005) { hit = true; break; }
       last = a;
       a += max(gap * 0.5, 0.0015 * a + 0.002);
