@@ -78,6 +78,8 @@ export interface Body {
   fix: V3;
   /** How much that counts for the stars near it: its mass, in the Milky Way's, less what has been stripped. */
   hold: number;
+  /** How far out (kpc) its stars go along with its centre: less while another galaxy tears at it. */
+  reach: number;
 }
 
 /** One galaxy's pull at a place, added to `out`. */
@@ -96,6 +98,8 @@ export function pull(b: Body, n: V3, x: V3, out: V3, soft = 0.02): V3 {
   return out;
 }
 
+/** The carrying ends well before the other galaxy: reaching across it, it would sling stars out of both. */
+const reachOf = (c: V3[]) => Math.min(90, Math.max(8, 0.4 * Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1], c[0][2] - c[1][2])));
 /** The four galaxies as they are at a time (Gyr) of a future. */
 export function bodiesAt(f: Future, t: number): Body[] {
   const at = (q: number) => {
@@ -128,6 +132,7 @@ export function bodiesAt(f: Future, t: number): Body[] {
       disc: [GMYR * b.disc * own, b.a + (0.6 - b.a) * puff, b.b + (3.2 - b.b) * puff, b.rb],
       fix: [0, 0, 0],
       hold: (h.mass / 1e12) * own * own,
+      reach: k < 2 ? reachOf(c) : 10,
     };
   });
   const s = 0.02;
@@ -149,7 +154,7 @@ export function field(b: Body[], x: V3): V3 {
   let s = 0;
   for (let k = 0; k < 4; k++) {
     pull(b[k], SPINS[k], x, out);
-    const q = ((x[0] - b[k].c[0]) ** 2 + (x[1] - b[k].c[1]) ** 2 + (x[2] - b[k].c[2]) ** 2) / (k < 2 ? 8100 : 100);
+    const q = ((x[0] - b[k].c[0]) ** 2 + (x[1] - b[k].c[1]) ** 2 + (x[2] - b[k].c[2]) ** 2) / b[k].reach ** 2;
     // Between two galaxies a star goes with the nearer; far from all of them it goes alone.
     const w = b[k].hold / (1 + q * q) / (0.02 + q);
     for (let i = 0; i < 3; i++) f[i] += b[k].fix[i] * w;

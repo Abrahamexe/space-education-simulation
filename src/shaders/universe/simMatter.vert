@@ -15,6 +15,7 @@ uniform float uScale;
 uniform float uUnit;      // scene units per Mpc
 uniform float uBrightness;
 uniform float uEarly;
+uniform float uKeen;     // 1: density as it is; more: its small early differences drawn larger
 uniform float uSlab;     // only |z| < uSlab (0: all)
 uniform float uBox;      // box side (Mpc)
 uniform float uDepth;    // depth of the start points (Mpc): the slab and what flows into it
@@ -63,7 +64,7 @@ void main() {
   float size = uSpacing * clamp(pow(rho, -0.3333), 0.3, 1.5);
   float gain = (uSpacing / size) * (uSpacing / size) * uSpacing;
   // Range compression: knots a hundred times the mean stay blue or orange instead of burning white.
-  gain *= pow(max(rho, 1.0), -0.42);
+  gain *= pow(max(rho, 1.0), -0.55);
 #if KIND == 1
   // Gas: heated as it falls in. Cool and nearly dark in the web, glowing where it is shocked.
   float hot = smoothstep(1.3, 6.0, rho);
@@ -72,14 +73,15 @@ void main() {
   size *= 1.9;
   gain /= 3.6;
 #else
-  float dense = smoothstep(0.8, 14.0, rho);
+  float shown = pow(rho, uKeen);
+  float dense = smoothstep(0.8, 14.0, shown);
   vec3 web = mix(vec3(0.09, 0.17, 0.62), mix(vec3(0.2, 0.4, 1.0), vec3(0.42, 0.62, 1.0), smoothstep(0.35, 1.0, dense)), smoothstep(0.0, 0.35, dense));
   // Early on: the CMB-like seed pattern (blue below the mean, orange above).
   float s = t.w;
   vec3 seed = s < 0.0 ? mix(vec3(0.34, 0.42, 0.75), vec3(0.05, 0.14, 0.8), clamp(-s * 0.55, 0.0, 1.0))
                       : mix(vec3(0.75, 0.55, 0.42), vec3(1.0, 0.34, 0.06), clamp(s * 0.55, 0.0, 1.0));
   vColor = mix(web, seed, uEarly);
-  float weight = mix(smoothstep(0.5, 2.6, rho), 0.55, uEarly);
+  float weight = mix(smoothstep(0.5, 2.6, shown), 0.55, uEarly);
   size *= mix(1.5, 2.2, uEarly);
   gain /= mix(1.0, 2.2, uEarly);
 #endif

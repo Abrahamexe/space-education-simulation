@@ -12,6 +12,7 @@ import type { CloseView } from '../universe/CloseUps';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
 import { LESSON_LIST, openLesson } from './lessons/lessons';
+import { FirstLightShow } from './shows/FirstLightShow';
 import { FuturesShow } from './shows/FuturesShow';
 import { WavesShow } from './shows/WavesShow';
 import type { DrillItem, DrillPage, DrillRow } from './DrillMenu';
@@ -173,6 +174,9 @@ export class UniverseHud {
   /** The Milky Way and Andromeda in the futures the measurements allow, a scene of its own. */
   private readonly futures: FuturesShow;
 
+  /** From the first light to today's web, a scene of its own. */
+  private readonly dawn: FirstLightShow;
+
   constructor(
     engine: Engine,
     private readonly view: UniverseView,
@@ -180,6 +184,7 @@ export class UniverseHud {
   ) {
     this.waves = new WavesShow(engine, view);
     this.futures = new FuturesShow(engine, view, (text) => this.showCard(tx('Andromeda ile gelecek'), '', text));
+    this.dawn = new FirstLightShow(engine, view);
     // Landmarks plus the brighter Local Group members.
     const dwarfs = new Set(DWARFS.map((x) => x.name));
     const local: UniverseTarget[] = data.localGroup
@@ -307,6 +312,7 @@ export class UniverseHud {
     );
     this.waves.attach(() => this.menu.refresh('waves'), (id) => this.menu.setCurrent(id ?? this.selected));
     this.futures.attach((id) => this.menu.setCurrent(id ?? this.selected));
+    this.dawn.attach((id) => this.menu.setCurrent(id ?? this.selected));
     // The column and the layer switches follow the camera: places of this scale, layers seen from here.
     this.syncMenu = () => {
       for (const b of layerRows) b.hidden = !view.layerSeen(b.dataset.layer as LayerKey);
@@ -445,11 +451,11 @@ export class UniverseHud {
 
   /** Fly to a place by its id (the search of another view, the sky's "Uzayda göster"). */
   get selectedId(): string | null {
-    return this.waves.currentId ?? this.futures.currentId ?? this.selected;
+    return this.waves.currentId ?? this.futures.currentId ?? this.dawn.currentId ?? this.selected;
   }
 
   async goPlace(id: string): Promise<void> {
-    if ((await this.waves.openId(id)) || this.futures.openId(id)) return;
+    if ((await this.waves.openId(id)) || this.futures.openId(id) || this.dawn.openId(id)) return;
     const t = this.items.find((x) => x.t.def.id === id)?.t;
     if (t) return this.go(t);
     // One of the full list, which may have to be fetched first.
@@ -560,9 +566,9 @@ export class UniverseHud {
     this.card.dataset.open = 'true';
   }
 
-  /** The menu below the places. Each stands at one scale only: Andromeda's future at home, the mergers, seen from everywhere, at the widest. */
+  /** The menu below the places. Each stands at one scale only: Andromeda's future at home, the first light and the mergers, seen from everywhere, at the widest. */
   private learnItems(scale: UniverseScale): DrillItem[] {
-    if (scale === 'observable') return [this.waves.section];
+    if (scale === 'observable') return [this.dawn.section, this.waves.section];
     if (scale !== 'local') return [];
     return [this.futures.section, 'gap', { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() }];
   }
@@ -577,7 +583,7 @@ export class UniverseHud {
     for (const d of [...EXTRAGALACTIC, ...DEEP_SKY]) add(mapIdOf(d.id), d.name);
     for (const e of list ?? []) add(e.twin, wordsOf(e));
     const places = this.menu.searchItems().map((p) => (more.has(p.id) ? { ...p, words: `${p.words ?? ''}${more.get(p.id)}` } : p));
-    return [...places, ...this.waves.searchItems(), ...this.futures.searchItems(), ...(this.found ?? [])];
+    return [...places, ...this.waves.searchItems(), ...this.futures.searchItems(), ...this.dawn.searchItems(), ...(this.found ?? [])];
   }
 
   /** The full list, while the search box waits for it (null: it is here). */

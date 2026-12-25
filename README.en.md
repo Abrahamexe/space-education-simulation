@@ -209,6 +209,8 @@ The disc, the bar and the dust of the Galaxy are a volume traced ray by ray on t
 
 **A future with Andromeda**: the ten billion years ahead of the two galaxies. It is not certain that they will collide; every roll of the dice draws another future from within the errors of measurement, and hundreds of thousands of stars are moved by gravity.
 
+**First light**: from the bright fog 100 thousand years after the Big Bang to the first stars and today’s cosmic web, on a single line of time.
+
 ## Universe map
 
 <table>

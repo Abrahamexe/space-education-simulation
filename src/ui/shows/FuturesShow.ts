@@ -274,11 +274,17 @@ export class FuturesShow {
     // One round galaxy with room about it, once they are one.
     const { merged } = this.future!;
     const settled = merged === null ? 0 : MathUtils.smoothstep(t, merged + 0.1, merged + 1.2);
-    const wide = Math.min(0.6, 0.31 * (window.innerWidth / window.innerHeight));
+    const wide = Math.min(0.54, 0.28 * (window.innerWidth / window.innerHeight));
     const reach = MathUtils.lerp(phone ? 120 : 84, (gap / 2 + 24 + settled * 26) / wide, close) * this.zoom;
     // Both on a level: the picture leans with the line between them.
     const across = b.clone().sub(a).normalize();
-    const up = UP.clone().addScaledVector(across, -UP.dot(across) * close * (1 - MathUtils.smoothstep(Math.abs(across.y), 0.8, 0.97)));
+    const flat = across.addScaledVector(back, -across.dot(back));
+    const up = UP.clone();
+    if (flat.lengthSq() > 0.02) {
+      const level = new Vector3().crossVectors(back, flat.normalize());
+      if (level.dot(this.up) < 0) level.negate();
+      up.lerp(level, close * (1 - settled));
+    }
     this.up.lerp(up.normalize(), this.jump ? 1 : 1 - Math.exp(-dt * 1.2)).normalize();
     const target = a.clone().lerp(b, 0.5 * close);
     const k = this.jump ? 1 : 1 - Math.exp(-dt * 4);
@@ -313,12 +319,13 @@ export class FuturesShow {
     }
     const floor = window.innerHeight - this.el!.querySelector('footer')!.getBoundingClientRect().height - 24;
     const head = this.el!.querySelector('header')!.getBoundingClientRect();
+    const side = this.el!.querySelector('aside')!.getBoundingClientRect();
     const placed: { x: number; y: number; w: number }[] = [];
     for (const { el, at } of this.names) {
       const p = at();
       const q = p && space.project(p);
       const w = el.offsetWidth;
-      let show = !!q && q.y > 20 && q.y < floor && q.x > 8 && q.x + w + 12 < window.innerWidth && !(q.y < head.bottom && (q.x < window.innerWidth * 0.45 || window.innerWidth < 760));
+      let show = !!q && q.y > 20 && q.y < floor && q.x > 8 && q.x + w + 12 < window.innerWidth && !(q.y < head.bottom && (q.x < window.innerWidth * 0.45 || window.innerWidth < 760)) && !(q.x + w + 16 > side.left && q.x < side.right && q.y > side.top - 14 && q.y < side.bottom + 14);
       if (q && show) {
         show = !placed.some((o) => Math.abs(q.y - o.y) < 17 && q.x < o.x + o.w + 8 && q.x + w + 8 > o.x);
         if (show) {

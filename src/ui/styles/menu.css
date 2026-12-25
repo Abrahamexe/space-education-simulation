@@ -3711,6 +3711,24 @@ body.deep-on .label[data-kind='pin'] {
   font-size: 15px;
 }
 
+/* "İlk ışık": its fog is bright, so the words stand on a shade. */
+.firstlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 58% 52% at 0 0, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.5) 45%, transparent);
+  pointer-events: none;
+}
+
+:root.vw-760 .firstlight::before {
+  background: linear-gradient(rgb(0 0 0 / 0.68), rgb(0 0 0 / 0.5) 24%, transparent 42%);
+}
+
+:root.vw-760 .firstlight dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 /* Every 2 billion years a line, its years at the line's right. */
 .futures .deep-periods span {
   justify-content: flex-start;

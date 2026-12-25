@@ -38,8 +38,11 @@ import { temperatureColor } from '../../galaxy/objects/common';
 import { habitableZone } from '../../physics/habitable';
 import airFrag from '../../shaders/sunlife/air.frag?raw';
 import basicVert from '../../shaders/sunlife/basic.vert?raw';
+import biteFrag from '../../shaders/sunlife/bite.frag?raw';
+import discFrag from '../../shaders/sunlife/disc.frag?raw';
 import earthFrag from '../../shaders/sunlife/earth.frag?raw';
 import nebulaFrag from '../../shaders/sunlife/nebula.frag?raw';
+import windFrag from '../../shaders/sunlife/wind.frag?raw';
 
 /** Solar radius and the Earth's in AU: the scene's unit. */
 export const SUN_AU = 1 / 215.032;
@@ -122,6 +125,9 @@ interface World {
   point: (E: number, out: Vector3) => Vector3;
 }
 
+const WHITE = new Color(1, 1, 1);
+const EMBER = new Color(1, 0.5, 0.18);
+
 const dotMaterial = (color: Color) =>
   new ShaderMaterial({
     transparent: true,
@@ -130,6 +136,14 @@ const dotMaterial = (color: Color) =>
     vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform float uSize;\nvoid main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uSize;\n#include <logdepthbuf_vertex>\n}`,
     fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform vec3 uColor; uniform float uShow;\nvoid main() {\n#include <logdepthbuf_fragment>\nfloat r = length(gl_PointCoord - 0.5) * 2.0; float a = (1.0 - smoothstep(0.6, 0.9, r)) * uShow; if (a < 0.01) discard; gl_FragColor = vec4(uColor, a); }`,
   });
+
+/** Radii of the birth disc and of the shed shells as drawn (AU). */
+const DISC_AU = 26;
+const WIND_AU = 6.5;
+/** A world going under: seconds until it is gone, how far round it comes meanwhile, and until its last trace has faded. */
+const SINK_S = 3.4;
+const SWEEP = 2.3;
+const BITE_S = 7.5;
 
 const KINDS: StarKind[] = ['sunlike', 'giant', 'hot', 'white'];
 
@@ -146,6 +160,12 @@ export class SunLifeScene {
   private readonly globe: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly air: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly gas: Mesh<SphereGeometry, ShaderMaterial>;
+  private readonly disc: Mesh<SphereGeometry, ShaderMaterial>;
+  private readonly wind: Mesh<SphereGeometry, ShaderMaterial>;
+  private readonly bite: Mesh<SphereGeometry, ShaderMaterial>;
+  private readonly spark: Mesh<PlaneGeometry, ShaderMaterial>;
+  /** The world going under, since when, and how large the Sun was. */
+  private sinking: { id: string; from: number; start: number; radius: number } | null = null;
   private readonly tilt = new Group();
   private readonly v = new Vector3();
   private readonly m = new Matrix4();
@@ -163,6 +183,9 @@ export class SunLifeScene {
     for (const k of KINDS) {
       const s = new AnimatedStar(1, 1, 5772, k, 7);
       s.become(5772, 0);
+      // Seen beside round orbits, a giant that is far out of round looks like a fault.
+      if (k === 'giant') s.surface.material.uniforms.uLump.value = 0.016;
+      s.hidePuffs();
       this.stars.set(k, s);
       scene.add(s.group);
     }
@@ -233,8 +256,30 @@ export class SunLifeScene {
     this.gas.renderOrder = -5;
     this.gas.rotation.set(0.5, 0, 0.62);
     LowRes.apply(this.gas, 1.4);
-    scene.add(this.sky, this.gas, this.zone.mesh, this.glare, this.today, this.tilt);
-    for (const o of [this.sky, this.glare, this.today, this.globe, this.air]) o.frustumCulled = false;
+    const volume = (name: string, frag: string, radius: number, uniforms: Record<string, { value: unknown }>) => {
+      const m = new Mesh(new SphereGeometry(1, 48, 32), new ShaderMaterial({
+        vertexShader: basicVert, fragmentShader: frag, transparent: true, depthTest: false, depthWrite: false, side: BackSide,
+        blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: SrcAlphaFactor,
+        uniforms: { uEye: { value: new Vector3() }, uR: { value: radius }, uTime: { value: 0 }, uFade: { value: 0 }, ...uniforms },
+      }));
+      m.name = name;
+      m.scale.setScalar(radius);
+      m.frustumCulled = false;
+      m.renderOrder = -5;
+      LowRes.apply(m, 1.4);
+      return m;
+    };
+    this.disc = volume('birth-disc', discFrag, DISC_AU, {});
+    this.wind = volume('shed-shells', windFrag, WIND_AU, { uSun: { value: 1 } });
+    this.bite = new Mesh(new SphereGeometry(1, 96, 64), new ShaderMaterial({
+      vertexShader: basicVert, fragmentShader: biteFrag, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uStart: { value: 0 }, uT: { value: 0 }, uSweep: { value: SWEEP }, uSink: { value: SINK_S } },
+    }));
+    this.bite.renderOrder = 11;
+    this.spark = new Mesh(quad, new ShaderMaterial({ vertexShader: GLARE_VERT, fragmentShader: GLARE_FRAG, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending, uniforms: { uHalf: { value: { x: 0.2, y: 0.2 } }, uTint: { value: new Color(1, 0.72, 0.42) }, uPower: { value: 1 } } }));
+    this.spark.renderOrder = 12;
+    scene.add(this.sky, this.gas, this.disc, this.wind, this.zone.mesh, this.bite, this.spark, this.glare, this.today, this.tilt);
+    for (const o of [this.bite, this.spark, this.sky, this.glare, this.today, this.globe, this.air]) o.frustumCulled = false;
   }
 
   private world(p: { id: string; name: string; orbit: Record<'a' | 'e' | 'I' | 'varpi' | 'Omega' | 'L', number[]>; render: { orbitColor?: number[] } }): World {
@@ -276,7 +321,7 @@ export class SunLifeScene {
   }
 
   /** Everything as it is at an age. `gone`: which worlds the Sun has taken. */
-  set(s: SunState, gone: ReadonlySet<string>, view: SunView, blown: number, dt: number): void {
+  set(s: SunState, gone: ReadonlySet<string>, view: SunView, blown: number, shed: number, dt: number): void {
     this.time += dt;
     const { time, camera } = this;
     const eye = camera.position;
@@ -309,6 +354,8 @@ export class SunLifeScene {
     // ---- Orbits: as the Sun grows lighter they widen -------------------------------------------
     const far = eye.length();
     const orbits = view === 'orbits' || view === 'sun';
+    // While the disc is there the planets are only growing in it.
+    const grown = MathUtils.smoothstep(Math.log10(Math.max(s.age, 1)), 6.3, 7.2);
     for (const w of this.worlds) {
       const on = orbits && !gone.has(w.id);
       w.group.visible = on;
@@ -321,9 +368,13 @@ export class SunLifeScene {
       w.point(w.phase, w.at).multiplyScalar(k * w.a);
       const near = (w.a * k - s.radius) / (w.a * k);
       w.line.material.opacity = 0.62 * MathUtils.smoothstep(far / w.a, 0.25, 1.2) * (1 - MathUtils.smoothstep(far / w.a, 30, 90)) + 0.3 * (1 - MathUtils.smoothstep(near, 0, 0.12));
+      w.line.material.opacity *= grown;
+      // Close above the giant's gas a world glows and boils away.
+      const hot = 1 - MathUtils.smoothstep(near, 0.02, 0.3);
+      (w.dot.material.uniforms.uColor.value as Color).copy(w.color).lerp(WHITE, 0.35).lerp(EMBER, hot);
       w.dot.position.copy(w.point(w.phase, this.v));
       w.dot.material.uniforms.uShow.value = Math.min(1, w.line.material.opacity * 2.2);
-      w.dot.material.uniforms.uSize.value = 9 * Math.min(window.devicePixelRatio, 2);
+      w.dot.material.uniforms.uSize.value = (9 + 3 * hot) * Math.min(window.devicePixelRatio, 2);
       const trail = w.group.getObjectByName('trail') as Line<BufferGeometry, LineBasicMaterial>;
       trail.material.opacity = Math.min(1, w.line.material.opacity * 1.8);
       const pos = trail.geometry.getAttribute('position') as BufferAttribute;
@@ -340,7 +391,7 @@ export class SunLifeScene {
         this.inner = hz.conservativeInner;
         this.zone.rebuild(undefined, hz);
       }
-      this.zone.mesh.material.uniforms.uOpacity.value = 0.5 * MathUtils.smoothstep(far / hz.conservativeInner, 0.5, 1.6) * (1 - MathUtils.smoothstep(far / hz.conservativeInner, 40, 120));
+      this.zone.mesh.material.uniforms.uOpacity.value = 0.5 * grown * MathUtils.smoothstep(far / hz.conservativeInner, 0.5, 1.6) * (1 - MathUtils.smoothstep(far / hz.conservativeInner, 40, 120));
     }
     // Today's Sun, for its size.
     const ring = SUN_AU / s.radius;
@@ -355,7 +406,68 @@ export class SunLifeScene {
 
     this.setEarth(s, view, dt);
     this.setGas(s, view, blown);
+    this.setShed(s, orbits, shed, grown, dt);
+    this.setBite(s, orbits, gone);
     this.paintSky(s, view);
+  }
+
+  private setShed(s: SunState, orbits: boolean, shed: number, grown: number, dt: number): void {
+    const { camera, time } = this;
+    const eye = camera.position;
+    const d = this.disc.material.uniforms;
+    // From close by the Sun one looks out through the hole in its middle.
+    d.uFade.value = orbits ? (1 - grown) * MathUtils.smoothstep(eye.length(), 1.5, 6) : 0;
+    this.disc.visible = d.uFade.value > 0.004;
+    (d.uEye.value as Vector3).copy(eye);
+    d.uTime.value = time;
+    const w = this.wind.material.uniforms;
+    this.shed += ((orbits ? shed : 0) - this.shed) * (1 - Math.exp(-dt * 2.2));
+    w.uFade.value = this.shed;
+    this.wind.visible = this.shed > 0.01;
+    (w.uEye.value as Vector3).copy(eye);
+    w.uSun.value = s.radius;
+    w.uTime.value = time;
+  }
+  private shed = 0;
+
+  /** The Sun's gas has just reached this world. */
+  sink(id: string, radius: number): void {
+    const w = this.worlds.find((o) => o.id === id)!;
+    this.sinking = { id, from: this.time, start: Math.atan2(-w.at.z, w.at.x), radius };
+  }
+
+  private setBite(s: SunState, orbits: boolean, gone: ReadonlySet<string>): void {
+    const { sinking, bite, spark, camera } = this;
+    const t = sinking ? this.time - sinking.from : 0;
+    // Gone back in time, or the Sun has shrunk away from the place.
+    if (sinking && (t > BITE_S || !gone.has(sinking.id) || s.radius < sinking.radius * 0.7)) this.sinking = null;
+    bite.visible = spark.visible = !!this.sinking && orbits;
+    if (!bite.visible || !sinking) return;
+    bite.scale.setScalar(s.radius * 1.004);
+    bite.material.uniforms.uStart.value = sinking.start;
+    bite.material.uniforms.uT.value = t;
+    const p = this.sinkPlace(spark.position)!;
+    // Light over the edge of the Sun, hidden while the place is on its far side.
+    const facing = p.dot(camera.position) / (p.length() * camera.position.length());
+    const after = Math.max(0, t - SINK_S);
+    const wide = 0.09 + 0.2 * MathUtils.smoothstep(after, 0, 0.35);
+    spark.material.uniforms.uHalf.value = { x: (wide * window.innerHeight) / window.innerWidth, y: wide };
+    spark.material.uniforms.uPower.value = MathUtils.smoothstep(facing, -0.05, 0.25) * MathUtils.smoothstep(t, 0, 0.25) * (after ? 1.5 * Math.exp(-after / 0.7) : 0.9);
+  }
+
+  /** Where the world going under is just now (null: none is). */
+  sinkPlace(out: Vector3): Vector3 | null {
+    const o = this.sinking;
+    if (!o) return null;
+    const a = o.start + SWEEP * Math.min((this.time - o.from) / SINK_S, 1);
+    return out.set(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(this.bite.scale.x);
+  }
+  /** From where the place it goes under is best seen: an angle round the Sun. */
+  get sinkYaw(): number | null {
+    return this.sinking && this.time - this.sinking.from < SINK_S + 1 ? this.sinking.start + SWEEP * 0.6 + Math.PI / 2 : null;
+  }
+  get sinkingId(): string | null {
+    return this.sinking && this.time - this.sinking.from < SINK_S ? this.sinking.id : null;
   }
 
   /** The circle drawn for size: today's Sun, or the Earth. */

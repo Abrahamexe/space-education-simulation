@@ -498,6 +498,15 @@ Kestirim: Plüton ile TRAPPIST-1e'nin arazisi, bulutların biçimi, Kepler-16b i
 | Samanyolu'nun üstten görünüşü | NASA/JPL-Caltech/ESO/R. Hurt (çizim) |
 | Güneş'ten görünen Samanyolu | ESO/S. Brunier panoraması |
 
+## İlk ışık (src/physics/earlyUniverse.ts, src/universe/shows/FirstLightScene.ts)
+
+| Veri | Kaynak |
+|---|---|
+| Evrenin yaşı, boyu ve sıcaklığı | Planck 2018 (ΛCDM); bugünkü sıcaklık 2,7255 K: Fixsen 2009 |
+| Yıldız doğumlarının doruğu | Madau & Dickinson 2014 |
+| Maddenin akışı | Zeldoviç yaklaşımı, rastgele başlangıç; gerçek galaksilerin haritası değildir |
+| Sisin dokusu, ilk yıldızlar, iyonlaşma kabarcıkları | Çizim |
+
 ## Dalış (src/physics/dives.ts, src/config/dives.ts, src/shaders/dives)
 
 | Veri | Kaynak |

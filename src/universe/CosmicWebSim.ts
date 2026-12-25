@@ -100,6 +100,7 @@ export class CosmicWebSim {
         uBrightness: { value: 1 },
         uA: { value: 1 },
         uEarly: { value: 0 },
+        uKeen: { value: 1 },
         uSlab: { value: 0 },
         uBox: { value: SIM_BOX },
         ...extra,

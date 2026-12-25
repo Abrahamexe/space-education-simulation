@@ -75,13 +75,18 @@ void main() {
   }
   float burst = g < 2 ? uBurst[g] : 0.0;
   // The star's own colour, once its place in the disc says nothing any more.
-  vec3 own = kind == 1 ? mix(vec3(1.0, 0.82, 0.62), vec3(1.0, 0.93, 0.84), dice) : mix(vec3(0.7, 0.82, 1.0), vec3(1.0, 0.9, 0.78), clamp(uAge * 1.3 + dice * 0.25, 0.0, 1.0));
+  vec3 own = kind == 1 ? mix(vec3(1.0, 0.76, 0.52), vec3(1.0, 0.88, 0.72), dice) : mix(vec3(0.42, 0.62, 1.0), vec3(1.0, 0.9, 0.78), clamp(uAge * 1.3 + dice * 0.25, 0.0, 1.0));
   col = mix(own, col, calm);
-  light = mix(kind == 2 ? 0.8 + 2.2 * burst : 0.8, light, calm);
+  // Tails are drawn out of the discs' edges, where the gas and the young stars are: blue, and lit up by new ones.
+  light = mix(kind == 2 ? 2.1 + 2.4 * burst : 0.38, light, calm);
+  if (kind == 2) {
+    light *= 1.0 + 1.5 * burst * calm;
+    col = mix(col, vec3(0.5, 0.7, 1.0), 0.55 * burst);
+  }
   // Where stars lie thinner each stands for a wider piece.
   float smoothR = 0.19 + 0.016 * min(length(d), 60.0) * (1.0 - calm * 0.5) * (1.0 + uAge);
   // Thrown out, they are dust of light, not discs out of focus.
-  smoothR = min(smoothR, 0.42);
+  smoothR = min(smoothR * (1.0 + 0.5 * (1.0 - calm)), 0.62);
   vSharp = 0.0;
   vDust = 0.0;
   if (kind == 0) {
@@ -92,15 +97,21 @@ void main() {
     light *= mix(0.35 + 1.0 * arm, 1.0, 1.0 - calm) * (1.0 - 0.75 * uAge);
   } else if (kind == 3) {
     // Clusters just born, pink where their light sets the gas aglow.
-    float born = clamp(mix(0.0, smoothstep(0.35, 0.8, arm), calm) + burst, 0.0, 1.0) * (1.0 - uAge);
+    float born = clamp(smoothstep(0.35, 0.8, arm) * calm + 0.25 * (1.0 - calm) + 0.6 * burst, 0.0, 1.0) * (1.0 - uAge);
     col = dice < 0.4 ? vec3(1.0, 0.36, 0.44) : vec3(0.6, 0.78, 1.0);
-    light = born * (2.0 + 9.0 * dice * dice);
+    light = born * (2.0 + 9.0 * dice * dice) * (1.0 + 0.6 * burst);
     vSharp = 1.0;
-    smoothR = 0.05;
+    smoothR = mix(0.05, 0.12, max(burst, 1.0 - calm));
   } else if (kind == 4) {
-    vDust = mix(0.16, 0.25 + 1.5 * arm, calm) * (1.0 - 0.9 * uAge) * smoothstep(0.6, 3.0, R) * exp(-max(R - 9.0, 0.0) / 6.0);
-    smoothR = mix(0.5, 0.2, calm);
+    vDust = mix(0.42, 0.25 + 1.5 * arm, calm) * (1.0 - uAge) * smoothstep(0.6, 3.0, R) * exp(-max(R - 9.0, 0.0) / 6.0);
+    smoothR = mix(0.34, 0.2, calm);
     light = 0.0;
+  }
+  // Gas driven to the middle by the passage: a burst of births round the centre.
+  if (kind != 4) {
+    float core = burst * exp(-dot(d, d) / 7.0);
+    light *= 1.0 + 1.6 * core;
+    col = mix(col, vec3(0.78, 0.84, 1.0), 0.55 * core);
   }
   // A galaxy out of the way of the others keeps some stars of its edge very faint: their weight falls with the disc's own light.
   col = mix(col, vec3(1.0, 0.72, 0.47) * 0.9, 0.7 * uAge);
@@ -109,7 +120,7 @@ void main() {
   gl_Position = uProj * at;
   float far = length(x - uEye);
   float want = 2.0 * smoothR * uFocal / far;
-  float px = clamp(want, vSharp > 0.5 ? 1.6 : 1.35, uInside > 0.5 ? mix(56.0, 150.0, calm) : mix(16.0, 72.0, calm));
+  float px = clamp(want, vSharp > 0.5 ? 1.6 : 1.35, uInside > 0.5 ? mix(18.0, 150.0, calm * (1.0 - uAge)) : mix(16.0, 72.0, calm));
   gl_PointSize = px;
   // The light of one star's worth, spread over the points it covers: a disc is as bright near as far.
   float unit = uFocal / far;

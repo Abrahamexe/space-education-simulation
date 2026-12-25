@@ -9,6 +9,7 @@
 uniform float uTime;
 uniform vec3 uAxis;
 uniform float uIntensity;
+uniform float uPuff;       // a giant's clouds of shed gas (0: drawn elsewhere)
 uniform float uFade;
 uniform float uExtent;
 uniform float uSwirl;
@@ -56,7 +57,7 @@ void main() {
   float shed = pow(vFbm(d * (1.7 + 0.5 * x) + w * 2.2 + uSeed, 2.0, 6), 1.7);
   c = uTint * exp(-x * 3.2) * (0.16 + 1.5 * shed);
   float puff = smoothstep(0.52, 0.76, vFbm(q * 1.5 + w * 2.6 + uSeed * 2.0 - d * flow * 0.4, 1.6, 7));
-  c += uTint * uTint * puff * exp(-x * 1.15) * smoothstep(0.03, 0.5, x) * 0.62;
+  c += uPuff * uTint * uTint * puff * exp(-x * 1.15) * smoothstep(0.03, 0.5, x) * 0.62;
 #elif KIND == 1 || KIND == 2
 #if KIND == 1
   float ray = pow(vFbm(d * 6.5 + uSeed, 6.5, 5), 2.0) * 2.2;

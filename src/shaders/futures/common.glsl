@@ -6,6 +6,7 @@ uniform vec3 uE[4];      // a fixed direction in each disc
 uniform vec4 uHalo[4];   // G·M/m(c), scale radius, virial radius, G·M of the bulge
 uniform vec4 uDisc[4];   // G·M, a, b (Miyamoto–Nagai), the bulge's a
 uniform vec4 uFix[4];    // what a galaxy's own path asks for beyond the others' pull at its centre, and its hold on stars
+uniform vec4 uReach;     // how far out (kpc) stars go along with each centre
 uniform ivec2 uGrid;
 
 const float PI = 3.141592653589793;
@@ -32,7 +33,7 @@ vec3 field(vec3 x) {
   vec4 w;
   for (int k = 0; k < 4; k++) {
     vec3 d = x - uC[k];
-    float q = dot(d, d) / (k < 2 ? 8100.0 : 100.0);
+    float q = dot(d, d) / (uReach[k] * uReach[k]);
     w[k] = uFix[k].w / (1.0 + q * q) / (0.02 + q);
   }
   float s = w.x + w.y + w.z + w.w;

@@ -31,11 +31,12 @@ export const SUN_STOPS: readonly SunStop[] = [
   {
     id: 'birth',
     age: 4e5,
-    view: 'sun',
-    title: tx('Büzülen gaz topu'),
+    view: 'orbits',
+    half: 9,
+    title: tx('Doğum diski'),
     lead: tx('Güneş daha yeni doğdu: bugünkünden büyük, serin ve parlak.'),
-    text: tx('Henüz çekirdeğinde hidrojen yanmıyor; ısısı büzülmekten geliyor. Çevresindeki gaz ve toz diskinde gezegenler oluşuyor. Disk burada çizilmedi.'),
-    words: 'birth protostar t tauri doğum önyıldız',
+    text: tx('Henüz çekirdeğinde hidrojen yanmıyor; ısısı büzülmekten geliyor. Çevresindeki gaz ve toz diskinde gezegenler oluşuyor; büyüyen devler yollarını temizleyip boşluklar açıyor. Disk birkaç milyon yılda dağıldı. Biçimi, başka genç yıldızların diskleri örnek alınarak çizildi.'),
+    words: 'disk protoplanetary büzülen gaz topu birth protostar t tauri doğum önyıldız',
   },
   {
     id: 'young',
@@ -77,7 +78,7 @@ export const SUN_STOPS: readonly SunStop[] = [
   },
   {
     id: 'mercury',
-    at: 0.566,
+    at: 0.5745,
     view: 'orbits',
     half: 1.15,
     title: tx('Merkür yutuluyor'),

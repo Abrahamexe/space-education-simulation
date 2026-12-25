@@ -209,6 +209,8 @@ Galaksinin diski, çubuğu ve tozu, ekran kartında ışın ışın izlenen bir 
 
 **Andromeda ile gelecek**: iki galaksinin önündeki on milyar yıl. Çarpışıp çarpışmayacakları kesin değildir; her zar atışında ölçümlerin hata payı içinden başka bir gelecek çekilir ve yüz binlerce yıldız kütleçekimiyle hesaplanır.
 
+**İlk ışık**: Büyük Patlama’dan 100 bin yıl sonraki parlak sisten ilk yıldızlara ve bugünkü kozmik ağa, tek bir zaman çizgisinde.
+
 ## Evren haritası
 
 <table>

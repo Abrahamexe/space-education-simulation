@@ -165,6 +165,7 @@ export class AnimatedStar {
           uExtent: { value: L.coronaExtent },
           uLimbRadius: { value: 1 },
           uIntensity: { value: L.corona },
+          uPuff: { value: 1 },
           uFade: this.fade,
           uSwirl: { value: 0 },
           uBreath: { value: 1 },
@@ -184,6 +185,11 @@ export class AnimatedStar {
   }
 
   private readonly fade = { value: 1 };
+
+  /** Its clouds are drawn by the scene it stands in. */
+  hidePuffs(): void {
+    this.corona.material.uniforms.uPuff.value = 0;
+  }
 
   /** For a star that changes with age: its temperature, and how far this kind of surface shows (1: alone). */
   become(tempK: number, fade: number): void {

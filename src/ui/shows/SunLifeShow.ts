@@ -199,18 +199,22 @@ export class SunLifeShow {
 
   /** Another view takes over: the camera starts from its own place. */
   private turnTo(v: SunView): void {
+    if (this.settled) this.engine.postfx.dissolve.start(700, 1);
     this.view = v;
     this.zoom = 1;
     this.jump = true;
     [this.yaw, this.pitch] = v === 'earth' ? [0, 0] : v === 'sun' ? [this.yaw, 0.12] : v === 'nebula' ? [0.5, 0.2] : [this.yaw, 0.62];
   }
 
+  /** A picture of this show has been drawn: another view melts into it. */
+  private settled = false;
   /** The next frame starts from the new view's own distance. */
   private jump = false;
 
   close(): void {
     if (!this.on) return;
     this.on = null;
+    this.settled = false;
     this.way = null;
     this.playing = false;
     this.off?.();
@@ -239,6 +243,14 @@ export class SunLifeShow {
     if (this.view === 'orbits') return (this.half / t) * 1.05 * (narrow > 1 ? Math.min(narrow, 2) * 0.86 : 1);
     if (this.view === 'nebula') return (Math.max(SunLifeScene.shell(this.blown(st)), 60) / t) * 1.5 * (narrow > 1 ? 1.5 : 1);
     return (st.radius / t) * 2.05 * (narrow > 1 ? (st.radius < SUN_AU / 12 ? 2.3 : 1.45) : 1);
+  }
+
+  private taken: ReadonlySet<string> = new Set();
+
+  /** How strongly gas is being shed, 0..1: the model's loss of mass along the line. */
+  private shedAt(s: number): number {
+    const w = 0.012;
+    return Math.min(1, Math.max(0, (this.state(s - w).mass - this.state(s + w).mass) / (2 * w) / 3)) ** 0.6 * (1 - MathUtils.smoothstep(s, 0.885, 0.9));
   }
 
   /** Years since the last great loss of gas. */
@@ -279,7 +291,11 @@ export class SunLifeShow {
       this.turnTo(can);
     }
     this.place(st, dt);
-    space.set(st, gone, this.view, blown, dt);
+    this.settled = true;
+    // The gas reaches a world: seen going under, unless the line of time was dragged far past it.
+    for (const w of gone) if (!this.taken.has(w) && this.s - this.takenAt.get(w)! < 0.03 && !calm()) space.sink(w, st.radius);
+    this.taken = gone;
+    space.set(st, gone, this.view, blown, this.shedAt(this.s), dt);
     this.name(st, gone);
     this.write(st, gone);
   }
@@ -288,6 +304,9 @@ export class SunLifeShow {
     const space = this.space!;
     const phone = window.innerWidth < 760;
     if (!this.dragging && !calm()) this.yaw += dt * (this.view === 'earth' ? 0 : 0.018);
+    // Round to the side where a world is going under.
+    const to = this.dragging || this.view === 'earth' ? null : space.sinkYaw;
+    if (to !== null) this.yaw += MathUtils.euclideanModulo(to - this.yaw + Math.PI, 2 * Math.PI) * dt * 1.5 - Math.PI * dt * 1.5;
     const eye = new Vector3();
     const up = new Vector3(0, 1, 0);
     if (this.view === 'earth') {
@@ -354,12 +373,13 @@ export class SunLifeShow {
         const o = this.zoneAt;
         return o && this.view === 'orbits' ? v.set(o * Math.sin(this.yaw + 0.5), 0, o * Math.cos(this.yaw + 0.5)) : null;
       });
+      for (const w of space.worlds.slice(0, 3)) add(w.name, 'sl-world', () => { const p = space.sinkingId === w.id && this.view !== 'earth' ? space.sinkPlace(v) : null; return p && p.dot(space.camera.position) > 0 ? p : null; });
       add(tx('Bugünkü Güneş'), '', () => (space.ruler === 'sun' && SUN_AU / this.dist > 0.004 ? space.rulerEdge(v) : null));
       add(tx('Dünya'), '', () => (space.ruler === 'earth' ? space.rulerEdge(v) : null));
     }
     const h = Math.sqrt(st.light);
     this.size = st.radius;
-    this.zoneAt = st.temp < 9000 && !gone.has('mars') ? 1.18 * h : 0;
+    this.zoneAt = st.temp < 9000 && st.age > 8e6 && !gone.has('mars') ? 1.18 * h : 0;
     if (this.zoneAt > this.half * 1.3 || this.zoneAt < st.radius) this.zoneAt = 0;
     const floor = window.innerHeight - this.el!.querySelector('footer')!.getBoundingClientRect().height - 26;
     const top = this.el!.querySelector('header')!.getBoundingClientRect().bottom;
@@ -415,7 +435,7 @@ export class SunLifeShow {
         </div>
         <div class="deep-periods" aria-hidden="true">${d.parts.map(([id, a], i) => `<span style="flex:${((ends[i] - a) * 100).toFixed(1)}" title="${esc(SUN_PARTS[id])}"><i>${esc(SUN_PARTS[id])}</i></span>`).join('')}</div>
         <dl>${field('r', tx('Yarıçap'))}${field('l', tx('Parlaklık'))}${field('t', tx('Yüzey sıcaklığı'))}${field('m', tx('Kütle'))}${field('e', tx('Dünya’nın uzaklığı'))}</dl>
-        <p>${esc(tx('Zaman çizgisi eşit aralıklı değil: son yüz milyon yıla yer açıldı. Yıldız modeli MIST (Choi ve ark. 2016), bugünkü Güneş’e oranlandı; başka modeller devliği bir milyar yıla kadar geç bulur. Boylar ve uzaklıklar gerçek oranda; yörüngeler Güneş hafifledikçe genişler, gelgit hesaba katılmadı. Gezegenlerin o günkü yerleri, yüzeyin dokusu ve kuru Dünya’nın renkleri çizimdir.'))}</p>
+        <p>${esc(tx('Zaman çizgisi eşit aralıklı değil: son yüz milyon yıla yer açıldı. Yıldız modeli MIST (Choi ve ark. 2016), bugünkü Güneş’e oranlandı; başka modeller devliği bir milyar yıla kadar geç bulur. Boylar ve uzaklıklar gerçek oranda; yörüngeler Güneş hafifledikçe genişler, gelgit hesaba katılmadı. Gezegenlerin o günkü yerleri, yüzeyin dokusu, doğum diski, savrulan kabuklar ve kuru Dünya’nın renkleri çizimdir; yutulan gezegenlerin izi görünsün diye çok büyütüldü.'))}</p>
       </footer>`;
     document.body.append(el);
     document.body.classList.add('ship-on');

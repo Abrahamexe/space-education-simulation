@@ -62,6 +62,15 @@ void main() {
   }
   vec3 through = exp(-front.a * vec3(0.75, 1.0, 1.4));
   vec3 c = (back.rgb * open + sky * (uInside > 0.5 ? 1.0 : exp(-dot(back.rgb + front.rgb, vec3(2.0)) * open))) * through + front.rgb * open;
+  // Threads and lanes stand out from the haze they lie in: light against the light round about it.
+  if (uInside < 0.5) {
+    vec3 wide = soft(uBack, uv, 5.0).rgb + soft(uFront, uv, 5.0).rgb;
+    float here = dot(soft(uBack, uv, 2.2).rgb + soft(uFront, uv, 2.2).rgb, vec3(0.333)), round_ = dot(wide, vec3(0.333));
+    c *= clamp(pow((here + 0.004) / (round_ + 0.004), 0.8), 0.5, 1.8);
+    // Added light washes colours out; a little of it is given back.
+    float g = dot(c, vec3(0.333));
+    c = max(mix(vec3(g), c, 1.5), vec3(0.0));
+  }
   // The centres stay readable: bright light is held back, its colour kept.
   float l = max(c.r, max(c.g, c.b));
   c *= 1.0 / (1.0 + l * 0.62);

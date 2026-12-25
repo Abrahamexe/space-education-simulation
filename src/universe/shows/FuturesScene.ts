@@ -98,6 +98,7 @@ export class FuturesScene {
     uHalo: { value: [0, 1, 2, 3].map(() => new Vector4()) },
     uDisc: { value: [0, 1, 2, 3].map(() => new Vector4()) },
     uFix: { value: [0, 1, 2, 3].map(() => new Vector4()) },
+    uReach: { value: new Vector4() },
     uGrid: { value: new Vector2() },
   };
   private readonly shift = new Vector2();
@@ -180,13 +181,14 @@ export class FuturesScene {
   }
 
   private setBodies(t: number): void {
-    const { uC, uCv, uHalo, uDisc, uFix } = this.gal;
+    const { uC, uCv, uHalo, uDisc, uFix, uReach } = this.gal;
     bodiesAt(this.future!, t).forEach((b, k) => {
       toScene(b.c, 0, uC.value[k]);
       toScene(b.v, 0, uCv.value[k]);
       uHalo.value[k].fromArray(b.halo);
       uDisc.value[k].fromArray(b.disc);
       uFix.value[k].set(b.fix[0], b.fix[2], -b.fix[1], b.hold);
+      uReach.value.setComponent(k, b.reach);
     });
   }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bodiesAt, discStar, step } from '../../src/physics/fallingStars.ts';
+import { bodiesAt, discStar, step, sunPath } from '../../src/physics/fallingStars.ts';
 import { draw, follow, gaussFrom } from '../../src/physics/localGroupFutures.ts';
 
 test('Andromeda stands and moves as measured', () => {
@@ -32,4 +32,15 @@ test('left alone a disc keeps its stars, and a step back undoes a step', () => {
   assert.ok(r > 6.5 && r < 9.5, `${r} kpc`);
   for (let i = 499; i >= 0; i--) step(bodiesAt(f, (i + 0.5) * 0.002), s.x, s.v, -2);
   assert.ok(Math.hypot(...s.x.map((x, i) => x - from[i])) < 1e-3);
+});
+
+test('a merger keeps the Sun: it is not slung out of the galaxy', () => {
+  // The return and the head-on future of the menu.
+  for (const seed of [24, 651]) {
+    const f = follow(draw(gaussFrom(seed)));
+    const s = sunPath(f).slice(-3);
+    const c = bodiesAt(f, 10)[0].c;
+    const r = Math.hypot(...[...s].map((x, i) => x - c[i]));
+    assert.ok(r < 120, `${seed}: ${r} kpc`);
+  }
 });
