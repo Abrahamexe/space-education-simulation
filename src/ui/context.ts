@@ -20,6 +20,8 @@ export interface Pin {
   color: string;
   /** Its absolute position, or null while there is none. */
   at: (out: Vector3) => Vector3 | null;
+  /** What a click on the name does. */
+  go?: () => void;
 }
 
 /** A list of the left menu whose rows set up a scene: search finds them, and a link can bring one back. */

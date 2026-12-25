@@ -45,6 +45,7 @@ varying vec2 vUv;
 varying vec3 vObjPos;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+varying vec3 vToEye;
 varying vec3 vTangentW;
 
 const float DEG2RAD = 0.017453292519943295;
@@ -126,7 +127,7 @@ void main() {
   }
 
   vec3 L = normalize(uSunPosW - vPosW);
-  vec3 V = normalize(cameraPosition - vPosW);
+  vec3 V = normalize(vToEye);
   vec3 N = normalize(vNormalW);
   float NdotL = dot(N, L);
   float NdotV = max(dot(N, V), 0.0);

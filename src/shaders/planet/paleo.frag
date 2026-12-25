@@ -32,6 +32,7 @@ varying vec2 vUv;
 varying vec3 vObjPos;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+varying vec3 vToEye;
 varying vec3 vTangentW;
 
 const float ROUND = 6.283185307;
@@ -100,7 +101,7 @@ void main() {
   #include <logdepthbuf_fragment>
   if (cutAway(vObjPos)) discard;
   vec3 L = normalize(uSunPosW - vPosW);
-  vec3 V = normalize(cameraPosition - vPosW);
+  vec3 V = normalize(vToEye);
   vec3 Ng = normalize(vNormalW);
   vec3 p = normalize(vObjPos);
   vFoot = length(fwidth(p));

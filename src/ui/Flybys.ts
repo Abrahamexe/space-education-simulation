@@ -16,6 +16,8 @@ const REAL = 1 / SECONDS_PER_DAY;
 /** Seconds it takes to cross the picture. */
 const CROSSING_S = 24;
 const SHOWN = 8;
+/** The asteroid's dot takes a click this near (CSS px). */
+const TOUCH_PX = 16;
 /** An uncertainty of the date worth a word (minutes). */
 const LOOSE = 24 * 60;
 
@@ -65,7 +67,11 @@ export class Flybys {
     private readonly mark: (id: string) => void,
   ) {
     this.stage = new Stage(ctx);
-    this.path = new FlybyPath(this.earth, ctx.engine.world);
+    this.path = new FlybyPath(this.earth, ctx.engine.world, ctx.engine.origin, ctx.loader);
+    // After the Earth has moved, before the camera follows.
+    ctx.engine.add({ update: (f) => this.path.move(f) }, 3, true);
+    ctx.nav.interceptors.push((x, y) => this.over(x, y) && (void this.look(), true));
+    ctx.nav.clickable.push((x, y) => this.over(x, y));
     ctx.engine.addLate(this.path, 1, true);
     ctx.selection.onSelect((e) => {
       if (this.on && e && e.id !== 'earth') this.drop();
@@ -190,6 +196,66 @@ export class Flybys {
     return true;
   }
 
+  /** The pointer is on the asteroid's dot, and it has no body of the system to click instead. */
+  private over(x: number, y: number): boolean {
+    if (!this.on || this.close || this.bodyOf(this.on)) return false;
+    const at = this.path.at(this.v);
+    if (!at) return false;
+    const { engine } = this.ctx;
+    engine.origin.toRender(at, this.v).project(engine.camera);
+    const { width, height } = engine.viewSize;
+    return this.v.z < 1 && Math.hypot(((this.v.x + 1) / 2) * width - x, ((1 - this.v.y) / 2) * height - y) < TOUCH_PX;
+  }
+
+  private readonly v = new Vector3();
+  /** The camera is at the asteroid, not over the whole way. */
+  private close = false;
+
+  /** Apophis has a body and a name of its own here. */
+  private bodyOf(f: Flyby) {
+    return this.ctx.nav.entry(f.name.toLowerCase());
+  }
+
+  /** To the asteroid itself, in real time: sunlit, the Earth's side behind it. */
+  private async look(): Promise<void> {
+    const f = this.on;
+    if (!f) return;
+    const own = this.bodyOf(f);
+    if (own) return void this.ctx.nav.flyTo(own);
+    const { engine, scaleTransition } = this.ctx;
+    const { time, rig, camera } = engine;
+    // Out of its table there is nothing to see: at its closest it surely is.
+    if (!this.path.at(this.v)) time.setJd(flybyJd(f));
+    time.setRate(REAL);
+    const token = ++this.token;
+    this.setClose(true);
+    await scaleTransition.settled();
+    await engine.nextFrame(() => undefined);
+    if (token !== this.token || !this.path.at(this.v)) return;
+    const sun = this.v.clone().negate().normalize();
+    const away = this.v.clone().sub(this.earth.getAbsolutePosition(new Vector3())).normalize();
+    const side = new Vector3().crossVectors(sun, new Vector3(0, 1, 0)).normalize();
+    const direction = sun.multiplyScalar(0.8).addScaledVector(away, 0.35).addScaledVector(side, 0.55).add(new Vector3(0, 0.25, 0)).normalize();
+    const narrow = camera.aspect < 1 ? Math.min(1 / camera.aspect, 2.2) * 0.9 : 1;
+    await rig.flyTo(this.path.rock, { distance: this.path.rock.getRadius() * 4.6 * narrow, direction });
+  }
+
+  private setClose(v: boolean): void {
+    this.close = v;
+    const b = document.querySelector('[data-event-act="look"]');
+    if (b) b.textContent = v ? tx('Yoluna dön') : tx('Yakından bak');
+  }
+
+  /** Over its whole way past the Earth. */
+  private async overview(f: Flyby): Promise<void> {
+    const { rig, camera } = this.ctx.engine;
+    this.setClose(false);
+    const narrow = camera.aspect < 1 ? Math.min(1 / camera.aspect, 2.2) : 1;
+    const units = this.earth.getRadius() / this.earth.radiusKm;
+    const distance = ((this.reach(f) * units) / Math.tan(MathUtils.degToRad(rig.fov) / 2)) * 1.12 * narrow;
+    await rig.flyTo(this.earth, { distance, direction: this.path.facing(new Vector3()) });
+  }
+
   // ---- One of them ---------------------------------------------------------------------------
 
   /** Radius of the picture round the Earth (km): its way at the closest, and the Moon's distance. */
@@ -209,6 +275,7 @@ export class Flybys {
     const token = ++this.token;
     const time = ctx.engine.time;
     this.on = null;
+    this.close = false;
     this.path.show(null);
     ctx.pin?.('flyby', null);
     this.stage.enter();
@@ -222,14 +289,10 @@ export class Flybys {
     await ctx.scaleTransition.settled();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     if (token !== this.token) return;
-    this.path.show(f);
-    // Apophis has a body and a name of its own here.
-    if (!ctx.nav.entry(f.name.toLowerCase())) ctx.pin?.('flyby', { name: f.name, color: FLYBY_COLOR, at: (o) => this.path.at(o) });
-    const { rig, camera } = ctx.engine;
-    const narrow = camera.aspect < 1 ? Math.min(1 / camera.aspect, 2.2) : 1;
-    const units = this.earth.getRadius() / this.earth.radiusKm;
-    const distance = ((this.reach(f) * units) / Math.tan(MathUtils.degToRad(rig.fov) / 2)) * 1.12 * narrow;
-    await rig.flyTo(this.earth, { distance, direction: this.path.facing(new Vector3()) });
+    const own = !!this.bodyOf(f);
+    this.path.show(f, own);
+    if (!own) ctx.pin?.('flyby', { name: f.name, color: FLYBY_COLOR, at: (o) => this.path.labelAt(o), go: () => void this.look() });
+    await this.overview(f);
     if (token === this.token && this.on === f && time.rate === REAL) time.setRate((2 * this.half(f)) / CROSSING_S);
   }
 
@@ -238,6 +301,7 @@ export class Flybys {
     if (!this.on) return;
     this.ctx.engine.time.setRate(REAL);
     this.on = null;
+    this.close = false;
     this.path.show(null);
     this.ctx.pin?.('flyby', null);
     this.ctx.engine.rig.keepFocus = false;
@@ -272,14 +336,22 @@ export class Flybys {
         <p class="panel-sub">${esc(fullFmt.format(when))}</p>
         <p class="ct-lead">${esc(lead)}</p>
         <p class="panel-sub" data-event-live></p>
-        <div class="panel-actions"><button type="button" class="pill" data-event-act="again">${esc(tx('Baştan oynat'))}</button><button type="button" class="pill" data-event-act="closest">${esc(tx('En yakın an'))}</button></div>
+        <div class="panel-actions"><button type="button" class="pill" data-event-act="again">${esc(tx('Baştan oynat'))}</button><button type="button" class="pill" data-event-act="closest">${esc(tx('En yakın an'))}</button><button type="button" class="pill" data-event-act="look">${esc(tx('Yakından bak'))}</button></div>
       </header>
       <dl class="ct-main ev-stats">${stats.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      <div class="prose"><p>${esc(size.measured ? tx`Çapı ölçülmüş: ${likeness(size.low)}.` : tx`Çapı ölçülmedi; parlaklığından kestirildi: ${likeness(Math.sqrt(size.low * size.high))}. Yüzeyi koyuysa büyük, açıksa küçük değer doğrudur.`)} ${esc(tx('Halka, Ay’ın ortalama uzaklığıdır (384.400 km); kesik çizgi en kısa uzaklığı gösterir. Asteroidin noktası gerçek boyda değildir.'))}</p></div>
+      <div class="prose"><p>${esc(size.measured ? tx`Çapı ölçülmüş: ${likeness(size.low)}.` : tx`Çapı ölçülmedi; parlaklığından kestirildi: ${likeness(Math.sqrt(size.low * size.high))}. Yüzeyi koyuysa büyük, açıksa küçük değer doğrudur.`)} ${esc(tx('Halka, Ay’ın ortalama uzaklığıdır (384.400 km); kesik çizgi en kısa uzaklığı gösterir. Uzaktan görünen nokta gerçek boyda değildir. Yaklaşınca asteroit kestirilen boyundadır; biçimi ve yüzeyi temsilidir, çünkü çoğunun yakından çekilmiş görüntüsü yoktur.'))}</p></div>
       <p class="panel-src">${esc(tx`Yol: JPL Horizons; geçiş ve parlaklık: JPL/CNEOS yakın geçiş çizelgesi, ${this.dated}. Her gece yeni asteroitler bulunur; bu tarihten sonrakiler listede yoktur.`)}</p>`,
       act: (what) => {
         const time = this.ctx.engine.time;
+        if (what === 'look') {
+          if (this.close) {
+            this.token++;
+            void this.overview(f);
+          } else void this.look();
+          return;
+        }
         if (what === 'again') {
+          if (this.close) void this.overview(f);
           time.setJd(flybyJd(f) - this.half(f));
           time.setRate((2 * this.half(f)) / CROSSING_S);
         } else if (what === 'closest') {

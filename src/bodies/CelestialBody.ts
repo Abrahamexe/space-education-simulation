@@ -101,7 +101,7 @@ export interface Uniform<T> {
  * displacement function itself (not from triangles), so duplicated seam
  * vertices get identical normals and no seam shows.
  */
-function irregularGeometry(amplitude: number, seed: number, shape?: PlanetRender['shape']): SphereGeometry {
+export function irregularGeometry(amplitude: number, seed: number, shape?: PlanetRender['shape']): SphereGeometry {
   const geo = new SphereGeometry(1, 192, 128);
   const rng = new Random(seed * 7919 + 13);
   // A few large hollows: what is left of old impacts.

@@ -47,6 +47,7 @@ varying vec2 vUv;
 varying vec3 vObjPos;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+varying vec3 vToEye;
 varying vec3 vTangentW;
 
 vec3 latLonToVec(float lat, float lon) {
@@ -224,7 +225,7 @@ void main() {
 
   // ---- Lighting -------------------------------------------------------------------
   vec3 L = normalize(uSunPosW - vPosW);
-  vec3 V = normalize(cameraPosition - vPosW);
+  vec3 V = normalize(vToEye);
   vec3 Ng = normalize(vNormalW);
   // Object-space slope → tangent-space normal via the analytic tangent frame.
   vec3 T;

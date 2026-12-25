@@ -78,8 +78,11 @@ export class Navigator {
     return new Vector3((dir.x / flat) * Math.cos(el), Math.sin(el), (dir.z / flat) * Math.cos(el));
   }
 
-  /** Takes a click at a point of the screen before the bodies do (the Earth's satellites). */
-  interceptAt: ((x: number, y: number) => boolean) | null = null;
+  /** Each may take a click at a point of the screen before the bodies do (the Earth's satellites, a passing asteroid). */
+  readonly interceptors: ((x: number, y: number) => boolean)[] = [];
+
+  /** Things that are no bodies but can be clicked: the pointer shows it. */
+  readonly clickable: ((x: number, y: number) => boolean)[] = [];
 
   /** Takes a pick instead of a flight (the second end of a measurement). */
   intercept: ((e: FocusEntry) => boolean) | null = null;

@@ -118,9 +118,14 @@ export class Labels {
     this.pins.get(id)?.el.remove();
     this.pins.delete(id);
     if (!pin) return;
-    const el = document.createElement('span');
+    const el = document.createElement(pin.go ? 'button' : 'span');
     el.className = 'label';
     el.dataset.kind = 'pin';
+    if (pin.go) {
+      (el as HTMLButtonElement).type = 'button';
+      el.tabIndex = -1;
+      el.addEventListener('click', pin.go);
+    }
     el.style.setProperty('--swatch', pin.color);
     el.textContent = pin.name;
     this.el.append(el);

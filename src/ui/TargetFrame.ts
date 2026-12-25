@@ -59,7 +59,7 @@ export class TargetFrame {
     const now = performance.now();
     if (now - this.lastLabel > LABEL_MS) {
       this.lastLabel = now;
-      const name = nav.entry(body.id)?.name ?? body.id;
+      const name = nav.entry(body.id)?.name ?? (body.name || body.id);
       const text = frameLabel(name, angularDiameterDeg(2 * rScene, depth));
       if (this.label.textContent !== text) this.label.textContent = text;
       // Not over the menu or the card: there the name is already written.

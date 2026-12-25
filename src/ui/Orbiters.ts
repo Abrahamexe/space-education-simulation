@@ -73,7 +73,7 @@ export class Orbiters {
     this.swarm = new EarthSwarm(this.earth, ctx.engine.world);
     ctx.engine.add(this.swarm, 3, true);
     ctx.engine.addLate({ update: (f) => this.swarm.updateView(f) }, 1, true);
-    ctx.nav.interceptAt = (x, y) => this.pick(x, y);
+    ctx.nav.interceptors.push((x, y) => this.pick(x, y));
     ctx.selection.onSelect((e) => {
       if (this.shown && e && e.id !== 'earth') this.dropCard();
     });

@@ -437,7 +437,7 @@ export class CameraRig {
     const startTargetAbs = this.origin.toAbsolute(this.controls.target, new Vector3());
     const startCamAbs = this.origin.toAbsolute(this.camera.position, new Vector3());
     const startOffset = startCamAbs.clone().sub(startTargetAbs);
-    const d0 = Math.max(startOffset.length(), 1e-6);
+    const d0 = Math.max(startOffset.length(), 1e-9);
     const dir0 = startOffset.clone().divideScalar(d0);
     const dir1 = opts.direction.clone().normalize();
     const d1 = opts.distance;

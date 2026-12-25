@@ -22,6 +22,7 @@ varying vec2 vUv;
 varying vec3 vObjPos;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+varying vec3 vToEye;
 varying vec3 vTangentW;
 
 void main() {
@@ -31,7 +32,7 @@ void main() {
   vec3 albedo = texture2D(uMap, vUv).rgb * uTint;
 
   vec3 L = normalize(uSunPosW - vPosW);
-  vec3 V = normalize(cameraPosition - vPosW);
+  vec3 V = normalize(vToEye);
   vec3 Ng = normalize(vNormalW);
 
   // Relief fades out once a texel is smaller than a couple of pixels, where

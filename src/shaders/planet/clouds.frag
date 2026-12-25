@@ -19,6 +19,7 @@ varying vec2 vUv;
 varying vec3 vObjPos;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+varying vec3 vToEye;
 varying vec3 vTangentW;
 
 /** Thickness of the deck in radii: drawn some three times deeper than real, or it would never show. */
@@ -38,7 +39,7 @@ void main() {
   float lod = max(log2(perPx), 0.0);
 
   vec3 L = normalize(uSunPosW - vPosW);
-  vec3 V = normalize(cameraPosition - vPosW);
+  vec3 V = normalize(vToEye);
   vec3 N = normalize(vNormalW);
   vec3 East = normalize(vTangentW);
   vec3 North = cross(N, East);
