@@ -130,6 +130,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Voyager's map**: the fourteen pulsars of the golden record in space; hear their beats, and work out from them when the map was made.
 - **The starship**: a journey to real stars at 1 g; the sky gathers and changes colour as relativity says, and the clocks of ship and Earth drift apart.
 - **Stars falling into line** (`D`): 74,717 real neighbouring stars measured by Gaia leave their places in space and line up by colour and light; the Hertzsprung–Russell diagram builds itself before your eyes. Then come the stars the naked eye sees and five clusters from 14 million to 13 billion years: where the main sequence ends tells their age.
+- **Falling into a black hole** (`Q`): free fall into Sgr A*, Cygnus X-1 and M87*, through the event horizon and to the very end. Light from every direction is traced back by Schwarzschild's equation: the shadow, the ring of light, a sky that gathers and turns blue. Beyond the horizon the fall into Sgr A* runs at its true speed, 28 seconds.
 
 ### The Local Group
 - **Up close in 3D**: on the universe map, pick any of the Local Group's 25 photographed members from the left menu; the camera arrives face on, from the angle we see it from Earth, and the galaxy fills the view. A flat photo from afar, it turns into the same 3D system as in the galaxy view as you approach: a relief shaped as a tilted disc, an edge-on disc, a spheroidal dwarf or a deep cloud; soft particles carrying the shape at grazing angles; a picture that sharpens from 1K to 4K.

@@ -130,6 +130,7 @@ Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle
 - **Voyager'ın haritası**: altın plaktaki on dört pulsar uzayda; atışları duyulur, haritanın yapıldığı tarih onlardan bulunur.
 - **Yıldız gemisi**: 1 g ivmeyle gerçek yıldızlara yolculuk; görelilikle büzülen, renk değiştiren gök ve gemi ile Dünya'nın ayrılan saatleri.
 - **Yıldızlar diziliyor** (`D`): Gaia'nın ölçtüğü 74.717 gerçek komşu yıldız uzaydaki yerinden kalkıp renk ve ışığa göre dizilir; Hertzsprung–Russell diyagramı gözünün önünde kurulur. Ardından çıplak gözle görünen yıldızlar ve 14 milyon yıldan 13 milyar yıla beş küme gelir: ana kolun bittiği yer yaşı söyler.
+- **Kara deliğe düşüş** (`Q`): Sgr A*, Cygnus X-1 ve M87*'a serbest düşüş, olay ufkunun içine ve sonuna kadar. Her yönden gelen ışık Schwarzschild denklemiyle geriye izlenir: gölge, ışık halkası, sıkışıp maviye kayan gök. Ufuktan sonrası Sgr A* için gerçek hızında, 28 saniyedir.
 
 ### Yerel Grup
 - **Yakından 3B**: evren haritasında Yerel Grup'un fotoğrafı olan 25 üyesi sol menüden seçilir; kamera galaksiye Dünya'dan görüldüğü açıdan, önden varır ve galaksi ekranı doldurur. Uzaktan düz fotoğraf olarak görünen galaksi, yaklaştıkça Samanyolu görünümündekiyle aynı 3B sisteme geçer: eğik disk, kenardan disk, küresel cüce ya da derin bulut biçimindeki bir kabartma; yan açılarda biçimi taşıyan yumuşak parçacıklar; 1K'dan 4K'ya geçen görüntü.

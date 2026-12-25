@@ -132,7 +132,12 @@ vec3 floor_(vec3 d, float way) {
 #if KIND == 1
   {
     float big = fbm(p / 5200.0 + 1.7), mid = fbm(p / 330.0);
-    alb = mix(vec3(0.085, 0.078, 0.072), vec3(0.16, 0.145, 0.13), smoothstep(0.3, 0.7, 0.6 * big + 0.4 * mid));
+    alb = mix(vec3(0.045, 0.041, 0.038), vec3(0.27, 0.245, 0.22), smoothstep(0.32, 0.62, 0.5 * big + 0.5 * mid));
+    // From some hundred metres up: slabs in fields, with dark soil between them.
+    if (px < 6.0) {
+      vec4 c = cells(p / 38.0 + 0.5 * (vec2(grain(p / 21.0).x, grain(p / 21.0 + 9.0).x) - 0.5));
+      alb *= mix(1.0, (0.55 + 0.75 * c.w) * mix(0.4, 1.0, smoothstep(0.01, 0.12, c.x)), smoothstep(6.0, 1.0, px) * smoothstep(0.02, 0.2, px));
+    }
     if (px < 0.25) {
       vec4 c = cells(p / 1.15 + 0.35 * (vec2(grain(p / 0.9).x, grain(p / 0.9 + 9.0).x) - 0.5));
       float plate = smoothstep(0.01, 0.075, c.x), near = smoothstep(0.25, 0.05, px);

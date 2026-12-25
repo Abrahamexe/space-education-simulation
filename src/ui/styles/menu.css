@@ -3788,3 +3788,38 @@ body.deep-on .label[data-kind='pin'] {
 :root.vw-760 .hr header > div {
   max-width: none;
 }
+
+.ship:focus {
+  outline: none;
+}
+
+/* On a phone the sources take two lines until they are touched. */
+:root.vw-760 .sunlife footer p[data-src] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:root.vw-760 .sunlife footer p[data-src]:is(:hover, :active) {
+  -webkit-line-clamp: none;
+}
+
+/* Where the story is told by the stops, a phone on its side keeps it. */
+@media (max-height: 540px) {
+  :root .sunlife.ship:is(.dives, .hr) header [data-more] {
+    display: block;
+    max-width: 46vw;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+}
+
+.falls header::before {
+  height: 260px;
+}
+
+:root.vw-760 .falls dd {
+  font-size: 13.5px;
+  white-space: normal;
+}

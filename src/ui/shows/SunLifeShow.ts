@@ -7,6 +7,7 @@ import { locale, tx } from '../../i18n/core.ts';
 import type { DrillSection } from '../DrillMenu';
 import { icon } from '../icons';
 import type { SearchItem } from '../Search';
+import { alone } from './alone';
 import { esc } from './ConstellationShow';
 import { EARTH_AU, SUN_AU, SunLifeScene, type SunState } from './SunLifeScene';
 
@@ -158,7 +159,8 @@ export class SunLifeShow {
     const to = this.shareOf(e);
     if (first) {
       this.s = Math.max(0, to - 0.025);
-      this.build();
+      alone(this);
+    this.build();
       this.wasPaused = this.engine.time.paused;
       this.engine.time.paused = true;
       this.engine.rig.active = false;
@@ -479,7 +481,9 @@ export class SunLifeShow {
       this.scale(Math.exp(ev.deltaY * 0.001));
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   private scale(k: number): void {
@@ -509,7 +513,7 @@ export class SunLifeShow {
     else if (!slider && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && this.on) {
       const i = SUN_STOPS.indexOf(this.on) + (e.key === 'ArrowRight' ? 1 : -1);
       if (SUN_STOPS[i]) void this.start(SUN_STOPS[i]);
-    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.play();
     } else if (e.key === 'Tab') {

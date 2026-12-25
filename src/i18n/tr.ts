@@ -292,6 +292,7 @@ export const tr = {
       ['C', tx('Başka göklerde günbatımı')],
       ['Q', tx('Dalış: Jüpiter, Venüs, Titan')],
       ['D', tx('Yıldızlar diziliyor (Samanyolu)')],
+      ['Q', tx('Kara deliğe düşüş (Samanyolu)')],
       ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],

@@ -254,7 +254,9 @@ export class ShipShow implements Show {
       this.lens(Math.exp(ev.deltaY * 0.001));
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   private lens(k: number): void {
@@ -272,7 +274,7 @@ export class ShipShow implements Show {
     // The galaxy behind keeps still.
     e.stopImmediatePropagation();
     if (e.key === 'Escape') this.host.leave();
-    else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.toggle();
     } else if (e.key === 'Tab') {

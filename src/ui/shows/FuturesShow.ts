@@ -7,6 +7,7 @@ import type { UniverseView } from '../../universe/UniverseView';
 import type { DrillSection } from '../DrillMenu';
 import { icon } from '../icons';
 import type { SearchItem } from '../Search';
+import { alone } from './alone';
 import { esc } from './ConstellationShow';
 
 interface Fate {
@@ -132,7 +133,8 @@ export class FuturesShow {
       this.jump = true;
       this.yaw = this.pitch = 0;
       this.zoom = 1;
-      this.build();
+      alone(this);
+    this.build();
       this.last = performance.now();
       this.off = engine.onFrame(() => this.frame());
       engine.rig.active = false;
@@ -457,7 +459,9 @@ export class FuturesShow {
       scale(Math.exp(ev.deltaY * 0.001));
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   private go(t: number): void {
@@ -479,7 +483,7 @@ export class FuturesShow {
     else if (!slider && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       const next = e.key === 'ArrowRight' ? this.marks.find((m) => m.t > this.want + 0.02) : [...this.marks].reverse().find((m) => m.t < this.want - 0.02);
       if (next) this.go(next.t);
-    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.play();
     } else if (e.key === 'Tab') {

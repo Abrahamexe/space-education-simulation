@@ -15,6 +15,22 @@ import { tx } from '../../i18n/core.ts';
 /** A lesson sets the date of the stars round the hole itself (decimal year). */
 export const S_YEAR: { now: number | null } = { now: null };
 
+/** S-star position (AU, sky frame: x west, y north, z towards us) at a decimal year. */
+export function sStarAt(s: SStar, year: number, out: Vector3): Vector3 {
+  const aAu = s.a * R0_PC;
+  const M = (2 * Math.PI * (year - s.tP)) / s.P;
+  const E = solveKepler(M, s.e);
+  const nu = 2 * Math.atan2(Math.sqrt(1 + s.e) * Math.sin(E / 2), Math.sqrt(1 - s.e) * Math.cos(E / 2));
+  const r = aAu * (1 - s.e * Math.cos(E));
+  const u = s.omega * DEG + nu;
+  const O = s.Omega * DEG;
+  const inc = s.i * DEG;
+  const north = r * (Math.cos(u) * Math.cos(O) - Math.sin(u) * Math.sin(O) * Math.cos(inc));
+  const east = r * (Math.cos(u) * Math.sin(O) + Math.sin(u) * Math.cos(O) * Math.cos(inc));
+  const away = r * Math.sin(u) * Math.sin(inc);
+  return out.set(-east, north, -away);
+}
+
 /**
  * Sgr A*, the black hole at the centre of the Milky Way: ray-traced with an
  * accretion disc seen nearly edge-on (the "Interstellar" view), and the
@@ -86,7 +102,7 @@ export class SgrA implements DeepObject {
       const seg = 720;
       const arr = new Float32Array(seg * 3);
       for (let k = 0; k < seg; k++) {
-        this.orbitPoint(s, s.tP + (k / seg) * s.P, this.tmp);
+        sStarAt(s, s.tP + (k / seg) * s.P, this.tmp);
         arr.set([this.tmp.x, this.tmp.y, this.tmp.z], k * 3);
       }
       g.setAttribute('position', new BufferAttribute(arr, 3));
@@ -166,22 +182,6 @@ export class SgrA implements DeepObject {
     this.group.add(this.marker);
   }
 
-  /** S-star position (AU, sky frame: x west, y north, z towards us) at a decimal year. */
-  private orbitPoint(s: SStar, year: number, out: Vector3): Vector3 {
-    const aAu = s.a * R0_PC;
-    const M = (2 * Math.PI * (year - s.tP)) / s.P;
-    const E = solveKepler(M, s.e);
-    const nu = 2 * Math.atan2(Math.sqrt(1 + s.e) * Math.sin(E / 2), Math.sqrt(1 - s.e) * Math.cos(E / 2));
-    const r = aAu * (1 - s.e * Math.cos(E));
-    const u = s.omega * DEG + nu;
-    const O = s.Omega * DEG;
-    const inc = s.i * DEG;
-    const north = r * (Math.cos(u) * Math.cos(O) - Math.sin(u) * Math.sin(O) * Math.cos(inc));
-    const east = r * (Math.cos(u) * Math.sin(O) + Math.sin(u) * Math.cos(O) * Math.cos(inc));
-    const away = r * Math.sin(u) * Math.sin(inc);
-    return out.set(-east, north, -away);
-  }
-
   scaled(): ShaderMaterial[] {
     return [this.sStars.material, this.marker.material, ...this.bodies.map((b) => b.glow.material)];
   }
@@ -191,7 +191,7 @@ export class SgrA implements DeepObject {
     this.year = S_YEAR.now ?? (ctx.live ? yearNow() : this.year + (ctx.dt * DEEP_DAYS_PER_SECOND) / 365.25);
     const pos = this.sStars.geometry.getAttribute('position') as BufferAttribute;
     S_STARS.forEach((s, i) => {
-      this.orbitPoint(s, this.year, this.tmp);
+      sStarAt(s, this.year, this.tmp);
       pos.setXYZ(i, this.tmp.x, this.tmp.y, this.tmp.z);
       this.sTargets[i].position.copy(this.tmp).applyMatrix4(this.frame);
       this.sTargets[i].viewDir!.copy(this.sTargets[i].position).sub(this.position).normalize();
@@ -208,7 +208,7 @@ export class SgrA implements DeepObject {
     let nearest = Infinity;
     S_STARS.forEach((s, i) => {
       const b = this.bodies[i];
-      this.orbitPoint(s, this.year, b.group.position);
+      sStarAt(s, this.year, b.group.position);
       const dAu = this.camLocal.distanceTo(b.group.position);
       nearest = Math.min(nearest, dAu / b.radiusAu);
       const on = dAu < b.radiusAu * 4000;

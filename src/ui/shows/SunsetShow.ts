@@ -9,6 +9,7 @@ import { settingTime, widthOf } from '../../physics/skies';
 import type { DrillSection } from '../DrillMenu';
 import { icon } from '../icons';
 import type { SearchItem } from '../Search';
+import { alone } from './alone';
 import { esc } from './ConstellationShow';
 import { SunsetScene } from './SunsetScene';
 
@@ -100,7 +101,8 @@ export class SunsetShow {
     const first = !this.on;
     this.on = w;
     if (first) {
-      this.build();
+      alone(this);
+    this.build();
       this.wasPaused = engine.time.paused;
       engine.time.paused = true;
       engine.rig.active = false;
@@ -322,7 +324,9 @@ export class SunsetShow {
       this.scale(Math.exp(ev.deltaY * 0.001), ev);
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   /** Nearer or farther; what is under the pointer stays under it. */
@@ -357,7 +361,7 @@ export class SunsetShow {
     else if (!slider && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && this.on) {
       const i = SUNSETS.indexOf(this.on) + (e.key === 'ArrowRight' ? 1 : -1);
       if (SUNSETS[i]) void this.start(SUNSETS[i]);
-    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.play();
     } else if (e.key === 'Tab') {

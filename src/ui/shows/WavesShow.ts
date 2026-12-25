@@ -363,7 +363,9 @@ export class WavesShow {
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
     window.addEventListener('resize', this.replot);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   private zoom(k: number): void {
@@ -388,7 +390,7 @@ export class WavesShow {
     e.stopImmediatePropagation();
     if (e.key === 'Escape') this.close();
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') this.go(e.key === 'ArrowRight' ? 1 : -1);
-    else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.toggle();
     } else if (e.key === 'Tab') {

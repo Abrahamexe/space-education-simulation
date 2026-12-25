@@ -7,6 +7,7 @@ import { locale, tx } from '../../i18n/core.ts';
 import type { DrillSection } from '../DrillMenu';
 import { icon } from '../icons';
 import type { SearchItem } from '../Search';
+import { alone } from './alone';
 import { esc } from './ConstellationShow';
 import { DiveScene } from './DiveScene';
 
@@ -98,7 +99,8 @@ export class DiveShow {
     const first = !this.on;
     this.on = d;
     if (first) {
-      this.build();
+      alone(this);
+    this.build();
       this.wasPaused = engine.time.paused;
       engine.time.paused = true;
       engine.rig.active = false;
@@ -321,7 +323,9 @@ export class DiveShow {
       this.scale(Math.exp(ev.deltaY * 0.001), ev);
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   /** Nearer or farther; what is under the pointer stays under it. */
@@ -359,9 +363,11 @@ export class DiveShow {
     e.stopImmediatePropagation();
     if (e.key === 'Escape' || e.code === 'KeyQ') this.close();
     else if (!slider && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && this.on) {
-      const i = Math.max(0, this.stop) + (e.key === 'ArrowRight' ? 1 : -1);
+      // Pressed again on the way: on from where that leads.
+      const at = this.way ? Math.round(this.way.to * (this.on.stops.length - 1)) : Math.max(0, this.stop);
+      const i = at + (e.key === 'ArrowRight' ? 1 : -1);
       if (this.on.stops[i]) this.go(i);
-    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.play();
     } else if (e.key === 'Tab') {
@@ -398,7 +404,7 @@ export class DiveShow {
     };
     const h = this.height(s);
     const n = d.stops.length - 1;
-    this.arrive(Math.floor(s * n + 0.12));
+    this.arrive(Math.floor(s * n + 0.35));
     const landed = d.ground > 0 && s >= 0.9995;
     const a = Math.abs(h);
     const km = a < 1 ? tx`${num(Math.max(1, a * 1000))} metre` : tx`${num(a, a < 10 ? 1 : 0)} kilometre`;

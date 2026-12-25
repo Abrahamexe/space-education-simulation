@@ -7,6 +7,7 @@ import { locale, tx } from '../../i18n/core.ts';
 import type { DrillSection } from '../DrillMenu';
 import { icon } from '../icons';
 import type { SearchItem } from '../Search';
+import { alone } from './alone';
 import { esc } from './ConstellationShow';
 
 interface Stop {
@@ -135,6 +136,7 @@ export class HrShow {
     if (this.on) return this.arrive(s, false);
     const token = ++this.token;
     this.on = s;
+    alone(this);
     this.build();
     this.el!.toggleAttribute('data-loading', true);
     this.space ??= new HrScene();
@@ -418,7 +420,9 @@ export class HrShow {
       scale(Math.exp(ev.deltaY * 0.001));
     }, { passive: false });
     window.addEventListener('keydown', this.keys, true);
-    el.querySelector<HTMLElement>('[data-close]')!.focus({ preventScroll: true });
+    // The page itself, not a button: the space bar plays.
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   }
 
   private play(): void {
@@ -440,7 +444,7 @@ export class HrShow {
     else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && this.on) {
       const s = STOPS[STOPS.indexOf(this.on) + (e.key === 'ArrowRight' ? 1 : -1)];
       if (s) this.arrive(s, false);
-    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
+    } else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button:focus-visible')) {
       e.preventDefault();
       this.play();
     } else if (e.key === 'Tab') {

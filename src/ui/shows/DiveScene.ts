@@ -170,7 +170,7 @@ export class DiveScene {
   }
 
   /** How far the eye opens: for the light where it is, and for the bright clouds under it. */
-  private wants(h: number): number {
+  private wants(h: number, pitch: number): number {
     const c = this.air!;
     const here = this.lum(c.mean, this.index(h));
     let below = here;
@@ -179,7 +179,7 @@ export class DiveScene {
     let seen = 0.35 * here + 0.65 * below + 1e-9;
     // Dark ground fills the picture at the end.
     const { ground } = this.dive!;
-    if (ground === 1 || ground === 2) seen *= 1 - 0.55 * (1 - MathUtils.smoothstep(h, 0.01, 1.2));
+    if (ground === 1 || ground === 2) seen *= 1 + (0.9 * MathUtils.smoothstep(pitch, 5, 45) - 0.55 * (1 - MathUtils.smoothstep(pitch, 0, 30))) * (1 - MathUtils.smoothstep(h, 0.01, 1.2));
     // It never makes up for all of the dark, and in the deep it gives up: black is black.
     return 0.27 / (0.06 * (seen / 0.06) ** 0.94 + 0.00004);
   }
@@ -246,7 +246,7 @@ export class DiveScene {
     renderer.setRenderTarget(was);
     renderer.autoClear = auto;
 
-    const want = Math.log2(this.wants(h));
+    const want = Math.log2(this.wants(h, pitch));
     this.open = this.fresh ? want : this.open + (want - this.open) * (1 - Math.exp(-dt * 2.4));
     const s = this.show.material.uniforms;
     s.uOpen.value = 2 ** this.open;

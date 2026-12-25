@@ -61,6 +61,7 @@ void main() {
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uFrame, vec2(0.06711056, 0.00583715))));
   vec3 T = vec3(1.0), L = vec3(0.0);
   float x = 0.0;
+  vec3 rest = vec3(0.0);
   float least = max(0.004, 0.0006 * (uSpan.y - uSpan.x)) * (uEye - uSpan.z < 1.0 ? 0.2 : 1.0);
   for (int i = 0; i < 120; i++) {
     if (x >= end) break;
@@ -104,11 +105,14 @@ void main() {
       S += n * uInk[k].a * uInk[k].rgb * (round_ + sun + bolt);
     }
     vec3 a = exp(-e * dt);
-    L += T * S * (1.0 - a) / max(e, vec3(1e-9));
+    rest = S / max(e, vec3(1e-9));
+    L += T * rest * (1.0 - a);
     T *= a;
     if (max(T.r, max(T.g, T.b)) < 0.004) { T = vec3(0.0); break; }
     x += dt;
   }
+  // Grazing rays run out of steps within thick air: what is left of them is that air's own light.
+  if (x < end * 0.98) { vec3 k = smoothstep(vec3(0.9), vec3(0.5), T); L += T * rest * k; T *= 1.0 - k; }
   vec4 was = textureLod(uOldLight, vUv, 0.0), then = textureLod(uOldThrough, vUv, 0.0);
   oLight = vec4(mix(L, was.rgb, uKeep), 1.0);
   oThrough = vec4(mix(T, then.rgb, uKeep), 1.0);

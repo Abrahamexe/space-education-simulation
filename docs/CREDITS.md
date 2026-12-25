@@ -523,3 +523,15 @@ Kestirim: Plüton ile TRAPPIST-1e'nin arazisi, bulutların biçimi, Kepler-16b i
 | Renkten sıcaklığa | Pecaut & Mamajek 2013 |
 | Gaia'nın renklerine çevirme | Evans ve ark. 2018 |
 | Kümelerin uzaydaki derinliği | Kestirim |
+
+## Kara deliğe düşüş (src/physics/blackfall.ts, src/config/falls.ts, src/shaders/fall)
+
+| Veri | Kaynak |
+|---|---|
+| Işığın yolu, sapması ve renk kayması | Schwarzschild metriği, Painlevé–Gullstrand gözlemcisi (serbest düşen); burada hesaplanır |
+| Sgr A*'ın kütlesi | GRAVITY Collaboration 2022 |
+| S yıldızlarının yönü | GRAVITY; Gillessen ve ark. 2017 |
+| Cygnus X-1 ve eşi | Miller-Jones ve ark. 2021 |
+| M87*'ın kütlesi | Event Horizon Telescope Collaboration 2019 |
+| Samanyolu'nun oradan görünüşü | Uygulamanın galaksi modeli (NASA/JPL-Caltech/ESO/R. Hurt haritası) |
+| Gazın biçimi ve rengi, öbür yıldızlar | Temsilî |

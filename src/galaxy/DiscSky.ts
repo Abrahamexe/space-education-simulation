@@ -163,6 +163,29 @@ export class DiscSky {
     this.hasPicture = true;
   }
 
+  /** Makes the whole sky of one place a strip a call, for a scene of its own; true once all of it is in. */
+  make(renderer: WebGLRenderer, at: Vector3): boolean {
+    if (!this.hasNoise || !this.hasPicture) return false;
+    const cur = this.skies[this.current];
+    if (cur && cur.at.distanceTo(at) < 1 && cur.pass >= cur.q.passes) return true;
+    if (!this.job) this.plan(at, true);
+    if (this.job && !this.job.waiting) this.strip(renderer);
+    return false;
+  }
+
+  /** That sky: longitude and latitude in the disc's frame, and what to multiply it by. */
+  get made(): { map: Texture; gain: number } | null {
+    const s = this.skies[this.current];
+    return s && s.goal > 0 ? { map: s.target.texture, gain: (s.goal * s.q.passes) / Math.max(1, s.pass) } : null;
+  }
+
+  dispose(): void {
+    for (const s of this.skies) s?.target.dispose();
+    this.probeTarget.dispose();
+    this.skies.fill(null);
+    this.job = null;
+  }
+
   private toDisc(v: Vector3, out: Vector3): Vector3 {
     return out.set(-v.dot(GAL.ys), -v.dot(GAL.xs), v.dot(GAL.n));
   }
