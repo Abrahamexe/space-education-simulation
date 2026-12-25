@@ -3356,7 +3356,7 @@ export const MILKY_WAY_FACTS: Facts = {
     [tx('Kütle'), tx('~1,5 trilyon Güneş (karanlık madde dahil)')],
     [tx("Güneş'in turu"), tx('~230 milyon yıl')],
   ],
-  text: tx("Güneş, merkezden 26.700 ışık yılı uzakta, küçük Orion Kolu'nda. Merkezde 4 milyon Güneş kütleli Sgr A* kara deliği var. Galaksimiz yaklaşık 4,5 milyar yıl sonra Andromeda ile çarpışıp birleşecek."),
+  text: tx("Güneş, merkezden 26.700 ışık yılı uzakta, küçük Orion Kolu'nda. Merkezde 4 milyon Güneş kütleli Sgr A* kara deliği var. Galaksimiz önümüzdeki on milyar yılda yarı yarıya olasılıkla Andromeda ile birleşecek."),
   didYouKnow: tx('Galaksideki tozun ardında kalan uzak yarısını hiç doğrudan göremiyoruz.'),
 };
 

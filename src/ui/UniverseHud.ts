@@ -12,6 +12,7 @@ import type { CloseView } from '../universe/CloseUps';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
 import { LESSON_LIST, lessonsItem, openLesson } from './lessons/lessons';
+import { FuturesShow } from './shows/FuturesShow';
 import { WavesShow } from './shows/WavesShow';
 import type { DrillItem, DrillPage, DrillRow } from './DrillMenu';
 import { cameraChoice, homeButton, isTypingOrChord, layersPop, viewPop } from './Toolbar';
@@ -169,12 +170,16 @@ export class UniverseHud {
   /** Mergers seen and heard, a scene of their own. */
   private readonly waves: WavesShow;
 
+  /** The Milky Way and Andromeda in the futures the measurements allow, a scene of its own. */
+  private readonly futures: FuturesShow;
+
   constructor(
     engine: Engine,
     private readonly view: UniverseView,
     onPath?: (level: Level) => void,
   ) {
     this.waves = new WavesShow(engine, view);
+    this.futures = new FuturesShow(engine, view, (text) => this.showCard(tx('Andromeda ile gelecek'), '', text));
     // Landmarks plus the brighter Local Group members.
     const dwarfs = new Set(DWARFS.map((x) => x.name));
     const local: UniverseTarget[] = data.localGroup
@@ -301,6 +306,7 @@ export class UniverseHud {
       { page: this.listPage(), onPage: (open) => void view.catalog.show(open).catch(() => undefined), has: isEntryId },
     );
     this.waves.attach(() => this.menu.refresh('waves'), (id) => this.menu.setCurrent(id ?? this.selected));
+    this.futures.attach((id) => this.menu.setCurrent(id ?? this.selected));
     // The column and the layer switches follow the camera: places of this scale, layers seen from here.
     this.syncMenu = () => {
       for (const b of layerRows) b.hidden = !view.layerSeen(b.dataset.layer as LayerKey);
@@ -439,11 +445,11 @@ export class UniverseHud {
 
   /** Fly to a place by its id (the search of another view, the sky's "Uzayda göster"). */
   get selectedId(): string | null {
-    return this.waves.currentId ?? this.selected;
+    return this.waves.currentId ?? this.futures.currentId ?? this.selected;
   }
 
   async goPlace(id: string): Promise<void> {
-    if (await this.waves.openId(id)) return;
+    if ((await this.waves.openId(id)) || this.futures.openId(id)) return;
     const t = this.items.find((x) => x.t.def.id === id)?.t;
     if (t) return this.go(t);
     // One of the full list, which may have to be fetched first.
@@ -556,7 +562,7 @@ export class UniverseHud {
 
   /** The menu below the places, the same at every scale: the lessons, and what the map is. */
   private learnItems(): DrillItem[] {
-    return ['gap', this.waves.section, 'gap', lessonsItem(), { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() }];
+    return ['gap', this.waves.section, this.futures.section, 'gap', lessonsItem(), { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() }];
   }
 
   /** What the search box finds here. */
@@ -569,7 +575,7 @@ export class UniverseHud {
     for (const d of [...EXTRAGALACTIC, ...DEEP_SKY]) add(mapIdOf(d.id), d.name);
     for (const e of list ?? []) add(e.twin, wordsOf(e));
     const places = this.menu.searchItems().map((p) => (more.has(p.id) ? { ...p, words: `${p.words ?? ''}${more.get(p.id)}` } : p));
-    return [...places, ...this.waves.searchItems(), ...(this.found ?? [])];
+    return [...places, ...this.waves.searchItems(), ...this.futures.searchItems(), ...(this.found ?? [])];
   }
 
   /** The full list, while the search box waits for it (null: it is here). */

@@ -3387,3 +3387,47 @@ body.deep-on .label[data-kind='pin'] {
 :root.vw-760 .sunlife footer dd {
   font-size: 15px;
 }
+
+/* ==== "Andromeda ile gelecek" ========================================================================= */
+.futures .deep-chart {
+  height: 64px;
+}
+
+.futures .deep-chart .line {
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+.futures .deep-chart .many {
+  fill: none;
+  stroke: rgb(150 180 230 / 0.17);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.futures .deep-chart .many.meets {
+  stroke: rgb(255 176 110 / 0.2);
+}
+
+.futures .deep-marks button {
+  background-image: linear-gradient(#fff, #fff);
+}
+
+.futures .fu-sun {
+  color: #ffd98a;
+}
+
+.futures .fu-sun::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #ffd98a;
+  transform: rotate(45deg);
+}
+
+:root.vw-760 .futures dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

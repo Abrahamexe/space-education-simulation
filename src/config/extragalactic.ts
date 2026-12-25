@@ -150,7 +150,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
         [tx('Yıldız'), '~1 trilyon'],
         [tx('Yaklaşma hızı'), '110 km/s'],
       ],
-      text: tx("Çıplak gözle görülebilen en uzak cisim ve en yakın büyük komşumuz. Samanyolu'na saniyede 110 km hızla yaklaşıyor; 4,5 milyar yıl sonra iki galaksi çarpışıp dev bir eliptik galaksiye dönüşecek. Gördüğün ışık 2,5 milyon yıl önce yola çıktı."),
+      text: tx("Çıplak gözle görülebilen en uzak cisim ve en yakın büyük komşumuz. Samanyolu'na saniyede 110 km hızla yaklaşıyor; on milyar yıl içinde birleşip tek bir galaksi olma olasılıkları yarı yarıya. Gördüğün ışık 2,5 milyon yıl önce yola çıktı."),
       didYouKnow: tx("Gökyüzünde dolunayın altı katı genişliğinde; yalnızca çok sönük olduğu için çıplak gözle küçük bir leke gibi görünür."),
     },
   },
@@ -388,7 +388,7 @@ export const EXTRAGALACTIC: readonly ExtraDef[] = [
         [tx('Çarpışma başlangıcı'), tx('~600 milyon yıl önce')],
       ],
       text: tx('İki sarmal galaksi çarpışıyor. Sıkışan gaz bulutlarında milyarlarca yeni yıldız doğuyor (pembe). Galaksilerin arkasından uzanan uzun gelgit kuyrukları onlara adını verdi.'),
-      didYouKnow: tx('Samanyolu ile Andromeda da birkaç milyar yıl sonra buna benzeyecek.'),
+      didYouKnow: tx('Samanyolu ile Andromeda da birkaç milyar yıl sonra buna benzeyebilir.'),
     },
   },
   {

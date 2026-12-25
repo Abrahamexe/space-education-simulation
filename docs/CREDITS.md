@@ -469,3 +469,13 @@ Fotoğraflar NASA'nın kamuya açık görüntü arşivindendir (images.nasa.gov)
 | Veri | Kaynak |
 |---|---|
 | 350 birleşme: kütleler, uzaklıklar | GWTC, LIGO, Virgo ve KAGRA; Gravitational Wave Open Science Center (gwosc.org, CC BY 4.0) |
+
+## Andromeda ile gelecek (src/physics/localGroupFutures.ts, src/physics/fallingStars.ts)
+
+| Veri | Kaynak |
+|---|---|
+| Yerler, hızlar, kütleler, hata payları; dinamik sürtünme | Sawala ve ark. 2025 (Nature Astronomy, arXiv 2408.00064); sürtünme: Chandrasekhar, Jethwa ve ark. 2016 |
+| Samanyolu'nun ve Andromeda'nın diski ile şişkinliği | Bland-Hawthorn & Gerhard 2016; Tamm ve ark. 2012 |
+| Üçgen Galaksisi, Büyük Macellan Bulutu | Corbelli ve ark. 2014; van der Marel & Kallivayalil 2014 |
+| Samanyolu'nun üstten görünüşü | NASA/JPL-Caltech/ESO/R. Hurt (çizim) |
+| Güneş'ten görünen Samanyolu | ESO/S. Brunier panoraması |
