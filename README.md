@@ -2,271 +2,438 @@
 
 **Türkçe** · [English](README.en.md)
 
-Kosmos, tarayıcıda çalışan sinematik bir 3B evren keşif uygulamasıdır. Dünya'nın yüzeyinden gece gökyüzüne bakarak başlar; Güneş Sistemi'ne, Samanyolu'nun merkezindeki kara deliğe, Yerel Grup galaksilerine, Laniakea üstkümesine ve kozmik ağa kadar tek bir kesintisiz yolculukla uzanır. Her ölçekte gördüğünüz şey gerçek ölçümlerden gelir: gezegen konumları JPL'den, yıldızlar Hipparcos ve Gaia'dan, bulutsu ve galaksi görüntüleri Hubble, Webb ve ESO'dan, evren haritası 300 binden fazla gerçek galaksiden. Güneş Sistemi'ne kara delik ya da yıldız ekleyip sonucu gerçek fizikle izleyebilirsiniz.
+Kosmos, tarayıcıda çalışan bir 3B evren gezginidir. Dünya'da bir tepeden gece göğüne bakarsınız; oradan Güneş Sistemi'ne, Samanyolu'nun merkezindeki kara deliğe, komşu galaksilere, Laniakea üstkümesine ve gözlenebilir evrenin kenarına kadar kesintisiz uçarsınız.
 
-![Samanyolu galaksi görünümü](docs/screenshots/samanyolu.jpg)
+Gördüğünüz yerler ve boylar ölçümlerden gelir: gezegenler JPL'den, yıldızlar Hipparcos ve Gaia'dan, bulutsular Hubble, Webb ve ESO'dan, evren haritası 300 binden fazla gerçek galaksiden. Neyin ölçüldüğü, neyin hesaplandığı ve neyin temsilî olduğu her cismin kartında yazar.
 
-<table>
-  <tr>
-    <td><img src="docs/screenshots/saturn.jpg" alt="Satürn ve bilgi kartı"></td>
-    <td><img src="docs/screenshots/dunya.jpg" alt="Dünya, bulutlar ve gece şehir ışıkları"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/gunes.jpg" alt="Güneş, lekeleri ve fışkırmaları"></td>
-    <td><img src="docs/screenshots/galaktik-hareket.jpg" alt="Gezegenlerin galaksi içindeki sarmal izleri"></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="docs/screenshots/gokyuzu.jpg" alt="Gökyüzü: Saklıkent'ten Aslan takımyıldızı, Mars ve Jüpiter"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/gokyuzu-su-an.jpg" alt="Göl kıyısından Venüs ve Suyılanı takımyıldızı"></td>
-    <td><img src="docs/screenshots/kesfet-menusu.jpg" alt="Keşfet menüsü ve Yaratılış Sütunları"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/sgr-a-kara-delik.jpg" alt="Sgr A* kara deliği, ışın izlemeli merceklenme"></td>
-    <td><img src="docs/screenshots/yaratilis-sutunlari.jpg" alt="Yaratılış Sütunları, çevresindeki gerçek gök taramasıyla"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/andromeda.jpg" alt="Andromeda, galaksi görünümünde"></td>
-    <td><img src="docs/screenshots/oyun-alani.jpg" alt="Fizik oyun alanı: Mars'ın yanında bir kara delik"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/yerel-grup-m31.jpg" alt="Evren haritasında Andromeda yakından"></td>
-    <td><img src="docs/screenshots/yerel-grup-m31-3b.jpg" alt="Andromeda'nın eğik diski yandan"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/yerel-grup-m33.jpg" alt="Üçgen Galaksisi 3B"></td>
-    <td><img src="docs/screenshots/yerel-grup-lmc.jpg" alt="Büyük Macellan Bulutu"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/laniakea.jpg" alt="Laniakea üstkümesi ve galaksi akışı"></td>
-    <td><img src="docs/screenshots/kozmik-ag.jpg" alt="Kozmik ağ, boşluklar ve duvarlar"></td>
-  </tr>
-</table>
+![Samanyolu, sarmal kollarının adlarıyla](docs/screenshots/galaksi.jpg)
 
-## Ölçekler
+## İçindekiler
 
-Alttaki ölçek yolu bütün uygulamanın haritasıdır: **Evren · Kozmik ağ · Laniakea · Yerel Grup · Samanyolu · Güneş Sistemi · Gökyüzü**. Fare tekerleğiyle ya da bu yoldan ölçekler arasında kesintisiz geçilir; kamera bir ölçekten ötekine uçarak gider.
+- [Başlarken](#başlarken)
+- [Yedi ölçek](#yedi-ölçek)
+- [Güneş Sistemi](#güneş-sistemi) · [sahneleri](#güneş-sisteminin-sahneleri)
+- [Gökyüzü](#gökyüzü)
+- [Samanyolu](#samanyolu) · [sahneleri](#samanyolunun-sahneleri)
+- [Yerel Grup](#yerel-grup)
+- [Evren haritası](#evren-haritası)
+- [Dersler](#dersler)
+- [Fizik oyun alanı](#fizik-oyun-alanı)
+- [Ölçme ve bilimsel veriler](#ölçme-ve-bilimsel-veriler)
+- [Kamera, paylaşma ve dil](#kamera-paylaşma-ve-dil)
+- [Kısayollar](#kısayollar)
+- [Geliştirme](#geliştirme)
+- [Bilinen sınırlar](#bilinen-sınırlar)
+- [Lisans ve kaynaklar](#lisans-ve-kaynaklar)
 
-### Bilimsel sekmesi ve ölçme
-Güneş Sistemi, Samanyolu, Yerel Grup ve evren haritasındaki cisim kartlarında bulunur.
-- **Ölçülen değerler**: konum, uzaklık, paralaks, hız, kırmızıya kayma, kütle; hata payı ve makale bağlantısıyla. Hata payı bulunmayan değerlerde bu yazar.
-- **Denklemler**: paralaks, Hubble yasası, Kepler, Stefan–Boltzmann, olay ufku ve diğerleri, cismin kendi sayılarıyla.
-- **Durum etiketi**: her satır *ölçüldü*, *hesaplandı* ya da *temsilî* diye işaretlidir.
-- **Buradan ölç**: düğmeye basıp ikinci bir cisim seçince aralarındaki uzaklık, gökyüzündeki açı ve ışığın yol süresi karta yazılır.
-- **Grafikte göster**: cisim gerçek ölçümlerin arasında görünür: yıldızlar Hertzsprung–Russell, galaksiler Hubble, gezegenler kütle–yarıçap diyagramında.
-- **Başka bir evrende**: uzak cisimlerde H₀ ve Ωₘ değiştirilip uzaklığın ve ışık süresinin nasıl değiştiği görülür.
-- **CSV indir**: kartın değerleri, kaynaklarıyla birlikte tablo olarak iner.
-- **Ölçek** (Görünüm menüsü): Samanyolu ve ötesinde *Sinematik* (büyütülmüş) ya da *Gerçek* boyutlar.
+## Başlarken
 
-### Dersler
-Güneş Sistemi, Samanyolu ve evren menülerinde. On ders, temelden karmaşığa; uygulamanın kendi sahnelerinde geçer. Her adımda anlatım, sayıları yerine konmuş denklem ve soru vardır. Öğrenci bir değeri değiştirip gerçek ölçümlere oturtur ve bulduğu sayıyı yayımlananla karşılaştırır.
-1. **Uzaklık merdiveni**: paralakstan Sefelere, Andromeda'ya ve Hubble sabitine.
-2. **Işıktan okumak**: Güneş'in sıcaklığı, hidrojenin çizgileri, yıldız türleri ve 3C 273'ün kayması.
-3. **Bir yıldızın hayatı**: Orion'dan beyaz cüceye, süpernovaya ve kara deliğe.
-4. **Ötegezegen bulmak**: 51 Pegasi'nin sallanması ve HD 189733'ün kararması; gezegenin kütlesi, boyu ve yoğunluğu.
-5. **Kara deliği tartmak**: S2'nin yörüngesinden Sgr A*'nın kütlesi, gölgesiyle karşılaştırma.
-6. **M33'ün dönüşü**: görünen maddenin yetmediği yer ve karanlık halenin kütlesi.
-7. **Mermi Kümesi çarpışması**: gaz dinamiği hesabından şok dalgası, kütlenin gazdan ayrılması ve karanlık maddenin kendine çarpma sınırı.
-8. **Genişleyen evren**: 1.580 süpernovadan madde payı ve evrenin yaşı.
-9. **İlk ses dalgaları**: donan ses halkası, galaksilerdeki izi ve cetvel olarak kullanılması.
-10. **Kozmik ağ**: pürüzlerin büyümesi, başka pürüzlülükte bir evren ve ağın ölçülen büyüme hızı.
-
-### Gökyüzü (planetaryum)
-Dünya üzerindeki herhangi bir yerden, seçilen tarih ve saatte çıplak gözle görülecek gökyüzü. Dünya'nın kartındaki **Gökyüzüne bak** düğmesiyle ya da ölçek yolundaki **Gökyüzü** ile açılır.
-- **Hassas konumlar**: Güneş, Ay ve gezegenler [astronomy-engine](https://github.com/cosinekitty/astronomy) ile hesaplanır (VSOP87, ELP, IAU 2006 presesyonu, nütasyon, aberasyon, topo-merkezli paralaks; yaklaşık 1 yay dakikası).
-- **Yıldızlar**: HYG v4.1 kataloğundan V = 8 kadire kadar 41.487 yıldız, öz hareketleriyle. Yakınlaştırdıkça ESA Gaia DR3'ten 11,5 kadire kadar yaklaşık 1,9 milyon sönük yıldız daha yüklenir; tıklanan yıldızın uzaklığı ve sıcaklığı gösterilir. Adı olan her yıldızın türü yanında yazar (ör. Sabık · beyaz anakol yıldızı).
-- **Takımyıldızlar**: çizgiler, IAU sınırları, Türkçe ve Latince adlar, Stellarium'un takımyıldız figürleri.
-- **Atmosfer**: Rayleigh, Mie ve ozon saçılmasıyla ay ışıklı gök, göz uyumu, kırılma, sönümleme, yıldız titreşimi ve Bortle ölçeğinde ışık kirliliği.
-- **Samanyolu**: ESO/S. Brunier tüm gök panoramasından, yıldızları ayıklanmış parıltı; bulutsular, galaksiler ve kümeler gökte yerlerinde.
-- **Ufuk**: gerçek 360° manzara fotoğrafları (yayla, orman, dağ, plato, göl; ekran kartına göre 4K ya da 8K), ufka kadar gece renginde. Yer kendiliğinden konumun yüksekliğine göre seçilir.
-- **Projeksiyonlar** (`P`): stereografik (planetaryum, 200°), perspektif ve tüm göğü tek dairede gösteren balıkgözü.
-- **Izgaralar**: ufuk (alt-az), ekvatoral, ekliptik, meridyen ve galaktik koordinatlar.
-- **Uydular** (`U`): ISS, Tiangong ve en parlak uydular CelesTrak'ın güncel yörüngeleriyle; Dünya'nın gölgesine girince sönerler.
-- **Meteorlar** (`Y`): büyük meteor yağmurları radyantlarından, gerçek etkinlik takvimiyle (ZHR).
-- **Şu an gökte** (`T`): sol listede Ay ve gezegenler, her birinin yönü ve yüksekliği ya da doğuş saati; açılan listelerde takımyıldızlar, parlak yıldızlar, derin gökyüzü, meteor yağmurları ve geçen uydular.
-- **Takımyıldızlar** (`C`): bakılan ya da üzerine gelinen takımyıldız çizimi ve adıyla öne çıkar, ötekiler geride kalır.
-- **Gözlem yeri**: şehirler, gözlemevleri, enlem/boylam ya da konum izni (konum cihazdan çıkmaz). Bakış yönü ve yüksekliği sol menüdeki "Konum ve ayarlar"dan sayıyla da girilebilir.
-- **Başka dünyalar**: Ay'da Apollo 11, 15 ve 17, Mars'ta Perseverance (Jezero) ve Curiosity (Gale) iniş yerleri. Arazi yörüngeden ölçülmüş yüksekliklerdir; Güneş, Dünya ve yıldızlar o yerin göğünde, seçilen andaki yerindedir.
-
-### Güneş Sistemi
-- **Şu an, gerçek zaman**: bilgisayarın yerel saatiyle ve gerçek hızda açılır; gezegenler, uydular ve küçük cisimler JPL Horizons'la karşılaştırılmış yerlerinde durur. Samanyolu da gerçek zamanda açılır; hız düğmesi yörüngeleri hızlandırır.
-- **Canlı Güneş**: hareketli plazma yüzeyi, diferansiyel dönme, güneş lekeleri, korona, fışkırmalar ve patlamalar; tamamı prosedürel shader'larla.
-- **Gerçekçi gezegenler**: 4K dokular, atmosfer saçılması; Dünya'da bulutlar, gece şehir ışıkları ve okyanus yansıması. Satürn'ün halkaları gezegene, gezegen halkalara gölge düşürür.
-- **Gerçek yörüngeler**: gezegenler, uydular, cüce gezegenler ve kuyruklu yıldızlar JPL verileri ve Kepler elemanlarıyla konumlanır. Zaman ileri, geri ve istenen hızda akar.
-- **Küçük cisimler**: on binlerce kayadan oluşan asteroit ve Kuiper kuşakları (GPU'da), Truva asteroitleri, Lagrange noktaları; Halley, Hale-Bopp, 67P, NEOWISE, Swift-Tuttle, Encke, Tempel 1, Wild 2 ve Tsuchinshan-ATLAS kuyruklu yıldızları, Güneş'e yaklaştıkça uzayan toz ve iyon kuyruklarıyla.
-- **Asteroitler ve uzak dünyalar**: Ceres, Vesta, Pallas, Psyche, Eros, Bennu, Ryugu, Arrokoth, Ida ve uydusu Dactyl; Kamoʻoalewa, Cruithne, 2024 YR4 ve Apophis'in 13 Nisan 2029 geçişi; Plüton, Eris, Haumea, Makemake, Sedna, Gonggong, Orcus, Quaoar, Leleākūhonua ve FarFarOut.
-- **Yıldızlararası ziyaretçiler**: 'Oumuamua, 2I/Borisov ve 3I/ATLAS, JPL'nin hiperbolik yörüngeleriyle.
-- **Heliosfer**: sonlanma şoku ve heliyopoz, Voyager'ların onları geçtiği noktalarla.
-- **Galaktik hareket** (`G`): Güneş Sistemi galaksi içinde yaklaşık 248 km/s ile yol alır; gezegenlerin bu hareketle çizdiği sarmal izler.
-- **Yaşanabilir bölgeler** (`B`): Kopparapu (2014) modeliyle.
-- **Uzay araçları** (sol menüde ayrı bir yer, `U`): Mariner 2'den Artemis II'ye 103 araç, JPL Horizons verisiyle gerçek konumlarında: Dünya, Ay, Venüs ve Mars çevresinde, Güneş'te, asteroitlerde ve Güneş Sistemi'nin dışına giden yolda. Liste açılınca gerçek ölçeğe geçilir, araçlar izleriyle gezegen yörüngeleri arasında görünür; çıkınca önceki ölçek ve görünüm geri gelir. Bitmiş bir görev seçilince tarih o günlere alınır. Modeli olanlarda NASA 3B modeli, olmayanlarda çizilmiş model var (kartta yazar).
-- **Canlı görüntüler**: Hubble ve Webb'in şu an gözlediği hedef (Space Telescope Live), son haftanın kamuya açık kareleri ve hedefin arşiv görüntüleri (MAST); Curiosity ve Perseverance'ın en yeni ham kareleri (NASA/JPL).
-- **Bilgi kartları**: her cisim için fiziksel veriler, Dünya ile logaritmik kıyas, uzaklık, ışığın yol süresi ve uydular.
-- **Gök olayları** (`O`): tutulmalar, geçişler, karşı konumlar, kavuşumlar, Ay evreleri, mevsimler ve meteor yağmurları; seçilen olay kendi tarihinde ve gerçek ölçekte oynatılır, bulunduğun yerden görülüp görülmediği yazar.
-- **Dünya çevresi** (`I`): 20 bini aşkın uydu ve enkaz parçası yörüngesindeki yerinde; uzay istasyonunun bulunduğun yerden geçiş saatleri.
-- **Asteroit yaklaşmaları** (`N`): Dünya'nın yakınından geçen asteroitler, JPL'nin hesapladığı yolda, yer eşzamanlı yörünge ve Ay'ın uzaklığıyla yan yana.
-- **Uzay havası** (`V`): NOAA'nın canlı Kp dizini ve kutup ışığı kuşağı, Dünya'nın üzerinde.
-- **İç yapılar** (`L`): sekiz gezegen, Ay, Europa, Ganymede ve Enceladus kesilip açılır; her katmanın kalınlığı, belirsizliği ve kaynağı kartta yazar.
-- **Ünlü kareler** (`T`): uzaydan çekilmiş on bir ünlü fotoğraf, çekildiği yerden ve saatten kurulan canlı sahnenin üzerinde; aradaki çizgi sürüklenince fotoğraf ile sahne karşılaştırılır.
-- **Dünya'nın geçmişi** (`Z`): 540 milyon yıl boyunca yürüyen kıtalar, küre üzerinde kesintisiz oynar. Her çağın sıcaklığı, karbondioksiti, gün uzunluğu ve Ay'ın uzaklığı yazar; seçilen şehrin o zamanki yeri işaretlenir.
-- **Güneş'in ömrü** (`X`): doğumundan beyaz cüceye 11,5 milyar yıl, bir yıldız modelinin boyları ve parlaklıklarıyla. Kızıl dev Merkür'ü, Venüs'ü ve Dünya'yı yutar; yaşanabilir kuşak dışa kayar; istenirse Dünya'nın üstünden bakılır.
-- **Başka göklerde günbatımı** (`C`): Dünya, Ay, Mars, Titan, Satürn, Uranüs, Plüton, Kepler-16b, TRAPPIST-1e ve 55 Cancri e. Göğün rengi elle seçilmez; havanın gazından, tozundan ve yıldızın ışığından sekiz dalga boyunda hesaplanır.
-- **Dalış** (`Q`): Galileo sondasıyla Jüpiter'e, Venera 13'le Venüs'e, Huygens'le Titan'a iniş; karşılaştırmak için Dünya. Basınç ve sıcaklık ölçümlerden gelir; ışık bulutların ve gazın içinden hesaplanır, düşüş süresi gerçek sondalarınkine yakındır.
-
-### Samanyolu
-- **Hacimli galaksi**: disk, çubuk, şişkinlik ve toz, ekran kartında ışını adım adım izlenen gerçek bir hacimdir; NASA/JPL-Caltech/ESO/R. Hurt haritasını izler, yaklaşınca toz ipleri ve yıldız bulutları belirir. Disk gerçek hız eğrisiyle döner: içteki gaz ve yıldızlar kolların arasından öne geçer, dıştakiler geride kalır. Diskin ölçülmüş S biçimli bükülmesi, etiketli sarmal kollar, küresel kümeler, kendi fotoğraflarından 3B kurulan Macellan Bulutları ve Yay Cüce Gökadası.
-- **Ölçülmüş sarmal kollar** (`L`): Reid ve diğ. (2019) maser paralakslarından.
-- **Komşu yıldızlar** (`N`): Hipparcos ve Gaia DR3'ten uzaklığı ölçülmüş yaklaşık 620 bin yıldız, Güneş'in çevresinde gerçek 3B konumlarında.
-- **Büyük yapılar** (`V`): Yerel Kabarcık, Radcliffe Dalgası, Gould Kuşağı, Fermi kabarcıkları, Smith Bulutu, Yay ve Macellan akıntıları.
-- **Sol menü ve arama** (`K` ya da `/`): Samanyolu'nda 122 hedef. Ad ya da türle aranabilir; galaksinin ötesindekiler de aramada çıkar ve evren haritasında açılır.
-  - Yıldız doğum bölgeleri, yıldız kümeleri, yıldız sistemleri ve gezegenleri, komşu yıldızlar, değişen, kaçak ve dev yıldızlar, ölen yıldızların bulutsuları, beyaz ve kahverengi cüceler, nötron yıldızları, kara delikler ve galaksinin büyük yapıları.
-- **Hacimli bulutsular ve galaksiler**: Hubble ve Webb görüntüleri, nesnenin yapı modelinden çıkarılan bir kabartmaya serilir; Dünya'dan bakınca birebir fotoğraftır, kamera yana döndükçe aynı renklerden ve yapı modelinden kurulan, içinden ışın geçirilen bir hacme dönüşür (arka yüz gözlem değil, modeldir). Samanyolu'ndaki bulutsuların çevresinde, fotoğrafın kendi renkleriyle modellenen hacimli gaz, toz ve yıldızlar sürer (kartta yazar); galaksilerin çevresinde DSS2 gök taraması. Yaklaştıkça 1K'dan 4K'ya ve 16K'ya kadar karolara geçilir.
-- **Dalga boyları**: Yengeç, Cassiopeia A, Tarantula ve Yaratılış Sütunları görünür ışıkta, kızılötesinde ve X-ışınında yan yana; üçü birlikte yakınlaşır ve kayar.
-- **Kara delikler**: Sgr A* ve çevresindeki S yıldızları, Cygnus X-1, Gaia BH3; Schwarzschild jeodeziklerini ışın izlemeyle çözen merceklenme ve foton halkası. Gaz diski hacimlidir ve her delikte beslenmesine göre farklıdır: Sgr A* sönük ve kalın, TON 618 parlak ve ince; Cygnus X-1 eşinden gaz çeker, Gaia BH'lerin diski yoktur.
-- **Yıldızlar ve ötegezegenler**: yüzey yıldızın türüne göre değişir (dev, Güneş benzeri, kırmızı, beyaz ve kahverengi cüce, sıcak yıldız). Her ötegezegenin ölçülmüş yarıçap ve sıcaklığından türetilmiş, kendine özgü temsili bir yüzeyi vardır; sistem görünümünde büyütülerek çizilir, büyütme oranı ekranda yazar, yaklaşınca gerçek boyutuna iner.
-- **Takımyıldızlar uzayda**: çizgiler gerçek uzaklıklarına açılır; yandan bakınca bir figürün yıldızlarının birbirinden ne kadar uzak olduğu görülür.
-- **Işık küren**: doğduğun günden beri yol alan ışığın ulaştığı yıldızlar ve gezegenleri, bir sonraki yıldıza kalan süreyle.
-- **Voyager'ın haritası**: altın plaktaki on dört pulsar uzayda; atışları duyulur, haritanın yapıldığı tarih onlardan bulunur.
-- **Yıldız gemisi**: 1 g ivmeyle gerçek yıldızlara yolculuk; görelilikle büzülen, renk değiştiren gök ve gemi ile Dünya'nın ayrılan saatleri.
-- **Yıldızlar diziliyor** (`D`): Gaia'nın ölçtüğü 74.717 gerçek komşu yıldız uzaydaki yerinden kalkıp renk ve ışığa göre dizilir; Hertzsprung–Russell diyagramı gözünün önünde kurulur. Ardından çıplak gözle görünen yıldızlar ve 14 milyon yıldan 13 milyar yıla beş küme gelir: ana kolun bittiği yer yaşı söyler.
-- **Kara deliğe düşüş** (`Q`): Sgr A*, Cygnus X-1 ve M87*'a serbest düşüş, olay ufkunun içine ve sonuna kadar. Her yönden gelen ışık Schwarzschild denklemiyle geriye izlenir: gölge, ışık halkası, sıkışıp maviye kayan gök. Ufuktan sonrası Sgr A* için gerçek hızında, 28 saniyedir.
-
-### Yerel Grup
-- **Yakından 3B**: evren haritasında Yerel Grup'un fotoğrafı olan 25 üyesi sol menüden seçilir; kamera galaksiye Dünya'dan görüldüğü açıdan, önden varır ve galaksi ekranı doldurur. Uzaktan düz fotoğraf olarak görünen galaksi, yaklaştıkça Samanyolu görünümündekiyle aynı 3B sisteme geçer: eğik disk, kenardan disk, küresel cüce ya da derin bulut biçimindeki bir kabartma; yan açılarda biçimi taşıyan yumuşak parçacıklar; 1K'dan 4K'ya geçen görüntü.
-- **Bütün bilinen üyeler**: 2012'den sonra bulunan cüceler de Local Volume Database'den (Pace 2025) eklendi; fotoğrafı olmayan cüceler ölçülen boyuna, basıklığına ve ışığına göre yıldız yıldız çizilir.
-- **Ölçülmüş biçimler**: her galaksinin yönü ve eğimi fotoğrafındaki ışıktan ölçülür; M31, M33, LMC, NGC 300, NGC 3109 ve WLM için yayımlanmış eğimler kullanılır. NGC 147 ve NGC 185 Pan-STARRS taramasından; Wikimedia Commons'ta fotoğrafı olmayan DDO 125, DDO 190, NGC 4163, IC 4662 ve IC 3104, DESI Legacy Surveys ve DSS2 taramalarından kesilir.
-- **Büyütülmüş galaksiler**: uzaktan bakınca galaksiler gerçek yerlerinde ama büyütülmüş çizilir (kaç kat olduğu ekranda yazar); yaklaştıkça gerçek boyutlarına iner.
-- **Arka plan**: galaksilerin arkasında 2MRS ve SDSS'in gerçek galaksileri, en geride Hubble Ultra Derin Alanı'nın sönük galaksileri durur.
-
-### Evren haritası
-- **Gerçek galaksiler**: yakın evren 2MRS'ten (44 bin galaksi, bütün gök), uzak ağ SDSS'ten (260 bin galaksi), dış kürede WMAP'in mikrodalga arka plan haritası.
-- **Laniakea**: galaksilerden hesaplanan kozmik ağ hacim olarak çizilir. Akış çizgileri vardıkları merkezin rengini taşır, üzerlerinden süzülen ışık yönü gösterir; Samanyolu'nun yolu beyazdır. Bir çizgiye tıklayınca hızı ve gittiği yer açılır.
-- **Katmanlar**: karanlık madde yoğunluğu (`D`), galaksi akışı (`A`), Laniakea havzası (`L`), sıcak küme gazı (`X`), kozmik boşluklar (`V`); sinematik ve bilimsel görünüm (`B`).
-- **Laniakea'nın galaksileri** (`C`): OpenNGC'deki 3.799 galaksi gerçek yerinde bir noktadır; noktaya tıklayınca ya da adı aranınca yanına gidilir. Ünlü 80 galaksi fotoğrafından ya da ölçülen ışığından, ötekiler ölçülen boyundan, eğiminden ve türünden çizilir. Kart hangisinin ölçüldüğünü, hangisinin temsilî olduğunu ve uzaklığın nereden geldiğini yazar.
-- **Kütleçekim dalgaları**: LIGO, Virgo ve KAGRA'nın ölçtüğü 350 birleşme; iki kara deliğin son saniyeleri bükülen ışıkla birlikte izlenir ve sesi duyulur.
-- **Andromeda ile gelecek**: Samanyolu ile Andromeda'nın önündeki on milyar yıl. Ölçümlerin hata paylarının içinden her zar atışında başka bir gelecek çekilir; yüz binlerce yıldız ekran kartında gerçek kütleçekimle hesaplanır. Dışarıdan ya da Güneş'in gökyüzünden izlenir.
-- **Keşfet**: 340 hedef, ait olduğu yere göre dört ölçekte (Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren): Yerel Grup galaksileri, Macellan Bulutları'ndaki bulutsular ve dev yıldızlar, yakın komşular (M81, M82, Erboğa A), ünlü galaksiler, çarpışan ve tuhaf galaksiler, süper kütleli kara delikler (M31*, M87*, TON 618), kümeler ve üstkümeler (Başak, Saç, Yelken, Saraswati, Yılancı patlaması), duvarlar ve boşluklar (Sloan Büyük Duvarı, Quipu, Dipol İtici, Dev Yay, Büyük Halka) ve en uzak ışıklar (Earendel, MACS0647-JD, Huge-LQG, CMB Soğuk Noktası).
-
-### Fizik oyun alanı (`P`)
-Güneş Sistemi'ne yeni cisimler ekleyip sonucu gerçek fizikle izleyin.
-- **Cisimler**: kara delik, kuasar, pulsar, magnetar, beyaz cüce, kahverengi cüce, kırmızı cüce, Güneş benzeri yıldız, mavi dev, Wolf-Rayet yıldızı, gezegenler, haydut gezegen, Dokuzuncu Gezegen, yıldızlararası kaya; Sgr A*, M87* ve TON 618 kütleleri tek tıkla.
-- **Yerleştirme**: sahneye tıklayıp hız okunu sürükleyerek ya da konum, hız ve kütleyi sayısal formla girerek.
-- **Simülasyon**: Web Worker içinde uyarlanabilir adımlı leapfrog integratörü ve sıkı yörüngeler için evrensel değişkenli Kepler çözücüsü. Bir cismin çekimi ve ışığı her gezegene ancak d/c süre sonra ulaşır.
-- **Olaylar**: çarpışma ve birleşme, Roche sınırında parçalanma, gelgitle uzama, sistemden fırlama, yörünge yakalama; parçalanma anında zaman kendiliğinden yavaşlar.
-- **Dünya paneli**: sıcaklık, X-ışını dozu, gelgit kuvveti, atmosfer kaybı ve çarpışma enerjisi canlı hesaplanır.
-- **14 senaryo**: Mars'ın yanında bir kara delik, sistemin içinden geçen yıldız, Güneş yok olsaydı, Dünya'ya Ay büyüklüğünde çarpma, 4 ışık yılı uzakta TON 618, Kuiper Kuşağı'nda pulsar, ikili kara delik ve diğerleri.
-- **Zaman**: 1 gün/s ile 100 yıl/s arası hız, +1, +5 ve +100 yıl atlama, başa dönme.
-
-### Kamera ve arayüz
-- **Tıkla ve uç**: van Wijk–Nuij yolunda yumuşak yakınlaşma ve kaydırma.
-- **Kesintisiz ölçek**: fare tekerleğiyle kilometreden gigaparseke.
-- **Yörünge ve serbest kamera** (`M`): imlecin altındaki cismin çevresinde dönme, boşlukta etrafa bakma, sağ tuşla kaydırma; `W` `A` `S` `D` ile serbest uçuş.
-- **Sinematik ve gerçek ölçek**: gezegen boyutları ile uzaklıklar arasında tek tıkla geçiş.
-- **Diğer**: arama (`/`), katman düğmeleri, uyarlanabilir grafik kalitesi (Düşük, Orta, Yüksek, Ultra), geliştirici paneli, dokunmatik destek.
-- **Açılış turu**: ilk açılışta yaklaşık 40 saniyede Güneş, Dünya, Satürn ve Samanyolu; bir tık ya da tuşla biter, menüden yeniden oynatılır.
-- **Paylaşma ve fotoğraf** (`J`): her görünüm bağlantı olarak kopyalanır; 2K ya da 4K fotoğrafı arayüzsüz çekilir.
-
-## Kurulum
-
-[Node.js](https://nodejs.org/) 20.19 veya üstü gerekir.
+[Node.js](https://nodejs.org/) 20.19 ya da üstü gerekir. Depo, dokular ve görüntü karolarıyla birlikte yaklaşık 800 MB'tır.
 
 ```bash
+git clone https://github.com/Abrahamexe/space-education-simulation.git
+cd space-education-simulation
 npm install
 npm run dev
 ```
 
-Ardından tarayıcıda `http://localhost:5173` adresini açın. En iyi sonuç için ekran kartı hızlandırması açık, Chromium tabanlı bir tarayıcı önerilir.
+Ardından `http://localhost:5173` adresini açın. En iyi sonuç için Chrome ya da Edge gibi Chromium tabanlı bir tarayıcı kullanın ve donanım hızlandırmasını açık tutun. Grafik kalitesi (Düşük, Orta, Yüksek, Ultra) ekran kartına göre seçilir; menüden değiştirilebilir. Telefonda da çalışır.
+
+İlk açılışta yaklaşık 40 saniyelik bir tur Güneş'ten Dünya'ya, Satürn'e ve Samanyolu'na götürür. Bir tık ya da tuş turu bitirir.
+
+**Nasıl gezilir?** Bir cisme tıklayınca kamera oraya uçar. Tekerlek yakınlaştırır, sürüklemek çevirir. Soldaki menü bulunduğunuz yerdeki her şeyi listeler, `/` arama açar, alttaki çubuk ölçek değiştirir, `Esc` bir adım geri gider.
+
+## Yedi ölçek
+
+Alttaki ölçek yolu bütün uygulamanın haritasıdır. Kamera bir ölçekten ötekine uçarak geçer.
+
+| Ölçek | Ne görülür |
+|---|---|
+| **Gökyüzü** | Dünya'nın herhangi bir yerinden, istenen tarihte gece göğü; Ay ve Mars'ta beş iniş yeri |
+| **Güneş Sistemi** | Gezegenler, uydular, kuyruklu yıldızlar, asteroitler ve 103 uzay aracı |
+| **Samanyolu** | Hacimli galaksi, yaklaşık 620 bin komşu yıldız, bulutsular, kara delikler, ötegezegenler |
+| **Yerel Grup** | Andromeda, Üçgen, Macellan Bulutları ve cüce galaksiler |
+| **Laniakea** | Üstkümemiz, galaksi akışları ve 3.799 galaksilik liste |
+| **Kozmik ağ** | Duvarlar, iplikler ve boşluklar |
+| **Evren** | Gözlenebilir evrenin kenarı ve kozmik mikrodalga arka plan |
+
+## Güneş Sistemi
+
+Uygulama bilgisayarın saatiyle ve gerçek hızda açılır. Zaman durdurulabilir, geri alınabilir, istenen hızda akıtılabilir ya da bir tarihe götürülebilir.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/gunes.jpg" alt="Güneş ve bilgi kartı"><br><sub>Güneş: lekeler, korona ve fışkırmalar</sub></td>
+    <td width="50%"><img src="docs/screenshots/dunya.jpg" alt="Dünya, bulutlar ve kutup ışığı"><br><sub>Dünya: bulutlar, atmosfer ve kutup ışığı</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/saturn.jpg" alt="Satürn, halkaları ve uyduları"><br><sub>Satürn: gezegen halkalara, halkalar gezegene gölge düşürür</sub></td>
+    <td><img src="docs/screenshots/araclar.jpg" alt="Uzay araçlarının gezegen yörüngeleri arasındaki yolları"><br><sub>Uzay araçlarının yolları, gerçek ölçekte</sub></td>
+  </tr>
+</table>
+
+- **Güneş**: hareketli plazma yüzeyi, enleme göre değişen dönme hızı, lekeler, korona, fışkırmalar ve patlamalar.
+- **Gezegenler ve uydular**: yakında 4K, güçlü ekran kartlarında 8K yüzey haritaları; atmosfer saçılması, Dünya'da gece şehir ışıkları ve okyanus parıltısı, kutup ışıkları.
+- **Gerçek yörüngeler**: konumlar JPL Horizons verileri ve Kepler elemanlarıyla hesaplanır.
+- **Küçük cisimler**: asteroit ve Kuiper kuşakları, Truva asteroitleri, Lagrange noktaları; Halley, Hale-Bopp, 67P ve NEOWISE gibi kuyruklu yıldızlar, Güneş'e yaklaştıkça uzayan kuyruklarıyla.
+- **Uzak dünyalar**: Plüton, Eris, Haumea, Makemake, Sedna, Arrokoth ve ötekiler.
+- **Yıldızlararası ziyaretçiler**: 'Oumuamua, 2I/Borisov ve 3I/ATLAS, hiperbolik yörüngelerinde.
+- **Heliosfer** (sonlanma şoku ve heliyopoz), **yaşanabilir bölge** (`B`) ve Güneş Sistemi'nin galaksi içindeki yolu: **galaktik hareket** (`G`).
+- **Sinematik ve gerçek ölçek**: açılışta gezegenler görülebilsin diye büyütülmüştür; tek tıkla gerçek boylara ve uzaklıklara geçilir.
+
+### Uzay araçları ve Dünya çevresi
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/voyager.jpg" alt="Voyager 1 modeli ve bilgi kartı"><br><sub>Voyager 1, yaklaşık 173 AU uzakta</sub></td>
+    <td width="50%"><img src="docs/screenshots/uydular.jpg" alt="Dünya'yı saran uydular ve enkaz parçaları"><br><sub>20.072 uydu, roket gövdesi ve enkaz parçası</sub></td>
+  </tr>
+</table>
+
+- **103 uzay aracı** (`U`): Mariner 2'den Artemis II'ye, JPL Horizons'taki yollarında. Bitmiş bir görev seçilince tarih o günlere gider. Modeli olanlarda NASA'nın 3B modeli kullanılır; olmayanlar için çizilmiş model vardır ve kartta yazar.
+- **Canlı görüntüler**: Hubble ve Webb'in o anda gözlediği hedef ve son yayımlanan kareleri; Curiosity ve Perseverance'ın en yeni ham fotoğrafları.
+- **Dünya çevresi** (`I`): uydular ve enkaz yörüngelerindeki yerlerinde. Uzaktan nokta, yaklaşınca gerçek boyunda modeldir. Uzay istasyonunun bulunduğunuz yerden geçeceği saatler de listelenir.
+
+### Güneş Sistemi'nin sahneleri
+
+Hepsi sol menüdedir; harfler kısayollarıdır.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tutulma.jpg" alt="2 Ağustos 2027 tutulmasında Ay'ın gölgesi Dünya'nın üzerinde"><br><sub><b>Gök olayları</b>: 2 Ağustos 2027 tam Güneş tutulması</sub></td>
+    <td width="50%"><img src="docs/screenshots/kareler.jpg" alt="Cassini'nin Satürn fotoğrafı ile canlı sahne yan yana"><br><sub><b>Ünlü kareler</b>: solda Cassini'nin fotoğrafı, sağda canlı sahne</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/icyapi.jpg" alt="Dünya'nın kesilip açılmış iç katmanları"><br><sub><b>İç yapılar</b>: kabuktan iç çekirdeğe Dünya</sub></td>
+    <td><img src="docs/screenshots/pangea.jpg" alt="280 milyon yıl önce Pangea"><br><sub><b>Dünya'nın geçmişi</b>: 280 milyon yıl önce Pangea</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/gunesomru.jpg" alt="Kızıl dev olmuş Güneş"><br><sub><b>Güneş'in ömrü</b>: kızıl dev evresi</sub></td>
+    <td><img src="docs/screenshots/gunbatimi.jpg" alt="Mars'ta mavi günbatımı"><br><sub><b>Başka göklerde günbatımı</b>: Mars</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/dalis.jpg" alt="Jüpiter'in bulutlarına iniş"><br><sub><b>Dalış</b>: Galileo sondasının yolunda Jüpiter'in bulutları</sub></td>
+  </tr>
+</table>
+
+| Sahne | Tuş | Ne yapar |
+|---|---|---|
+| **Gök olayları** | `O` | Tutulmalar, geçişler, kavuşumlar, Ay evreleri ve meteor yağmurları; seçilen olay kendi tarihinde ve gerçek ölçekte oynar, bulunduğunuz yerden görülüp görülmediği yazar. |
+| **Asteroit yaklaşmaları** | `N` | Dünya'nın yakınından geçen asteroitler, JPL'nin hesapladığı yolda; yer eşzamanlı yörünge ve Ay'ın uzaklığıyla karşılaştırılır. |
+| **Uzay havası** | `V` | NOAA'nın canlı Kp dizini ve kutup ışığı kuşağı. |
+| **İç yapılar** | `L` | Sekiz gezegen, Ay, Europa, Ganymede ve Enceladus kesilip açılır; her katmanın kalınlığı, belirsizliği ve kaynağı yazar. |
+| **Ünlü kareler** | `T` | Uzaydan çekilmiş on bir fotoğraf, çekildiği yer ve saatten kurulan sahneyle karşılaştırılır. |
+| **Dünya'nın geçmişi** | `Z` | 540 milyon yıl boyunca kıtalar; her çağın sıcaklığı, karbondioksiti, gün uzunluğu ve seçtiğiniz şehrin o zamanki yeri. |
+| **Güneş'in ömrü** | `X` | Doğumundan beyaz cüceye 11,5 milyar yıl, bir yıldız modelinin boyları ve parlaklıklarıyla. |
+| **Başka göklerde günbatımı** | `C` | Dünya'dan 55 Cancri e'ye on dünya. Göğün rengi, havanın içeriğinden ve yıldızın ışığından sekiz dalga boyunda hesaplanır. |
+| **Dalış** | `Q` | Galileo ile Jüpiter'e, Venera 13'le Venüs'e, Huygens'le Titan'a iniş; karşılaştırmak için Dünya. |
+
+## Gökyüzü
+
+Dünya'nın istenen yerinden, istenen tarih ve saatte görülecek gökyüzü.
+
+![Saklıkent'ten bir ağustos gecesi: Samanyolu, Yay ve Akrep](docs/screenshots/gokyuzu.jpg)
+
+- **Konumlar**: Güneş, Ay ve gezegenler [astronomy-engine](https://github.com/cosinekitty/astronomy) ile yaklaşık 1 yay dakikası doğrulukta.
+- **Yıldızlar**: 8 kadire kadar 41.487 yıldız; yakınlaştırınca Gaia DR3'ten 11,5 kadire kadar yaklaşık 1,9 milyon yıldız daha.
+- **Takımyıldızlar**: çizgiler, resmî sınırlar, adlar ve çizimler; baktığınız takımyıldız öne çıkar.
+- **Hava**: ay ışığı, alacakaranlık, kırılma, yıldız titreşimi ve Bortle ölçeğinde ışık kirliliği.
+- **Ufuk**: yayla, orman, dağ, plato ve göl kıyısından gerçek 360° fotoğraflar.
+- **Hareketliler**: ISS, Tiangong ve parlak uydular güncel yörüngeleriyle; meteor yağmurları kendi takvimleriyle.
+- **Görünüm**: üç projeksiyon, beş koordinat ızgarası, bulutsu ve galaksiler. Konum izni verirseniz konumunuz cihazdan çıkmaz.
+- **Başka dünyalar**: Ay'da Apollo 11, 15 ve 17; Mars'ta Perseverance ve Curiosity'nin iniş yerleri. Arazi, yörüngeden ölçülmüş yüksekliklerdir.
+
+![Mars'ta Jezero Krateri'nden bakış](docs/screenshots/jezero.jpg)
+
+## Samanyolu
+
+Galaksinin diski, çubuğu ve tozu, ekran kartında ışın ışın izlenen bir hacimdir. Ölçülmüş hız eğrisiyle döner; içteki yıldızlar dıştakilerin önüne geçer.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/sgra.jpg" alt="Sgr A* kara deliği ve bükülen ışık"><br><sub>Sgr A*: ışığın bükülmesi kara delik denklemiyle hesaplanır</sub></td>
+    <td width="50%"><img src="docs/screenshots/sutunlar.jpg" alt="Yaratılış Sütunları"><br><sub>Yaratılış Sütunları (Webb, 2022)</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/orion.jpg" alt="Orion Bulutsusu"><br><sub>Orion Bulutsusu</sub></td>
+    <td><img src="docs/screenshots/trappist.jpg" alt="TRAPPIST-1 gezegen sistemi"><br><sub>TRAPPIST-1 ve yedi gezegeni</sub></td>
+  </tr>
+</table>
+
+- **122 seçilmiş hedef**: yıldız doğum bölgeleri, kümeler, gezegen sistemleri, dev ve değişen yıldızlar, beyaz cüceler, pulsarlar, kara delikler ve büyük yapılar. Her başlığın sonundaki "Tüm katalog" satırı, uzaklığı ölçülmüş yaklaşık 15 bin cisme açılır (`C` haritada gösterir).
+- **Komşu yıldızlar** (`N`): Hipparcos ve Gaia DR3'ten yaklaşık 620 bin yıldız, gerçek 3B yerlerinde.
+- **Sarmal kollar** (`L`): Reid ve diğ. (2019) ölçümlerinden. **Büyük yapılar** (`V`): Yerel Kabarcık, Radcliffe Dalgası, Fermi kabarcıkları, yıldız akıntıları.
+- **Bulutsular**: Dünya'dan bakınca fotoğrafın kendisidir; yana döndükçe aynı renklerden kurulan bir hacme dönüşür. Arka yüz gözlem değil modeldir. Büyük görüntüler yaklaştıkça 16K'ya kadar keskinleşir.
+- **Dalga boyları**: Yengeç, Cassiopeia A, Tarantula ve Yaratılış Sütunları görünür ışıkta, kızılötesinde ve X-ışınında yan yana.
+- **Kara delikler**: her birinin gaz diski beslenmesine göre farklıdır; Cygnus X-1 eşinden gaz çeker, Gaia kara deliklerinin diski yoktur.
+- **Ötegezegenler**: yüzeyleri ölçülmüş boy ve sıcaklıktan türetilmiş temsilî görünümlerdir.
+
+### Samanyolu'nun sahneleri
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/takimyildiz.jpg" alt="Avcı takımyıldızının yıldızları ve uzaklıkları"><br><sub><b>Takımyıldızlar</b>: Avcı, yıldızlarının uzaklıklarıyla</sub></td>
+    <td width="50%"><img src="docs/screenshots/isikkuren.jpg" alt="Gagarin'in uçuşundan beri yayılan ışık küresi"><br><sub><b>Işık küren</b>: Gagarin'in uçtuğu günün ışığı nereye vardı?</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/plak.jpg" alt="Voyager plağındaki pulsar haritası uzayda"><br><sub><b>Voyager'ın haritası</b>: plaktaki on dört pulsar</sub></td>
+    <td><img src="docs/screenshots/gemi.jpg" alt="Işık hızına yakın bir gemiden görülen gök"><br><sub><b>Yıldız gemisi</b>: ışık hızına çok yakınken gök öne toplanır</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/hr.jpg" alt="74.717 yıldızdan kurulan Hertzsprung–Russell diyagramı"><br><sub><b>Yıldızlar diziliyor</b>: 74.717 gerçek yıldız</sub></td>
+    <td><img src="docs/screenshots/dusus.jpg" alt="Sgr A*'ya düşerken görülen gölge ve gaz diski"><br><sub><b>Kara deliğe düşüş</b>: Sgr A*'nın diskinin üstünde</sub></td>
+  </tr>
+</table>
+
+- **Takımyıldızlar uzayda**: 88 takımyıldızın çizgileri gerçek uzaklıklarına açılır. "Yandan bak" yıldızların birbirinden ne kadar uzak olduğunu gösterir; zaman çubuğu 200 bin yıl içinde şekillerin nasıl bozulduğunu. Listedeki bir yıldıza tıklayınca yanına gidilir.
+- **Işık küren**: doğduğunuz günden beri yol alan ışığın ulaştığı yıldızlar ve gezegenler, sıradaki yıldıza kalan süreyle.
+- **Voyager'ın haritası**: pulsarların atışları duyulur; haritanın yapıldığı tarih onlardan bulunur.
+- **Yıldız gemisi**: 1 g ivmeyle gerçek yıldızlara yolculuk. Gök görelilikle büzülür ve renk değiştirir, geminin saati Dünya'nınkinden ayrılır.
+- **Yıldızlar diziliyor** (`D`): yıldızlar uzaydaki yerlerinden kalkıp Hertzsprung–Russell diyagramını kurar; ardından beş küme, yaşın diyagramdan nasıl okunduğunu gösterir.
+- **Kara deliğe düşüş** (`Q`): Sgr A*, Cygnus X-1 ve M87*'a, olay ufkunun içine kadar serbest düşüş. Her yönden gelen ışık Schwarzschild denklemiyle geriye izlenir.
+
+## Yerel Grup
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/yerelgrup.jpg" alt="Yerel Grup galaksileri"><br><sub>Yerel Grup: yerler gerçek, galaksiler büyütülmüş</sub></td>
+    <td width="50%"><img src="docs/screenshots/m31.jpg" alt="Andromeda galaksisi yakından"><br><sub>Andromeda (M31)</sub></td>
+  </tr>
+</table>
+
+- **Üyeler**: 172 galaksi, sonradan bulunan cücelerle birlikte. Fotoğrafı olmayanlar ölçülen boyuna, basıklığına ve ışığına göre yıldız yıldız çizilir.
+- **Yakından 3B**: fotoğraf, yaklaştıkça galaksinin ölçülmüş eğimiyle kurulan bir diske ya da küresel buluta dönüşür.
+- **Büyütme**: uzaktan bakınca galaksiler büyütülür, kaç kat olduğu ekranda yazar; yaklaşınca gerçek boylarına iner.
+
+![Andromeda ve Samanyolu birbirine yaklaşırken](docs/screenshots/gelecek.jpg)
+
+**Andromeda ile gelecek**: iki galaksinin önündeki on milyar yıl. Çarpışıp çarpışmayacakları kesin değildir; her zar atışında ölçümlerin hata payı içinden başka bir gelecek çekilir ve yüz binlerce yıldız kütleçekimiyle hesaplanır.
+
+## Evren haritası
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/laniakea.jpg" alt="Laniakea üstkümesi ve galaksi akışları"><br><sub>Laniakea ve galaksi akışları</sub></td>
+    <td width="50%"><img src="docs/screenshots/ag.jpg" alt="Kozmik ağ"><br><sub>Kozmik ağ: her nokta bir galaksi</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/evren.jpg" alt="Kozmik mikrodalga arka plan küresi"><br><sub>Gözlenebilir evrenin kenarı: mikrodalga arka plan</sub></td>
+    <td><img src="docs/screenshots/dalgalar.jpg" alt="GW150914: birleşmek üzere olan iki kara delik"><br><sub>GW150914: ölçülen ilk kütleçekim dalgası</sub></td>
+  </tr>
+</table>
+
+- **Galaksiler**: yakın evrende 2MRS'ten 44 bin, uzak ağda SDSS'ten 260 bin gerçek galaksi; dış kürede WMAP'in mikrodalga haritası.
+- **Laniakea**: akış çizgileri galaksilerin nereye çekildiğini gösterir, vardıkları merkezin rengini taşır. Samanyolu'nun yolu beyazdır.
+- **Katmanlar**: karanlık madde (`D`), akış (`A`), Laniakea'nın sınırı (`L`), sıcak gaz (`X`), boşluklar (`V`), galaksiler (`G`); sinematik ya da bilimsel görünüm (`B`).
+- **3.799 galaksilik liste** (`C`): OpenNGC'den, hepsi gerçek yerinde. Fotoğrafı olmayanlar ölçülen boyundan, eğiminden ve türünden çizilir; kart bunu yazar.
+- **340 hedef**: ünlü ve çarpışan galaksiler, süper kütleli kara delikler, kümeler, duvarlar, boşluklar ve en uzak ışıklar.
+- **Kütleçekim dalgaları**: LIGO, Virgo ve KAGRA'nın ölçtüğü 350 birleşme; son saniyeleri izlenir, sesi duyulur.
+
+## Dersler
+
+Üst çizgideki **Dersler** düğmesindedir. On ders temelden karmaşığa gider. Her adımda kısa bir anlatım, sayıları yerine konmuş bir denklem ve bir soru vardır; öğrenci bir değeri değiştirip gerçek ölçümlere oturtur, sonra bulduğunu yayımlanan değerle karşılaştırır.
+
+![Mermi Kümesi dersi: sıcak gaz ve karanlık madde ayrılırken](docs/screenshots/ders.jpg)
+
+| | Ders | Konu |
+|---|---|---|
+| 1 | **Uzaklık merdiveni** | Paralakstan Sefelere, Andromeda'ya ve Hubble sabitine |
+| 2 | **Işıktan okumak** | Güneş'in sıcaklığı, hidrojen çizgileri, yıldız türleri, 3C 273'ün kayması |
+| 3 | **Bir yıldızın hayatı** | Orion'dan beyaz cüceye, süpernovaya ve kara deliğe |
+| 4 | **Ötegezegen bulmak** | 51 Pegasi'nin sallanması ve HD 189733'ün kararması |
+| 5 | **Kara deliği tartmak** | S2 yıldızının yörüngesinden Sgr A*'nın kütlesi |
+| 6 | **M33'ün dönüşü** | Görünen maddenin yetmediği yer ve karanlık hale |
+| 7 | **Mermi Kümesi çarpışması** | Kütlenin gazdan ayrılması ve karanlık maddenin sınırı |
+| 8 | **Genişleyen evren** | 1.580 süpernovadan evrenin içeriği ve yaşı |
+| 9 | **İlk ses dalgaları** | Donan ses halkası ve bir cetvel olarak kullanılması |
+| 10 | **Kozmik ağ** | Pürüzlerin büyümesi ve ağın ölçülen büyüme hızı |
+
+## Fizik oyun alanı
+
+`P` ile açılır. Güneş Sistemi'ne yeni bir cisim koyar, sonucu fizikle izlersiniz.
+
+![Oyun alanı: Güneş Sistemi'nden geçen bir yıldız yörüngeleri bozuyor](docs/screenshots/oyun-alani.jpg)
+
+- **Cisimler**: kara delik, kuasar, pulsar, magnetar, beyaz, kahverengi ve kırmızı cüce, mavi dev, Wolf-Rayet yıldızı, gezegenler ve yıldızlararası kaya. Tıklayıp hız okunu sürükleyerek ya da sayı girerek yerleştirilir.
+- **Simülasyon**: uyarlanabilir adımlı leapfrog çözücü. Bir cismin çekimi ve ışığı gezegenlere ışık hızıyla ulaşır.
+- **Olaylar**: çarpışma, birleşme, Roche sınırında parçalanma, gelgitle uzama, sistemden fırlama.
+- **Dünya paneli**: sıcaklık, X-ışını dozu, gelgit kuvveti ve atmosfer kaybı canlı hesaplanır.
+- **14 hazır senaryo**: Mars'ın yanında bir kara delik, sistemden geçen bir yıldız, Güneş'in yok olması, 4 ışık yılı uzakta TON 618 ve diğerleri.
+
+## Ölçme ve bilimsel veriler
+
+Cisim kartlarının **Bilimsel** sekmesinde:
+
+- **Ölçülen değerler**, hata payı ve makale bağlantısıyla. Hata payı bilinmiyorsa bu yazar.
+- **Denklemler**, cismin kendi sayılarıyla: paralaks, Hubble yasası, Kepler, Stefan–Boltzmann, olay ufku.
+- Her satırda **ölçüldü**, **hesaplandı** ya da **temsilî** etiketi.
+- **Buradan ölç**: iki cismin arasındaki uzaklık, gökteki açı ve ışığın yol süresi.
+- **Grafikte göster**: cismin Hertzsprung–Russell, Hubble ya da kütle–yarıçap diyagramındaki yeri.
+- **Başka bir evrende**: H₀ ve Ωₘ değişince uzaklık nasıl değişir?
+- **CSV indir**: kartın değerleri, kaynaklarıyla.
+
+### Veriler nereden geliyor?
+
+| Konu | Kaynak |
+|---|---|
+| Gezegen, uydu, küçük cisim ve uzay aracı yörüngeleri | NASA/JPL Horizons, JPL SBDB |
+| Gezegen yüzeyleri | Solar System Scope, NASA, USGS |
+| Yıldızlar | HYG v4.1 (Hipparcos), ESA Gaia DR3 |
+| Ötegezegenler | NASA Exoplanet Archive ve makaleler |
+| Bulutsu ve galaksi görüntüleri | NASA, ESA, CSA, ESO, NOIRLab, Pan-STARRS, DESI Legacy Surveys, DSS2 |
+| Galaksiler ve evren haritası | 2MRS, SDSS, Cosmicflows-4, OpenNGC, Local Volume Database, WMAP |
+| Kütleçekim dalgaları | LIGO, Virgo, KAGRA |
+| Uydular ve uzay havası | CelesTrak, NOAA |
+
+Bütün kaynaklar ve lisansları: [docs/CREDITS.md](docs/CREDITS.md).
+
+## Kamera, paylaşma ve dil
+
+- **Serbest kamera** (`M`): cismin çevresine bağlı kalmadan gezinme; `W` `A` `S` `D` ile uçuş.
+- **Paylaşma**: her görünüm bağlantı olarak kopyalanır. Açan, aynı yeri aynı tarihte görür.
+- **Fotoğraf** (`J`): arayüzsüz 2K ya da 4K görüntü.
+- **Dil**: Türkçe ve İngilizce. Tarayıcıya göre seçilir, menüden değiştirilir; `?lang=tr` ya da `?lang=en` ile zorlanabilir.
+
+## Kısayollar
+
+Her görünümde `/` arama, `?` yardım, `M` serbest kamera, `Esc` geri.
+
+<details>
+<summary><b>Güneş Sistemi</b></summary>
+
+| Tuş | İşlev |
+|---|---|
+| `←` `→` | Önceki, sonraki cisim |
+| `Boşluk` | Zamanı durdur, başlat |
+| `W` `A` `S` `D`, `R` `F` | Serbest uçuş (`Shift` ile hızlı) |
+| `H` | Genel görünüm |
+| `Y` `E` `K` | Yörüngeler, etiketler, kuşaklar |
+| `G` `B` `U` | Galaktik hareket, yaşanabilir bölgeler, uzay araçları |
+| `O` `I` `N` `V` `L` | Gök olayları, Dünya çevresi, asteroit yaklaşmaları, uzay havası, iç yapılar |
+| `T` `Z` `X` `C` `Q` | Ünlü kareler, Dünya'nın geçmişi, Güneş'in ömrü, günbatımları, dalış |
+| `J` | Fotoğraf |
+| `P` | Fizik oyun alanı |
+
+</details>
+
+<details>
+<summary><b>Samanyolu</b></summary>
+
+| Tuş | İşlev |
+|---|---|
+| `K` | Ara |
+| `H` | Genel görünüm |
+| `Boşluk` | Zamanı durdur, başlat |
+| `Y` `E` | Yörüngeler, etiketler |
+| `L` `V` `N` | Sarmal kollar, büyük yapılar, komşu yıldızlar |
+| `C` | Katalog cisimleri |
+| `G` `B` | Güneş'in yolu, yaşanabilir bölgeler |
+| `D` `Q` | Yıldızlar diziliyor, kara deliğe düşüş |
+| `R` | Rastgele bir yıldıza git |
+
+</details>
+
+<details>
+<summary><b>Evren haritası</b></summary>
+
+| Tuş | İşlev |
+|---|---|
+| `1`–`4` | Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren |
+| `D` `A` `L` `X` `V` `G` | Karanlık madde, akış, Laniakea, sıcak gaz, boşluklar, galaksiler |
+| `C` | Galaksi listesi |
+| `E` | Etiketler |
+| `B` | Bilimsel görünüm |
+
+</details>
+
+<details>
+<summary><b>Gökyüzü</b></summary>
+
+| Tuş | İşlev |
+|---|---|
+| `T` | Sol liste |
+| `L` | Ayar paneli |
+| `P` | Projeksiyon |
+| `C` `R` `N` `S` `E` | Takımyıldız çizgileri, çizimler, adlar, sınırlar, etiketler |
+| `Z` `Q` `K` `M` `W` | Ufuk, ekvatoral, ekliptik, meridyen, galaktik ızgaralar |
+| `X` `U` `Y` | Derin uzay, uydular, meteorlar |
+| `A` `G` | Atmosfer, zemin |
+
+</details>
+
+## Geliştirme
+
+### Teknoloji
+
+- [Three.js](https://threejs.org/) (WebGL2), TypeScript ve [Vite](https://vitejs.dev/); 100'den fazla özel GLSL shader dosyası.
+- [postprocessing](https://github.com/pmndrs/postprocessing) (parlama, ton eşleme, kenar yumuşatma) ve [GSAP](https://gsap.com/).
+- Kilometreden gigaparseke hassasiyet için logaritmik derinlik tamponu, kayan orijin ve farklı birimlerde eşlenmiş kameralar.
+- Fizik simülasyonu ve bulutsu modelleri Web Worker'larda çalışır.
+
+### Klasörler
+
+| Klasör | İçerik |
+|---|---|
+| `src/bodies`, `src/spacecraft` | Güneş Sistemi cisimleri ve uzay araçları |
+| `src/surface` | Gökyüzü görünümü |
+| `src/galaxy` | Samanyolu |
+| `src/localgroup`, `src/universe` | Yerel Grup ve evren haritası |
+| `src/playground`, `src/physics` | Oyun alanı ve fizik |
+| `src/ui` | Arayüz, sahneler (`shows`) ve dersler (`lessons`) |
+| `src/shaders` | GLSL kodu |
+| `src/i18n` | Çeviri |
+| `scripts` | Veri ve görüntü hazırlama betikleri |
+| `tests` | Birim testleri ve arayüz envanteri |
 
 ### Komutlar
 
 | Komut | Açıklama |
 |---|---|
+| `npm run dev` | Geliştirme sunucusu |
 | `npm run build` | Tip kontrolü ve üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü yerelde sunar |
 | `npm run typecheck` | Yalnız TypeScript kontrolü |
-| `npm test` | Birim testleri (`tests/`) |
-| `npm run data` | Yörünge ve fiziksel verileri JPL'den yeniden indirir |
-| `npm run orbits` | Uyduların, küçük cisimlerin ve ötegezegenlerin bugünkü yerleri (JPL Horizons, NASA Exoplanet Archive) |
-| `npm run textures` | Kaynak dokulardan 4K sürümleri üretir |
-| `npm run hires` | Bulutsu ve galaksilerin 16K'ya kadar özgün görüntülerini karolara böler (`public/tiles/`) |
-| `npm run context` | Bulutsu ve galaksilerin çevresindeki DSS2 gök taramasını indirir |
-| `npm run spacecraft`, `npm run spacecraft:models` | Uzay aracı yörüngeleri (JPL Horizons) ve NASA 3B modelleri |
-| `npm run stars`, `npm run gaia` | Gökyüzü yıldız kataloğu (HYG) ve Gaia DR3 sönük yıldızları |
-| `npm run milkyway`, `npm run conart`, `npm run landscapes` | Gökyüzündeki Samanyolu, takımyıldız figürleri, manzaralar |
-| `npm run deepsky`, `npm run extragalactic` | Derin uzay ve galaksi dışı nesne verileri |
-| `npm run universe` | Evren haritasının galaksi verileri (2MRS, SDSS) |
-| `node scripts/build-galaxy-list.mjs` | Laniakea'nın galaksi listesi (OpenNGC, Cosmicflows, PHANGS) |
-| `node scripts/build-lvdb.mjs` | Yerel Grup'un sonradan bulunan cüceleri (Local Volume Database) |
-| `node scripts/build-localgroup.mjs` | Yerel Grup görüntüleri: uzak görünüm için düz fotoğraflar, 3B için 1K/4K tam kareler ve ölçülen biçimler |
+| `npm test` | Birim testleri |
+| `npm run i18n:missing` | İngilizcesi eksik metinler |
 
-Ham kaynak dosyaları (`assets-src/`) depoda yoktur; uygulamanın çalışması için gereken her şey `public/` altındadır. Kaynakları yeniden üretmek için `scripts/` altındaki betikler kullanılır.
+<details>
+<summary><b>Verileri yeniden üreten komutlar</b></summary>
 
-## Dil
+Çalıştırmak için gereken her şey `public/` altında hazırdır; bunlar yalnız kaynakları yenilemek içindir. Ham dosyalar (`assets-src/`) depoda yoktur.
 
-Arayüz ve bütün içerik Türkçe ve İngilizcedir. Dil tarayıcıya göre seçilir; üst çubuktaki **TR · EN** anahtarıyla değiştirilir ve seçim hatırlanır. `?lang=en` ya da `?lang=tr` ile de zorlanabilir.
-
-Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `src/i18n/en.json` sözlüğündedir. Yeni metinden sonra `npm run i18n:todo` çevrilmemiş metinleri çıkarır, çeviriler `scripts/i18n/out/en/*.tsv` dosyalarına yazılır, ardından `npm run i18n:merge` ve `npm run i18n:wrap`.
-
-## Kısayollar
-
-| Tuş | Güneş Sistemi |
+| Komut | Açıklama |
 |---|---|
-| `←` `→` | Önceki, sonraki cisim |
-| `/` veya `Ctrl+K` | Ara |
-| `Boşluk` | Zamanı durdur, başlat |
-| `W` `A` `S` `D`, `R` `F` | Serbest uçuş (`Shift` ile hızlı) |
-| `M` | Serbest kamera |
-| `H` | Genel görünüm |
-| `Y` `E` `K` | Yörüngeler, etiketler, kuşaklar |
-| `G` `B` `U` | Galaktik hareket, yaşanabilir bölgeler, uzay araçları |
-| `O` `I` `N` `V` `L` | Gök olayları, Dünya çevresi, asteroit yaklaşmaları, uzay havası, iç yapılar |
-| `T` `Z` `X` `C` `Q` | Ünlü kareler, Dünya'nın geçmişi, Güneş'in ömrü, başka göklerde günbatımı, dalış |
-| `J` | Fotoğraf çek |
-| `P` | Fizik oyun alanı |
+| `npm run data` | Yörünge ve fiziksel veriler (JPL) |
+| `npm run orbits` | Uyduların, küçük cisimlerin ve ötegezegenlerin bugünkü yerleri |
+| `npm run textures` | 4K gezegen dokuları |
+| `npm run planets:fetch`, `npm run planets:build` | Uydu ve cüce gezegen haritaları |
+| `npm run spacecraft`, `npm run spacecraft:models` | Uzay aracı yörüngeleri ve NASA modelleri |
+| `npm run stars`, `npm run gaia` | Gökyüzünün yıldızları (HYG, Gaia DR3) |
+| `npm run milkyway`, `npm run conart`, `npm run landscapes` | Gökyüzündeki Samanyolu, takımyıldız çizimleri, manzaralar |
+| `npm run deepsky`, `npm run extragalactic`, `npm run context` | Bulutsu ve galaksi görüntüleri |
+| `npm run hires` | 16K'ya kadar görüntüleri karolara böler |
+| `npm run universe` | Evren haritası (2MRS, SDSS) |
+| `node scripts/build-localgroup.mjs`, `node scripts/build-lvdb.mjs` | Yerel Grup görüntüleri ve cüceleri |
+| `node scripts/build-galaxy-list.mjs` | Laniakea'nın galaksi listesi |
 
-| Tuş | Samanyolu |
-|---|---|
-| `K` | Ara |
-| `H` | Genel görünüm |
-| `Y` `E` | Yörüngeler, etiketler |
-| `L` `V` `N` | Sarmal kollar, büyük yapılar, komşu yıldızlar |
-| `G` `B` | Güneş'in yolu, yaşanabilir bölgeler |
-| `R` | Rastgele bir yıldıza git |
+</details>
 
-| Tuş | Evren haritası |
-|---|---|
-| `1`–`4` | Yerel Grup, Laniakea, kozmik ağ, gözlenebilir evren |
-| `D` `A` `L` `X` `V` `G` | Karanlık madde, akış, Laniakea, sıcak gaz, boşluklar, galaksiler |
-| `C` | Galaksi kataloğu |
-| `B` | Bilimsel görünüm |
+### Metin eklemek
 
-| Tuş | Gökyüzü |
-|---|---|
-| `T` | Şu an gökte listesi |
-| `L` | Ayar paneli |
-| `P` | Projeksiyon |
-| `C` `R` `N` `S` `E` | Takımyıldız çizgileri, figürler, adlar, sınırlar, etiketler |
-| `Z` `Q` `K` `M` `W` | Ufuk, ekvatoral, ekliptik, meridyen, galaktik ızgaralar |
-| `X` `U` `Y` | Derin uzay, uydular, meteorlar |
-| `A` `G` | Atmosfer, zemin |
+Metinler kodda Türkçe yazılır ve `tx('…')` ile sarılır; İngilizceleri `src/i18n/en.json` sözlüğüne eklenir. `npm run i18n:missing` eksik kalanları listeler.
 
-Her ölçekte `M` serbest kamerayı, `?` yardımı açar; `Esc` bir adım geri gider.
+## Bilinen sınırlar
 
-## Teknoloji
+- **Canlı veriler** (uzay havası, güncel uydu yörüngeleri, teleskop ve gezici görüntüleri) internet ister. Hubble ve Webb'in canlı gözlemleri Vite sunucusunun aracılığıyla gelir; `dist/` klasörü yalın bir dosya sunucusuna konursa bu bölüm çalışmaz.
+- **Bulutsu ve galaksilerin arka yüzleri** gözlenemez; modelden gelir.
+- **Ötegezegenlerin yüzeyleri** temsilîdir.
+- **Uydu ve roket gövdelerinin boyları** yaklaşıktır.
+- **Uzak yıldızların uzaklığı** yüzde onlarca belirsiz olabilir; takımyıldızların 3B şekli de bundan etkilenir.
 
-- [Three.js](https://threejs.org/) (WebGL2) ve 70'ten fazla özel GLSL shader
-- [postprocessing](https://github.com/pmndrs/postprocessing): bloom, ton eşleme, SMAA, kara delik merceklenme geçişi
-- [GSAP](https://gsap.com/), [Vite](https://vitejs.dev/), TypeScript
-- Logaritmik derinlik tamponu ve kayan orijinle gigaparsek ölçeğinde hassasiyet; farklı birimlerdeki katmanlar (parsek ve megaparsek) eşlenmiş kameralarla çizilir
-- Fizik simülasyonu ve bulutsuların derinlik modelleri için Web Worker'lar
-
-## Lisans
+## Lisans ve kaynaklar
 
 Telif hakkı © 2026 Abrahamexe. Tüm hakları saklıdır.
 
-Kaynak kod yalnızca incelenmek üzere açıktır; bu bir açık kaynak lisansı değildir. Kod, tasarım ve depodaki diğer özgün çalışmalar yazılı izin olmadan kopyalanamaz, değiştirilemez, başka projelerde kullanılamaz veya dağıtılamaz. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+Kaynak kod yalnızca incelenmek üzere açıktır; bu bir açık kaynak lisansı değildir. Kod, tasarım ve depodaki diğer özgün çalışmalar yazılı izin olmadan kopyalanamaz, değiştirilemez, başka projelerde kullanılamaz veya dağıtılamaz. Ayrıntılar: [LICENSE](LICENSE).
 
-## Kaynaklar
-
-Dokuların, görüntülerin ve bilimsel verilerin kaynakları [docs/CREDITS.md](docs/CREDITS.md) dosyasında listelenir. Gezegen dokuları [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0), bulutsu ve galaksi görüntüleri NASA, ESA, CSA, ESO ve NOIRLab kaynaklıdır.
+Dokuların, görüntülerin ve bilimsel verilerin kaynakları kendi lisanslarıyla [docs/CREDITS.md](docs/CREDITS.md) dosyasındadır.
