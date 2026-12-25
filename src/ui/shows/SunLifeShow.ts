@@ -339,7 +339,15 @@ export class SunLifeShow {
         this.labels.push({ el, at });
       };
       const v = new Vector3();
-      for (const w of space.worlds) add(w.name, 'sl-world', () => (w.group.visible && w.line.material.opacity > 0.12 ? w.at : null));
+      // Hidden by the Sun, which stands in the middle.
+      const behind = (p: Vector3) => {
+        const eye = space.camera.position;
+        const way = p.clone().sub(eye);
+        const far = way.length();
+        const along = -eye.dot(way) / far;
+        return along > 0 && along < far && Math.sqrt(Math.max(0, eye.lengthSq() - along * along)) < this.size;
+      };
+      for (const w of space.worlds) add(w.name, 'sl-world', () => (w.group.visible && w.line.material.opacity > 0.12 && !behind(w.at) ? w.at : null));
       add(tx('Su sıvı kalabilir'), 'sl-zone', () => {
         const o = this.zoneAt;
         return o && this.view === 'orbits' ? v.set(o * Math.sin(this.yaw + 0.5), 0, o * Math.cos(this.yaw + 0.5)) : null;
@@ -348,6 +356,7 @@ export class SunLifeShow {
       add(tx('Dünya'), '', () => (space.ruler === 'earth' ? space.rulerEdge(v) : null));
     }
     const h = Math.sqrt(st.light);
+    this.size = st.radius;
     this.zoneAt = st.temp < 9000 && !gone.has('mars') ? 1.18 * h : 0;
     if (this.zoneAt > this.half * 1.3 || this.zoneAt < st.radius) this.zoneAt = 0;
     const floor = window.innerHeight - this.el!.querySelector('footer')!.getBoundingClientRect().height - 26;
@@ -370,6 +379,8 @@ export class SunLifeShow {
   }
 
   private zoneAt = 0;
+  /** The Sun's radius now, in the scene's measure. */
+  private size = 0;
 
   // ---- Its page ------------------------------------------------------------------------------------
 
@@ -427,7 +438,9 @@ export class SunLifeShow {
       const near = SUN_STOPS.reduce((a, e) => (Math.abs(this.shareOf(e) - this.s) < Math.abs(this.shareOf(a) - this.s) ? e : a));
       if (near !== this.on) {
         this.arrive(near);
-        if (this.view === 'orbits' && near.half) this.half = near.half;
+        // The width of the last stop that set one: the same picture from either side.
+        const wide = SUN_STOPS.filter((e) => e.half && this.shareOf(e) <= this.shareOf(near)).pop();
+        if (wide) this.half = wide.half!;
       }
     });
     const fingers = new Map<number, { x: number; y: number }>();
@@ -479,6 +492,8 @@ export class SunLifeShow {
       if (this.s >= 0.999) {
         this.s = 0;
         this.way = null;
+        this.arrive(SUN_STOPS[0]);
+        this.look(SUN_STOPS[0].view);
       }
       this.playing = true;
     }

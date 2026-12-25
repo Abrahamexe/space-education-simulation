@@ -19,7 +19,7 @@ export interface SunStop {
 
 /** The part of the line each stage takes (public/data/sunlife.json `parts`). */
 export const SUN_PARTS: Readonly<Record<string, string>> = {
-  birth: tx('Doğuş'),
+  birth: tx('Doğum'),
   main: tx('Hidrojen yakan yıldız'),
   sub: tx('İlk devlik'),
   helium: tx('Helyum yakan'),
@@ -71,7 +71,7 @@ export const SUN_STOPS: readonly SunStop[] = [
     at: 0.375,
     view: 'sun',
     title: tx('Çekirdekte hidrojen bitti'),
-    lead: tx('Beş milyar yıl sonra: yanma, çekirdeğin çevresindeki bir kabuğa çekiliyor.'),
+    lead: tx('Beş buçuk milyar yıl sonra: yanma, çekirdeğin çevresindeki bir kabuğa çekiliyor.'),
     text: tx('Bundan sonra dış katmanlar şişer ve soğur. İlk bir buçuk milyar yıl yavaş gider, sonunda hızlanır. Beyaz çember bugünkü Güneş’in boyu.'),
     words: 'hydrogen exhausted subgiant altdev yakıt',
   },
@@ -87,7 +87,7 @@ export const SUN_STOPS: readonly SunStop[] = [
   },
   {
     id: 'tip',
-    at: 0.5975,
+    at: 0.5999,
     view: 'orbits',
     half: 1.35,
     title: tx('İlk devliğin doruğu'),
@@ -120,8 +120,8 @@ export const SUN_STOPS: readonly SunStop[] = [
     view: 'orbits',
     half: 2.6,
     title: tx('Son nabızlar'),
-    lead: tx('Güneş birkaç yüz yılda bir şişip iniyor; Dünya’nın eski yolunu aşıyor.'),
-    text: tx('Çekirdeğin çevresindeki helyum kabuğu yüz binlerce yılda bir parlayıp söner. Her seferinde dış katmanlar uzaya savrulur: Güneş kütlesinin yarıya yakınını burada yitirir. Mars kurtulur ve uzaklaşır.'),
+    lead: tx('Güneş birkaç yüz bin yılda bir şişip iniyor; Dünya’nın eski yolunu aşıyor.'),
+    text: tx('Çekirdeğin çevresindeki helyum kabuğu parlayıp söner. Her seferinde dış katmanlar uzaya savrulur: Güneş kütlesinin yarıya yakınını burada yitirir. Mars kurtulur ve uzaklaşır.'),
     words: 'thermal pulse agb mars nabız ısıl',
   },
   {

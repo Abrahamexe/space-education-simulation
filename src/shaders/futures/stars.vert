@@ -80,6 +80,8 @@ void main() {
   light = mix(kind == 2 ? 0.8 + 2.2 * burst : 0.8, light, calm);
   // Where stars lie thinner each stands for a wider piece.
   float smoothR = 0.19 + 0.016 * min(length(d), 60.0) * (1.0 - calm * 0.5) * (1.0 + uAge);
+  // Thrown out, they are dust of light, not discs out of focus.
+  smoothR = min(smoothR, 0.42);
   vSharp = 0.0;
   vDust = 0.0;
   if (kind == 0) {
@@ -96,8 +98,8 @@ void main() {
     vSharp = 1.0;
     smoothR = 0.05;
   } else if (kind == 4) {
-    vDust = mix(0.4, 0.25 + 1.5 * arm, calm) * (1.0 - 0.9 * uAge) * smoothstep(0.6, 3.0, R) * exp(-max(R - 9.0, 0.0) / 6.0);
-    smoothR = 0.2;
+    vDust = mix(0.16, 0.25 + 1.5 * arm, calm) * (1.0 - 0.9 * uAge) * smoothstep(0.6, 3.0, R) * exp(-max(R - 9.0, 0.0) / 6.0);
+    smoothR = mix(0.5, 0.2, calm);
     light = 0.0;
   }
   // A galaxy out of the way of the others keeps some stars of its edge very faint: their weight falls with the disc's own light.
@@ -107,7 +109,7 @@ void main() {
   gl_Position = uProj * at;
   float far = length(x - uEye);
   float want = 2.0 * smoothR * uFocal / far;
-  float px = clamp(want, vSharp > 0.5 ? 1.6 : 1.35, uInside > 0.5 ? 150.0 : 72.0);
+  float px = clamp(want, vSharp > 0.5 ? 1.6 : 1.35, uInside > 0.5 ? mix(56.0, 150.0, calm) : mix(16.0, 72.0, calm));
   gl_PointSize = px;
   // The light of one star's worth, spread over the points it covers: a disc is as bright near as far.
   float unit = uFocal / far;

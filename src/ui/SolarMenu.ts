@@ -88,6 +88,12 @@ export class SolarMenu {
     this.deep = new DeepTime(ctx, () => this.menu.go('deep'), (id) => this.menu.setCurrent(id));
     this.sunLife = new SunLifeShow(ctx.engine, ctx.nav.entry('sun')!.body as Sun, (id) => this.menu.setCurrent(id), (text) => ctx.notice?.(text));
     this.sunsets = new SunsetShow(ctx.engine, ctx.loader, ctx.nav.entry('sun')!.body as Sun, (id) => this.menu.setCurrent(id), (text) => ctx.notice?.(text));
+    // Another view takes over: their pages go with this one.
+    ctx.engine.onFrame(() => {
+      if (!ctx.views.moving && !ctx.views.inGalaxy && !ctx.views.inSurface) return;
+      if (this.sunLife.currentId) this.sunLife.close();
+      if (this.sunsets.currentId) this.sunsets.close();
+    });
     this.weather = new SpaceWeather(ctx, () => this.menu.go('weather'), (id) => this.menu.setCurrent(id));
     this.weather.refresh = () => this.menu.refresh('weather');
     const t = strings().nav;

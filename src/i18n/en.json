@@ -5463,5 +5463,10 @@
  "gece": "night",
  "alacakaranlık": "twilight",
  "Ufkun {0}° üstünde": "{0}° above the horizon",
- "Ufkun {0}° altında": "{0}° below the horizon"
+ "Ufkun {0}° altında": "{0}° below the horizon",
+ "Doğum": "Birth",
+ "Beş buçuk milyar yıl sonra: yanma, çekirdeğin çevresindeki bir kabuğa çekiliyor.": "Five and a half billion years from now: the burning moves to a shell around the core.",
+ "Güneş birkaç yüz bin yılda bir şişip iniyor; Dünya’nın eski yolunu aşıyor.": "The Sun swells and shrinks once every few hundred thousand years, past the Earth’s old path.",
+ "Çekirdeğin çevresindeki helyum kabuğu parlayıp söner. Her seferinde dış katmanlar uzaya savrulur: Güneş kütlesinin yarıya yakınını burada yitirir. Mars kurtulur ve uzaklaşır.": "The helium shell around the core flares up and dies down. Each time the outer layers are thrown into space: the Sun loses nearly half its mass here. Mars survives and moves outward.",
+ "bundan {0} milyon yıl sonra": "{0} million years from now"
 }

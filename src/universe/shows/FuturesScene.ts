@@ -1,5 +1,6 @@
 import {
   AddEquation,
+  type Texture,
   BufferAttribute,
   BufferGeometry,
   Camera,
@@ -43,7 +44,23 @@ import starsVert from '../../shaders/futures/stars.vert?raw';
 import stepFrag from '../../shaders/futures/step.frag?raw';
 
 const FULL = /* glsl */ `precision highp float; in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const SHOW_VERT = /* glsl */ `varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
+/** The eye closes a little where the picture's brightest part would burn out: a power mean over its small copies. */
+const SHOW_VERT = /* glsl */ `
+uniform sampler2D uBack; uniform sampler2D uFront; uniform vec2 uPx;
+varying vec2 vP; varying float vEye;
+void main() {
+  vP = position.xy;
+  float lod = max(0.0, log2(1.0 / uPx.y / 24.0)), sum = 0.0;
+  for (int i = 0; i < 16; i++) for (int j = 0; j < 10; j++) {
+    vec2 uv = (vec2(i, j) + 0.5) / vec2(16.0, 10.0);
+    vec3 c = textureLod(uBack, uv, lod).rgb + textureLod(uFront, uv, lod).rgb;
+    float l = max(c.r, max(c.g, c.b));
+    sum += l * l * l * l;
+  }
+  float peak = pow(sum / 6.0, 0.25);
+  vEye = 1.0 / max(1.0, peak / 0.9);
+  gl_Position = vec4(position.xy, 1.0, 1.0);
+}`;
 
 /** Galactic axes to the scene's: the Galaxy's north up. */
 const toScene = (v: ArrayLike<number>, i = 0, out = new Vector3()) => out.set(v[i], v[i + 2], -v[i + 1]);
@@ -123,17 +140,34 @@ export class FuturesScene {
     new TextureLoader().load(`${import.meta.env.BASE_URL}textures/surface/milkyway-eso-4k.jpg`, (t) => {
       t.colorSpace = SRGBColorSpace;
       t.wrapS = RepeatWrapping;
+      if (this.keep(t)) return;
       this.show.material.uniforms.uBand.value = t;
       this.bandHere = true;
     });
     new TextureLoader().load(`${import.meta.env.BASE_URL}${small ? DISC_IMAGE.low : DISC_IMAGE.high}`, (t) => {
       t.colorSpace = SRGBColorSpace;
+      if (this.keep(t)) return;
       this.stars.material.uniforms.uFace.value = t;
       this.stars.material.uniforms.uHasFace.value = 1;
     });
   }
 
   private bandHere = false;
+  private over = false;
+  private readonly pictures: Texture[] = [];
+
+  /** Remembered, to be given back; true if the scene has closed meanwhile. */
+  private keep(t: Texture): boolean {
+    if (this.over) t.dispose();
+    else this.pictures.push(t);
+    return this.over;
+  }
+
+  /** How far a disc reaches down in the picture from its centre (kpc). */
+  below(k: number): number {
+    const lean = this.camera.up.dot(this.gal.uN.value[k]);
+    return [15, 19, 6, 4][k] * Math.sqrt(Math.max(0, 1 - lean * lean)) + 2;
+  }
 
   /** Whether this graphics card can carry the stars at all. */
   static able(renderer: WebGLRenderer): boolean {
@@ -302,6 +336,11 @@ export class FuturesScene {
   }
 
   dispose(): void {
-    for (const t of [...this.now, this.light]) t.dispose();
+    this.over = true;
+    for (const t of [...this.now, this.light, ...this.pictures]) t.dispose();
+    for (const m of [this.begin, this.step, this.stars, this.show]) {
+      m.geometry.dispose();
+      m.material.dispose();
+    }
   }
 }

@@ -116,7 +116,7 @@ export interface Future {
   paths: Float32Array[];
   /** The Milky Way to Andromeda (kpc) at each point. */
   gap: Float32Array;
-  /** Gyr at which the two first come within 20 kpc: from there they become one galaxy (null: not in this time). */
+  /** Gyr from which the two stay within 20 kpc: one galaxy from there (null: they do not come so close in this time). */
   merged: number | null;
   /** The same for each small galaxy and the large one it falls into. */
   joined: (number | null)[];
@@ -206,7 +206,9 @@ export function follow(d: Draw, gyr = 10, every = 0.01): Future {
     join((t + 1) * every);
   }
   // Within 20 kpc: they are bound to become one, as in the source.
-  const at = gap.findIndex((r) => r < SOFT);
+  // Time counts from when they stay so: after a head-on first passage they still fly apart for a while.
+  let at = gap.some((r) => r < SOFT) ? count - 1 : -1;
+  while (at > 0 && gap[at - 1] < SOFT) at--;
   return { draw: d, step: every, paths, gap, merged: at < 0 ? null : at * every, joined };
 }
 

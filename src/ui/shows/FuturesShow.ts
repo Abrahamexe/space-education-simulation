@@ -20,7 +20,7 @@ interface Fate {
 const FATES: readonly Fate[] = [
   { id: 'middle', seed: 0, title: tx('Ölçümlerin ortası'), lead: tx('Her ölçüm tam yazıldığı gibi alınırsa: önce uzaktan geçiş, sonra birleşme.') },
   { id: 'return', seed: 24, title: tx('Geçip geri dönme'), lead: tx('Diskler birbirine değer, kuyruklar savrulur; iki galaksi uzaklaşıp geri düşer.') },
-  { id: 'headon', seed: 22, title: tx('Doğrudan çarpışma'), lead: tx('Andromeda dosdoğru üstümüze gelir. Yıldızlar çarpışmaz; araları çok boştur.') },
+  { id: 'headon', seed: 651, title: tx('Doğrudan çarpışma'), lead: tx('Andromeda dosdoğru üstümüze gelir. Yıldızlar çarpışmaz; araları çok boştur.') },
   { id: 'miss', seed: 7, title: tx('Iska'), lead: tx('Yana doğru biraz daha hızlıysa Andromeda uzaktan geçip gider.') },
 ];
 interface Mark {
@@ -269,8 +269,11 @@ export class FuturesShow {
     if (wish.lengthSq() > 0.01) this.flank.lerp(wish.normalize(), this.jump ? 1 : 1 - Math.exp(-dt * 0.9)).setY(0).normalize();
     const lean = MathUtils.clamp(0.3 + close * 0.22 + this.pitch, -1.5, 1.5);
     const back = this.flank.clone().applyAxisAngle(UP, this.yaw).multiplyScalar(Math.cos(lean)).addScaledVector(UP, Math.sin(lean));
+    // One round galaxy with room about it, once they are one.
+    const { merged } = this.future!;
+    const settled = merged === null ? 0 : MathUtils.smoothstep(t, merged + 0.1, merged + 1.2);
     const wide = Math.min(0.6, 0.31 * (window.innerWidth / window.innerHeight));
-    const reach = MathUtils.lerp(phone ? 120 : 84, (gap / 2 + 24) / wide, close) * this.zoom;
+    const reach = MathUtils.lerp(phone ? 120 : 84, (gap / 2 + 24 + settled * 26) / wide, close) * this.zoom;
     // Both on a level: the picture leans with the line between them.
     const across = b.clone().sub(a).normalize();
     const up = UP.clone().addScaledVector(across, -UP.dot(across) * close * (1 - MathUtils.smoothstep(Math.abs(across.y), 0.8, 0.97)));
@@ -299,12 +302,12 @@ export class FuturesShow {
         this.names.push({ el, at });
       };
       const one = () => this.future!.merged !== null && space.time > this.future!.merged + 0.4;
-      const under = (k: number, d: number) => () => (one() ? null : space.place(k, space.time).addScaledVector(space.camera.up, -d));
+      const under = (k: number) => () => (one() ? null : space.place(k, space.time).addScaledVector(space.camera.up, -space.below(k)));
       add(tx('Güneş'), () => (this.inside ? null : space.sunAt(space.time)), 'fu-sun');
-      add(tx('Samanyolu'), () => (this.inside ? null : under(0, 15)()));
-      add(tx('Andromeda'), under(1, 17));
-      add(tx('Üçgen Galaksisi'), () => (this.gone(2) ? null : space.place(2, space.time).addScaledVector(space.camera.up, -6)));
-      add(tx('Büyük Macellan Bulutu'), () => (this.gone(3) ? null : space.place(3, space.time).addScaledVector(space.camera.up, -4)));
+      add(tx('Samanyolu'), () => (this.inside ? null : under(0)()));
+      add(tx('Andromeda'), under(1));
+      add(tx('Üçgen Galaksisi'), () => (this.gone(2) ? null : space.place(2, space.time).addScaledVector(space.camera.up, -space.below(2))));
+      add(tx('Büyük Macellan Bulutu'), () => (this.gone(3) ? null : space.place(3, space.time).addScaledVector(space.camera.up, -space.below(3))));
     }
     const floor = window.innerHeight - this.el!.querySelector('footer')!.getBoundingClientRect().height - 24;
     const head = this.el!.querySelector('header')!.getBoundingClientRect();
@@ -496,7 +499,7 @@ export class FuturesShow {
     };
     const t = space.time;
     const i = Math.min(future.gap.length - 1, Math.round(t / future.step));
-    text('[data-age]', t < 0.02 ? tx('Bugün') : t < 1 ? tx`${num(Math.round(t * 100) * 10)} milyon yıl sonra` : tx`${num(t, 2)} milyar yıl sonra`);
+    text('[data-age]', t < 0.02 ? tx('Bugün') : t < 1 ? tx`bundan ${num(Math.round(t * 100) * 10)} milyon yıl sonra` : tx`${num(t, 2)} milyar yıl sonra`);
     const m = [...this.marks].reverse().find((x) => x.t <= t + 0.03) ?? this.marks[0];
     text('[data-period]', m.name);
     text('[data-more]', m.text);

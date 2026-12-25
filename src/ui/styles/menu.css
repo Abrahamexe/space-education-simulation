@@ -3653,3 +3653,53 @@ body.deep-on .label[data-kind='pin'] {
 :root.vw-760 .sunsets dd {
   font-size: 15px;
 }
+
+/* Every 2 billion years a line, its years at the line's right. */
+.futures .deep-periods span {
+  justify-content: flex-start;
+  padding-left: 6px;
+}
+
+/* A phone on its side: these pages say less, so that their numbers fit. */
+@media (max-height: 540px) {
+  :root .sunlife.ship header [data-more],
+  :root .sunlife.ship .deep-periods {
+    display: none;
+  }
+
+  :root .sunlife.ship .deep-chart {
+    height: 30px;
+    margin-top: 0;
+  }
+
+  :root .sunlife.ship .deep-now b {
+    font-size: 16px;
+  }
+
+  :root .sunlife.ship footer :is(.deep-now, .gb-time) .btn-icon {
+    height: 28px;
+    min-height: 0;
+  }
+
+  :root .sunlife.ship footer dl {
+    margin-top: 5px;
+  }
+
+  :root .sunlife.ship footer dd {
+    font-size: 12.5px;
+  }
+
+  :root .sunlife.ship footer p[data-src],
+  :root .sunlife.ship footer > p {
+    font-size: 8.5px;
+    line-height: 1.2;
+  }
+
+  :root .sunlife.ship .gb-worlds button {
+    padding-block: 5px;
+  }
+
+  :root .sunlife.ship .gb-line {
+    height: 24px;
+  }
+}

@@ -8,6 +8,7 @@ uniform sampler2D uBand; // today's Milky Way, photographed from here
 uniform float uBandOn;
 uniform mat3 uToBand;
 varying vec2 vP;
+varying float vEye;
 
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 
@@ -43,6 +44,7 @@ vec3 far(vec3 d, float n, float share, float size) {
 
 void main() {
   vec2 uv = vP * 0.5 + 0.5;
+  float open = uExposure * vEye;
   vec4 back = 0.42 * texture2D(uBack, uv) + 0.34 * soft(uBack, uv, 1.0) + 0.16 * soft(uBack, uv, 2.5) + 0.08 * soft(uBack, uv, 4.5);
   vec4 front = 0.42 * texture2D(uFront, uv) + 0.34 * soft(uFront, uv, 1.0) + 0.16 * soft(uFront, uv, 2.5) + 0.08 * soft(uFront, uv, 4.5);
   vec2 q = vP + uShift;
@@ -59,7 +61,7 @@ void main() {
     sky = sky * mix(1.0, 0.7, uBandOn) + b * b * 1.15 * uBandOn;
   }
   vec3 through = exp(-front.a * vec3(0.75, 1.0, 1.4));
-  vec3 c = (back.rgb * uExposure + sky * (uInside > 0.5 ? 1.0 : exp(-dot(back.rgb + front.rgb, vec3(2.0)) * uExposure))) * through + front.rgb * uExposure;
+  vec3 c = (back.rgb * open + sky * (uInside > 0.5 ? 1.0 : exp(-dot(back.rgb + front.rgb, vec3(2.0)) * open))) * through + front.rgb * open;
   // The centres stay readable: bright light is held back, its colour kept.
   float l = max(c.r, max(c.g, c.b));
   c *= 1.0 / (1.0 + l * 0.62);
