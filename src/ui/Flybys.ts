@@ -75,6 +75,8 @@ export class Flybys {
     ctx.engine.addLate(this.path, 1, true);
     ctx.selection.onSelect((e) => {
       if (this.on && e && e.id !== 'earth') this.drop();
+      // The card closed while the camera is at the asteroid: back over its way.
+      else if (this.on && !e && this.close) this.rejoin(this.on);
     });
     ctx.engine.onFrame(() => {
       const time = ctx.engine.time;
@@ -256,6 +258,14 @@ export class Flybys {
     await rig.flyTo(this.earth, { distance, direction: this.path.facing(new Vector3()) });
   }
 
+  /** From the asteroid back over its way, which plays on. */
+  private rejoin(f: Flyby): void {
+    const { time } = this.ctx.engine;
+    this.token++;
+    void this.overview(f);
+    if (time.rate === REAL && time.jd < flybyJd(f) + this.half(f)) time.setRate((2 * this.half(f)) / CROSSING_S);
+  }
+
   // ---- One of them ---------------------------------------------------------------------------
 
   /** Radius of the picture round the Earth (km): its way at the closest, and the Moon's distance. */
@@ -322,7 +332,7 @@ export class Flybys {
     const loose = f.sigma === null ? '' : f.sigma < 60 ? tx`± ${num(Math.max(1, f.sigma), 0)} dk` : f.sigma < 2880 ? tx`± ${num(f.sigma / 60, 0)} saat` : tx`± ${num(f.sigma / 1440, 1)} gün`;
     const stats: [string, string][] = [
       [tx('En yakın uzaklığı'), km(Number(f.km.toPrecision(3)))],
-      [tx('Yanımızdan geçiş hızı'), `${num(f.v, 1)} km/sn`],
+      [tx('Yanımızdan geçiş hızı'), tx`${num(f.v, 1)} km/sn`],
       [size.measured ? tx('Çapı') : tx('Çapı (kestirim)'), about(f)],
       [tx('Tarihin belirsizliği'), loose || '—'],
     ];
@@ -345,8 +355,7 @@ export class Flybys {
         const time = this.ctx.engine.time;
         if (what === 'look') {
           if (this.close) {
-            this.token++;
-            void this.overview(f);
+            this.rejoin(f);
           } else void this.look();
           return;
         }

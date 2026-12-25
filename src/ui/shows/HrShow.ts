@@ -80,6 +80,8 @@ export class HrShow {
   private token = 0;
   private deep = 1;
   private zoom = 1;
+  /** Another stop is framed afresh; a zoom of one's own ends that. */
+  private reframe = false;
   private drag = false;
   private readonly tags: { el: HTMLElement; at: () => Vector3; when: () => boolean; tick?: 'x' | 'y'; under?: boolean }[] = [];
   private mark: (id: string | null) => void = () => undefined;
@@ -203,6 +205,7 @@ export class HrShow {
     this.on = s;
     this.since = 0;
     this.playing = play;
+    this.reframe = true;
     this.mark(`hr-${s.id}`);
     this.card(s);
     if (calm()) go[g].set(...s.go);
@@ -249,6 +252,10 @@ export class HrShow {
       const back = Math.exp(-dt * 2.4);
       space.yaw *= back;
       space.pitch *= back;
+    }
+    if (this.reframe) {
+      this.zoom = Math.exp(Math.log(this.zoom) * Math.exp(-dt * 3));
+      this.reframe = Math.abs(this.zoom - 1) > 0.002;
     }
     space.ratio = engine.renderer.getPixelRatio();
     space.paint(this.room(), this.deep, this.zoom, dt);
@@ -302,7 +309,9 @@ export class HrShow {
       const q = show ? space.project(at()) : null;
       if (q) {
         const w = el.offsetWidth;
-        const [x, y] = tick === 'x' ? [q.x - w / 2, q.y + 8] : tick === 'y' ? (narrow ? [q.x + 3, q.y - 14] : [q.x - w - 9, q.y - 7]) : el.classList.contains('hr-low') ? [q.x - w - 13, q.y - 1] : el.classList.contains('hr-dot') ? [q.x + 13, q.y - 8] : [q.x + 8, q.y - 8];
+        const [x0, y] = tick === 'x' ? [q.x - w / 2, q.y + 8] : tick === 'y' ? (narrow ? [q.x + 3, q.y - 14] : [q.x - w - 9, q.y - 7]) : el.classList.contains('hr-low') ? [q.x - w - 13, q.y - 1] : el.classList.contains('hr-dot') ? [q.x + 13, q.y - 8] : [q.x + 8, q.y - 8];
+        // Not cut by the window's edge, as long as what it names is within it.
+        const x = tick === 'y' || q.x < 0 || q.x > window.innerWidth ? x0 : MathUtils.clamp(x0, 6, Math.max(6, window.innerWidth - w - 6));
         if (!tick) show = !placed.some((o) => Math.abs(y - o.y) < 16 && x < o.x + o.w + 6 && x + w + 6 > o.x);
         if (tick === 'x') {
           show = x > right + 8 && x + w < window.innerWidth;
@@ -385,7 +394,10 @@ export class HrShow {
       else if (b.dataset.stop) this.arrive(STOPS.find((s) => s.id === b.dataset.stop)!, false);
     });
     const fingers = new Map<number, { x: number; y: number }>();
-    const scale = (k: number) => (this.zoom = MathUtils.clamp(this.zoom * k, 0.25, 1.6));
+    const scale = (k: number) => {
+      this.reframe = false;
+      this.zoom = MathUtils.clamp(this.zoom * k, 0.25, 1.6);
+    };
     el.addEventListener('pointerdown', (ev) => {
       if ((ev.target as HTMLElement).closest('button, input, footer')) return;
       fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });

@@ -5729,5 +5729,15 @@
  "Model: NASA; boyu gerçek boyudur, duruşu yaklaşıktır.": "Model: NASA; its size is the real one, its attitude approximate.",
  "Model, yayımlanmış ölçülerine göre çizilmiştir; duruşu yaklaşıktır.": "The model is drawn from its published dimensions; its attitude is approximate.",
  "Boyu": "Size",
- "Sıcaklık sıfır derece dolayında, basınç 5 bar. Galileo aracının gördüğü şimşekler bu su bulutlarında çakıyor olmalı; Juno, çok daha yukarıda da şimşek gördü.": "The temperature is around zero, the pressure 5 bar. The lightning Galileo saw must flash in these water clouds; Juno has seen lightning much higher up too."
+ "Sıcaklık sıfır derece dolayında, basınç 5 bar. Galileo aracının gördüğü şimşekler bu su bulutlarında çakıyor olmalı; Juno, çok daha yukarıda da şimşek gördü.": "The temperature is around zero, the pressure 5 bar. The lightning Galileo saw must flash in these water clouds; Juno has seen lightning much higher up too.",
+ "Bu uzaklıkta ışık bile çember çizebilir: burada durabilsen kendi enseni görürdün. Gölge büyüyor ama göğün ancak onda birini kaplıyor.": "At this distance even light can run in a circle: if you could stand still here, you would see the back of your own head. The shadow grows, but covers only about a tenth of the sky.",
+ "Mavi yıldızın ışığı ufkunda bir çembere sıkışır. Gölge göğün yarısına yaklaşır ve orada durur. Merkezde bildiğimiz fizik susar.": "The blue star’s light is squeezed into a ring on the horizon. The shadow nears half the sky and stops there. At the centre the physics we know falls silent.",
+ "{0} milyar ton": "{0} billion tonnes",
+ "{0} milyon ton": "{0} million tonnes",
+ "{0} bin ton": "{0} thousand tonnes",
+ "{0} ton": "{0} tonnes",
+ "{0} km/sn": "{0} km/s",
+ "{0} milyar {1}": "{0} billion {1}",
+ "{0} milyon {1}": "{0} million {1}",
+ "1 metre": "1 metre"
 }

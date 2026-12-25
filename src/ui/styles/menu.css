@@ -3823,3 +3823,10 @@ body.deep-on .label[data-kind='pin'] {
   font-size: 13.5px;
   white-space: normal;
 }
+
+/* Too low a window for the first hints: they would lie over the list. */
+@media (max-height: 540px) {
+  .hint {
+    display: none;
+  }
+}

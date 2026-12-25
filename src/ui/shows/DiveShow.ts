@@ -406,10 +406,13 @@ export class DiveShow {
     };
     const h = this.height(s);
     const n = d.stops.length - 1;
-    this.arrive(Math.floor(s * n + 0.35));
+    // The nearer stop's story; one that tells of the ground waits until that is near.
+    let near = Math.round(s * n);
+    while (near > 0 && d.ground && d.stops[near].h < 2 && h > d.stops[near].h * 4) near--;
+    this.arrive(near);
     const landed = d.ground > 0 && s >= 0.9995;
     const a = Math.abs(h);
-    const km = a < 1 ? tx`${num(Math.max(1, a * 1000))} metre` : tx`${num(a, a < 10 ? 1 : 0)} kilometre`;
+    const km = a < 0.0015 ? tx('1 metre') : a < 1 ? tx`${num(a * 1000)} metre` : tx`${num(a, a < 10 ? 1 : 0)} kilometre`;
     text('[data-alt]', landed ? (d.ground === 3 ? tx('Deniz yüzeyi') : tx('Yerde')) : d.ground ? (h > 0 ? tx`${km} yukarıda` : km) : h >= 0 ? tx`${km} yukarıda` : tx`${km} aşağıda`);
     text('[data-period]', d.zero === tx('1 bar düzeyi') ? tx('1 bar düzeyine göre') : '');
     const r = this.space!.read(h);

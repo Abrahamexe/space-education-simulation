@@ -160,10 +160,10 @@ vec4 gas(vec3 d, float jit) {
   float through = 1.0;
   if (energy > 0.0) {
     for (int k = 0; k < 3; k++) {
-      int many = k == 0 ? 8 : k == 1 ? 3 : 1;
+      int many = k == 0 ? 10 : k == 1 ? 3 : 1;
       for (int j = 0; j < many; j++) {
         // From the face the ray meets first to the other one.
-        float z = many == 1 ? 0.0 : 2.2 * (1.0 - (float(j) + 0.5 + jit) / float(many) * 2.0) * (k == 1 ? -1.0 : 1.0);
+        float z = many == 1 ? 0.0 : 2.2 * (1.0 - (float(j) + 0.5 + jit * 0.7) / float(many) * 2.0) * (k == 1 ? -1.0 : 1.0);
         float high = z * uGas.z;
         float c = acos(clamp(high / amp, -1.0, 1.0));
         float s = k == 0 ? turn + c : k == 1 ? turn + 2.0 * PI - c : turn + 2.0 * PI + c;

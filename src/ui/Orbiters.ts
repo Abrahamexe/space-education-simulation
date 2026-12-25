@@ -99,6 +99,8 @@ export class Orbiters {
     ctx.nav.clickable.push((x, y) => this.on && this.swarm.visible && !this.swarm.close && !!this.at(x, y, true));
     ctx.selection.onSelect((e) => {
       if (this.shown && e && e.id !== 'earth') this.dropCard();
+      // The card closed while the camera is at a satellite: it does not stay there, with no way back.
+      else if (this.shown && !e && this.swarm.close) void this.back();
     });
   }
 

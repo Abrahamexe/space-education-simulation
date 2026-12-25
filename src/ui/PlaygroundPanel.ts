@@ -29,8 +29,8 @@ const AU_PER_LY = 63_241.1;
 
 function massLabel(m: number, unit: MassUnit): string {
   const u = unit === 'sun' ? 'M☉' : unit === 'jup' ? 'M♃' : 'M⊕';
-  const v = m >= 1e6 ? `${(m / 1e6).toLocaleString(locale, { maximumFractionDigits: 2 })} milyon` : m >= 1e9 ? '' : fmt(m);
-  return m >= 1e9 ? `${(m / 1e9).toLocaleString(locale, { maximumFractionDigits: 2 })} milyar ${u}` : `${v} ${u}`;
+  const short = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 2 });
+  return m >= 1e9 ? tx`${short(m / 1e9)} milyar ${u}` : m >= 1e6 ? tx`${short(m / 1e6)} milyon ${u}` : `${fmt(m)} ${u}`;
 }
 
 function esc(s: string): string {

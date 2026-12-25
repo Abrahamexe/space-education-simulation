@@ -347,10 +347,10 @@ export class Climate {
 /** "3 milyon ton" style mass. */
 function fmtMass(kg: number): string {
   const t = kg / 1000;
-  if (t >= 1e9) return `${Math.round(t / 1e9).toLocaleString(locale)} milyar ton`;
-  if (t >= 1e6) return `${Math.round(t / 1e6).toLocaleString(locale)} milyon ton`;
-  if (t >= 1e3) return `${Math.round(t / 1e3).toLocaleString(locale)} bin ton`;
-  return `${Math.round(t).toLocaleString(locale)} ton`;
+  if (t >= 1e9) return tx`${Math.round(t / 1e9).toLocaleString(locale)} milyar ton`;
+  if (t >= 1e6) return tx`${Math.round(t / 1e6).toLocaleString(locale)} milyon ton`;
+  if (t >= 1e3) return tx`${Math.round(t / 1e3).toLocaleString(locale)} bin ton`;
+  return tx`${Math.round(t).toLocaleString(locale)} ton`;
 }
 
 /** "4 yıl 87 gün" / "12 gün" / "5 saat". */

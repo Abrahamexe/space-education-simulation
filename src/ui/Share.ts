@@ -44,6 +44,23 @@ export class Share {
     });
   }
 
+  /** The address names what a link opened only as long as that is open: loaded again, it would bring back what was left. */
+  private watch(s: ShareState): void {
+    window.clearInterval(this.watching);
+    const asked = s.event ?? s.id;
+    if (!asked || !location.hash) return;
+    let there = false;
+    this.watching = window.setInterval(() => {
+      const now = this.state();
+      if ((now.event ?? now.id) === asked) there = true;
+      else if (there) {
+        window.clearInterval(this.watching);
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    }, 700);
+  }
+  private watching = 0;
+
   /** The view asked for by the address, if any. */
   read(): ShareState | null {
     return decodeShare(location.hash);
@@ -120,6 +137,7 @@ export class Share {
   // ---- From a link to its view -----------------------------------------------------------
 
   async open(s: ShareState): Promise<void> {
+    this.watch(s);
     const { ctx, galaxy, galaxyHud, universe, universeHud, surface } = this.p;
     const { views, nav } = ctx;
     const { time, rig } = ctx.engine;

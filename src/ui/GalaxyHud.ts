@@ -66,8 +66,8 @@ function lightYears(pc: number): string {
   const ly = pc / PC_PER_LY;
   if (ly < 1) return `${Math.round(pc * 206_265).toLocaleString(locale)} AU`;
   if (ly < 1000) return `${ly.toLocaleString(locale, { maximumFractionDigits: ly < 10 ? 1 : 0 })} ${g.lightYears}`;
-  if (ly >= 1e9) return `${(ly / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })} milyar ${g.lightYears}`;
-  if (ly >= 1e6) return `${(ly / 1e6).toLocaleString(locale, { maximumFractionDigits: ly < 1e7 ? 2 : 0 })} milyon ${g.lightYears}`;
+  if (ly >= 1e9) return tx`${(ly / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })} milyar ışık yılı`;
+  if (ly >= 1e6) return tx`${(ly / 1e6).toLocaleString(locale, { maximumFractionDigits: ly < 1e7 ? 2 : 0 })} milyon ışık yılı`;
   return `${(ly / 1000).toLocaleString(locale, { maximumFractionDigits: ly < 10_000 ? 1 : 0 })} ${g.thousandLightYears}`;
 }
 
