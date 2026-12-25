@@ -98,6 +98,55 @@ function dot(): Texture {
   return dotTexture;
 }
 
+/** A craft's model, its metals set to mirror their surroundings. */
+export async function craftModel(def: CraftDef, gltf: GLTFLoader, env: Texture): Promise<Object3D> {
+  const m = def.model;
+  const o: Object3D =
+    'schematic' in m ? buildSchematic(m.schematic) : 'build' in m ? buildFrom(m.build) : (await gltf.loadAsync(`${import.meta.env.BASE_URL}models/spacecraft/${m.glb}.glb`)).scene;
+  const hide = 'glb' in m ? (m.hide ?? []) : [];
+  if (hide.length) {
+    const drop: Object3D[] = [];
+    o.traverse((c) => {
+      if (hide.some((h) => c.name.startsWith(h))) drop.push(c);
+    });
+    for (const c of drop) c.removeFromParent();
+  }
+  o.traverse((c) => {
+    const mesh = c as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.frustumCulled = false;
+    for (const mat of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Material[]) {
+      const std = mat as Material & { envMap?: Texture | null; envMapIntensity?: number; metalness?: number; roughness?: number };
+      // Flat palette colours in some NASA models (Galileo's lavender body): keep the
+      // lightness, drop the hue, so the craft reads as bare metal and white paint.
+      const col = (std as { color?: Color }).color;
+      if ('glb' in m && m.neutral && col && col.b > col.r && col.b > col.g) {
+        const l = (col.r + col.g + col.b) / 3;
+        col.setRGB(l, l, l);
+      }
+      if ('envMap' in std) {
+        std.envMap = env;
+        std.envMapIntensity = 0.45;
+        // Fully rough metal (palette exports) reads as black: soften it.
+        if (std.metalness === 1 && std.roughness === 1) std.metalness = 0.55;
+        std.needsUpdate = true;
+      }
+    }
+  });
+  return o;
+}
+
+/** The model centred, its largest dimension `size`. */
+export function fitted(o: Object3D, size: number): Group {
+  o.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(o);
+  const d = box.getSize(new Vector3());
+  const k = size / Math.max(d.x, d.y, d.z, 1e-9);
+  o.scale.multiplyScalar(k);
+  o.position.multiplyScalar(k).addScaledVector(box.getCenter(new Vector3()), -k);
+  return new Group().add(o);
+}
+
 /** Mapping a segment uses: about its centre body ('sat') or through the cruise curve ('helio'). */
 function modeOf(s: SegmentData): 'sat' | 'helio' {
   if (s.center === 'earth') return 'sat';
@@ -364,50 +413,14 @@ export class Spacecraft implements Focusable {
 
   private loadModel(): void {
     this.modelState = 'loading';
-    const m = this.def.model;
-    const done = (o: Object3D) => {
-      const hide = 'glb' in m ? (m.hide ?? []) : [];
-      if (hide.length) {
-        const drop: Object3D[] = [];
-        o.traverse((c) => {
-          if (hide.some((h) => c.name.startsWith(h))) drop.push(c);
-        });
-        for (const c of drop) c.removeFromParent();
-      }
-      o.traverse((c) => {
-        const mesh = c as Mesh;
-        if (!mesh.isMesh) return;
-        mesh.frustumCulled = false;
-        for (const mat of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Material[]) {
-          const std = mat as Material & { envMap?: Texture | null; envMapIntensity?: number; metalness?: number; roughness?: number };
-          // Flat palette colours in some NASA models (Galileo's lavender body): keep the
-          // lightness, drop the hue, so the craft reads as bare metal and white paint.
-          const col = (std as { color?: Color }).color;
-          if ('glb' in m && m.neutral && col && col.b > col.r && col.b > col.g) {
-            const l = (col.r + col.g + col.b) / 3;
-            col.setRGB(l, l, l);
-          }
-          if ('envMap' in std) {
-            std.envMap = this.envMap;
-            std.envMapIntensity = 0.45;
-            // Fully rough metal (palette exports) reads as black: soften it.
-            if (std.metalness === 1 && std.roughness === 1) std.metalness = 0.55;
-            std.needsUpdate = true;
-          }
-        }
-      });
-      this.model = o;
-      this.pivot.add(o);
-      this.fitModel();
-      this.modelState = 'ready';
-    };
-    if ('schematic' in m) done(buildSchematic(m.schematic));
-    else if ('build' in m) done(buildFrom(m.build));
-    else
-      this.gltf
-        .loadAsync(`${import.meta.env.BASE_URL}models/spacecraft/${m.glb}.glb`)
-        .then((g) => done(g.scene))
-        .catch(() => (this.modelState = 'none'));
+    craftModel(this.def, this.gltf, this.envMap)
+      .then((o) => {
+        this.model = o;
+        this.pivot.add(o);
+        this.fitModel();
+        this.modelState = 'ready';
+      })
+      .catch(() => (this.modelState = 'none'));
   }
 
   /** Centre the model and scale its largest dimension to the drawn size. */

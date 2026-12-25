@@ -80,7 +80,7 @@ function tiled(t: DataTexture): DataTexture {
 }
 
 /** The same small numbers every time, so a craft always looks alike. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let a = seed >>> 0 || 1;
   return () => {
     a = (Math.imul(a, 1664525) + 1013904223) >>> 0;
@@ -91,7 +91,7 @@ function seeded(seed: number): () => number {
 let foil: DataTexture | undefined;
 let cell: DataTexture | undefined;
 
-const mats = () => {
+export const mats = () => {
   foil ??= foilNormals();
   cell ??= cellPicture();
   return {
@@ -107,19 +107,19 @@ const mats = () => {
 };
 
 /** Repeats a texture over the geometry's faces. */
-function tile<T extends BufferGeometry>(geo: T, u: number, v: number): T {
+export function tile<T extends BufferGeometry>(geo: T, u: number, v: number): T {
   const uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
   return geo;
 }
 
 /** A panel lying in the xz plane, its cells about 0.3 m wide. */
-function panel(w: number, t: number, h: number): BoxGeometry {
+export function panel(w: number, t: number, h: number): BoxGeometry {
   const n = (x: number) => Math.min(30, Math.max(2, Math.round(x / 0.3)));
   return tile(new BoxGeometry(w, t, h), n(w), n(h));
 }
 
-function add(g: Group, geo: BufferGeometry, m: Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): Mesh {
+export function add(g: Group, geo: BufferGeometry, m: Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): Mesh {
   const mesh = new Mesh(geo, m);
   mesh.position.set(x, y, z);
   mesh.rotation.set(rx, ry, rz);
@@ -128,7 +128,7 @@ function add(g: Group, geo: BufferGeometry, m: Material, x = 0, y = 0, z = 0, rx
 }
 
 /** A rod from a to b. */
-function strut(g: Group, m: Material, a: Vector3, b: Vector3, r: number): void {
+export function strut(g: Group, m: Material, a: Vector3, b: Vector3, r: number): void {
   const d = b.clone().sub(a);
   const rod = add(g, new CylinderGeometry(r, r, d.length(), 8), m);
   rod.position.copy(a).addScaledVector(d, 0.5);
@@ -136,7 +136,7 @@ function strut(g: Group, m: Material, a: Vector3, b: Vector3, r: number): void {
 }
 
 /** A dish opening towards +y. */
-function dish(radius: number, depth: number): LatheGeometry {
+export function dish(radius: number, depth: number): LatheGeometry {
   const pts: Vector2[] = [];
   for (let i = 0; i <= 12; i++) {
     const r = (i / 12) * radius;
@@ -146,7 +146,7 @@ function dish(radius: number, depth: number): LatheGeometry {
 }
 
 /** Solar wing along +x from x0: n panels of w × h (m). */
-function wing(g: Group, m: ReturnType<typeof mats>, x0: number, n: number, w: number, h: number, dir: 1 | -1, y = 0, z = 0): void {
+export function wing(g: Group, m: ReturnType<typeof mats>, x0: number, n: number, w: number, h: number, dir: 1 | -1, y = 0, z = 0): void {
   add(g, new BoxGeometry(x0, 0.08, 0.08), m.silver, (dir * x0) / 2, y, z);
   for (let i = 0; i < n; i++) {
     add(g, panel(w * 0.97, 0.04, h), m.cells, dir * (x0 + w * (i + 0.5)), y, z);
@@ -156,7 +156,7 @@ function wing(g: Group, m: ReturnType<typeof mats>, x0: number, n: number, w: nu
 }
 
 /** Boxes, star trackers, radiators, whip antennas and the engine every bus carries (their places are only typical). */
-function fittings(g: Group, m: ReturnType<typeof mats>, w: number, h: number, d: number, drum: boolean): void {
+export function fittings(g: Group, m: ReturnType<typeof mats>, w: number, h: number, d: number, drum: boolean): void {
   const k = Math.min(w, h, d);
   const rnd = seeded(Math.round(w * 971 + h * 313 + d * 77));
   const kinds = [m.silver, m.dark, m.white, m.foil];
@@ -188,7 +188,7 @@ function fittings(g: Group, m: ReturnType<typeof mats>, w: number, h: number, d:
 }
 
 /** Tiangong: the Tianhe core with its hub, Wentian and Mengtian across it, a cargo and a crew ship. */
-function tiangong(): Group {
+export function tiangong(): Group {
   const m = mats();
   const g = new Group();
   const tube = (p: Group, r: number, l: number, y: number) => add(p, new CylinderGeometry(r, r, l, 28), m.white, 0, y, 0);

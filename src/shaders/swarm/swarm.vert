@@ -11,11 +11,13 @@ uniform float uPx;      // point size, device px
 uniform vec3 uSun;      // towards the Sun, the elements' axes
 uniform vec3 uColors[8];
 uniform float uChosen;  // index of the chosen one, or -1
+uniform float uModel;   // 1: the chosen one is drawn as a model
 
 // position: node, perigee, mean anomaly (rad)
 attribute vec3 aOrbit;  // mean motion (rad/day), eccentricity, inclination
 attribute float aGroup;
 attribute float aYear;
+attribute float aModel; // 1: a small model stands in its place
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -37,7 +39,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 
-  bool on = aYear <= uYear && (uOnly < 0.0 || abs(aGroup - uOnly) < 0.5) && uFade > 0.0;
+  bool on = aModel < 0.5 && aYear <= uYear && (uOnly < 0.0 || abs(aGroup - uOnly) < 0.5) && uFade > 0.0;
   bool station = abs(aGroup - 4.0) < 0.5;
   // In the Earth's shadow they are dark: dimmed, not gone.
   float along = dot(p, uSun);
@@ -45,7 +47,7 @@ void main() {
   vColor = uColors[int(aGroup + 0.5)] * mix(0.38, 1.0, lit);
   vAlpha = uFade * (station ? 1.0 : mix(0.6, 0.9, lit));
   vRing = abs(float(gl_VertexID) - uChosen) < 0.5 ? 1.0 : 0.0;
-  if (vRing > 0.5) vAlpha = uFade;
+  if (vRing > 0.5) vAlpha = uFade * (1.0 - uModel);
   gl_PointSize = vRing > 0.5 ? uPx * 8.0 : on ? uPx * (station ? 2.6 : 1.0) : 0.0;
   if (!on && vRing < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }

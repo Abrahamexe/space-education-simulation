@@ -1,18 +1,19 @@
-import { AmbientLight, DirectionalLight, PMREMGenerator, Vector3, type Texture } from 'three';
+import { AmbientLight, DirectionalLight, PMREMGenerator, Vector3, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import trackData from '../data/generated/spacecraft.json';
-import { SPACECRAFT } from '../config/spacecraft';
+import { SPACECRAFT, type CraftDef } from '../config/spacecraft';
 import type { Engine } from '../core/Engine';
 import type { FrameContext } from '../core/types';
 import type { SolarSystem } from '../bodies/SolarSystem';
 import { CraftMapper } from './CraftMapper';
-import { Spacecraft } from './Spacecraft';
+import { craftModel, fitted, Spacecraft } from './Spacecraft';
 import type { CraftTrackData } from './Trajectory';
 
 /** Frame time path building may take (ms). */
 const PATH_BUILD_MS = 4;
+const LIGHT = 2.2;
 
 /**
  * Telescopes and probes (config/spacecraft.ts) in the solar-system view:
@@ -26,7 +27,12 @@ export class SpacecraftLayer {
   /** On while the spacecraft list in the left menu is open (Hud: true scale, trails, markers). */
   private on = false;
   private hiddenByPlayground = false;
-  private readonly light = new DirectionalLight(0xffffff, 2.2);
+  /** What bare metal mirrors. */
+  readonly env: Texture;
+  private readonly gltf: GLTFLoader;
+  /** Sunlight on what is looked at, where that is no craft of this layer (a satellite in the Earth's shadow: 0). */
+  shade = 1;
+  private readonly light = new DirectionalLight(0xffffff, LIGHT);
   private readonly ambient = new AmbientLight(0xffffff, 0.05);
   private readonly camAbs = new Vector3();
   private readonly tmp = new Vector3();
@@ -37,9 +43,9 @@ export class SpacecraftLayer {
     system: SolarSystem,
   ) {
     const mapper = new CraftMapper(system);
-    const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = this.gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const pmrem = new PMREMGenerator(engine.renderer);
-    const env: Texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const env = this.env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
     engine.scene.add(this.light, this.light.target, this.ambient);
     const tracks = (trackData as unknown as { craft: Record<string, CraftTrackData> }).craft;
@@ -113,6 +119,17 @@ export class SpacecraftLayer {
     return this.crafts.find((c) => c.id === id);
   }
 
+  /** The craft of a catalogue number, if it is one of these. */
+  defOf(norad: number): CraftDef | undefined {
+    return SPACECRAFT.find((d) => d.norad === norad);
+  }
+
+  /** The model of a craft by its catalogue number (metres), if there is one here. */
+  modelOf(norad: number): Promise<{ object: Object3D; def: CraftDef }> | null {
+    const def = this.defOf(norad);
+    return def ? craftModel(def, this.gltf, this.env).then((object) => ({ object: fitted(object, def.sizeM), def })) : null;
+  }
+
   highlight(selectedId: string | null, hoveredId: string | null): void {
     for (const c of this.crafts) c.highlight = c.id === selectedId ? 1 : c.id === hoveredId ? 0.5 : 0;
   }
@@ -144,12 +161,20 @@ export class SpacecraftLayer {
     }
     // Sunlight on the craft nearest the camera (in its own size units).
     if (nearest) {
-      const abs = nearest.getAbsolutePosition(this.tmp);
+      this.light.intensity = LIGHT;
+      this.shine(nearest.getAbsolutePosition(this.tmp));
+    } else {
+      // Whatever else has a model: where the camera looks.
+      this.light.intensity = LIGHT * this.shade;
+      this.shine(this.engine.origin.toAbsolute(this.engine.rig.controls.target, this.tmp));
+    }
+  }
+
+  private shine(abs: Vector3): void {
       const render = this.engine.origin.toRender(abs, new Vector3());
       const toSun = abs.lengthSq() > 0 ? abs.clone().negate().normalize() : new Vector3(0, 1, 0);
       this.light.position.copy(render).add(toSun);
       this.light.target.position.copy(render);
       this.light.target.updateMatrixWorld();
-    }
   }
 }
