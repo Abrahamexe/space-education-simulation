@@ -77,7 +77,7 @@ export const DIVES: readonly Dive[] = [
       { h: 12, name: tx('Amonyak bulutlarının içinde'), look: -2, text: tx('Buz kristalleri Güneş ışığını dağıtır. Teleskopla gördüğümüz kuşaklar bu bulutların tepesidir.') },
       { h: -6, name: tx('İki bulut arası'), look: -7, text: tx('Basınç bir barı geçti, tıpkı deniz kıyısı. Ama hava hidrojendir ve rüzgâr saatte 600 kilometreyi bulur. Alttaki kahverengi katın amonyum hidrosülfür olduğu düşünülür.') },
       { h: -31, name: tx('Kahverengi katın altı'), look: -6, text: tx('Güneş artık seçilmez, ışık her yandan gelir. Aşağıda su bulutları kabarır; Dünya’dakiler gibi, ama onlarca kilometre boyunda.') },
-      { h: -54, name: tx('Su bulutları ve şimşek'), look: -3, text: tx('Sıcaklık sıfır derece dolayında, basınç 5 bar. Juno ve Galileo araçları bu derinlikte şimşekler gördü.') },
+      { h: -54, name: tx('Su bulutları ve şimşek'), look: -3, text: tx('Sıcaklık sıfır derece dolayında, basınç 5 bar. Galileo aracının gördüğü şimşekler bu su bulutlarında çakıyor olmalı; Juno, çok daha yukarıda da şimşek gördü.') },
       { h: -92, name: tx('Işık bitiyor'), look: -5, text: tx('Basınç 11 bar. Güneş ışığının ancak on binde birkaçı buraya iner; aşağıda sonsuz bir karanlık var.') },
       { h: -132, name: tx('Son sinyal'), look: -5, text: tx('22 bar ve 153 derece. Paraşüt açıldıktan yaklaşık bir saat sonra vericisi sustu. Daha derinde önce eridi, sonra buharlaştı: Galileo sondası bugün Jüpiter’in bir parçasıdır.') },
     ],

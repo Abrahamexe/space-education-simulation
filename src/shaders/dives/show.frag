@@ -91,9 +91,9 @@ vec3 floor_(vec3 d, float way) {
     vec2 g = vec2(0.0);
     float len = 90.0, amp = 0.075;
     vec2 q = p;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 11; i++) {
       vec3 w = grain(q / len + vec2(uTime * 0.9 / sqrt(len), 0.0));
-      g += amp * w.yz * smoothstep(len, len * 0.2, px / max(-d.y, 0.05));
+      g += amp * w.yz * smoothstep(len, len * 0.2, px / sqrt(max(-d.y, 0.02)));
       q = TURN * q + 13.0; len *= 0.47; amp *= 0.93;
     }
     vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
@@ -160,6 +160,8 @@ vec3 floor_(vec3 d, float way) {
     float far = smoothstep(120.0, 2600.0, length(p));
     float hills = smoothstep(0.16, 0.42, gully(p / 3300.0)) * far;
     alb = mix(vec3(0.085, 0.066, 0.048), vec3(0.36, 0.30, 0.22), hills * (0.7 + 0.5 * fbm(p / 700.0)));
+    // Patches of damp and of drier sand, with fewer and more stones.
+    if (px < 8.0) alb *= mix(1.0, 0.45 + 1.1 * fbm(p / 46.0), 0.8 * smoothstep(8.0, 1.0, px) * (1.0 - hills));
     if (px < 0.05) {
       float rock = smoothstep(0.012, 0.03, h0 - 0.11 * (grain(p / 4.2).x - 0.5));
       alb *= mix(1.0, mix(0.72 + 0.4 * grain(p * 60.0).x, 1.65 + 0.4 * hash(floor(p / 0.19)), rock), smoothstep(0.05, 0.015, px));
@@ -177,9 +179,9 @@ vec3 held(vec3 c) {
   float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-9);
   float k = l < 0.4 ? l : 0.4 + 0.36 * log(1.0 + (l - 0.4) / 0.36);
   c *= k / l;
-  // What is brighter than white turns white.
+  // What is brighter than white pales, but keeps some of its colour: through Titan's haze the Sun is golden, not grey.
   float m = max(c.r, max(c.g, c.b));
-  return m > 1.0 ? mix(c / m, vec3(1.0), min(1.0, (m - 1.0) * 0.6)) : c;
+  return m > 1.0 ? mix(c / m, pow(c / m, vec3(0.45)), 1.0 - exp(-(m - 1.0) * (m - 1.0) * 0.5)) : c;
 }
 void main() {
   vec3 d = normalize(uLook * vec3((vUv * 2.0 - 1.0 + uShift) * uLens, -1.0));

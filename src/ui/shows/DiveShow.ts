@@ -259,6 +259,8 @@ export class DiveShow {
     const [lo, hi] = [Math.min(...T), Math.max(...T)];
     el.querySelector('.line')!.setAttribute('d', `M${T.map((v, i) => `${i * 5} ${(94 - ((v - lo) / (hi - lo)) * 84).toFixed(1)}`).join('L')}`);
     text('[data-scale]', tx`Sıcaklık, ${num(lo)} ile ${num(hi)} °C arası`);
+    // Where the curve begins high, its caption stands under it.
+    el.querySelector('[data-scale]')!.toggleAttribute('data-low', T[0] > (lo + hi) / 2);
     el.querySelector('.deep-marks')!.innerHTML = d.stops.map((s, i) => `<button type="button" data-stop="${i}" style="left:${((i / n) * 100).toFixed(2)}%" title="${esc(s.name)}" aria-label="${esc(s.name)}" tabindex="-1"></button>`).join('');
     for (const b of el.querySelectorAll<HTMLElement>('[data-world]')) {
       const on = b.dataset.world === d.id;

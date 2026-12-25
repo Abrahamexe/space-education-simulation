@@ -3801,7 +3801,7 @@ body.deep-on .label[data-kind='pin'] {
   -webkit-line-clamp: 2;
 }
 
-:root.vw-760 .sunlife footer p[data-src]:is(:hover, :active) {
+:root.vw-760 .sunlife footer p[data-src][data-open] {
   -webkit-line-clamp: none;
 }
 

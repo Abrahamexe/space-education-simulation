@@ -5,3 +5,6 @@ export function alone(page: { close(): void }): void {
   if (now && now !== page) now.close();
   now = page;
 }
+
+/** On a phone the sources of such a page take two lines; a touch opens them, another closes them. */
+document.addEventListener('click', (e) => (e.target as Element).closest?.('.sunlife footer p[data-src]')?.toggleAttribute('data-open'));
