@@ -1644,6 +1644,43 @@
   border: 1px solid var(--c-hairline);
 }
 
+.pb-lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-lessons li + li {
+  border-top: 1px solid var(--c-hairline);
+}
+
+.pb-lessons button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 400 14px/1.25 var(--f-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pb-lessons button:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pb-lessons b {
+  font-weight: 500;
+}
+
+.pb-lessons small {
+  color: var(--c-ink-2);
+  font: var(--t-body-sm);
+}
+
 .pb-acts button {
   display: flex;
   align-items: center;
@@ -2361,6 +2398,26 @@ body:is(.photo-on, .bands-on, .tour-on, .lesson-live) .show-labels {
   width: calc(var(--k, 0) * 100%);
   height: 1px;
   background: var(--swatch);
+}
+
+.show-list li > button {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -5px 0 -7px;
+  padding: 5px 0 7px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.show-list li > button:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .show-list b {

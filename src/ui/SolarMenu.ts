@@ -21,7 +21,6 @@ import { Frames } from './Frames';
 import { Interiors } from './Interiors';
 import { Orbiters } from './Orbiters';
 import { SpaceWeather } from './SpaceWeather';
-import { lessonsItem } from './lessons/lessons';
 
 const SUN_SWATCH = '#f2b35e';
 /** Days inside the data a time jump lands (ended missions: their last days). */
@@ -156,7 +155,7 @@ export class SolarMenu {
       this.dives.section,
     ];
     const pg = ctx.playground;
-    items.push('gap', this.events.section, lessonsItem());
+    items.push('gap', this.events.section);
     if (pg)
       items.push({
         kind: 'action',

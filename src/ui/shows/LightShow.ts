@@ -149,7 +149,7 @@ export class LightShow implements Show {
       ...bright
         .sort((a, b) => a.vmag - (a.temperate.length ? 9 : 0) - (b.vmag - (b.temperate.length ? 9 : 0)))
         .filter((s, i, all) => !all.slice(0, i).some((o) => o.at.distanceTo(s.at) < 0.1))
-        .map((s, i) => ({ text: s.name, note: s.temperate.length ? tx('ılık gezegen') : undefined, at: s.at, rank: i, when: () => this.from !== 0 && s.ly <= this.age })),
+        .map((s, i) => ({ text: s.name, note: s.temperate.length ? tx('ılık gezegen') : undefined, at: s.at, rank: i, when: () => this.from !== 0 && s.ly <= this.age, run: () => this.host.visitStar(s.at, s.vmag, s.planets) })),
     ];
     this.labels.set(this.marks);
   }
@@ -173,7 +173,10 @@ export class LightShow implements Show {
   }
 
   private act(what: string, el: HTMLElement): void {
-    if (what === 'date') {
+    if (what === 'star') {
+      const s = this.model.stars[Number(el.dataset.star)];
+      this.host.visitStar(s.at, s.vmag, s.planets);
+    } else if (what === 'date') {
       const t = parse((el as HTMLInputElement).value);
       // While a year is being typed it is some year of the first centuries.
       const wrong = this.el!.querySelector<HTMLElement>('[data-wrong]')!;
@@ -251,7 +254,7 @@ export class LightShow implements Show {
     const one = (l: NearbyStar[]) => l.filter((s, i) => l.findIndex((o) => o.at.distanceTo(s.at) < 0.1) === i);
     const last = one(inside.filter(known).reverse()).slice(0, 4);
     const next = one(stars.slice(n).filter(known)).slice(0, 5);
-    const li = (s: NearbyStar) => `<li style="--swatch:#${s.color.getHexString()};--k:${Math.min(1, s.ly / REACH).toFixed(3)}"><b>${esc(s.name)}</b><i>${year(s)}</i></li>`;
+    const li = (s: NearbyStar) => `<li style="--swatch:#${s.color.getHexString()};--k:${Math.min(1, s.ly / REACH).toFixed(3)}"><button type="button" data-act="star" data-star="${stars.indexOf(s)}" title="${esc(tx('Yıldıza git'))}"><b>${esc(s.name)}</b><i>${year(s)}</i></button></li>`;
     const sky = [...stars].filter((s) => s.vmag < 4.6 && Math.abs(s.ly - this.now) < 1.6).sort((a, b) => a.vmag - b.vmag)[0];
     const temperate = inside.filter((s) => s.temperate.length);
     el.querySelector('[data-lists]')!.innerHTML = `

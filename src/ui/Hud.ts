@@ -6,6 +6,7 @@ import { au, lightTime } from './format';
 import { Hint } from './Hint';
 import { InfoPanel } from './InfoPanel';
 import { Labels } from './Labels';
+import { lessonsButton } from './lessons/lessons';
 import { MainMenu } from './MainMenu';
 import { TrueScale } from './stage';
 import { SolarMenu } from './SolarMenu';
@@ -136,7 +137,7 @@ export class Hud {
       if (on) this.showNotice(t.tools.galaxyNotice);
     });
     this.search = new Search(ctx);
-    right.append(this.search.el, layers.el, new MainMenu(ctx).el);
+    right.append(this.search.el, lessonsButton(), layers.el, new MainMenu(ctx).el);
     // The other views put their own "Katmanlar" in the same place.
     for (const el of ctx.viewLayers) layers.el.after(el);
     const id = document.createElement('div');

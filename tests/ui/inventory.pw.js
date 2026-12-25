@@ -65,6 +65,7 @@ async (page) => {
   const common = async (view) => {
     await has(view, 'ara', ['.search-trigger']);
     await has(view, 'menü', ['.main-menu .pb-btn']);
+    await has(view, 'dersler', ['.lessons-pop .pb-btn']);
     await has(view, 'görünüm', ['.view-pop .pb-btn']);
     await has(view, 'ölçek düğmesi', ['.sp [aria-current="location"]']);
     await open('.main-menu .pb-btn');

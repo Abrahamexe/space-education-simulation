@@ -204,7 +204,7 @@ export class PlaqueShow implements Show {
     return `
       <p class="galaxy-card-type">${esc(tx('Haritadaki pulsar'))}</p><h3>${esc(p.alias ? `${p.alias} · ${p.name}` : p.name)}</h3>
       <p class="ct-lead">${esc(tx`Şehir büyüklüğünde bir yıldız artığı, ${p.p72 < 0.5 ? tx`saniyede ${num(1 / p.p72, 1)} kez` : tx`${num(p.p72, 2)} saniyede bir`} dönüyor.`)}</p>
-      ${this.listen(tx('Atımını dinle'))}
+      ${this.listen(tx('Atımını dinle'), `<button type="button" class="pill" data-act="visit">${esc(tx('Yakından bak'))}</button>`)}
       <dl class="ct-main">
         <div><dt>${esc(tx('Uzaklık'))}</dt><dd>${esc(p.how === 'D' ? tx`yaklaşık ${lyText(p.dist)}` : lyText(p.dist))}</dd></div>
         <div><dt>${esc(tx('Dönme süresi, 1972'))}</dt><dd>${esc(tx`${num(p.p72, 6)} sn`)}</dd></div>
@@ -217,8 +217,8 @@ export class PlaqueShow implements Show {
       <p class="galaxy-card-note">${esc(this.source())}</p>`;
   }
 
-  private listen(text: string): string {
-    return `<div class="panel-actions show-acts"><button type="button" class="pill" data-act="listen" aria-pressed="false">${esc(text)}</button></div>`;
+  private listen(text: string, more = ''): string {
+    return `<div class="panel-actions show-acts"><button type="button" class="pill" data-act="listen" aria-pressed="false">${esc(text)}</button>${more}</div>`;
   }
 
   private dial(): string {
@@ -238,6 +238,8 @@ export class PlaqueShow implements Show {
       this.years = fromDial(Number((el as HTMLInputElement).value));
       this.write();
       if (this.silence) this.play();
+    } else if (what === 'visit') {
+      if (this.on && this.on !== 'map') this.host.visitPulsar(this.on.name);
     } else if (what === 'listen') {
       if (this.silence) this.quiet();
       else this.play();

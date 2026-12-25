@@ -4,6 +4,7 @@ import type { GalaxyView } from '../../galaxy/GalaxyView';
 import type { DrillSection } from '../DrillMenu';
 import type { SearchItem } from '../Search';
 import type { Vector3 } from 'three';
+import { freeRoom } from './room';
 
 /** One of the Milky Way's own scenes ("Takımyıldızlar", "Işık küren"…): a heading of the menu with what it stages. */
 export interface Show {
@@ -11,6 +12,8 @@ export interface Show {
   searchItems(): SearchItem[];
   /** For links; null while nothing of it is on. */
   readonly currentId: string | null;
+  /** Its middle stands in the middle of what the menus leave free, not of the window. */
+  readonly roomy?: boolean;
   open(id: string): boolean;
   /** Each frame while it is on. */
   update(dt: number): void;
@@ -32,6 +35,10 @@ export interface ShowHost {
   refresh(id: string): void;
   /** To a thing of this view, by its id. */
   go(id: string): void;
+  /** Out of the scene and to a star of it, as listed under "Yıldızlar" or "Gezegen sistemleri". */
+  visitStar(at: Vector3, vmag: number, planets?: number): void;
+  /** The same for a pulsar of the ATNF catalogue. */
+  visitPulsar(name: string): void;
 }
 
 /**
@@ -60,6 +67,8 @@ export class ShowStage {
     this.closing = 0;
     if (!this.wanted) this.wanted = this.view.camera.fov;
     sizeMode.set('real');
+    // The Local Bubble and its like would lie over the figures.
+    this.view.structures.group.visible = !show.roomy;
     if (this.view.sunPath) this.view.setSunPath(false);
     this.view.holdDive = true;
     document.body.classList.add('galaxy-show');
@@ -76,10 +85,10 @@ export class ShowStage {
   end(back: boolean): void {
     this.show?.stop();
     this.show = null;
-    this.clear(false);
     const b = this.before;
     this.before = null;
     this.paths(true);
+    this.view.structures.group.visible = true;
     this.view.holdDive = false;
     document.body.classList.remove('galaxy-show');
     this.view.controls.autoRotate = false;
@@ -116,20 +125,34 @@ export class ShowStage {
     this.view.controls.autoRotateSpeed = 0.22;
   }
 
-  private shift = 0;
+  private readonly shift = { x: 0, y: 0, tx: 0, ty: 0 };
+  private readAt = 0;
 
-  /** On a phone the card lies over the lower half: the scene's middle moves up, clear of it. */
-  private clear(on: boolean): void {
-    const cam = this.view.camera;
-    const s = on && window.innerWidth < 760 ? 0.2 : 0;
-    if (s === this.shift) return;
-    this.shift = s;
-    if (s) cam.setViewOffset(1, 1, 0, s, 1, 1);
-    else cam.clearViewOffset();
+  /** The scene's middle moves clear of the menus (on a phone: up, off the card), and back once the show is over. */
+  private clear(dt: number): void {
+    const s = this.shift;
+    const now = performance.now();
+    if (!this.show) s.tx = s.ty = 0;
+    else if (!this.show.roomy) {
+      s.tx = 0;
+      s.ty = window.innerWidth < 760 ? 0.2 : 0;
+    } else if (now - this.readAt > 300) {
+      this.readAt = now;
+      const r = freeRoom();
+      s.tx = 0.5 - (r.x0 + r.x1) / 2 / window.innerWidth;
+      s.ty = 0.5 - (r.y0 + r.y1) / 2 / window.innerHeight;
+    }
+    if (s.x === s.tx && s.y === s.ty) return;
+    const k = 1 - Math.exp(-dt * 4);
+    s.x += (s.tx - s.x) * k;
+    s.y += (s.ty - s.y) * k;
+    if (Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) < 2e-4) [s.x, s.y] = [s.tx, s.ty];
+    if (s.x || s.y) this.view.camera.setViewOffset(1, 1, s.x, s.y, 1, 1);
+    else this.view.camera.clearViewOffset();
   }
 
   update(dt: number): void {
-    this.clear(!!this.show);
+    this.clear(dt);
     const to = this.wanted || this.closing;
     if (to) {
       const f = this.view.camera.fov;

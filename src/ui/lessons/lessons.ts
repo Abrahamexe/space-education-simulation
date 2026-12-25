@@ -4,7 +4,8 @@ import type { Navigator } from '../../core/Navigator';
 import type { ViewSwitch } from '../../core/ViewSwitch';
 import type { GalaxyView } from '../../galaxy/GalaxyView';
 import type { UniverseView } from '../../universe/UniverseView';
-import type { DrillItem } from '../DrillMenu';
+import { popButton } from '../popButton';
+import type { SearchItem } from '../Search';
 import type { LessonDef } from './LessonView';
 
 /** What a lesson played in the app's own views needs of it. */
@@ -19,7 +20,7 @@ let app: LessonApp;
 export const setLessonApp = (a: LessonApp): void => void (app = a);
 export const lessonApp = (): LessonApp => app;
 
-/** The lessons of the left menu ("Dersler"), from basic to complex. */
+/** The lessons ("Dersler" in the top line), from basic to complex. */
 export interface LessonEntry {
   id: string;
   title: string;
@@ -101,11 +102,32 @@ export async function openLesson(id: string): Promise<void> {
   new LessonView(entry.title, def);
 }
 
-/** The heading in the left menu of every view. */
-export const lessonsItem = (): DrillItem => ({
-  id: 'lessons',
-  title: tx('Dersler'),
-  count: LESSON_LIST.length,
-  hint: tx('Adım adım, denklemleri ve sorularıyla sahneler'),
-  fill: () => [{ rows: LESSON_LIST.map((l) => ({ name: l.title, note: l.note, run: () => void openLesson(l.id) })) }],
-});
+/** "Dersler" in the top line, the same in every view: the one place they are listed. */
+export function lessonsButton(): HTMLElement {
+  const pb = popButton({ cls: 'lessons-pop', ic: 'learn', label: tx('Dersler'), title: tx('Adım adım, denklemleri ve sorularıyla sahneler') });
+  const list = document.createElement('ol');
+  list.className = 'pb-lessons';
+  list.append(
+    ...LESSON_LIST.map((l) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      const name = document.createElement('b');
+      name.textContent = l.title;
+      const note = document.createElement('small');
+      note.textContent = l.note;
+      b.append(name, note);
+      b.addEventListener('click', () => {
+        pb.setOpen(false);
+        void openLesson(l.id);
+      });
+      li.append(b);
+      return li;
+    }),
+  );
+  pb.pop.append(list);
+  return pb.el;
+}
+
+/** The lessons for the search box, in every view. */
+export const lessonSearch = (): SearchItem[] => LESSON_LIST.map((l) => ({ id: `lesson-${l.id}`, name: l.title, group: tx('Dersler'), words: `${l.note} ders lesson`, quiet: true, go: () => void openLesson(l.id) }));

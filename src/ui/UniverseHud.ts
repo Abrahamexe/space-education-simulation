@@ -11,7 +11,7 @@ import { radecUnit, EQ_TO_SCENE } from '../universe/UniverseModel';
 import type { CloseView } from '../universe/CloseUps';
 import type { UniverseTarget, UniverseView } from '../universe/UniverseView';
 import { icon } from './icons';
-import { LESSON_LIST, lessonsItem, openLesson } from './lessons/lessons';
+import { LESSON_LIST, openLesson } from './lessons/lessons';
 import { FuturesShow } from './shows/FuturesShow';
 import { WavesShow } from './shows/WavesShow';
 import type { DrillItem, DrillPage, DrillRow } from './DrillMenu';
@@ -299,7 +299,7 @@ export class UniverseHud {
     const sub = new Map(data.localGroup.map((g) => [`lg-${g.name}`, g.group]));
     this.menu = new UniverseMenu(
       this.items.map((it) => ({ t: it.t, sub: sub.get(it.t.def.id) })),
-      this.learnItems(),
+      (scale) => this.learnItems(scale),
       (t) =>
         t.distMpc > 0.002 && t.def.kind !== 'edge' ? shortLy(t.distMpc) : '',
       (t, hole) => this.go(t, hole ? 'hole' : undefined),
@@ -560,9 +560,11 @@ export class UniverseHud {
     this.card.dataset.open = 'true';
   }
 
-  /** The menu below the places, the same at every scale: the lessons, and what the map is. */
-  private learnItems(): DrillItem[] {
-    return ['gap', this.waves.section, this.futures.section, 'gap', lessonsItem(), { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() }];
+  /** The menu below the places. Each stands at one scale only: Andromeda's future at home, the mergers, seen from everywhere, at the widest. */
+  private learnItems(scale: UniverseScale): DrillItem[] {
+    if (scale === 'observable') return [this.waves.section];
+    if (scale !== 'local') return [];
+    return [this.futures.section, 'gap', { kind: 'action', id: 'about', title: tx('Bu harita nedir?'), run: () => this.showAbout() }];
   }
 
   /** What the search box finds here. */

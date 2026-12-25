@@ -64,8 +64,8 @@ export const PLACE_SWATCH: Record<string, string> = {
 };
 
 /**
- * Left menu of the universe map: the places of the scale on screen, by kind; then, apart from them and
- * the same at every scale, what the map is and the lessons.
+ * Left menu of the universe map: the places of the scale on screen, by kind; then, apart from them,
+ * the scenes that belong to it. Nothing is listed at two scales.
  */
 export class UniverseMenu {
   readonly el: HTMLElement;
@@ -75,7 +75,7 @@ export class UniverseMenu {
 
   constructor(
     places: readonly MenuPlace[],
-    private readonly learn: readonly DrillItem[],
+    private readonly learn: (scale: UniverseScale) => readonly DrillItem[],
     distance: (t: UniverseTarget) => string,
     onGo: (t: UniverseTarget, hole?: boolean) => void,
     /** Every named galaxy of Laniakea, one step behind its famous ones. */
@@ -105,10 +105,10 @@ export class UniverseMenu {
         // The Local Group has one besides our own: right under its galaxy, not under a heading for itself.
         const holes = g === (scale === 'local' ? 'big' : 'holes') ? here.filter((p) => holeNameOf(p.t.def.id) && !(g === 'holes' && list.includes(p))) : []; // a quasar is its hole: one row
         if (!list.length && !holes.length) continue;
-        // Home heads the first list of every scale.
+        // Home heads the first list of its own scale.
         const rows = holes.length && g === 'holes'
           ? [...list, ...holes].sort((a, b) => a.t.distMpc - b.t.distMpc).map((p) => (holes.includes(p) ? hole(p) : row(p)))
-          : (items.length || !home ? list : [home, ...list]).flatMap((p) => (holes.includes(p) ? [row(p), hole(p)] : [row(p)]));
+          : (items.length || !home || scale !== 'local' ? list : [home, ...list]).flatMap((p) => (holes.includes(p) ? [row(p), hole(p)] : [row(p)]));
         const whole = g === 'galaxies' && scale === 'laniakea';
         items.push({
           id: g,
@@ -119,23 +119,22 @@ export class UniverseMenu {
           ...(whole && { onPage: (p: string | null) => all.onPage(p !== null), has: (id: string) => all.has(id) || rows.some((r) => r.id === id) }),
         });
         for (const r of rows)
-          if (r.id !== home?.t.def.id || scale === 'local')
-            this.places.push({ id: r.id!, name: r.name, group: GROUP_NAME[g], meta: r.meta, words: r.title, go: r.run });
+          this.places.push({ id: r.id!, name: r.name, group: GROUP_NAME[g], meta: r.meta, words: r.title, go: r.run });
       }
-      const menu = new DrillMenu(crumbs(scale).find((c) => c.current)!.name, [...items, 'gap', ...learn]);
+      const own = learn(scale);
+      const menu = new DrillMenu(crumbs(scale).find((c) => c.current)!.name, [...items, ...(own.length ? (['gap', ...own] as const) : [])]);
       menu.el.hidden = true;
       this.menus.set(scale, menu);
       this.el.append(menu.el);
     }
   }
 
-  /** Every place and lesson, for the search box. */
+  /** Every place, for the search box. */
   searchItems(): SearchItem[] {
     const out = [...this.places];
-    for (const it of this.learn) {
-      if (it === 'gap') continue;
-      if (it.kind === 'action') out.push({ id: it.id, name: it.title, group: tx('Bu harita'), go: it.run });
-      else for (const g of it.fill()) for (const r of g.rows) out.push({ id: `${it.id}-${r.name}`, name: r.name, group: it.title, meta: r.meta, words: r.note, go: r.run });
+    for (const it of SCALE_IDS.flatMap((s) => this.learn(s))) {
+      // The scenes' own rows come from the scenes.
+      if (it !== 'gap' && it.kind === 'action') out.push({ id: it.id, name: it.title, group: tx('Bu harita'), go: it.run });
     }
     return out;
   }
@@ -143,14 +142,10 @@ export class UniverseMenu {
   /** Show the menu of a scale. */
   setScale(s: UniverseScale): void {
     if (s === this.scale) return;
-    const from = this.scale ? this.menus.get(this.scale)?.section : null;
     this.scale = s;
     for (const [id, m] of this.menus) m.el.hidden = id !== s;
-    // The open lessons stay open across scales: they are the same everywhere.
-    const shared = from && this.learn.some((i) => i !== 'gap' && i.id === from);
     const m = this.menus.get(s)!;
-    if (shared && m.section !== from) m.go(from);
-    else if (!shared && m.section) m.back();
+    if (m.section) m.back();
   }
 
   /** Mark the selected place (null: none). */

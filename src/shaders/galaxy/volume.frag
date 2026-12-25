@@ -44,6 +44,8 @@ float fil2(vec3 p, float lod) { return textureLod(uFil, TURN2 * p * 0.123 + 0.31
 // Interleaved gradient noise, moved every frame.
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p + 5.588238 * mod(uFrame, 64.0), vec2(0.06711056, 0.00583715)))); }
 
+float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031 + mod(uFrame, 64.0) * 0.0137); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+
 // Fermi bubbles: thin walls of glowing gas, warmer near the centre.
 vec3 bubbles(vec3 p) {
   float z = abs(p.z) / 8.3;
@@ -113,6 +115,24 @@ void main() {
   float tn = max(min(ta, tb), b.x);
   float tf = min(max(ta, tb), b.y);
   float tmid = -ro.z / slope;
+
+  // History: where the disc under this pixel was in the last frame.
+  float keep = 0.0;
+  vec2 h = vec2(0.0);
+  if (uKeep > 0.0) {
+    float td = tf > tn ? clamp(tmid, tn, tf) : max(-dot(ro, rd), 1.0);
+    vec3 r = normalize(uFwd + uRight * vNdc.x + uUp * vNdc.y);
+    vec3 v = ro + r * td - uPrevCam;
+    float z = dot(v, uPrevFwd);
+    h = vec2(dot(v, uPrevRight), dot(v, uPrevUp)) / max(z, 1e-4);
+    // Its border must not show as a frame in the picture, and what has slid far across the screen
+    // (the camera going through the disc) is no longer what is seen here.
+    float rim = 1.0 - smoothstep(0.72, 1.0, max(abs(h.x), abs(h.y)));
+    float slid = 1.0 - smoothstep(0.05, 0.3, distance(h, vNdc));
+    if (z > 0.0) keep = uKeep * rim * slid;
+  }
+  // On its own the ordered noise would show as a weave: plain grain there.
+  if (keep < 0.45 && uKeep > 0.0) j = mix(grain(gl_FragCoord.xy), j, step(grain(gl_FragCoord.yx + 7.0), keep / 0.45));
   if (tf > tn) {
     float tm = clamp(tmid, tn, tf);
     float prev = tn;
@@ -221,14 +241,6 @@ void main() {
   vec4 cur = vec4(col, dot(T, vec3(0.34, 0.4, 0.26)));
   if (any(isnan(cur)) || any(isinf(cur))) cur = vec4(0.0, 0.0, 0.0, 1.0);
 
-  // History: where the disc under this pixel was in the last frame.
-  if (uKeep > 0.0) {
-    float td = tf > tn ? clamp(tmid, tn, tf) : max(-dot(ro, rd), 1.0);
-    vec3 r = normalize(uFwd + uRight * vNdc.x + uUp * vNdc.y);
-    vec3 v = ro + r * td - uPrevCam;
-    float z = dot(v, uPrevFwd);
-    vec2 h = vec2(dot(v, uPrevRight), dot(v, uPrevUp)) / max(z, 1e-4);
-    if (z > 0.0 && max(abs(h.x), abs(h.y)) < 1.0) cur = mix(cur, texture2D(uHist, h * 0.5 + 0.5), uKeep);
-  }
+  if (keep > 0.0) cur = mix(cur, texture2D(uHist, h * 0.5 + 0.5), keep);
   gl_FragColor = cur;
 }

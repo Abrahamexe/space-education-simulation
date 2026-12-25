@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { PC_PER_LY } from '../../config/galaxy';
 import { Figures, type Figure, type FigureStar } from '../../galaxy/shows/Figures';
 import { lang, locale, tx } from '../../i18n/core.ts';
@@ -6,6 +6,7 @@ import { equatorialToScene } from '../../physics/frames';
 import type { DrillGroup, DrillRow, DrillSection } from '../DrillMenu';
 import type { SearchItem } from '../Search';
 import type { Show, ShowHost } from './ShowStage';
+import { distanceFor, freeRoom, gaze, middleOf, reachOf } from './room';
 import { ShowLabels } from './ShowLabels';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -20,9 +21,12 @@ const SPAN = 100;
 const PLAY_S = 16;
 /** The eye beside the Sun, not in it (pc). */
 const EYE = 0.06;
+/** Seen from the side through a long lens: near and far stars keep their proportions. */
+const SIDE_FOV = 30;
 
 /** "Takımyıldızlar": the figures of the sky as they stand in space, seen from the Earth and from the side, and moving. */
 export class ConstellationShow implements Show {
+  readonly roomy = true;
   private readonly model = new Figures();
   private readonly labels: ShowLabels;
   private on: Figure | 'all' | null = null;
@@ -96,6 +100,7 @@ export class ConstellationShow implements Show {
     host.openList('figures');
     const token = ++this.token;
     this.on = f;
+    this.earth = null;
     this.kyr = 0;
     this.playing = false;
     this.model.show(f);
@@ -107,49 +112,81 @@ export class ConstellationShow implements Show {
       if (token === this.token) host.stage.drift(true);
       return;
     }
+    // It stays seen from the Earth until the viewer asks for the side.
     await this.fromEarth();
-    // The figure as everybody knows it, long enough to be recognised.
-    await new Promise((r) => window.setTimeout(r, 2600));
-    if (token !== this.token || this.playing || this.touched) return;
-    await this.fromSide();
   }
-
-  /** The viewer has chosen a side already. */
-  private touched = false;
 
   private fly(dir: Vector3, dist: number, at: Vector3, fov: number): Promise<void> {
     const { stage, view } = this.host;
     stage.drift(false);
+    // What is left of the slow turn would carry the eye off the Earth once it has arrived.
+    const damped = view.controls.enableDamping;
+    view.controls.enableDamping = false;
+    view.controls.update();
+    view.controls.enableDamping = damped;
     stage.fov = fov;
     return view.flyToPose(dir.clone().normalize().multiplyScalar(dist), NORTH.clone(), at);
   }
 
-  private fromEarth(): Promise<void> {
-    this.touched = false;
+  /** Seen from the Earth now: the way it looked there, and how far off the eye stands for it and for the side. */
+  private earth: { dir: Vector3; near: number; far: number; fov: number; k: number } | null = null;
+
+  private async fromEarth(): Promise<void> {
     const f = this.on as Figure;
-    const { dir, angle } = this.model.aim(f);
-    const d = this.reach(f, 0.5);
+    const token = this.token;
+    this.earth = null;
     this.press('earth');
-    const narrow = Math.min(1, this.host.view.camera.aspect);
-    return this.fly(dir.clone().negate(), d + EYE, dir.multiplyScalar(d), Math.min(100, Math.max(30, ((angle * 2 * 180) / Math.PI) * 1.25 + 8) / Math.max(0.55, narrow)));
+    const at = this.places(f);
+    const { dir, tan } = gaze(at.slice(1).map((p) => p.clone().normalize()), this.model.aim(f).dir, NORTH, reachOf(freeRoom()));
+    // The point it turns about by hand is the figure's middle in space.
+    const pivot = dir.clone().multiplyScalar(Math.max(1, middleOf(at).dot(dir)));
+    const fov = Math.min(125, Math.max(30, (Math.atan(tan) * 360) / Math.PI));
+    const back = dir.clone().negate();
+    const near = pivot.length() + EYE;
+    await this.fly(back, near, pivot, fov);
+    if (token === this.token) this.earth = { dir: back, near, far: Math.max(near, this.around(at, pivot, back)), fov, k: 0 };
   }
 
   private async fromSide(): Promise<void> {
     const f = this.on as Figure;
     const token = this.token;
-    const { dir } = this.model.aim(f);
-    // One star far behind the others may run out of the picture rather than shrink them all.
-    const far = Math.min(this.reach(f, 1), this.reach(f, 0.75) * 2.2);
+    this.earth = null;
     this.press('side');
-    const side = new Vector3().crossVectors(dir, NORTH).normalize();
-    await this.fly(side.addScaledVector(NORTH, 0.34), (far * 1.32) / Math.min(1, this.host.view.camera.aspect * 0.8), dir.multiplyScalar(far * 0.52), 45);
+    const at = this.places(f);
+    const pivot = middleOf(at);
+    const dir = new Vector3().crossVectors(this.model.aim(f).dir, NORTH).normalize().addScaledVector(NORTH, 0.34).normalize();
+    await this.fly(dir, this.around(at, pivot, dir), pivot, SIDE_FOV);
     if (token === this.token) this.host.stage.drift(true);
   }
 
-  /** The distance that this share of a figure's stars lies within (pc). */
-  private reach(f: Figure, share: number): number {
-    const d = f.stars.map((i) => this.model.stars[i].at.length()).sort((a, b) => a - b);
-    return d[Math.min(d.length - 1, Math.round((d.length - 1) * share))];
+  /** The Sun, then the figure's stars: all that has to be in the picture. */
+  private places(f: Figure): Vector3[] {
+    return [new Vector3(), ...f.stars.map((i) => this.model.stars[i].at)];
+  }
+
+  /** The distance at which nothing leaves the free part of the window while the view turns once round. */
+  private around(at: readonly Vector3[], pivot: Vector3, from: Vector3): number {
+    const reach = reachOf(freeRoom());
+    const tan = Math.tan((SIDE_FOV * Math.PI) / 360);
+    const dir = from.clone();
+    dir.addScaledVector(NORTH, Math.sign(dir.dot(NORTH) || 1) * 0.34 - dir.dot(NORTH)).normalize();
+    let d = 0;
+    for (let i = 0; i < 24; i++) d = Math.max(d, distanceFor(at, pivot, dir.applyAxisAngle(NORTH, Math.PI / 12), NORTH, tan, reach));
+    return d;
+  }
+
+  /** Turned away from the Earth's view by hand: the eye draws back as it goes, so the depth opens up inside the picture. */
+  private turn(): void {
+    const e = this.earth;
+    if (!e) return;
+    const { view, stage } = this.host;
+    const off = view.camera.position.clone().sub(view.controls.target);
+    const k = MathUtils.smoothstep(off.angleTo(e.dir), 0.06, 0.8);
+    if (Math.abs(k - e.k) < 1e-4) return;
+    view.camera.position.copy(view.controls.target).addScaledVector(off, (e.far / e.near) ** (k - e.k));
+    stage.fov = MathUtils.lerp(e.fov, SIDE_FOV, k);
+    e.k = k;
+    this.press(k < 0.15 ? 'earth' : 'side');
   }
 
   private press(which: string): void {
@@ -163,7 +200,7 @@ export class ConstellationShow implements Show {
       this.labels.set([sun, ...this.model.figures.filter((x) => x.rank === 1).map((x, i) => ({ text: x.name, at: stars[x.stars[0]].now, rank: i, run: () => void this.start(x) }))]);
       return;
     }
-    this.labels.set([sun, ...f.stars.map((i, k) => ({ text: stars[i].name, note: lyText(stars[i].at.length()), at: stars[i].now, rank: k }))]);
+    this.labels.set([sun, ...f.stars.map((i, k) => ({ text: stars[i].name, note: lyText(stars[i].at.length()), at: stars[i].now, rank: k, run: () => this.visit(i) }))]);
   }
 
   private allCard(): string {
@@ -192,7 +229,7 @@ export class ConstellationShow implements Show {
       </div>
       ${this.dial()}
       <section class="show-list"><h4>${esc(tx('Yakından uzağa'))}</h4><ol>${list
-        .map((i) => `<li style="--swatch:${css(stars[i])};--k:${(stars[i].at.length() / top).toFixed(4)}"><b>${esc(stars[i].name)}</b><i>${esc(lyText(stars[i].at.length()))}</i></li>`)
+        .map((i) => `<li style="--swatch:${css(stars[i])};--k:${(stars[i].at.length() / top).toFixed(4)}"><button type="button" data-act="star" data-star="${i}" title="${esc(tx('Yıldıza git'))}"><b>${esc(stars[i].name)}</b><i>${esc(lyText(stars[i].at.length()))}</i></button></li>`)
         .join('')}</ol></section>
       <p class="galaxy-card-note">${esc(this.source())}${missing.length ? ` ${esc(tx`Uzaklığı bilinmediği için çizilmeyenler: ${missing.join(', ')}.`)}` : ''}</p>`;
   }
@@ -209,19 +246,22 @@ export class ConstellationShow implements Show {
     return tx('Yer ve hızlar: Hipparcos (HYG v4.1); hızı eksik ölçülmüş yıldızda ölçülen kadarı kullanıldı. Çok uzak yıldızların uzaklığı yüzde onlarca belirsizdir. Yıldızlar düz yolda ilerletildi; arkadaki yıldızlar yerinde durur.');
   }
 
+  /** Out of the scene, to one of its stars. */
+  private visit(i: number): void {
+    const s = this.model.stars[i];
+    this.host.visitStar(s.at, s.vmag);
+  }
+
   private act(what: string, el: HTMLElement): void {
+    if (what === 'star') return this.visit(Number(el.dataset.star));
     if (what === 'earth' || what === 'side') {
       this.token++;
-      this.touched = true;
       void (what === 'earth' ? this.fromEarth() : this.fromSide());
-      this.touched = true;
     } else if (what === 'time') {
       this.playing = false;
-      this.touched = true;
       this.setTime(Number((el as HTMLInputElement).value));
     } else if (what === 'play') {
       this.playing = !this.playing;
-      this.touched = true;
       if (this.playing && this.kyr >= SPAN) this.setTime(-SPAN);
       this.setTime(this.kyr);
     }
@@ -256,12 +296,14 @@ export class ConstellationShow implements Show {
       if (next >= SPAN) this.playing = false;
       this.setTime(Math.min(SPAN, next));
     } else this.write();
+    this.turn();
     this.model.seenFrom(this.host.view.sunDistance);
     this.labels.update();
   }
 
   stop(): void {
     this.token++;
+    this.earth = null;
     this.on = null;
     this.playing = false;
     this.model.show(null);

@@ -441,6 +441,17 @@ export class NearStars {
     return out.slice(0, max);
   }
 
+  /** The star standing at a place known to about a hundredth of a parsec, the one of that brightness first (−1: none). */
+  at(p: Vector3, vmag: number): number {
+    let best = -1;
+    let off = Infinity;
+    for (const { i } of this.within(p, 0.02 + p.length() * 0.003, 40)) {
+      const e = Math.abs(this.vmagOf(i) - vmag);
+      if (e < off) [best, off] = [i, e];
+    }
+    return best;
+  }
+
   /** A random star (−1 before loading). */
   random(skip: (i: number) => boolean = () => false): number {
     if (!this.count) return -1;

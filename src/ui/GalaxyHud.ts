@@ -17,7 +17,6 @@ import { entryDef, entryNote } from '../galaxy/catalog/entryDef';
 import { factsCard } from './cardTabs';
 import { BANDS } from '../config/bands';
 import { hasBands, openBands } from './Bands';
-import { lessonsItem } from './lessons/lessons';
 import { ConstellationShow } from './shows/ConstellationShow';
 import { LightShow } from './shows/LightShow';
 import { FallShow } from './shows/FallShow';
@@ -468,7 +467,6 @@ export class GalaxyHud {
       this.hr.section,
       this.falls.section,
       'gap',
-      lessonsItem(),
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
     ];
     this.menu = new DrillMenu(tx('Samanyolu'), items);
@@ -676,6 +674,8 @@ export class GalaxyHud {
       leave: () => void this.endShow(),
       refresh: (id) => this.menu.refresh(id),
       go: (id) => void this.goId(id),
+      visitStar: (at, vmag, planets) => void this.visitStar(at, vmag, planets),
+      visitPulsar: (name) => void catalog('pulsars').then((l) => l.find((e) => e.name === name)).then((e) => e && this.goCatalog(e), () => undefined),
     };
     return [new ConstellationShow(host), new LightShow(host), new PlaqueShow(host), new ShipShow(host)];
   }
@@ -929,6 +929,25 @@ export class GalaxyHud {
       ...others,
     ];
     return this.nearLists;
+  }
+
+  /** A star of one of the scenes: its planetary system where the catalogue has one, else the star itself. */
+  private async visitStar(at: Vector3, vmag: number, planets = 0): Promise<void> {
+    const ns = this.view.nearStars;
+    const d = at.length();
+    if (planets) {
+      // The scene's places are rounded to a hundredth of a parsec: close by that is a wide angle.
+      const cos = Math.cos(0.0004 + 0.012 / d);
+      const list = await catalog('systems').catch(() => []);
+      const e = list.find((x) => x.position.dot(at) / (x.distPc * d) > cos && Math.abs(x.distPc / d - 1) < 0.1);
+      if (e) return this.goCatalog(e);
+    }
+    await ns.setOn(true);
+    const i = ns.at(at, vmag);
+    if (i < 0) return;
+    const made = this.madeStar(i);
+    if (made) this.go(made);
+    else this.goNearStar(i);
   }
 
   /** Card and flight for a star of the near-star layer. */
