@@ -94,6 +94,8 @@ export const DIVES: readonly Dive[] = [
       strength: 2.45, mu0: 0.66, ground: [0.13, 0.1, 0.08],
       layers: [
         { from: 69, to: 100, ext: 0.09, fall: 4.2, slope: 0.5, albedo: [0.988, 0.993, 0.997, 0.999, 0.9995, 0.9998, 0.9999, 0.9999], g: 0.72 },
+        // The finest droplets fill the clear stretches between the billows too; bare gas there would shine blue.
+        { from: 47.6, to: 69, ext: 0.09, albedo: [0.988, 0.993, 0.997, 0.999, 0.9995, 0.9998, 0.9999, 0.9999], g: 0.72 },
         { from: 31, to: 47.6, ext: 0.012, albedo: flat(0.999), g: 0.7 },
       ],
       clouds: [
