@@ -3431,3 +3431,85 @@ body.deep-on .label[data-kind='pin'] {
 :root.vw-760 .futures dl {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* A phone on its side: the photograph or the globe and its card share the width; the list steps back to its way out. */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root:not(.vw-760) :is(body:has(.frame[data-on='true']), body.deep-on) {
+    & .hud-top {
+      display: none;
+    }
+
+    & .hud-left {
+      position: fixed;
+      top: 8px;
+      left: var(--gutter);
+      width: 150px;
+      margin: 0;
+    }
+
+    & .dm,
+    & .dm-head {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    & .dm-back {
+      height: 28px;
+      min-height: 0;
+      margin: 0;
+      font-size: 9px;
+      white-space: nowrap;
+    }
+
+    & .hud-bottom {
+      position: fixed;
+      right: var(--gutter);
+      bottom: 6px;
+      left: var(--gutter);
+      padding: 0;
+      border: 0;
+    }
+
+    & .frame footer p {
+      display: none;
+    }
+
+    & .dm-head > :not(button),
+    & .dm-list,
+    & .dm-foot {
+      display: none;
+    }
+
+    & .panel {
+      top: 6px;
+      width: 36%;
+    }
+
+    & .panel .panel-title {
+      font-size: 17px;
+    }
+
+    & .panel :is(.ct-lead, .panel-sub, .prose p) {
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+  }
+
+  :root:not(.vw-760) body:has(.frame[data-on='true']) .hud-bottom {
+    display: none;
+  }
+
+  :root:not(.vw-760) body:has(.frame[data-on='true']) .panel {
+    bottom: 10px;
+  }
+
+  :root:not(.vw-760) body.deep-on .hud-bottom > :not(.deep) {
+    display: none;
+  }
+
+  .deep .deep-say,
+  .deep [data-say] {
+    font-size: 11px;
+  }
+}

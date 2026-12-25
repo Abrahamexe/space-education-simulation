@@ -204,7 +204,7 @@ export class ShipShow implements Show {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button');
       if (!b) return;
       const { space } = this;
-      if (b.hasAttribute('data-close')) this.host.stage.end(true);
+      if (b.hasAttribute('data-close')) this.host.leave();
       else if (b.dataset.fx && space) {
         const k = b.dataset.fx as keyof ShipEffects;
         space.effects = { ...space.effects, [k]: !space.effects[k] };
@@ -271,7 +271,7 @@ export class ShipShow implements Show {
     if (!el) return;
     // The galaxy behind keeps still.
     e.stopImmediatePropagation();
-    if (e.key === 'Escape') this.host.stage.end(true);
+    if (e.key === 'Escape') this.host.leave();
     else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) {
       e.preventDefault();
       this.toggle();

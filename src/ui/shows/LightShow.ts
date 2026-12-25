@@ -67,7 +67,7 @@ export class LightShow implements Show {
     ],
     has: (id) => id.startsWith('light-'),
     onOpen: (open) => {
-      if (!open && this.host.stage.current === this) this.host.stage.end(true);
+      if (!open && this.host.stage.current === this) this.host.leave();
     },
   };
 

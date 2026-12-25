@@ -27,6 +27,8 @@ export interface ShowHost {
   card(html: string, act: (what: string, el: HTMLElement) => void): HTMLElement;
   mark(id: string | null): void;
   openList(id: string): void;
+  /** Out of the scene that is on, its card with it. */
+  leave(): void;
   refresh(id: string): void;
   /** To a thing of this view, by its id. */
   go(id: string): void;

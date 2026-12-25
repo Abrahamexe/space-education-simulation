@@ -3307,7 +3307,7 @@
  "Mercek etkisi": "Lensing",
  "Arkadaki galaksilerin ışığındaki bükülme; görülsün diye yaklaşık 60 kat büyütüldü": "Bending of the light of the galaxies behind; enlarged about 60 times so that it shows",
  "Gazın sıcaklığı": "Gas temperature",
- "{0} milyon yıl önce": "{0} million years before",
+ "{0} milyon yıl önce": "{0} million years ago",
  "{0} milyon yıl sonra": "{0} million years after",
  "Kümeler arası": "Between clusters",
  "Birbirine göre hız": "Relative speed",
@@ -5139,7 +5139,7 @@
  "Ay fotoğrafta üç kat parlatılmıştır, yoksa seçilmezdi. Bulutlar o güne ait değildir.": "The Moon was brightened three times in the photograph, or it could not be made out. The clouds are not those of that day.",
  "Ünlü kareler": "Famous pictures",
  "Tarihe geçen uzay fotoğrafları, çekildikleri yerden ve andan canlı görüntüyle yan yana (T)": "The space photographs that made history, side by side with the live view from the place and moment they were taken (T)",
- "{0} piksel fark": "{0} pixels apart",
+ "{0} piksel fark": "{0} px apart",
  "Saat": "Time",
  "Kare ile hesap arasında": "Picture against calculation",
  "tek cisim: ölçülemez": "one body: cannot be measured",
@@ -5366,5 +5366,10 @@
  "{0} / {1}": "{0} / {1}",
  "{0} milyar yıl sonra": "{0} billion years from now",
  "tek galaksi": "one galaxy",
- "{0} km/s": "{0} km/s"
+ "{0} km/s": "{0} km/s",
+ "Bilinen en eski orman tabanlarından biri New York eyaletindeki Cairo kasabasında: 385 milyon yıllık kökler hâlâ kayada görünür. İşaret, o yerin o zamanki konumudur.": "One of the oldest forest floors known lies at the town of Cairo in New York State: roots 385 million years old can still be seen in the rock. The mark shows where that place was at the time.",
+ "Havadaki karbondioksit azaldı, Güney Amerika ile Avustralya uzaklaştı. O gün doğan buz örtüsü küçülüp büyüyerek bugüne geldi; içindeki buz çok daha genç, ama dünyanın tatlı suyunun yarıdan çoğu orada.": "Carbon dioxide in the air fell, and South America and Australia moved away. The ice sheet born then has shrunk and grown ever since and is still there; the ice in it is far younger, yet it holds more than half of the world’s fresh water.",
+ "{0} milyon yıl geçmişe": "To {0} million years ago",
+ "Eski haritalar yükleniyor…": "Loading the ancient maps…",
+ "Fotoğrafın tam saati yayımlanmamış: cisimlerin karedeki gibi dizildiği an hesaplandı.": "The exact hour of the photograph was not published: the moment at which the bodies stood as in the picture was computed."
 }

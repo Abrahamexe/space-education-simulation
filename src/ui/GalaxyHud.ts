@@ -658,6 +658,7 @@ export class GalaxyHud {
       card: (html, act) => this.showOwn(html, act),
       mark: (id) => this.menu.setCurrent(id),
       openList: (id) => this.menu.go(id),
+      leave: () => void this.endShow(),
       refresh: (id) => this.menu.refresh(id),
       go: (id) => void this.goId(id),
     };

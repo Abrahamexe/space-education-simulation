@@ -154,16 +154,20 @@ export class DeepTime {
     if (first) {
       this.age = 0;
       this.fade = 0;
+      this.waiting = !this.paleo.shown;
+      this.write(true);
     }
     try {
       await Promise.all([this.paleo.load(e.age), this.paleo.load(this.age), ctx.scaleTransition.settled()]);
     } catch {
       if (token !== this.token) return;
+      this.waiting = false;
       if (first) this.leave();
       ctx.notice?.(tx('Eski haritalar yüklenemedi.'));
       return;
     }
     if (token !== this.token) return;
+    this.waiting = false;
     this.draw();
     this.pins();
     if (first) {
@@ -228,6 +232,7 @@ export class DeepTime {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     const p = this.paleo;
+    if (this.on && (this.ctx.views.moving || this.ctx.views.inGalaxy || this.ctx.views.inSurface)) this.leave();
     if (!p) return;
     if (!this.on) {
       // Today's Earth comes back through the old one.
@@ -282,6 +287,11 @@ export class DeepTime {
     this.write(true);
   }
 
+  private far(): number {
+    const { camera, origin } = this.ctx.engine;
+    return camera.position.distanceTo(origin.toRender(this.earth.getAbsolutePosition(this.v), this.v));
+  }
+
   private pins(): void {
     const { ctx, paleo } = this;
     const pin = (id: string, name: string, color: string, where: () => [number, number] | null) =>
@@ -290,8 +300,9 @@ export class DeepTime {
         color,
         at: (out) => {
           const p = where();
-          if (!p) return null;
           const { earth } = this;
+          // From afar the globe is a dot, and the place no longer one on it.
+          if (!p || this.far() > earth.getRadius() * 40) return null;
           const d = earth.surfaceDirection(p[0], p[1], out);
           // Behind the globe it has no name.
           const { camera, origin } = ctx.engine;
@@ -448,16 +459,28 @@ export class DeepTime {
   }
 
   private wrote = '';
+  private cell: Element | null = null;
+  /** The first maps are still on their way: no numbers of today under the name of another age. */
+  private waiting = false;
   private write(force: boolean): void {
     const { el, age, on } = this;
     if (!on) return;
+    // A card closed and opened again is a new one, still empty.
+    const cell = document.querySelector('.panel [data-deep-d]');
     const key = `${age.toFixed(1)} ${this.playing}`;
-    if (!force && key === this.wrote) return;
+    if (!force && key === this.wrote && cell === this.cell) return;
+    this.cell = cell;
     this.wrote = key;
     const text = (root: ParentNode, k: string, s: string) => {
       const d = root.querySelector(`[data-${k}]`);
       if (d && d.textContent !== s) d.textContent = s;
     };
+    if (this.waiting) {
+      text(el, 'age', tx`${num(on.age, 0)} milyon yıl geçmişe`);
+      text(el, 'period', '');
+      text(el, 'say', tx('Eski haritalar yükleniyor…'));
+      return;
+    }
     text(el, 'age', age < 0.5 ? tx('Bugün') : tx`${num(age, 0)} milyon yıl önce`);
     text(el, 'period', PERIODS.find((p) => age >= p.to && age <= p.from)?.name ?? '');
     const near = Math.abs(on.age - age) < (this.playing ? 14 : 3);

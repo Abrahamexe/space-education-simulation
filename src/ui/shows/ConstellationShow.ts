@@ -269,6 +269,6 @@ export class ConstellationShow implements Show {
   }
 
   private leave(): void {
-    if (this.host.stage.current === this) this.host.stage.end(true);
+    if (this.host.stage.current === this) this.host.leave();
   }
 }

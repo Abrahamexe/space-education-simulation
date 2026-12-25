@@ -72,7 +72,7 @@ export const EPOCHS: readonly Epoch[] = [
   {
     id: 'forest', age: 385, title: tx('İlk ormanlar'), at: { place: 'cairony', name: tx('Cairo ormanı') }, words: 'first forest devonian cairo gilboa',
     lead: tx('Ağaçlar kıtaları yeşile boyuyor; havadaki karbondioksit azalıyor.'),
-    text: tx('Bilinen en eski orman tabanı, New York eyaletindeki Cairo kasabasında: 385 milyon yıllık kökler hâlâ kayada görünür. İşaret, o yerin o zamanki konumudur.'),
+    text: tx('Bilinen en eski orman tabanlarından biri New York eyaletindeki Cairo kasabasında: 385 milyon yıllık kökler hâlâ kayada görünür. İşaret, o yerin o zamanki konumudur.'),
   },
   {
     id: 'fish', age: 375, title: tx('Balıklar karaya çıkıyor'), at: { lat: 0, lon: -20 }, words: 'tiktaalik tetrapod',
@@ -127,7 +127,7 @@ export const EPOCHS: readonly Epoch[] = [
   {
     id: 'antarctica', age: 34, title: tx('Antarktika donuyor'), at: { lat: -70, lon: 60 }, words: 'antarctica ice sheet oligocene',
     lead: tx('Güney kıtası yalnız kaldı; çevresinde dönen soğuk akıntı onu dondurdu.'),
-    text: tx('Havadaki karbondioksit azaldı, Güney Amerika ile Avustralya uzaklaştı. O gün oluşan buz bugün de orada: dünyanın tatlı suyunun yarıdan çoğu.'),
+    text: tx('Havadaki karbondioksit azaldı, Güney Amerika ile Avustralya uzaklaştı. O gün doğan buz örtüsü küçülüp büyüyerek bugüne geldi; içindeki buz çok daha genç, ama dünyanın tatlı suyunun yarıdan çoğu orada.'),
   },
   {
     id: 'messinian', age: 6, title: tx('Akdeniz kuruyor'), at: { lat: 38, lon: 15 }, words: 'messinian mediterranean salinity crisis akdeniz',

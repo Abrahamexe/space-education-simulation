@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Vector3, type Object3D } from 'three';
 import { SolarGlow } from '../bodies/SolarGlow';
 import { KM_PER_AU, SECONDS_PER_DAY } from '../config/astro';
 import { FRAMES, type Frame } from '../config/frames';
@@ -16,6 +16,7 @@ import { Stage } from './stage';
 
 const REAL = 1 / SECONDS_PER_DAY;
 const COLOR = '#e8dcc4';
+const SUN_KM = 695_700;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const dayFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const hourFmt = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
@@ -26,6 +27,7 @@ export class Frames {
   private readonly view: FrameStage;
   private on: Frame | null = null;
   private token = 0;
+  private band: Object3D | null = null;
   /** Whether the orbits' lines were drawn before; none belongs on a photograph. */
   private orbits: boolean | null = null;
   private readonly glow = new SolarGlow();
@@ -43,8 +45,21 @@ export class Frames {
     this.view.onAway = (away) => {
       const f = this.on;
       this.ctx.pin?.('frame', away && f ? { name: this.craft(f).name, color: COLOR, at: (o) => (this.craft(f).body as Spacecraft).getAbsolutePosition(o) } : null);
+      // The way back is on the card, also when it was closed.
+      if (away && f && document.querySelector<HTMLElement>('.panel')?.dataset.open !== 'true') {
+        this.ctx.showEvent?.(this.card(f));
+        this.ctx.selection.select(this.ctx.nav.entry(f.body)!);
+        this.fill(f);
+      }
       document.querySelector('[data-event-act="back"]')?.toggleAttribute('hidden', !away);
     };
+    // A photograph belongs to this view alone.
+    ctx.engine.onFrame(() => {
+      if (this.on && (ctx.views.moving || ctx.views.inGalaxy || ctx.views.inSurface)) this.leave();
+      // Through a long lens one pixel of the sky's photograph would be a block as large as a world.
+      const band = (this.band ??= ctx.engine.scene.getObjectByName('milky-way') ?? null);
+      if (band && (this.on || !band.visible)) band.visible = !this.on || ctx.engine.camera.fov > 5;
+    });
     ctx.selection.onSelect((e) => {
       if (this.on && e && e.id !== this.on.body) this.drop();
     });
@@ -120,11 +135,14 @@ export class Frames {
     // A photograph is one moment.
     time.paused = true;
     this.on = f;
+    // The camera looks out of the craft: it is not in its own picture.
+    craft.aboard = true;
     craft.locate(time.jdTdb);
     this.orbits ??= ctx.system.showOrbits;
     ctx.system.showOrbits = false;
     ctx.nameOnly?.(f.sights.map((s) => s.body));
-    this.glow.show(f.glow ?? 0, ctx.nav.entry('sun')!.body.getRadius(), KM_PER_AU / SCALE_CONFIG.real.kmPerUnit);
+    // Its true size at once: the Sun itself may still be on its way there.
+    this.glow.show(f.glow ?? 0, SUN_KM / SCALE_CONFIG.real.kmPerUnit, KM_PER_AU / SCALE_CONFIG.real.kmPerUnit);
     ctx.showEvent?.(this.card(f));
     const body = ctx.nav.entry(f.body)!;
     ctx.selection.select(body);
@@ -174,6 +192,7 @@ export class Frames {
     this.glow.visible = false;
     this.ctx.nameOnly?.(null);
     if (!this.on) return;
+    (this.craft(this.on).body as Spacecraft).aboard = false;
     this.on = null;
     this.ctx.showEvent?.(null);
   }
@@ -215,7 +234,7 @@ export class Frames {
         <div class="panel-actions"><button type="button" class="pill" data-event-act="back" hidden>${esc(tx('Kareye dön'))}</button></div>
       </header>
       <dl class="ct-main ev-stats">${stats.map(([k, v, d]) => `<div><dt>${esc(k)}</dt><dd ${d ?? ''}>${esc(v)}</dd></div>`).join('')}</dl>
-      <div class="prose"><p>${esc(f.text)}</p><p><b>${esc(tx('Neler farklı?'))}</b> ${esc(f.differs)}</p><p>${esc(f.fitted ? tx('Fotoğrafın saati yayımlanmamış: cisimlerin karedeki gibi dizildiği an hesaplandı.') : tx('Sahne, fotoğrafın çekildiği andadır.'))} ${esc(tx('Fotoğraf yerine, üzerindeki cisimlerin ölçülen merkezleriyle oturtuldu. Çevrene bakmak için sahneyi sürükle.'))}</p></div>
+      <div class="prose"><p>${esc(f.text)}</p><p><b>${esc(tx('Neler farklı?'))}</b> ${esc(f.differs)}</p><p>${esc(f.fitted ? tx('Fotoğrafın tam saati yayımlanmamış: cisimlerin karedeki gibi dizildiği an hesaplandı.') : tx('Sahne, fotoğrafın çekildiği andadır.'))} ${esc(tx('Fotoğraf yerine, üzerindeki cisimlerin ölçülen merkezleriyle oturtuldu. Çevrene bakmak için sahneyi sürükle.'))}</p></div>
       <p class="panel-src">${esc(tx`Fotoğraf: ${f.credit}, ${f.source}. Aracın yeri: JPL Horizons.`)}</p>`,
       act: (what) => {
         if (what === 'back') void this.again(f);

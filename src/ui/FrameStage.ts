@@ -193,11 +193,13 @@ export class FrameStage {
     const panel = document.querySelector<HTMLElement>('.panel[data-open="true"]');
     const p = panel && { w: panel.offsetWidth, r: panel.getBoundingClientRect() };
     const sheet = W < 760;
-    const menu = rect('.hud-left');
-    const top = Math.max(rect('.hud-top')?.bottom ?? 0, 0) + (sheet ? 10 : 0);
-    const left = sheet || !menu ? 0 : menu.right;
+    const low = H < 480 && !sheet;
+    const menu = rect(low ? '.hud-left .dm-back' : '.hud-left');
+    // On a phone on its side only the way back is left of the menu, above the picture.
+    const top = low ? (menu?.bottom ?? 0) : Math.max(rect('.hud-top')?.bottom ?? 0, 0) + (sheet ? 10 : 0);
+    const left = sheet || low || !menu ? 0 : menu.right;
     const right = sheet || !p ? W : p.r.left;
-    const bottom = sheet && p ? p.r.top : (rect('.hud-bottom')?.top ?? H);
+    const bottom = sheet && p ? p.r.top : (rect('.hud-bottom')?.top || H);
     const edge = sheet ? 12 : EDGE;
     const foot = sheet ? 54 : FOOT;
     const [w, h] = this.frame!.size;

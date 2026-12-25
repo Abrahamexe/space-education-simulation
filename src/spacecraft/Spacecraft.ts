@@ -804,9 +804,12 @@ export class Spacecraft implements Focusable {
     u.uEdge.value = Math.min(1, 2 / Math.max(px, 2));
   }
 
+  /** The camera looks out of it: its own body would stand before everything. */
+  aboard = false;
+
   private setHidden(h: boolean): void {
     this.hidden = h;
-    this.group.visible = !h;
+    this.group.visible = !h && !this.aboard;
     if (h) {
       this.orbit.visible = false;
       if (this.path) this.path.past.visible = this.path.future.visible = this.path.pastTip.visible = this.path.futureTip.visible = false;

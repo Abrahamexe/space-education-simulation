@@ -91,7 +91,7 @@ export class PlaqueShow implements Show {
         : [],
     has: (id) => id.startsWith('plaque-'),
     onOpen: (open) => {
-      if (!open && this.host.stage.current === this) this.host.stage.end(true);
+      if (!open && this.host.stage.current === this) this.host.leave();
       else if (open && !this.list.length) void this.ready().then(() => this.host.refresh('plaque'), () => undefined);
     },
   };
