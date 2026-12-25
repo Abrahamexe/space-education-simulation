@@ -511,3 +511,15 @@ Kestirim: Plüton ile TRAPPIST-1e'nin arazisi, bulutların biçimi, Kepler-16b i
 | Metanın soğurması | Karkoschka 1994 |
 | Dünya'nın havası | ABD standart atmosferi 1976 |
 | Bulutların biçimi, şimşekler, yerin ayrıntıları | Temsilî |
+
+## Yıldızlar diziliyor (public/data/stars/hr, scripts/build-hr.mjs)
+
+| Veri | Kaynak |
+|---|---|
+| Yakın yıldızların yeri, rengi, parlaklığı | Gaia Yakın Yıldızlar Kataloğu: Smart ve ark. 2021 (ESA/Gaia/DPAC); rastgele seçilmiş %28 |
+| Kümelerin üyeleri | Gaia DR3'ten burada seçildi (ESA/Gaia/DPAC) |
+| Küme yaşları ve kızarma | Gaia Collaboration, Babusiaux ve ark. 2018; h ve χ Persei: Currie ve ark. 2010; NGC 6397: Brown ve ark. 2018 |
+| Çıplak gözle görünen yıldızlar | Hipparcos, HYG v4.1 |
+| Renkten sıcaklığa | Pecaut & Mamajek 2013 |
+| Gaia'nın renklerine çevirme | Evans ve ark. 2018 |
+| Kümelerin uzaydaki derinliği | Kestirim |

@@ -3602,15 +3602,15 @@ body.deep-on .label[data-kind='pin'] {
   background: #ffb27a;
 }
 
-.sunsets[data-loading] footer {
+:is(.sunsets, .hr)[data-loading] footer {
   opacity: 0.6;
 }
 
-.ship.sunsets {
+:is(.ship.sunsets, .ship.hr) {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.ship.sunsets footer {
+:is(.ship.sunsets, .ship.hr) footer {
   align-self: end;
 }
 
@@ -3646,11 +3646,11 @@ body.deep-on .label[data-kind='pin'] {
   height: 28px;
 }
 
-:root.vw-760 .sunsets dl {
+:root.vw-760 :is(.sunsets, .hr) dl {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-:root.vw-760 .sunsets dd {
+:root.vw-760 :is(.sunsets, .hr) dd {
   font-size: 15px;
 }
 
@@ -3714,4 +3714,77 @@ body.deep-on .label[data-kind='pin'] {
   height: 220px;
   background: radial-gradient(ellipse at 0 0, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.24) 45%, transparent 72%);
   pointer-events: none;
+}
+
+/* "Yıldızlar diziliyor": the stops in one row, the diagram's ticks beside it. */
+.hr-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.hr-row .gb-worlds {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.hr-line {
+  display: block;
+  height: 1px;
+  background: var(--c-hairline);
+}
+
+.hr-line b {
+  display: block;
+  height: 1px;
+  background: var(--c-ink);
+  transform-origin: 0 0;
+}
+
+.sl-names .hr-tick {
+  color: var(--c-ink-3);
+  font-size: 10px;
+  text-transform: none;
+}
+
+.sl-names .hr-area {
+  letter-spacing: 0.1em;
+}
+
+.sl-names .hr-dot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -18px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--c-ink);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.sl-names small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  opacity: 0.75;
+}
+
+.sl-names .hr-low::before {
+  top: 1px;
+  right: -18px;
+  left: auto;
+}
+
+.sl-names .hr-turn small {
+  margin-top: 1px;
+}
+
+.hr header > div {
+  max-width: min(24vw, 470px);
+}
+
+:root.vw-760 .hr header > div {
+  max-width: none;
 }

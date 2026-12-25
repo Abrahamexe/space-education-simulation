@@ -20,6 +20,7 @@ import { hasBands, openBands } from './Bands';
 import { lessonsItem } from './lessons/lessons';
 import { ConstellationShow } from './shows/ConstellationShow';
 import { LightShow } from './shows/LightShow';
+import { HrShow } from './shows/HrShow';
 import { PlaqueShow } from './shows/PlaqueShow';
 import { ShipShow } from './shows/ShipShow';
 import { ShowStage, type Show, type ShowHost } from './shows/ShowStage';
@@ -427,6 +428,8 @@ export class GalaxyHud {
       };
     };
     this.shows.push(...this.makeShows());
+    this.hr = new HrShow(engine, view, (text) => this.showCard(tx('Yıldızlar diziliyor'), undefined, undefined, text));
+    this.hr.attach((id) => this.menu.setCurrent(id ?? this.selected));
     const items: DrillItem[] = [
       section('nebulae', tx('Bulutsular'), tx('Yıldızların doğduğu bulutlar ve ölen yıldızların bıraktıkları'), [
         group(tx('Yıldız doğum bölgeleri'), deep('birth'), 'hii'),
@@ -459,6 +462,7 @@ export class GalaxyHud {
       },
       'gap',
       ...this.shows.map((s) => s.section),
+      this.hr.section,
       'gap',
       lessonsItem(),
       { kind: 'action', id: 'about', title: g.aboutMilkyWay, run: () => this.showCard(g.title, MILKY_WAY_FACTS, undefined, null) },
@@ -496,6 +500,7 @@ export class GalaxyHud {
         out.push(...part);
       }
       for (const s of this.shows) out.push(...s.searchItems());
+      out.push(...this.hr.searchItems());
       const ns = view.nearStars;
       if (ns.loaded) {
         this.foundStars ??= this.starRows(ns.named()).map((r) => ({ id: `star-${r.name}`, name: r.name, group: tx('Yıldızlar'), meta: r.meta, words: `${r.title ?? ''} ${r.words ?? ''}`, quiet: true, go: r.run }));
@@ -619,6 +624,7 @@ export class GalaxyHud {
       else if (e.code === 'KeyV') this.toggleStructs();
       else if (e.code === 'KeyN') this.toggleNear();
       else if (e.code === 'KeyC') this.toggleCatalog();
+      else if (e.code === 'KeyD') this.hr.toggle();
       else if (e.code === 'KeyR') this.randomStar();
       else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
@@ -647,6 +653,8 @@ export class GalaxyHud {
   // ---- Its own scenes (shows) ------------------------------------------------------------
 
   private readonly shows: Show[] = [];
+  /** The Hertzsprung–Russell scene, a page of its own. */
+  private hr!: HrShow;
   private stage!: ShowStage;
 
   private makeShows(): Show[] {
@@ -945,12 +953,12 @@ export class GalaxyHud {
 
   /** The object whose card is open. */
   get selectedId(): string | null {
-    return this.stage.current?.currentId ?? this.selected;
+    return this.hr.currentId ?? this.stage.current?.currentId ?? this.selected;
   }
 
   /** One of this view's own scenes, by the id a link has of it. */
   openShow(id: string): boolean {
-    return this.shows.some((s) => s.open(id));
+    return this.shows.some((s) => s.open(id)) || this.hr.openId(id);
   }
 
   /** Goes to a thing by its id, also one of a catalogue that is not here yet. */
