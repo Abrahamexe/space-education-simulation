@@ -464,6 +464,24 @@ Fotoğraflar NASA'nın kamuya açık görüntü arşivindendir (images.nasa.gov)
 | Yaşanabilir kuşak | Kopparapu ve ark. 2014 |
 | Güneş'in bulutsusunun sönüklüğü | Gesicki ve ark. 2018 |
 
+## Başka göklerde günbatımı (src/physics/skies.ts, src/config/sunsets.ts, src/shaders/sunsets)
+
+| Veri | Kaynak |
+|---|---|
+| Gazların ışığı saçması | Bucholtz 1995; Dünya'nın havası: ABD standart atmosferi 1976 |
+| Tozun ve sisin ışığı saçması | Mie kuramı (Bohren & Huffman 1983) |
+| Mars tozu | Tomasko ve ark. 1999; Wolff ve ark. 2009 |
+| Titan'ın sisi | Tomasko ve ark. 2008 (Huygens) |
+| Metanın soğurması (Uranüs) | Karkoschka 1994; karşılaştırma: Villanueva 2020 (NASA Goddard) |
+| Plüton'un havası ve sisi | Gladstone ve ark. 2016; Cheng ve ark. 2017 (New Horizons) |
+| Kepler-16 | Doyle ve ark. 2011 |
+| TRAPPIST-1 | Agol ve ark. 2021 |
+| 55 Cancri e | Bourrier ve ark. 2018; Hu ve ark. 2024 |
+| Ay ve Mars'taki arazi | LRO NAC ve LOLA (NASA/GSFC/ASU); HiRISE ve HRSC–MOLA |
+| Hesap yöntemi | Bruneton & Neyret 2008; Hillaire 2020; renk eşleme: Wyman ve ark. 2013 |
+
+Kestirim: Plüton ile TRAPPIST-1e'nin arazisi, bulutların biçimi, Kepler-16b ile TRAPPIST-1e'nin havası, lavın görünüşü.
+
 ## Kütleçekim dalgaları (scripts/build-mergers.mjs, public/data/universe/mergers.json)
 
 | Veri | Kaynak |

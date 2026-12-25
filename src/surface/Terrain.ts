@@ -200,8 +200,8 @@ void main() {
 `;
 
 interface Maps {
-  height: DataTexture;
-  slope: DataTexture;
+  height: Texture;
+  slope: Texture;
   map: Texture;
   /** Tangent of the skyline's height by direction. */
   skyline: Float32Array;
@@ -328,6 +328,19 @@ export class Terrain {
       });
     this.loading = job;
     return job;
+  }
+
+  /** Maps made elsewhere, in the same layout (no measured ground: src/ui/shows/SunsetScene.ts). */
+  adopt(height: Texture, slope: Texture, map: Texture): void {
+    if (this.maps) drop(this.maps);
+    // A site still on its way comes too late.
+    this.wanted = this.loading = this.current = null;
+    this.maps = { height, slope, map, skyline: new Float32Array(W) };
+    this.uniforms.uHeight.value = this.quad.material.uniforms.uHeight.value = height;
+    this.uniforms.uSlope.value = slope;
+    this.uniforms.uMap.value = map;
+    this.made.set(0, -2, 0);
+    this.strip = -1;
   }
 
   /** The view is left: some 200 MB of maps go. */

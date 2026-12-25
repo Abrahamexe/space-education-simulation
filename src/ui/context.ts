@@ -1,3 +1,4 @@
+import type { Loader } from '../core/Loader';
 import type { Engine } from '../core/Engine';
 import type { Navigator } from '../core/Navigator';
 import type { Selection } from '../core/Selection';
@@ -33,6 +34,7 @@ export interface StagedList {
 /** What UI components may talk to. */
 export interface UiContext {
   engine: Engine;
+  loader: Loader;
   system: SolarSystem;
   galactic: GalacticMotion;
   views: ViewSwitch;

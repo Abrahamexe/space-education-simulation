@@ -111,6 +111,7 @@ The sky that would be visible to the naked eye from anywhere on Earth at a chose
 - **Famous pictures** (`T`): eleven well-known photographs taken from space, laid over the live scene set up from where and when each was taken; drag the line between them to compare photograph and scene.
 - **The Earth's past** (`Z`): 540 million years of moving continents play on the globe without a break. Each age gives its temperature, carbon dioxide, length of the day and distance of the Moon; the city you choose is marked where it lay then.
 - **Life of the Sun** (`X`): 11.5 billion years from its birth to a white dwarf, with the sizes and brightness of a star model. The red giant swallows Mercury, Venus and the Earth; the habitable belt moves outward; you can also watch it from above the Earth.
+- **Sunsets in other skies** (`C`): Earth, the Moon, Mars, Titan, Saturn, Uranus, Pluto, Kepler-16b, TRAPPIST-1e and 55 Cancri e. No sky colour is picked by hand: each is computed in eight wavelengths from the gas and dust of the air and the light of the star.
 
 ### The Milky Way
 - **A volumetric galaxy**: the disc, bar, bulge and dust are a real volume, marched ray by ray on the graphics card; it follows the NASA/JPL-Caltech/ESO/R. Hurt map, and up close threads of dust and star clouds appear. The disc turns by the measured rotation curve: gas and stars near the centre run ahead through the arms, those outside fall behind. The disc's measured S-shaped warp, labelled spiral arms, globular clusters, the Magellanic Clouds built in 3D from their own photographs, and the Sagittarius Dwarf Galaxy.
@@ -217,7 +218,7 @@ Texts are written in Turkish in the code and wrapped in `tx('…')`; their Engli
 | `Y` `E` `K` | Orbits, labels, belts |
 | `G` `B` `U` | Galactic motion, habitable zones, spacecraft |
 | `O` `I` `N` `V` `L` | Sky events, around the Earth, asteroid flybys, space weather, interiors |
-| `T` `Z` `X` | Famous pictures, the Earth's past, life of the Sun |
+| `T` `Z` `X` `C` | Famous pictures, the Earth's past, life of the Sun, sunsets in other skies |
 | `J` | Take a photo |
 | `P` | Physics playground |
 

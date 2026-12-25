@@ -289,6 +289,7 @@ export const tr = {
       ['T', tx('Ünlü kareler')],
       ['Z', tx('Dünya’nın geçmişi')],
       ['X', tx('Güneş’in ömrü')],
+      ['C', tx('Başka göklerde günbatımı')],
       ['J', tx('Fotoğraf çek')],
       ['U', tx('Uzay araçları: gerçek ölçekte, gerçek yerlerinde ve yollarıyla; yeniden basınca önceki görünüme döner')],
     ],
